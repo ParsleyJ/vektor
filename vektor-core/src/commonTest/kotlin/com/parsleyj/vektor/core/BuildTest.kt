@@ -26,37 +26,41 @@ class BuildTest {
     fun `Build circle mints a fresh NodeId per call`() {
         val a = Build.circle(cx = 0f, cy = 0f, r = 1f)
         val b = Build.circle(cx = 0f, cy = 0f, r = 1f)
-        assertNotEquals(a.nodeId, b.nodeId)
+        assertNotEquals(illegal = a.nodeId, actual = b.nodeId)
     }
 
     @Test
     fun `Build circle stores its cx cy r style and transform`() {
-        val style = Style(fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)))
-        val xform = Affine.translate(5f, 5f)
+        val style = Style(fill = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)))
+        val xform = Affine.translate(tx = 5f, ty = 5f)
         val c = Build.circle(cx = 10f, cy = 20f, r = 3f, style = style, transform = xform)
-        assertEquals(10f, c.cx)
-        assertEquals(20f, c.cy)
-        assertEquals(3f, c.r)
-        assertEquals(style, c.style)
-        assertEquals(xform, c.transform)
+        assertEquals(expected = 10f, actual = c.cx)
+        assertEquals(expected = 20f, actual = c.cy)
+        assertEquals(expected = 3f, actual = c.r)
+        assertEquals(expected = style, actual = c.style)
+        assertEquals(expected = xform, actual = c.transform)
     }
 
     @Test
     fun `Build svg wraps children`() {
-        val child = Build.circle(0f, 0f, 1f)
-        val svg = Build.svg(viewBox = Rect(0f, 0f, 100f, 100f), children = persistentListOf(child))
-        assertEquals(1, svg.children.size)
-        assertSame(child, svg.children[0])
+        val child = Build.circle(cx = 0f, cy = 0f, r = 1f)
+        val svg =
+            Build.svg(
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                children = persistentListOf(child),
+            )
+        assertEquals(expected = 1, actual = svg.children.size)
+        assertSame(expected = child, actual = svg.children[0])
     }
 
     @Test
     fun `Build document with explicit root wraps it`() {
-        val child = Build.circle(1f, 2f, 3f)
+        val child = Build.circle(cx = 1f, cy = 2f, r = 3f)
         val root = Build.svg(viewBox = null, children = persistentListOf(child))
-        val doc = Build.document(root)
-        assertSame(root, doc.root)
+        val doc = Build.document(root = root)
+        assertSame(expected = root, actual = doc.root)
         // The child is reachable via the index built by document(root).
-        assertSame(child, doc.findById(child.nodeId))
+        assertSame(expected = child, actual = doc.findById(id = child.nodeId))
     }
 
     @Test
@@ -64,13 +68,13 @@ class BuildTest {
         lateinit var circleNode: SvgCircle
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f)) {
                     circleNode = circle(cx = 100f, cy = 100f, r = 25f)
                 }
             }
-        assertEquals(Rect(0f, 0f, 200f, 200f), doc.root.viewBox)
-        assertEquals(1, doc.root.children.size)
-        assertSame(circleNode, doc.findById(circleNode.nodeId))
+        assertEquals(expected = Rect(x = 0f, y = 0f, width = 200f, height = 200f), actual = doc.root.viewBox)
+        assertEquals(expected = 1, actual = doc.root.children.size)
+        assertSame(expected = circleNode, actual = doc.findById(id = circleNode.nodeId))
     }
 
     @Test
@@ -86,7 +90,7 @@ class BuildTest {
                     c = circle(cx = 3f, cy = 0f, r = 1f)
                 }
             }
-        assertEquals(listOf(a.nodeId, b.nodeId, c.nodeId), doc.root.children.map { it.nodeId })
+        assertEquals(expected = listOf(a.nodeId, b.nodeId, c.nodeId), actual = doc.root.children.map { it.nodeId })
     }
 
     @Test
@@ -118,10 +122,10 @@ class BuildTest {
                 }
             }
         val c = captured
-        assertTrue(c != null)
+        assertTrue(actual = c != null)
         // doc.set must work against the returned NodeId end-to-end.
-        val updated = doc.set(c.nodeId, SvgCircle.R, 9f)
-        assertEquals(9f, updated.get(c.nodeId, SvgCircle.R))
+        val updated = doc.set(id = c.nodeId, attr = SvgCircle.R, value = 9f)
+        assertEquals(expected = 9f, actual = updated.get(id = c.nodeId, attr = SvgCircle.R))
     }
 
     @Test
@@ -132,6 +136,6 @@ class BuildTest {
                     circle(cx = 0f, cy = 0f, r = 1f)
                 }
             }
-        assertNull(doc.findById(NodeId.mint()))
+        assertNull(actual = doc.findById(id = NodeId.mint()))
     }
 }

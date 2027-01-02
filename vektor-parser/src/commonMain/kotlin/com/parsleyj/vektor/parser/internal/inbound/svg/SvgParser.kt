@@ -76,9 +76,10 @@ internal class SvgParser(
     // Trailing defaulted (= the resvg-aligned `["en"]` default) so existing
     // call sites that omit it compile unchanged. Matched against each element's
     // `systemLanguage` at conditional-processing prune time.
-    systemLanguages: List<String> = listOf(DEFAULT_SYSTEM_LANGUAGE),
+    systemLanguages: List<String> = listOf(element = DEFAULT_SYSTEM_LANGUAGE),
 ) {
-    private var ctx = ParseContext(xml, strict, unknown, css, systemLanguages)
+    private var ctx =
+        ParseContext(xml = xml, strict = strict, unknown = unknown, css = css, systemLanguages = systemLanguages)
 
     /**
      * Run the parse pipeline. Five stages, in fixed order:
@@ -109,11 +110,11 @@ internal class SvgParser(
         advanceToStart()
         if (ctx.pull.event != XmlEvent.START || ctx.pull.name != SVG_ELEMENT) {
             ctx.recordIssue(
-                Severity.Error,
-                "expected root <svg>, got ${ctx.describeCurrent()}",
+                severity = Severity.Error,
+                message = "expected root <svg>, got ${ctx.describeCurrent()}",
                 source = ctx.currentLoc(),
             )
-            return finalize(SvgDocument.placeholder())
+            return finalize(doc = SvgDocument.placeholder())
         }
         var parsedRoot = buildTree()
         if (ctx.missedRules()) {
@@ -122,7 +123,13 @@ internal class SvgParser(
             parsedRoot = buildTree()
         }
         reportTrailingElement()
-        return finalize(Build.document(finishTree(ctx, parsedRoot, ctx.cssRules)).withRootOrigin())
+        return finalize(
+            doc =
+                Build
+                    .document(
+                        root = finishTree(ctx = ctx, root = parsedRoot, rules = ctx.cssRules),
+                    ).withRootOrigin(),
+        )
     }
 
     private fun advanceToStart() {
@@ -138,8 +145,8 @@ internal class SvgParser(
         advanceToStart()
         if (ctx.pull.event == XmlEvent.START) {
             ctx.recordIssue(
-                Severity.Error,
-                "skipping ${ctx.describeCurrent()} and what follows it: the file goes on after </$SVG_ELEMENT>",
+                severity = Severity.Error,
+                message = "skipping ${ctx.describeCurrent()} and what follows it: the file goes on after </$SVG_ELEMENT>",
                 source = ctx.currentLoc(),
             )
         }
@@ -150,12 +157,12 @@ internal class SvgParser(
         // The root's data-* must be read while its START is current, i.e. before parseSvg.
         val rootData = ctx.readDataAttributes()
         val rootEffect = ctx.readEffectAttribute()
-        val root = ctx.readElement { parseSvg(ctx) }
+        val root = ctx.readElement { parseSvg(ctx = ctx) }
         if (rootData.isNotEmpty()) {
-            ctx.recordDataAttrs(root.nodeId, rootData)
+            ctx.recordDataAttrs(nodeId = root.nodeId, attributes = rootData)
         }
         if (rootEffect != null) {
-            ctx.recordEffectAttr(root.nodeId, rootEffect)
+            ctx.recordEffectAttr(nodeId = root.nodeId, effect = rootEffect)
         }
         return root
     }
@@ -170,7 +177,7 @@ internal class SvgParser(
                 )
             }
         }
-        return ParseResult(doc, ctx.issuesSnapshot())
+        return ParseResult(doc = doc, issues = ctx.issuesSnapshot())
     }
 }
 
@@ -193,9 +200,13 @@ internal fun finishTile(
         if (tile.isEmpty()) {
             tile
         } else {
-            finishTree(ctx, Build.svg(viewBox = null, children = tile.toPersistentList()), ctx.rulesToTake()).children
+            finishTree(
+                ctx = ctx,
+                root = Build.svg(viewBox = null, children = tile.toPersistentList()),
+                rules = ctx.rulesToTake(),
+            ).children
         }
-    return finished.ifEmpty { listOf(Build.g(children = persistentListOf())) }
+    return finished.ifEmpty { listOf(element = Build.g(children = persistentListOf())) }
 }
 
 /**
@@ -206,7 +217,11 @@ private fun SvgDocument.withRootOrigin(): SvgDocument =
     if (root.transform == Affine.identity() || root.style.transformOrigin != null) {
         this
     } else {
-        set(root.nodeId, Attributes.Style, root.style.copy(transformOrigin = parseSvgTransformOrigin(ROOT_ORIGIN)))
+        set(
+            id = root.nodeId,
+            attr = Attributes.Style,
+            value = root.style.copy(transformOrigin = parseSvgTransformOrigin(raw = ROOT_ORIGIN)),
+        )
     }
 
 /** Write the `data-*` attributes, the `vk:effect` names and the winning [rules] onto [root], then prune what its conditional attributes rule out. */
@@ -215,13 +230,13 @@ private fun finishTree(
     root: SvgSvg,
     rules: List<CssRule>,
 ): SvgSvg {
-    val withData = applyDataAttributes(ctx.dataAttrs, root)
-    val withEffects = applyEffectAttributes(ctx.effectAttrs, withData)
+    val withData = applyDataAttributes(dataAttrs = ctx.dataAttrs, root = root)
+    val withEffects = applyEffectAttributes(effectAttrs = ctx.effectAttrs, root = withData)
     val styled =
         if (ctx.css == CssPolicy.None) {
             withEffects
         } else {
-            applyCssCascade(ctx, withEffects, rules)
+            applyCssCascade(ctx = ctx, root = withEffects, rules = rules)
         }
     // Conditional processing: prune <switch> groups and
     // failing conditional elements AFTER the CSS cascade, BEFORE the document
@@ -269,13 +284,13 @@ internal fun applyCssCascade(
 
     // Collect the full cascade updates in a first structural walk, then apply.
     val updates = mutableListOf<NodeCascadeUpdate>()
-    collectCascadeUpdates(ctx, root, rules, updates)
+    collectCascadeUpdates(ctx = ctx, node = root, rules = rules, out = updates)
 
     if (updates.isEmpty()) {
         return root
     }
 
-    return applyCascadeUpdates(root, updates)
+    return applyCascadeUpdates(root = root, updates = updates)
 }
 
 /** Walk [node] and all its descendants, collecting cascade updates into [out]. */
@@ -287,22 +302,22 @@ private fun collectCascadeUpdates(
 ) {
     when (node) {
         is SvgContainer -> {
-            collectStylableUpdates(ctx, node, rules, out)
+            collectStylableUpdates(ctx = ctx, node = node, rules = rules, out = out)
             for (child in node.children) {
-                collectCascadeUpdates(ctx, child, rules, out)
+                collectCascadeUpdates(ctx = ctx, node = child, rules = rules, out = out)
             }
         }
 
         is SvgGraphic -> {
-            collectStylableUpdates(ctx, node, rules, out)
+            collectStylableUpdates(ctx = ctx, node = node, rules = rules, out = out)
         }
 
         is SvgUse -> {
-            collectStylableUpdates(ctx, node, rules, out)
+            collectStylableUpdates(ctx = ctx, node = node, rules = rules, out = out)
         }
 
         is SvgPattern -> {
-            collectStylableUpdates(ctx, node, rules, out)
+            collectStylableUpdates(ctx = ctx, node = node, rules = rules, out = out)
         }
 
         // Non-stylable nodes (a11y, filter, gradients, solidColor, view)
@@ -333,22 +348,24 @@ private fun collectStylableUpdates(
 ) {
     val context = ctx.elementContexts[node.nodeId] ?: return
     val result =
-        matchAndMerge(rules, context, ctx.styleReader) { msg -> ctx.recordIssue(Severity.Warning, msg, source = null) } ?: return
+        matchAndMerge(rules = rules, context = context, reader = ctx.styleReader) { msg ->
+            ctx.recordIssue(severity = Severity.Warning, message = msg, source = null)
+        } ?: return
 
     // Style change (CoW: only add update when actually different).
     if (result.style != node.style) {
-        out.add(NodeCascadeUpdate.StyleChange(node.nodeId, result.style))
+        out.add(element = NodeCascadeUpdate.StyleChange(nodeId = node.nodeId, style = result.style))
     }
 
     // Transform change via CSS `transform:` declaration.
     val transform = result.transform
     if (transform != null && transform != node.transform) {
-        out.add(NodeCascadeUpdate.TransformChange(node.nodeId, transform))
+        out.add(element = NodeCascadeUpdate.TransformChange(nodeId = node.nodeId, transform = transform))
     }
 
     // Geometry changes.
     if (result.geometry.isNotEmpty()) {
-        out.add(NodeCascadeUpdate.GeometryChange(node.nodeId, result.geometry))
+        out.add(element = NodeCascadeUpdate.GeometryChange(nodeId = node.nodeId, geometry = result.geometry))
     }
 }
 

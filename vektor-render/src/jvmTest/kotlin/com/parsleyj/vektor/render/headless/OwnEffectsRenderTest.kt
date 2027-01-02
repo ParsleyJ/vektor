@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test
@@ -21,26 +21,42 @@ class OwnEffectsRenderTest {
         val different = mutableListOf<String>()
         for (element in ELEMENTS) {
             for (choice in 1 until (1 shl EFFECTS.size)) {
-                val effects = EFFECTS.filterIndexed { index, _ -> choice and (1 shl index) != 0 }.joinToString(" ")
-                val own = draw(element.value.replace(EFFECTS_HERE, effects))
-                val onGroup = draw("<g $effects>${element.value.replace(EFFECTS_HERE, "")}</g>")
-                val pixels = own.indices.count { index -> isDifferent(own[index], onGroup[index]) }
+                val effects =
+                    EFFECTS
+                        .filterIndexed {
+                            index,
+                            _,
+                            ->
+                            choice and (1 shl index) != 0
+                        }.joinToString(separator = " ")
+                val own = draw(content = element.value.replace(oldValue = EFFECTS_HERE, newValue = effects))
+                val onGroup =
+                    draw(content = "<g $effects>${element.value.replace(oldValue = EFFECTS_HERE, newValue = "")}</g>")
+                val pixels = own.indices.count { index -> isDifferent(first = own[index], second = onGroup[index]) }
                 if (pixels > 0) {
                     different += "${element.key} with $effects: $pixels pixels"
                 }
             }
         }
-        assertEquals(emptyList(), different)
+        assertEquals(expected = emptyList(), actual = different)
     }
 
     @Test
     fun `a mask that hides nothing leaves the blend mode as it is`() {
         for (element in ELEMENTS) {
-            val blended = draw(element.value.replace(EFFECTS_HERE, BLEND))
-            val normal = draw(element.value.replace(EFFECTS_HERE, ""))
-            val masked = draw(element.value.replace(EFFECTS_HERE, """$BLEND mask="url(#all)""""))
-            assertNotEquals(normal, blended, "${element.key} blends")
-            assertEquals(0, blended.indices.count { index -> isDifferent(blended[index], masked[index]) }, element.key)
+            val blended = draw(content = element.value.replace(oldValue = EFFECTS_HERE, newValue = BLEND))
+            val normal = draw(content = element.value.replace(oldValue = EFFECTS_HERE, newValue = ""))
+            val masked =
+                draw(content = element.value.replace(oldValue = EFFECTS_HERE, newValue = """$BLEND mask="url(#all)""""))
+            assertNotEquals(illegal = normal, actual = blended, message = "${element.key} blends")
+            assertEquals(
+                expected = 0,
+                actual =
+                    blended.indices.count { index ->
+                        isDifferent(first = blended[index], second = masked[index])
+                    },
+                message = element.key,
+            )
         }
     }
 
@@ -48,9 +64,9 @@ class OwnEffectsRenderTest {
         first: Color,
         second: Color,
     ): Boolean =
-        abs(first.red - second.red) > TOLERANCE ||
-            abs(first.green - second.green) > TOLERANCE ||
-            abs(first.blue - second.blue) > TOLERANCE
+        abs(x = first.red - second.red) > TOLERANCE ||
+            abs(x = first.green - second.green) > TOLERANCE ||
+            abs(x = first.blue - second.blue) > TOLERANCE
 
     private fun draw(content: String): List<Color> {
         val svg =
@@ -68,9 +84,14 @@ class OwnEffectsRenderTest {
             </svg>
             """.trimIndent()
         return runBlocking {
-            val drawing = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(SIDE, SIDE), background = ArgbColor.WHITE)
+            val drawing =
+                VektorRasterizer.rasterize(
+                    document = VektorParser.parse(xml = svg).doc,
+                    size = PixelSize(width = SIDE, height = SIDE),
+                    background = ArgbColor.WHITE,
+                )
             val pixels = drawing.bitmap.toRasterPixelMap()
-            List(SIDE * SIDE) { index -> pixels[index % SIDE, index / SIDE] }
+            List(size = SIDE * SIDE) { index -> pixels[index % SIDE, index / SIDE] }
         }
     }
 }
@@ -81,7 +102,13 @@ private const val EFFECTS_HERE = "@"
 private const val BLEND = """style="mix-blend-mode:multiply""""
 
 private val EFFECTS =
-    listOf("""filter="url(#blur)"""", """clip-path="url(#circle)"""", """mask="url(#upper)"""", """opacity="0.5"""", BLEND)
+    listOf(
+        """filter="url(#blur)"""",
+        """clip-path="url(#circle)"""",
+        """mask="url(#upper)"""",
+        """opacity="0.5"""",
+        BLEND,
+    )
 
 private const val RED_PICTURE =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC"

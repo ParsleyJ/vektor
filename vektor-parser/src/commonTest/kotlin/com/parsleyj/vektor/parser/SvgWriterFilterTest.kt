@@ -64,7 +64,8 @@ private val FUNCTIONS: List<String> =
         "blur(0.25px) sepia(0.123456) drop-shadow(0px 0px 0px #000000)",
     )
 
-private fun String.filterValue(): String = substringAfter(" filter=\"", missingDelimiterValue = "").substringBefore('"')
+private fun String.filterValue(): String =
+    substringAfter(delimiter = " filter=\"", missingDelimiterValue = "").substringBefore(delimiter = '"')
 
 class SvgWriterFilterTest {
     @Test
@@ -79,36 +80,50 @@ class SvgWriterFilterTest {
             for (own in attributes) {
                 val result =
                     roundTrip(
-                        """<svg xmlns:xlink="http://www.w3.org/1999/xlink"><defs><filter id="f" $own>$PRIMITIVES</filter></defs>""" +
-                            """<rect id="shape" width="9" height="9" filter="url(#f)"/></svg>""",
+                        xml =
+                            """<svg xmlns:xlink="http://www.w3.org/1999/xlink"><defs><filter id="f" $own>$PRIMITIVES</filter></defs>""" +
+                                """<rect id="shape" width="9" height="9" filter="url(#f)"/></svg>""",
                     )
 
-                assertEquals(result.original.structure(), result.reparsed.structure(), result.written)
+                assertEquals(
+                    expected = result.original.structure(),
+                    actual = result.reparsed.structure(),
+                    message = result.written,
+                )
             }
         }
 
     @Test
     fun `filter functions keep their form`() =
         runTest {
-            val written = FUNCTIONS.map { roundTrip("""<svg><rect width="9" height="9" filter="$it"/></svg>""").written.filterValue() }
+            val written =
+                FUNCTIONS.map {
+                    roundTrip(xml = """<svg><rect width="9" height="9" filter="$it"/></svg>""").written.filterValue()
+                }
 
-            assertEquals(FUNCTIONS, written)
+            assertEquals(expected = FUNCTIONS, actual = written)
         }
 
     /** An element with such a primitive isn't drawn; without the attribute that is wrong, it would be. */
     @Test
     fun `a convolution in error stays in error`() =
         runTest {
-            val wrong = listOf("""kernelMatrix="1 2"""", """kernelMatrix="1" divisor="0"""", """kernelMatrix="1" targetX="1"""", "")
+            val wrong =
+                listOf(
+                    """kernelMatrix="1 2"""",
+                    """kernelMatrix="1" divisor="0"""",
+                    """kernelMatrix="1" targetX="1"""",
+                    "",
+                )
 
             val healed =
                 wrong.filterNot {
                     val filter = """<filter id="f"><feConvolveMatrix order="1" $it/></filter>"""
                     val xml = """<svg>$filter<rect width="9" height="9" filter="url(#f)"/></svg>"""
-                    "inError=true" in roundTrip(xml).reparsed.structure()
+                    "inError=true" in roundTrip(xml = xml).reparsed.structure()
                 }
 
-            assertEquals(emptyList(), healed)
+            assertEquals(expected = emptyList(), actual = healed)
         }
 
     @Test
@@ -116,15 +131,16 @@ class SvgWriterFilterTest {
         runTest {
             val written =
                 roundTrip(
-                    """<svg><filter id="f"><feFlood flood-color="rgba(255,0,0,0.5)" flood-opacity="0.5"/>""" +
-                        """<feFlood flood-color="currentColor" flood-opacity="0.5"/>""" +
-                        """<feDiffuseLighting lighting-color="currentColor"><feDistantLight/></feDiffuseLighting></filter>""" +
-                        """<rect width="9" height="9" filter="url(#f)"/></svg>""",
+                    xml =
+                        """<svg><filter id="f"><feFlood flood-color="rgba(255,0,0,0.5)" flood-opacity="0.5"/>""" +
+                            """<feFlood flood-color="currentColor" flood-opacity="0.5"/>""" +
+                            """<feDiffuseLighting lighting-color="currentColor"><feDistantLight/></feDiffuseLighting></filter>""" +
+                            """<rect width="9" height="9" filter="url(#f)"/></svg>""",
                 ).written
 
-            assertTrue("""flood-color="#ff0000" flood-opacity="0.25"""" in written, written)
-            assertTrue("""flood-color="currentColor" flood-opacity="0.5"""" in written, written)
-            assertTrue("""lighting-color="currentColor"""" in written, written)
+            assertTrue(actual = """flood-color="#ff0000" flood-opacity="0.25"""" in written, message = written)
+            assertTrue(actual = """flood-color="currentColor" flood-opacity="0.5"""" in written, message = written)
+            assertTrue(actual = """lighting-color="currentColor"""" in written, message = written)
         }
 
     @Test
@@ -132,36 +148,63 @@ class SvgWriterFilterTest {
         runTest {
             val doc =
                 VektorParser
-                    .parse("""<svg><filter id="f"><feOffset dx="1"/></filter><rect id="r" width="9" height="9"/></svg>""")
-                    .doc
+                    .parse(
+                        xml = """<svg><filter id="f"><feOffset dx="1"/></filter><rect id="r" width="9" height="9"/></svg>""",
+                    ).doc
             val picture =
                 FilterPrimitive.Image(
                     href = "",
-                    PreserveAspectRatio.DEFAULT,
-                    ImageRef.Resolved(object : ImageRef.CustomKey {}, 1, 1),
+                    preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+                    image = ImageRef.Resolved(key = object : ImageRef.CustomKey {}, width = 1, height = 1),
                 )
             val lists =
                 listOf(
-                    FilterPrimitive.Offset(1f, 1f),
-                    FilterPrimitive.ColorMatrix(ColorMatrixType.LuminanceToAlpha),
-                    FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(List(20) { 0.5f }.toPersistentList())),
-                    FilterPrimitive.ColorMatrix(ColorMatrixType.Saturate(-1f)),
-                    TransferFunction.Gamma(1f, 2f, 0f).let { FilterPrimitive.ComponentTransfer(r = it, g = it, b = it, a = it) },
-                    TransferFunction.Linear(2f, 0.1f).let {
+                    FilterPrimitive.Offset(dx = 1f, dy = 1f),
+                    FilterPrimitive.ColorMatrix(type = ColorMatrixType.LuminanceToAlpha),
+                    FilterPrimitive.ColorMatrix(
+                        type = ColorMatrixType.Matrix(values = List(size = 20) { 0.5f }.toPersistentList()),
+                    ),
+                    FilterPrimitive.ColorMatrix(type = ColorMatrixType.Saturate(s = -1f)),
+                    TransferFunction.Gamma(amplitude = 1f, exponent = 2f, offset = 0f).let {
+                        FilterPrimitive.ComponentTransfer(r = it, g = it, b = it, a = it)
+                    },
+                    TransferFunction.Linear(slope = 2f, intercept = 0.1f).let {
                         FilterPrimitive.ComponentTransfer(r = it, g = it, b = it, a = TransferFunction.Identity)
                     },
-                    FilterPrimitive.GaussianBlur(-1f),
-                    FilterPrimitive.DropShadow(1f, 1f, 1f, Color.Resolved(0f, 0f, 0f, 1f), floodOpacity = 1f, input = "a"),
+                    FilterPrimitive.GaussianBlur(stdDeviation = -1f),
+                    FilterPrimitive.DropShadow(
+                        dx = 1f,
+                        dy = 1f,
+                        stdDeviation = 1f,
+                        floodColor = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f),
+                        floodOpacity = 1f,
+                        input = "a",
+                    ),
                 )
 
             val silent =
                 lists.filter {
-                    val written = writeSvg(doc.set("r", Attributes.Style, Style(filter = FilterValue.Inline(persistentListOf(it)))))
+                    val written =
+                        writeSvg(
+                            doc =
+                                doc.set(
+                                    svgId = "r",
+                                    attr = Attributes.Style,
+                                    value = Style(filter = FilterValue.Inline(primitives = persistentListOf(it))),
+                                ),
+                        )
                     written.issues.none { issue -> "'filter'" in issue.message } || """filter=""" in written.svg
                 }
-            val image = writeSvg(doc.set("f", SvgFilter.Primitives, persistentListOf(picture)))
+            val image =
+                writeSvg(doc = doc.set(svgId = "f", attr = SvgFilter.Primitives, value = persistentListOf(picture)))
 
-            assertEquals(emptyList(), silent)
-            assertTrue(image.issues.any { "<filter id=\"f\">" in it.message && "feImage" in it.message }, image.issues.toString())
+            assertEquals(expected = emptyList(), actual = silent)
+            assertTrue(
+                actual =
+                    image.issues.any {
+                        "<filter id=\"f\">" in it.message && "feImage" in it.message
+                    },
+                message = image.issues.toString(),
+            )
         }
 }

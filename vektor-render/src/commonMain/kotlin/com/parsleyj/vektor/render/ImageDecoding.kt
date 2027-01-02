@@ -30,23 +30,29 @@ public object DefaultImageDecoder : ImageDecoder {
      * The range is 1 through [DEFAULT_MAX_IMAGE_PIXELS]; outside it, throws [IllegalArgumentException].
      */
     public fun withMaxPixels(maxPixels: Long): ImageDecoder {
-        require(maxPixels in 1..DEFAULT_MAX_IMAGE_PIXELS) { "maxPixels must be between 1 and $DEFAULT_MAX_IMAGE_PIXELS" }
-        return LimitedImageDecoder(maxPixels)
+        require(value = maxPixels in 1..DEFAULT_MAX_IMAGE_PIXELS) {
+            "maxPixels must be between 1 and $DEFAULT_MAX_IMAGE_PIXELS"
+        }
+        return LimitedImageDecoder(maxPixels = maxPixels)
     }
 
-    override suspend fun decode(bytes: ByteArray): DecodedImage? = decodeImageBytes(bytes, DEFAULT_MAX_IMAGE_PIXELS)
+    override suspend fun decode(bytes: ByteArray): DecodedImage? =
+        decodeImageBytes(bytes = bytes, maxPixels = DEFAULT_MAX_IMAGE_PIXELS)
 }
 
 private data class LimitedImageDecoder(
     val maxPixels: Long,
 ) : ImageDecoder {
-    override suspend fun decode(bytes: ByteArray): DecodedImage? = decodeImageBytes(bytes, maxPixels)
+    override suspend fun decode(bytes: ByteArray): DecodedImage? =
+        decodeImageBytes(bytes = bytes, maxPixels = maxPixels)
 }
 
 /** [DefaultImageDecoder] with warnings for refused, reduced and partial pictures. */
 @InternalVektorApi
 public fun warningImageDecoder(onIssue: (SvgIssue) -> Unit): ImageDecoder =
-    requireNotNull(warningImageDecoder(onIssue, null)) { "default decoder must be built in" }
+    requireNotNull(
+        value = warningImageDecoder(onIssue = onIssue, decoder = null),
+    ) { "default decoder must be built in" }
 
 /** Adds built-in picture warnings, or returns null for a custom [decoder]. */
 @InternalVektorApi
@@ -63,17 +69,17 @@ public fun warningImageDecoder(
     return object : ImageDecoder {
         override suspend fun decode(bytes: ByteArray): DecodedImage? {
             val picture =
-                decodeImageBytes(bytes, limit) { pixels ->
+                decodeImageBytes(bytes = bytes, maxPixels = limit) { pixels ->
                     onIssue(
                         SvgIssue(
-                            Severity.Warning,
-                            "an embedded picture declares $pixels pixels, more than the decoder limit of $limit pixels",
+                            severity = Severity.Warning,
+                            message = "an embedded picture declares $pixels pixels, more than the decoder limit of $limit pixels",
                             source = null,
                         ),
                     )
                 }
-            warnIfPartial(picture, onIssue)
-            warnIfReduced(picture?.key as? BitmapKey, onIssue)
+            warnIfPartial(picture = picture, onIssue = onIssue)
+            warnIfReduced(key = picture?.key as? BitmapKey, onIssue = onIssue)
             return picture
         }
     }
@@ -88,8 +94,8 @@ private fun warnIfPartial(
     }
     onIssue(
         SvgIssue(
-            Severity.Warning,
-            "an embedded picture of ${picture.width} × ${picture.height} pixels is cut off or damaged; only the part that can be read is drawn",
+            severity = Severity.Warning,
+            message = "an embedded picture of ${picture.width} × ${picture.height} pixels is cut off or damaged; only the part that can be read is drawn",
             source = null,
         ),
     )
@@ -103,8 +109,8 @@ private fun warnIfReduced(
     val drawn = key.bitmap
     onIssue(
         SvgIssue(
-            Severity.Warning,
-            "an embedded picture of ${original.width} × ${original.height} pixels is drawn from a copy of ${drawn.width} × ${drawn.height}",
+            severity = Severity.Warning,
+            message = "an embedded picture of ${original.width} × ${original.height} pixels is drawn from a copy of ${drawn.width} × ${drawn.height}",
             source = null,
         ),
     )

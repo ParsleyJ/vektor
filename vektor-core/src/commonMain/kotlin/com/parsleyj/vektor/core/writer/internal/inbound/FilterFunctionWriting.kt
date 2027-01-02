@@ -28,11 +28,11 @@ private const val MATRIX_TOLERANCE: Float = 1e-5f
 
 /** The CSS functions for [primitives], or null when one of them is no function's result (ADR-0007). */
 internal fun filterFunctions(primitives: List<FilterPrimitive>): String? {
-    val functions = primitives.map(::filterFunction)
+    val functions = primitives.map(transform = ::filterFunction)
     return if (null in functions) {
         null
     } else {
-        functions.joinToString(" ").ifEmpty { NONE_KEYWORD }
+        functions.joinToString(separator = " ").ifEmpty { NONE_KEYWORD }
     }
 }
 
@@ -42,19 +42,19 @@ private fun filterFunction(p: FilterPrimitive): String? {
     }
     return when (p) {
         is FilterPrimitive.GaussianBlur -> {
-            unsigned(p.stdDeviation)?.let { "$BLUR_FUNCTION($it$PIXELS)" }
+            unsigned(v = p.stdDeviation)?.let { "$BLUR_FUNCTION($it$PIXELS)" }
         }
 
         is FilterPrimitive.DropShadow -> {
-            shadow(p)
+            shadow(p = p)
         }
 
         is FilterPrimitive.ColorMatrix -> {
-            colorMatrix(p.type)
+            colorMatrix(type = p.type)
         }
 
         is FilterPrimitive.ComponentTransfer -> {
-            transfer(p)
+            transfer(p = p)
         }
 
         is FilterPrimitive.Flood,
@@ -81,17 +81,17 @@ private fun unsigned(
     most: Float = Float.POSITIVE_INFINITY,
 ): String? =
     if (v in 0f..most) {
-        num(v)
+        num(v = v)
     } else {
         null
     }
 
 private fun shadow(p: FilterPrimitive.DropShadow): String? =
-    unsigned(p.stdDeviation)?.let { blur ->
+    unsigned(v = p.stdDeviation)?.let { blur ->
         withOpacity(
-            p.floodColor,
-            p.floodOpacity,
-        )?.let { "$SHADOW_FUNCTION(${num(p.dx)}$PIXELS ${num(p.dy)}$PIXELS $blur$PIXELS ${color(it)})" }
+            color = p.floodColor,
+            opacity = p.floodOpacity,
+        )?.let { "$SHADOW_FUNCTION(${num(v = p.dx)}$PIXELS ${num(v = p.dy)}$PIXELS $blur$PIXELS ${color(c = it)})" }
     }
 
 private fun withOpacity(
@@ -115,16 +115,16 @@ private fun withOpacity(
 private fun colorMatrix(type: ColorMatrixType): String? =
     when (type) {
         is ColorMatrixType.Saturate -> {
-            unsigned(type.s)?.let { "$SATURATE_FUNCTION($it)" }
+            unsigned(v = type.s)?.let { "$SATURATE_FUNCTION($it)" }
         }
 
         is ColorMatrixType.HueRotate -> {
-            "$HUE_ROTATE_FUNCTION(${num(type.degrees)}$DEGREES)"
+            "$HUE_ROTATE_FUNCTION(${num(v = type.degrees)}$DEGREES)"
         }
 
         is ColorMatrixType.Matrix -> {
-            amountOf(GRAYSCALE, type.values)?.let { "$GRAYSCALE_FUNCTION(${num(it)})" }
-                ?: amountOf(SEPIA, type.values)?.let { "$SEPIA_FUNCTION(${num(it)})" }
+            amountOf(full = GRAYSCALE, matrix = type.values)?.let { "$GRAYSCALE_FUNCTION(${num(v = it)})" }
+                ?: amountOf(full = SEPIA, matrix = type.values)?.let { "$SEPIA_FUNCTION(${num(v = it)})" }
         }
 
         ColorMatrixType.LuminanceToAlpha -> {
@@ -140,7 +140,7 @@ private fun amountOf(
     if (matrix.size != full.size) {
         return null
     }
-    val amount = round((1f - matrix.first()) / (1f - full.first()) * AMOUNT_STEPS) / AMOUNT_STEPS
+    val amount = round(x = (1f - matrix.first()) / (1f - full.first()) * AMOUNT_STEPS) / AMOUNT_STEPS
     val isMix =
         matrix.indices.all { index ->
             val identity =
@@ -149,7 +149,7 @@ private fun amountOf(
                 } else {
                     0f
                 }
-            abs(matrix[index] - (identity + (full[index] - identity) * amount)) <= MATRIX_TOLERANCE
+            abs(x = matrix[index] - (identity + (full[index] - identity) * amount)) <= MATRIX_TOLERANCE
         }
     return if (isMix && amount in 0f..1f) {
         amount
@@ -162,12 +162,18 @@ private fun transfer(p: FilterPrimitive.ComponentTransfer): String? =
     when (val colour = p.r) {
         is TransferFunction.Linear -> {
             when (p) {
-                onColours(TransferFunction.Linear(colour.slope, 0f)) -> unsigned(colour.slope)?.let { "$BRIGHTNESS_FUNCTION($it)" }
+                onColours(
+                    f = TransferFunction.Linear(slope = colour.slope, intercept = 0f),
+                ),
+                ->
+                    unsigned(v = colour.slope)?.let {
+                        "$BRIGHTNESS_FUNCTION($it)"
+                    }
 
                 onColours(
-                    TransferFunction.Linear(colour.slope, (1f - colour.slope) / 2f),
+                    f = TransferFunction.Linear(slope = colour.slope, intercept = (1f - colour.slope) / 2f),
                 ),
-                -> unsigned(colour.slope)?.let { "$CONTRAST_FUNCTION($it)" }
+                -> unsigned(v = colour.slope)?.let { "$CONTRAST_FUNCTION($it)" }
 
                 else -> null
             }
@@ -175,15 +181,15 @@ private fun transfer(p: FilterPrimitive.ComponentTransfer): String? =
 
         is TransferFunction.Table -> {
             val amount = colour.values.firstOrNull() ?: 0f
-            if (p == onColours(TransferFunction.Table(persistentListOf(amount, 1f - amount)))) {
-                unsigned(amount, most = 1f)?.let { "$INVERT_FUNCTION($it)" }
+            if (p == onColours(f = TransferFunction.Table(values = persistentListOf(amount, 1f - amount)))) {
+                unsigned(v = amount, most = 1f)?.let { "$INVERT_FUNCTION($it)" }
             } else {
                 null
             }
         }
 
         TransferFunction.Identity -> {
-            opacity(p)
+            opacity(p = p)
         }
 
         is TransferFunction.Discrete,
@@ -199,8 +205,15 @@ private fun opacity(p: FilterPrimitive.ComponentTransfer): String? {
     return when (val alpha = p.a) {
         is TransferFunction.Table -> {
             val amount = alpha.values.lastOrNull() ?: 0f
-            if (p == FilterPrimitive.ComponentTransfer(same, same, same, TransferFunction.Table(persistentListOf(0f, amount)))) {
-                unsigned(amount, most = 1f)?.let { "$OPACITY_FUNCTION($it)" }
+            if (p ==
+                FilterPrimitive.ComponentTransfer(
+                    r = same,
+                    g = same,
+                    b = same,
+                    a = TransferFunction.Table(values = persistentListOf(0f, amount)),
+                )
+            ) {
+                unsigned(v = amount, most = 1f)?.let { "$OPACITY_FUNCTION($it)" }
             } else {
                 null
             }

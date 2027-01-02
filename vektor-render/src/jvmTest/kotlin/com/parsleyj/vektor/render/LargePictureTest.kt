@@ -41,35 +41,53 @@ class LargePictureTest {
     fun `default limit reports a picture that declares too many pixels`() =
         runTest {
             val issues = mutableListOf<SvgIssue>()
-            assertNull(warningImageDecoder(issues::add).decode(progressiveJpeg(claimedSide = 65_000)))
-            assertTrue(issues.any { it.message.contains(DEFAULT_MAX_IMAGE_PIXELS.toString()) })
+            assertNull(
+                actual =
+                    warningImageDecoder(
+                        onIssue = issues::add,
+                    ).decode(bytes = progressiveJpeg(claimedSide = 65_000)),
+            )
+            assertTrue(actual = issues.any { it.message.contains(other = DEFAULT_MAX_IMAGE_PIXELS.toString()) })
         }
 
     @Test
     fun `ordinary photo sizes and a long panorama stay whole`() =
         runTest {
-            for (size in listOf(IntSize(4000, 3000), IntSize(4032, 3024), IntSize(4080, 3072), IntSize(12000, 1000))) {
-                val decoded = DefaultImageDecoder.decode(blackPng(size.width, size.height)).let(::assertNotNull)
-                val bitmap = assertIs<BitmapKey>(decoded.key).bitmap
-                assertEquals(size, IntSize(decoded.width, decoded.height))
-                assertEquals(size, IntSize(bitmap.width, bitmap.height))
+            for (size in listOf(
+                IntSize(width = 4000, height = 3000),
+                IntSize(width = 4032, height = 3024),
+                IntSize(width = 4080, height = 3072),
+                IntSize(width = 12000, height = 1000),
+            )) {
+                val decoded =
+                    DefaultImageDecoder
+                        .decode(
+                            bytes = blackPng(width = size.width, height = size.height),
+                        ).let(block = ::assertNotNull)
+                val bitmap = assertIs<BitmapKey>(value = decoded.key).bitmap
+                assertEquals(expected = size, actual = IntSize(width = decoded.width, height = decoded.height))
+                assertEquals(expected = size, actual = IntSize(width = bitmap.width, height = bitmap.height))
             }
         }
 
     @Test
     fun `a picture that claims more pixels than Skia can hold is refused before it is read`() =
         runTest {
-            assertNull(DefaultImageDecoder.decode(progressiveJpeg(claimedSide = 65_000)))
+            assertNull(actual = DefaultImageDecoder.decode(bytes = progressiveJpeg(claimedSide = 65_000)))
         }
 
     @Test
     fun `a large picture that is cut off shows the part that is there`() =
         runTest {
             for (format in listOf("jpg", "png")) {
-                val whole = encoded(filled(5000, 4000, AwtColor.RED), format)
-                val decoded = DefaultImageDecoder.decode(whole.copyOf(whole.size * 6 / 10)).let(::assertNotNull)
-                val pixels = assertIs<BitmapKey>(decoded.key).bitmap.toRasterPixelMap()
-                assertTrue(pixels[pixels.width / 2, pixels.height / 4].red > 0.9f, format)
+                val whole = encoded(image = filled(width = 5000, height = 4000, color = AwtColor.RED), format = format)
+                val decoded =
+                    DefaultImageDecoder
+                        .decode(
+                            bytes = whole.copyOf(newSize = whole.size * 6 / 10),
+                        ).let(block = ::assertNotNull)
+                val pixels = assertIs<BitmapKey>(value = decoded.key).bitmap.toRasterPixelMap()
+                assertTrue(actual = pixels[pixels.width / 2, pixels.height / 4].red > 0.9f, message = format)
             }
         }
 
@@ -77,15 +95,34 @@ class LargePictureTest {
     fun `a picture that is cut off or damaged gives a warning in every size and format`() =
         runTest {
             for (format in listOf("jpg", "png", "gif")) {
-                for (size in listOf(IntSize(200, 100), IntSize(5000, 4000))) {
-                    val whole = encoded(noise(size), format)
-                    val damaged = whole.copyOf().also { bytes -> bytes.fill(0x55, bytes.size / 2, bytes.size / 2 + 16) }
+                for (size in listOf(IntSize(width = 200, height = 100), IntSize(width = 5000, height = 4000))) {
+                    val whole = encoded(image = noise(size = size), format = format)
+                    val damaged =
+                        whole.copyOf().also { bytes ->
+                            bytes.fill(
+                                element = 0x55,
+                                fromIndex = bytes.size / 2,
+                                toIndex =
+                                    bytes.size / 2 + 16,
+                            )
+                        }
                     val name = "$format $size"
 
-                    assertEquals(0, partialWarnings(whole), name)
-                    assertEquals(1, partialWarnings(whole.copyOf(whole.size * 6 / 10)), "$name cut off")
+                    assertEquals(expected = 0, actual = partialWarnings(bytes = whole), message = name)
+                    assertEquals(
+                        expected = 1,
+                        actual =
+                            partialWarnings(
+                                bytes =
+                                    whole.copyOf(
+                                        newSize =
+                                            whole.size * 6 / 10,
+                                    ),
+                            ),
+                        message = "$name cut off",
+                    )
                     if (format == "png") {
-                        assertEquals(1, partialWarnings(damaged), "$name damaged")
+                        assertEquals(expected = 1, actual = partialWarnings(bytes = damaged), message = "$name damaged")
                     }
                 }
             }
@@ -94,31 +131,35 @@ class LargePictureTest {
     @Test
     fun `thin lines of a large picture stay in its smaller copy`() =
         runTest {
-            val lines = filled(12_000, 6000, AwtColor.WHITE)
+            val lines = filled(width = 12_000, height = 6000, color = AwtColor.WHITE)
             for (x in 0 until lines.width step 40) {
                 for (y in 0 until lines.height) {
                     lines.setRGB(x, y, AwtColor.BLACK.rgb)
                 }
             }
-            val decoded = DefaultImageDecoder.decode(encoded(lines, "png")).let(::assertNotNull)
-            val pixels = assertIs<BitmapKey>(decoded.key).bitmap.toRasterPixelMap()
+            val decoded =
+                DefaultImageDecoder
+                    .decode(
+                        bytes = encoded(image = lines, format = "png"),
+                    ).let(block = ::assertNotNull)
+            val pixels = assertIs<BitmapKey>(value = decoded.key).bitmap.toRasterPixelMap()
             val spacing = 40f * pixels.width / lines.width
             for (line in 1 until 100) {
                 val x = (line * spacing).toInt()
                 val darkest = (x - 1..x + 1).minOf { pixels[it, pixels.height / 2].red }
-                assertTrue(darkest < 0.95f, "line $line is gone")
+                assertTrue(actual = darkest < 0.95f, message = "line $line is gone")
             }
         }
 
     @Test
     fun `a colour profile counts in small and in large pictures`() =
         runTest {
-            for (size in listOf(IntSize(40, 30), IntSize(5000, 4000))) {
-                val decoded = DefaultImageDecoder.decode(displayP3Png(size)).let(::assertNotNull)
-                val pixel = assertIs<BitmapKey>(decoded.key).bitmap.toRasterPixelMap()[20, 20]
-                assertEquals(0f, pixel.red, 0.02f, "$size")
-                assertEquals(0.8f, pixel.green, 0.02f, "$size")
-                assertEquals(0.03f, pixel.blue, 0.03f, "$size")
+            for (size in listOf(IntSize(width = 40, height = 30), IntSize(width = 5000, height = 4000))) {
+                val decoded = DefaultImageDecoder.decode(bytes = displayP3Png(size = size)).let(block = ::assertNotNull)
+                val pixel = assertIs<BitmapKey>(value = decoded.key).bitmap.toRasterPixelMap()[20, 20]
+                assertEquals(expected = 0f, actual = pixel.red, absoluteTolerance = 0.02f, message = "$size")
+                assertEquals(expected = 0.8f, actual = pixel.green, absoluteTolerance = 0.02f, message = "$size")
+                assertEquals(expected = 0.03f, actual = pixel.blue, absoluteTolerance = 0.03f, message = "$size")
             }
         }
 
@@ -129,48 +170,52 @@ class LargePictureTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8">
+                        xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8">
                     <defs>
                         <pattern id="tile" width="8" height="8">$picture</pattern>
                         <filter id="effect"><feImage href="same.png"/></filter>
                     </defs>
-                    ${picture.repeat(8)}
+                    ${picture.repeat(n = 8)}
                 </svg>""",
                     ).doc
-            val bytes = blackPng(4000, 4000)
-            assertEquals(2022, bytes.size)
+            val bytes = blackPng(width = 4000, height = 4000)
+            assertEquals(expected = 2022, actual = bytes.size)
             val reads = mutableListOf<String>()
             val decoder = CountingDecoder()
             val loaded =
                 loadAssets(
-                    doc,
-                    AssetResolver { href ->
-                        reads += href
-                        bytes
-                    },
-                    decoder,
+                    doc = doc,
+                    resolver =
+                        AssetResolver { href ->
+                            reads += href
+                            bytes
+                        },
+                    decoder = decoder,
                 )
-            assertEquals(listOf("same.png"), reads)
-            assertEquals(1, decoder.count)
+            assertEquals(expected = listOf(element = "same.png"), actual = reads)
+            assertEquals(expected = 1, actual = decoder.count)
             val keys = mutableListOf<ImageRef.Key>()
             loaded.walk { node ->
                 when {
                     node is SvgImage -> {
-                        keys += assertIs<ImageRef.Resolved>(node.href).key
+                        keys += assertIs<ImageRef.Resolved>(value = node.href).key
                     }
 
                     node is SvgPattern -> {
-                        keys += assertIs<ImageRef.Resolved>(assertIs<SvgImage>(node.tile.single()).href).key
+                        keys +=
+                            assertIs<ImageRef.Resolved>(value = assertIs<SvgImage>(value = node.tile.single()).href).key
                     }
 
                     node is SvgFilter -> {
                         keys +=
-                            assertIs<ImageRef.Resolved>(assertIs<FilterPrimitive.Image>(node.primitives.single()).image).key
+                            assertIs<ImageRef.Resolved>(
+                                value = assertIs<FilterPrimitive.Image>(value = node.primitives.single()).image,
+                            ).key
                     }
                 }
             }
-            assertEquals(10, keys.size)
-            keys.forEach { assertSame(keys.first(), it) }
+            assertEquals(expected = 10, actual = keys.size)
+            keys.forEach { assertSame(expected = keys.first(), actual = it) }
         }
 }
 
@@ -180,14 +225,14 @@ private class CountingDecoder : ImageDecoder {
 
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
         count++
-        return DefaultImageDecoder.decode(bytes)
+        return DefaultImageDecoder.decode(bytes = bytes)
     }
 }
 
 private fun blackPng(
     width: Int,
     height: Int,
-): ByteArray = encoded(BufferedImage(width, height, BufferedImage.TYPE_BYTE_BINARY), "png")
+): ByteArray = encoded(image = BufferedImage(width, height, BufferedImage.TYPE_BYTE_BINARY), format = "png")
 
 private fun filled(
     width: Int,
@@ -204,7 +249,7 @@ private fun filled(
 
 /** Stripes of many colours, so that every part of the encoded file matters. */
 private fun noise(size: IntSize): BufferedImage {
-    val image = filled(size.width, size.height, AwtColor.RED)
+    val image = filled(width = size.width, height = size.height, color = AwtColor.RED)
     for (x in 0 until size.width) {
         for (y in 0 until size.height) {
             image.setRGB(x, y, x * y * 31)
@@ -216,7 +261,7 @@ private fun noise(size: IntSize): BufferedImage {
 /** How many warnings about a file that is cut off or damaged [bytes] give. */
 private suspend fun partialWarnings(bytes: ByteArray): Int {
     val issues = mutableListOf<SvgIssue>()
-    assertNotNull(warningImageDecoder { issues += it }.decode(bytes))
+    assertNotNull(actual = warningImageDecoder { issues += it }.decode(bytes = bytes))
     return issues.count { "cut off or damaged" in it.message }
 }
 
@@ -237,7 +282,7 @@ private fun progressiveJpeg(claimedSide: Int): ByteArray {
         writer.output = stream
         val param = writer.defaultWriteParam
         param.progressiveMode = ImageWriteParam.MODE_DEFAULT
-        writer.write(null, IIOImage(filled(8, 8, AwtColor.RED), null, null), param)
+        writer.write(null, IIOImage(filled(width = 8, height = 8, color = AwtColor.RED), null, null), param)
     }
     writer.dispose()
     val jpeg = bytes.toByteArray()
@@ -252,9 +297,16 @@ private fun progressiveJpeg(claimedSide: Int): ByteArray {
 /** The Display P3 colour (19, 200, 59), which is (0, 204, 8) in sRGB. */
 private fun displayP3Png(size: IntSize): ByteArray {
     val color = byteArrayOf(19, 200.toByte(), 59, -1)
-    val info = ImageInfo(size.width, size.height, ColorType.RGBA_8888, ColorAlphaType.OPAQUE, ColorSpace.displayP3)
-    val pixels = ByteArray(size.width * size.height * color.size) { color[it % color.size] }
-    return Image.makeRaster(info, pixels, size.width * color.size).use { image ->
-        checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).use { it.bytes }
+    val info =
+        ImageInfo(
+            width = size.width,
+            height = size.height,
+            colorType = ColorType.RGBA_8888,
+            alphaType = ColorAlphaType.OPAQUE,
+            colorSpace = ColorSpace.displayP3,
+        )
+    val pixels = ByteArray(size = size.width * size.height * color.size) { color[it % color.size] }
+    return Image.makeRaster(imageInfo = info, bytes = pixels, rowBytes = size.width * color.size).use { image ->
+        checkNotNull(value = image.encodeToData(format = EncodedImageFormat.PNG)).use { it.bytes }
     }
 }

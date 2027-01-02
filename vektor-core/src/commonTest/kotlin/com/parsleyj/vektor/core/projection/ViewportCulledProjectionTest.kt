@@ -93,18 +93,18 @@ class ViewportCulledProjectionTest {
     fun `in-view - null viewport and default call are equal no-arg default is null`() {
         // A doc with two circles in the viewBox.
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 circle(cx = 30f, cy = 50f, r = 10f)
                 circle(cx = 70f, cy = 50f, r = 10f)
             }
 
-        val defaultTree = VektorPipeline.renderTree(doc)
-        val explicitNull = VektorPipeline.renderTree(doc, viewport = null)
+        val defaultTree = VektorPipeline.renderTree(document = doc)
+        val explicitNull = VektorPipeline.renderTree(document = doc, viewport = null)
 
         assertEquals(
-            defaultTree,
-            explicitNull,
-            "renderTree() and renderTree(viewport = null) must produce identical output",
+            expected = defaultTree,
+            actual = explicitNull,
+            message = "renderTree() and renderTree(viewport = null) must produce identical output",
         )
     }
 
@@ -121,22 +121,23 @@ class ViewportCulledProjectionTest {
     fun `in-view - viewport covering the whole viewBox equals null-viewport output`() {
         // viewBox is 100×100. The "huge" viewport completely covers it.
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 circle(cx = 30f, cy = 50f, r = 10f)
                 circle(cx = 70f, cy = 50f, r = 10f)
             }
 
         // A viewport that exactly matches the viewBox: nothing can be outside it.
-        val coveringViewport = Rect(0f, 0f, 100f, 100f)
+        val coveringViewport = Rect(x = 0f, y = 0f, width = 100f, height = 100f)
 
-        val noViewportTree = VektorPipeline.renderTree(doc)
-        val coveringTree = VektorPipeline.renderTree(doc, viewport = coveringViewport)
+        val noViewportTree = VektorPipeline.renderTree(document = doc)
+        val coveringTree = VektorPipeline.renderTree(document = doc, viewport = coveringViewport)
 
         assertEquals(
-            noViewportTree,
-            coveringTree,
-            "a viewport that covers the whole viewBox must produce the same tree as no viewport. " +
-                "PASSES at scaffold (isCulled stub never culls).",
+            expected = noViewportTree,
+            actual = coveringTree,
+            message =
+                "a viewport that covers the whole viewBox must produce the same tree as no viewport. " +
+                    "PASSES at scaffold (isCulled stub never culls).",
         )
     }
 
@@ -146,7 +147,7 @@ class ViewportCulledProjectionTest {
         lateinit var leafB: SvgCircle
 
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                 // Leaf A: centre cx=30, r=10 → geometry [20,40)×[40,60) — in viewport [0,80)×[0,100)
                 leafA = circle(cx = 30f, cy = 50f, r = 10f)
                 // Leaf B: centre cx=170, r=10 → geometry [160,180)×[40,60) — outside viewport on x
@@ -156,21 +157,22 @@ class ViewportCulledProjectionTest {
         // Viewport covers only the left 80 units of the 200-wide viewBox.
         val viewport = Rect(x = 0f, y = 0f, width = 80f, height = 100f)
 
-        val projected = VektorPipeline.renderTree(doc, viewport = viewport)
-        val nodeIds = collectPathLikeNodeIds(projected)
+        val projected = VektorPipeline.renderTree(document = doc, viewport = viewport)
+        val nodeIds = collectPathLikeNodeIds(renderables = projected)
 
         assertNotNull(
-            nodeIds.firstOrNull { it == leafA.nodeId },
-            "leaf A (cx=30, inside viewport) must be present in projected output",
+            actual = nodeIds.firstOrNull { it == leafA.nodeId },
+            message = "leaf A (cx=30, inside viewport) must be present in projected output",
         )
 
         // The core assertion: B must be absent when culling works.
         val leafBPresent = nodeIds.any { it == leafB.nodeId }
         assertEquals(
             expected = false,
-            leafBPresent,
-            "leaf B (cx=170, fully outside viewport x=[0,80)) must NOT appear in projected output. " +
-                "FAILS now: isCulled stub always returns false, so B is projected.",
+            actual = leafBPresent,
+            message =
+                "leaf B (cx=170, fully outside viewport x=[0,80)) must NOT appear in projected output. " +
+                    "FAILS now: isCulled stub always returns false, so B is projected.",
         )
     }
 
@@ -192,21 +194,22 @@ class ViewportCulledProjectionTest {
         lateinit var leafC: SvgCircle
 
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                 // cx=80, r=15 → geometry x∈[65,95); viewport x∈[0,80) → overlap at [65,80)
                 leafC = circle(cx = 80f, cy = 50f, r = 15f)
             }
 
         val viewport = Rect(x = 0f, y = 0f, width = 80f, height = 100f)
 
-        val projected = VektorPipeline.renderTree(doc, viewport = viewport)
-        val nodeIds = collectPathLikeNodeIds(projected)
+        val projected = VektorPipeline.renderTree(document = doc, viewport = viewport)
+        val nodeIds = collectPathLikeNodeIds(renderables = projected)
 
         assertNotNull(
-            nodeIds.firstOrNull { it == leafC.nodeId },
-            "leaf C (cx=80, r=15, geometry x=[65,95)) straddles the viewport edge at x=80 " +
-                "and must NOT be culled — partial overlap means visible. " +
-                "PASSES at scaffold (no cull).",
+            actual = nodeIds.firstOrNull { it == leafC.nodeId },
+            message =
+                "leaf C (cx=80, r=15, geometry x=[65,95)) straddles the viewport edge at x=80 " +
+                    "and must NOT be culled — partial overlap means visible. " +
+                    "PASSES at scaffold (no cull).",
         )
     }
 
@@ -228,7 +231,7 @@ class ViewportCulledProjectionTest {
 
         val strokeWidth = 20f
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                 // cx=88, r=3 → geometry x∈[85,91) — fully outside viewport x∈[0,80)
                 // stroke outset by strokeWidth/2=10 → stroke bounds x∈[75,101)
                 // stroke bounds DO intersect viewport [0,80): overlap at [75,80) → keep
@@ -239,7 +242,7 @@ class ViewportCulledProjectionTest {
                         r = 3f,
                         style =
                             Style(
-                                stroke = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+                                stroke = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
                                 strokeWidth = strokeWidth,
                             ),
                     )
@@ -249,15 +252,16 @@ class ViewportCulledProjectionTest {
         // but its stroke bounds [75,101) straddle the edge.
         val viewport = Rect(x = 0f, y = 0f, width = 80f, height = 100f)
 
-        val projected = VektorPipeline.renderTree(doc, viewport = viewport)
-        val nodeIds = collectPathLikeNodeIds(projected)
+        val projected = VektorPipeline.renderTree(document = doc, viewport = viewport)
+        val nodeIds = collectPathLikeNodeIds(renderables = projected)
 
         assertNotNull(
-            nodeIds.firstOrNull { it == leafD.nodeId },
-            "leaf D (cx=88, r=3, strokeWidth=20): geometry x=[85,91) is outside viewport " +
-                "but stroke bounds x=[75,101) cross into viewport [0,80). " +
-                "The stroke-halo cull guard (plan §2.5) must keep D. " +
-                "PASSES at scaffold (no cull).",
+            actual = nodeIds.firstOrNull { it == leafD.nodeId },
+            message =
+                "leaf D (cx=88, r=3, strokeWidth=20): geometry x=[85,91) is outside viewport " +
+                    "but stroke bounds x=[75,101) cross into viewport [0,80). " +
+                    "The stroke-halo cull guard (plan §2.5) must keep D. " +
+                    "PASSES at scaffold (no cull).",
         )
     }
 
@@ -300,7 +304,7 @@ class ViewportCulledProjectionTest {
         lateinit var nodeY: SvgCircle // a stable "always visible" anchor
 
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                 // Node Y: always in the left viewport — anchor for "output is non-empty"
                 nodeY = circle(cx = 30f, cy = 50f, r = 10f)
                 // Node X: cx=150, r=10 → geometry [140,160)×[40,60)
@@ -311,38 +315,41 @@ class ViewportCulledProjectionTest {
 
         // Step 1: viewport A covers x∈[0,80) — excludes node X at [140,160).
         val viewportA = Rect(x = 0f, y = 0f, width = 80f, height = 100f)
-        val step1Output = projectWith(cache, doc, viewportA)
-        val step1Ids = collectPathLikeNodeIds(step1Output)
+        val step1Output = projectWith(cache = cache, doc = doc, viewport = viewportA)
+        val step1Ids = collectPathLikeNodeIds(renderables = step1Output)
 
         // Gate: X must be absent after step 1 (it was culled under viewport A).
         val xAbsentInStep1 = step1Ids.none { it == nodeX.nodeId }
         assertEquals(
             expected = true,
-            xAbsentInStep1,
-            "step 1 (viewport A): node X (cx=150) must be absent — it is outside viewport x=[0,80). " +
-                "FAILS now: isCulled stub always returns false, so X is projected.",
+            actual = xAbsentInStep1,
+            message =
+                "step 1 (viewport A): node X (cx=150) must be absent — it is outside viewport x=[0,80). " +
+                    "FAILS now: isCulled stub always returns false, so X is projected.",
         )
 
         // Step 2: viewport B covers x∈[100,200) — includes node X.
         val viewportB = Rect(x = 100f, y = 0f, width = 100f, height = 100f)
-        val step2Output = projectWith(cache, doc, viewportB)
-        val step2Ids = collectPathLikeNodeIds(step2Output)
+        val step2Output = projectWith(cache = cache, doc = doc, viewport = viewportB)
+        val step2Ids = collectPathLikeNodeIds(renderables = step2Output)
 
         // Gate: X must be present after step 2 (scroll-back correctness).
         assertNotNull(
-            step2Ids.firstOrNull { it == nodeX.nodeId },
-            "step 2 (viewport B): node X (cx=150) must be present — viewport B covers x=[100,200). " +
-                "Fails if the cache served the stale null from step 1 (missing viewport-bucket axis). " +
-                "Also fails now because step 1 did not cull X (isCulled stub).",
+            actual = step2Ids.firstOrNull { it == nodeX.nodeId },
+            message =
+                "step 2 (viewport B): node X (cx=150) must be present — viewport B covers x=[100,200). " +
+                    "Fails if the cache served the stale null from step 1 (missing viewport-bucket axis). " +
+                    "Also fails now because step 1 did not cull X (isCulled stub).",
         )
 
         // Differential: X in step 2 must equal X in a fresh (no-cache) projection under viewport B.
-        val freshStep2 = projectWith(ProjectionCache(maxEntries = 0), doc, viewportB)
+        val freshStep2 = projectWith(cache = ProjectionCache(maxEntries = 0), doc = doc, viewport = viewportB)
         assertEquals(
-            collectPathLikeNodeIds(freshStep2),
-            step2Ids,
-            "scroll-back: the set of projected node IDs under viewport B must equal a fresh " +
-                "no-cache projection under the same viewport. Stale cache → fewer IDs.",
+            expected = collectPathLikeNodeIds(renderables = freshStep2),
+            actual = step2Ids,
+            message =
+                "scroll-back: the set of projected node IDs under viewport B must equal a fresh " +
+                    "no-cache projection under the same viewport. Stale cache → fewer IDs.",
         )
     }
 
@@ -370,19 +377,20 @@ class ViewportCulledProjectionTest {
     @Test
     fun `count surrogate - N=1000 flat doc projected with 10pct viewport yields in-view-only count`() {
         val n = 1000
-        val doc = buildFlatLeafDoc(n)
+        val doc = buildFlatLeafDoc(n = n)
         // Viewport covers x∈[0,100) — the first ~10% of the 1000-unit viewBox.
         val viewport = Rect(x = 0f, y = 0f, width = 100f, height = 20f)
 
-        val projected = VektorPipeline.renderTree(doc, viewport = viewport)
-        val leafCount = countPathLikes(projected)
+        val projected = VektorPipeline.renderTree(document = doc, viewport = viewport)
+        val leafCount = countPathLikes(renderables = projected)
 
         assertEquals(
-            expectedInViewLeafCount,
-            leafCount,
-            "N=$n flat doc with viewport x=[0,100): expected $expectedInViewLeafCount in-view leaves. " +
-                "FAILS now: isCulled stub → all $n leaves projected (count=$leafCount). " +
-                "FLAG FOR GREEN: confirm expected count = $expectedInViewLeafCount.",
+            expected = expectedInViewLeafCount,
+            actual = leafCount,
+            message =
+                "N=$n flat doc with viewport x=[0,100): expected $expectedInViewLeafCount in-view leaves. " +
+                    "FAILS now: isCulled stub → all $n leaves projected (count=$leafCount). " +
+                    "FLAG FOR GREEN: confirm expected count = $expectedInViewLeafCount.",
         )
     }
 
@@ -411,41 +419,54 @@ class ViewportCulledProjectionTest {
     fun `count surrogate - projected leaf count is independent of N N=1000 vs N=4000`() {
         val viewport = Rect(x = 0f, y = 0f, width = 100f, height = 20f)
 
-        val doc1000 = buildFlatLeafDoc(1000)
-        val count1000 = countPathLikes(VektorPipeline.renderTree(doc1000, viewport = viewport))
+        val doc1000 = buildFlatLeafDoc(n = 1000)
+        val count1000 = countPathLikes(renderables = VektorPipeline.renderTree(document = doc1000, viewport = viewport))
 
-        val doc4000 = buildFlatLeafDoc(4000)
-        val count4000 = countPathLikes(VektorPipeline.renderTree(doc4000, viewport = viewport))
+        val doc4000 = buildFlatLeafDoc(n = 4000)
+        val count4000 = countPathLikes(renderables = VektorPipeline.renderTree(document = doc4000, viewport = viewport))
 
         assertEquals(
-            count1000,
-            count4000,
-            "N=1000 and N=4000 must yield the same projected-leaf count under the same 10%-covering viewport. " +
-                "FAILS now: no cull → count1000=$count1000, count4000=$count4000 (both equal N). " +
-                "With culling: both should equal $expectedInViewLeafCount.",
+            expected = count1000,
+            actual = count4000,
+            message =
+                "N=1000 and N=4000 must yield the same projected-leaf count under the same 10%-covering viewport. " +
+                    "FAILS now: no cull → count1000=$count1000, count4000=$count4000 (both equal N). " +
+                    "With culling: both should equal $expectedInViewLeafCount.",
         )
     }
 
     @Test
     fun `mask content and a feImage target are culled where their transform-origin puts them`() {
-        val view = Rect(0f, 0f, 100f, 100f)
-        val upperLeft = Build.rect(0f, 0f, 30f, 30f)
-        val halfTurn = Affine.scale(-1f, -1f)
-        val origin = Style(transformOrigin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Percent(0.5f)))
+        val view = Rect(x = 0f, y = 0f, width = 100f, height = 100f)
+        val upperLeft = Build.rect(x = 0f, y = 0f, width = 30f, height = 30f)
+        val halfTurn = Affine.scale(sx = -1f, sy = -1f)
+        val origin =
+            Style(
+                transformOrigin =
+                    TransformOrigin(
+                        x = OriginComponent.Percent(fraction = 0.5f),
+                        y = OriginComponent.Percent(fraction = 0.5f),
+                    ),
+            )
         val turned =
             mapOf(
                 "shape" to upperLeft.copy(style = origin, transform = halfTurn, id = "t"),
-                "group" to Build.g(persistentListOf(upperLeft), style = origin, transform = halfTurn, id = "t"),
+                "group" to
+                    Build.g(children = persistentListOf(upperLeft), style = origin, transform = halfTurn, id = "t"),
             )
         for (content in turned) {
-            val masked = maskedLowerRight(content.value)
-            val filtered = filteredLowerRight(content.value)
+            val masked = maskedLowerRight(content = content.value)
+            val filtered = filteredLowerRight(target = content.value)
 
-            assertEquals(VektorPipeline.renderTree(masked), VektorPipeline.renderTree(masked, viewport = view), "mask, ${content.key}")
             assertEquals(
-                VektorPipeline.renderTree(filtered),
-                VektorPipeline.renderTree(filtered, viewport = view),
-                "feImage, ${content.key}",
+                expected = VektorPipeline.renderTree(document = masked),
+                actual = VektorPipeline.renderTree(document = masked, viewport = view),
+                message = "mask, ${content.key}",
+            )
+            assertEquals(
+                expected = VektorPipeline.renderTree(document = filtered),
+                actual = VektorPipeline.renderTree(document = filtered, viewport = view),
+                message = "feImage, ${content.key}",
             )
         }
     }
@@ -453,20 +474,36 @@ class ViewportCulledProjectionTest {
     @Test
     fun `a transform on the root element counts for what is in view and for a non-scaling stroke`() {
         val fromRight = Affine(a = 0.5f, b = 0f, c = 0f, d = 0.5f, e = -100f, f = 0f)
-        val movedIn = Build.rect(210f, 10f, 30f, 30f, style = HAIRLINE)
-        val movedOut = Build.rect(10f, 10f, 30f, 30f, style = HAIRLINE)
-        val onRoot = Build.svg(viewBox = VIEW, children = persistentListOf(movedIn, movedOut)).copy(transform = fromRight)
+        val movedIn = Build.rect(x = 210f, y = 10f, width = 30f, height = 30f, style = HAIRLINE)
+        val movedOut = Build.rect(x = 10f, y = 10f, width = 30f, height = 30f, style = HAIRLINE)
+        val onRoot =
+            Build
+                .svg(
+                    viewBox = VIEW,
+                    children = persistentListOf(movedIn, movedOut),
+                ).copy(transform = fromRight)
         val onGroup =
             Build.svg(
                 viewBox = VIEW,
-                children = persistentListOf(Build.g(persistentListOf(movedIn, movedOut), transform = fromRight)),
+                children =
+                    persistentListOf(
+                        Build.g(children = persistentListOf(movedIn, movedOut), transform = fromRight),
+                    ),
             )
 
-        val shapes = VektorPipeline.renderTree(Build.document(onRoot), viewport = VIEW).flatMap { node -> shapesIn(node) }
-        val inGroup = VektorPipeline.renderTree(Build.document(onGroup), viewport = VIEW).flatMap { node -> shapesIn(node) }
+        val shapes =
+            VektorPipeline
+                .renderTree(
+                    document = Build.document(root = onRoot),
+                    viewport = VIEW,
+                ).flatMap { node -> shapesIn(node = node) }
+        val inGroup =
+            VektorPipeline.renderTree(document = Build.document(root = onGroup), viewport = VIEW).flatMap { node ->
+                shapesIn(node = node)
+            }
 
-        assertEquals(listOf(movedIn.nodeId), shapes.map { shape -> shape.nodeId })
-        assertEquals(inGroup, shapes)
+        assertEquals(expected = listOf(element = movedIn.nodeId), actual = shapes.map { shape -> shape.nodeId })
+        assertEquals(expected = inGroup, actual = shapes)
     }
 
     /**
@@ -480,38 +517,39 @@ class ViewportCulledProjectionTest {
         viewport: Rect? = null,
     ): List<Renderable> =
         VektorPipeline(
-            InliningExpandUses(),
-            InheritingCascadeStyle(),
-            BasicShapesProjectGeometry(cache),
-            RootFitToCanvas(),
-        ).renderTree(doc, viewport = viewport)
+            expandUses = InliningExpandUses(),
+            cascadeStyle = InheritingCascadeStyle(),
+            projectGeometry = BasicShapesProjectGeometry(cache = cache),
+            fitToCanvas = RootFitToCanvas(),
+        ).renderTree(document = doc, viewport = viewport)
 
     /**
      * Recursively collect every [PathLike.nodeId] from the projected tree.
      * Used to assert presence/absence of leaves without caring about tree
      * depth.
      */
-    private fun collectPathLikeNodeIds(renderables: List<Renderable>): Set<NodeId> = CollectPathLikeNodeIds.from(renderables)
+    private fun collectPathLikeNodeIds(renderables: List<Renderable>): Set<NodeId> =
+        CollectPathLikeNodeIds.from(renderables = renderables)
 }
 
 // =============================================================================
 // File-level private helpers (no local funs, no closures over mutable var)
 // =============================================================================
 
-private val VIEW: Rect = Rect(0f, 0f, 100f, 100f)
+private val VIEW: Rect = Rect(x = 0f, y = 0f, width = 100f, height = 100f)
 
 private val HAIRLINE: Style =
     Style(
-        stroke = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+        stroke = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
         strokeWidth = 1f,
         vectorEffect = VectorEffect.NonScalingStroke,
     )
 
 private fun shapesIn(node: Renderable): List<PathLike> =
     when (node) {
-        is PathLike -> listOf(node)
+        is PathLike -> listOf(element = node)
 
-        is Container -> node.children.flatMap { child -> shapesIn(child) }
+        is Container -> node.children.flatMap { child -> shapesIn(node = child) }
 
         is ImageLike,
         is TextLike,
@@ -522,19 +560,24 @@ private fun shapesIn(node: Renderable): List<PathLike> =
 /** The lower right 30 units of a 100 unit canvas, behind a mask that holds [content]. */
 private fun maskedLowerRight(content: SvgNode): SvgDocument =
     svgDocOf(
-        Build.mask(persistentListOf(content), id = "m"),
-        Build.rect(70f, 70f, 30f, 30f, style = Style(mask = MaskValue.Ref("m"))),
-        viewBox = Rect(0f, 0f, 100f, 100f),
+        Build.mask(children = persistentListOf(content), id = "m"),
+        Build.rect(x = 70f, y = 70f, width = 30f, height = 30f, style = Style(mask = MaskValue.Ref(id = "m"))),
+        viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
     )
 
 /** The lower right 30 units of a 100 unit canvas, replaced by a filter that draws [target], whose id is "t". */
 private fun filteredLowerRight(target: SvgNode): SvgDocument {
-    val image = FilterPrimitive.Image("#t", PreserveAspectRatio.DEFAULT, ImageRef.Unresolved("#t"))
+    val image =
+        FilterPrimitive.Image(
+            href = "#t",
+            preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+            image = ImageRef.Unresolved(href = "#t"),
+        )
     return svgDocOf(
-        Build.defs(persistentListOf(target)),
+        Build.defs(children = persistentListOf(target)),
         Build.filter(id = "f", primitives = persistentListOf(image)),
-        Build.rect(70f, 70f, 30f, 30f, style = Style(filter = FilterValue.Ref("f"))),
-        viewBox = Rect(0f, 0f, 100f, 100f),
+        Build.rect(x = 70f, y = 70f, width = 30f, height = 30f, style = Style(filter = FilterValue.Ref(id = "f"))),
+        viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
     )
 }
 
@@ -549,8 +592,8 @@ private fun filteredLowerRight(target: SvgNode): SvgDocument {
  * accumulation (the DSL builder accumulates internally).
  */
 private fun buildFlatLeafDoc(n: Int): SvgDocument =
-    svgDoc(viewBox = Rect(0f, 0f, n.toFloat(), 20f)) {
-        repeat(n) { i ->
+    svgDoc(viewBox = Rect(x = 0f, y = 0f, width = n.toFloat(), height = 20f)) {
+        repeat(times = n) { i ->
             circle(cx = (i.toFloat() + 0.5f), cy = 10f, r = 0.4f)
         }
     }
@@ -561,7 +604,7 @@ private fun buildFlatLeafDoc(n: Int): SvgDocument =
  * A file-level `private fun` per house rules. Visits [Container] children
  * recursively via [countPathLikesInList].
  */
-private fun countPathLikes(renderables: List<Renderable>): Int = countPathLikesInList(renderables)
+private fun countPathLikes(renderables: List<Renderable>): Int = countPathLikesInList(renderables = renderables)
 
 /**
  * Inner recursion for [countPathLikes]. Separated as a named file-level
@@ -573,7 +616,7 @@ private fun countPathLikesInList(renderables: List<Renderable>): Int {
         when (r) {
             is PathLike -> total += 1
 
-            is Container -> total += countPathLikesInList(r.children)
+            is Container -> total += countPathLikesInList(renderables = r.children)
 
             is ImageLike,
             is TextLike,
@@ -595,7 +638,7 @@ private object CollectPathLikeNodeIds {
     /** Collect all [PathLike.nodeId]s from [renderables] into a [Set]. */
     fun from(renderables: List<Renderable>): Set<NodeId> {
         val acc = mutableSetOf<NodeId>()
-        collectInto(renderables, acc)
+        collectInto(renderables = renderables, acc = acc)
         return acc
     }
 
@@ -609,9 +652,9 @@ private object CollectPathLikeNodeIds {
     ) {
         for (r in renderables) {
             when (r) {
-                is PathLike -> acc.add(r.nodeId)
+                is PathLike -> acc.add(element = r.nodeId)
 
-                is Container -> collectInto(r.children, acc)
+                is Container -> collectInto(renderables = r.children, acc = acc)
 
                 is ImageLike,
                 is TextLike,

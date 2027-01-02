@@ -56,9 +56,9 @@ internal fun anyChordWithin(
 ): Boolean {
     val limit = radius * radius
     for (i in 0 until chords.size step FLOATS_PER_CHORD) {
-        val start = Point(chords[i], chords[i + OFFSET_Y0])
-        val end = Point(chords[i + OFFSET_X1], chords[i + OFFSET_Y1])
-        if (segmentDistanceSquared(start, end, point) <= limit) {
+        val start = Point(x = chords[i], y = chords[i + OFFSET_Y0])
+        val end = Point(x = chords[i + OFFSET_X1], y = chords[i + OFFSET_Y1])
+        if (segmentDistanceSquared(start = start, end = end, point = point) <= limit) {
             return true
         }
     }
@@ -76,7 +76,10 @@ private fun segmentDistanceSquared(
     val lengthSquared = dx * dx + dy * dy
     val t =
         if (lengthSquared > 0f) {
-            (((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared).coerceIn(0f, 1f)
+            (((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared).coerceIn(
+                minimumValue = 0f,
+                maximumValue = 1f,
+            )
         } else {
             0f
         }

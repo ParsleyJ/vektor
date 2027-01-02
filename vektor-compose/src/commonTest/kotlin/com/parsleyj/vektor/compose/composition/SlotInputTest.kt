@@ -53,18 +53,22 @@ class SlotInputTest {
         runComposeUiTest {
             var tileTaps = 0
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(svg = FRAME_OVER_PICTURE, modifier = Modifier.fillMaxSize()) {
-                        Slot(key = "tile", placement = SlotPlacement.Element("tile")) {
-                            Box(Modifier.fillMaxSize().clickable { tileTaps++ })
+                        Slot(key = "tile", placement = SlotPlacement.Element(id = "tile")) {
+                            Box(modifier = Modifier.fillMaxSize().clickable { tileTaps++ })
                         }
                     }
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput { click(at(50f, 25f)) }
+            onNodeWithTag(testTag = "canvas").performTouchInput { click(position = at(x = 50f, y = 25f)) }
             waitForIdle()
-            assertEquals(1, tileTaps, "a tap on the ring over the tile reaches the tile's clickable")
+            assertEquals(
+                expected = 1,
+                actual = tileTaps,
+                message = "a tap on the ring over the tile reaches the tile's clickable",
+            )
         }
 
     /**
@@ -77,32 +81,54 @@ class SlotInputTest {
             var tileTaps = 0
             val targetTaps = ArrayList<InputTargetTap>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         svg = PLACEHOLDER_OVER_PICTURE,
                         modifier = Modifier.fillMaxSize(),
-                        inputTargets = setOf("ph"),
+                        inputTargets = setOf(element = "ph"),
                         onInputTarget = { tap -> targetTaps += tap },
                     ) {
-                        Slot(key = "tile", placement = SlotPlacement.Element("tile")) {
-                            Box(Modifier.fillMaxSize().clickable { tileTaps++ })
+                        Slot(key = "tile", placement = SlotPlacement.Element(id = "tile")) {
+                            Box(modifier = Modifier.fillMaxSize().clickable { tileTaps++ })
                         }
                     }
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput { click(at(50f, 50f)) }
+            onNodeWithTag(testTag = "canvas").performTouchInput { click(position = at(x = 50f, y = 50f)) }
             waitForIdle()
             val tap = targetTaps.single()
-            assertEquals("ph", tap.id)
-            assertEquals(50f, tap.position.x, 1f, "tap x in template units")
-            assertEquals(50f, tap.position.y, 1f, "tap y in template units")
-            assertEquals(0, tileTaps, "the target consumes the tap, so the slot below gets none")
+            assertEquals(expected = "ph", actual = tap.id)
+            assertEquals(
+                expected = 50f,
+                actual = tap.position.x,
+                absoluteTolerance = 1f,
+                message = "tap x in template units",
+            )
+            assertEquals(
+                expected = 50f,
+                actual = tap.position.y,
+                absoluteTolerance = 1f,
+                message = "tap y in template units",
+            )
+            assertEquals(
+                expected = 0,
+                actual = tileTaps,
+                message = "the target consumes the tap, so the slot below gets none",
+            )
 
-            onNodeWithTag("canvas").performTouchInput { click(at(32f, 32f)) }
+            onNodeWithTag(testTag = "canvas").performTouchInput { click(position = at(x = 32f, y = 32f)) }
             waitForIdle()
-            assertEquals(1, targetTaps.size, "a tap off the circle, inside its bounding box, is not the target's")
-            assertEquals(1, tileTaps, "a tap off the target's shape reaches the slot below")
+            assertEquals(
+                expected = 1,
+                actual = targetTaps.size,
+                message = "a tap off the circle, inside its bounding box, is not the target's",
+            )
+            assertEquals(
+                expected = 1,
+                actual = tileTaps,
+                message = "a tap off the target's shape reaches the slot below",
+            )
         }
 
     /** The tap area of a marked shape includes what its markers draw, and nothing between them. */
@@ -111,23 +137,34 @@ class SlotInputTest {
         runComposeUiTest {
             val targetTaps = ArrayList<InputTargetTap>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         svg = LINE_WITH_MARKER,
                         modifier = Modifier.fillMaxSize(),
-                        inputTargets = setOf("line"),
+                        inputTargets = setOf(element = "line"),
                         onInputTarget = { tap -> targetTaps += tap },
                     ) {}
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput { click(at(80f, 35f)) }
+            onNodeWithTag(testTag = "canvas").performTouchInput { click(position = at(x = 80f, y = 35f)) }
             waitForIdle()
-            assertEquals(listOf("line"), targetTaps.map { tap -> tap.id }, "a tap on the marker, off the line")
+            assertEquals(
+                expected = listOf(element = "line"),
+                actual =
+                    targetTaps.map { tap ->
+                        tap.id
+                    },
+                message = "a tap on the marker, off the line",
+            )
 
-            onNodeWithTag("canvas").performTouchInput { click(at(40f, 35f)) }
+            onNodeWithTag(testTag = "canvas").performTouchInput { click(position = at(x = 40f, y = 35f)) }
             waitForIdle()
-            assertEquals(1, targetTaps.size, "a tap inside the common box, off the line and off the marker")
+            assertEquals(
+                expected = 1,
+                actual = targetTaps.size,
+                message = "a tap inside the common box, off the line and off the marker",
+            )
         }
 
     /**
@@ -142,55 +179,69 @@ class SlotInputTest {
             var longPresses = 0
             var zoom = 1f
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(svg = THREE_SMALL_BOXES, modifier = Modifier.fillMaxSize()) {
-                        Slot(key = "drag", placement = SlotPlacement.Element("drag")) {
+                        Slot(key = "drag", placement = SlotPlacement.Element(id = "drag")) {
                             Box(
-                                Modifier.fillMaxSize().pointerInput(Unit) {
-                                    detectDragGestures { change, _ ->
-                                        change.consume()
-                                        farthestDragWidths = maxOf(farthestDragWidths, change.position.x / size.width)
-                                    }
-                                },
+                                modifier =
+                                    Modifier.fillMaxSize().pointerInput(key1 = Unit) {
+                                        detectDragGestures { change, _ ->
+                                            change.consume()
+                                            farthestDragWidths =
+                                                maxOf(a = farthestDragWidths, b = change.position.x / size.width)
+                                        }
+                                    },
                             )
                         }
-                        Slot(key = "tap", placement = SlotPlacement.Element("tap")) {
+                        Slot(key = "tap", placement = SlotPlacement.Element(id = "tap")) {
                             Box(
-                                Modifier.fillMaxSize().pointerInput(Unit) {
-                                    detectTapGestures(onDoubleTap = { doubleTaps++ }, onLongPress = { longPresses++ })
-                                },
+                                modifier =
+                                    Modifier.fillMaxSize().pointerInput(key1 = Unit) {
+                                        detectTapGestures(
+                                            onDoubleTap = { doubleTaps++ },
+                                            onLongPress = { longPresses++ },
+                                        )
+                                    },
                             )
                         }
-                        Slot(key = "pinch", placement = SlotPlacement.Element("pinch")) {
+                        Slot(key = "pinch", placement = SlotPlacement.Element(id = "pinch")) {
                             Box(
-                                Modifier.fillMaxSize().pointerInput(Unit) {
-                                    detectTransformGestures { _, _, gestureZoom, _ -> zoom *= gestureZoom }
-                                },
+                                modifier =
+                                    Modifier.fillMaxSize().pointerInput(key1 = Unit) {
+                                        detectTransformGestures { _, _, gestureZoom, _ -> zoom *= gestureZoom }
+                                    },
                             )
                         }
                     }
                 }
             }
             waitForIdle()
-            val canvas = onNodeWithTag("canvas")
+            val canvas = onNodeWithTag(testTag = "canvas")
             // The drag slot spans x 10..20: x = 50 is 4 box widths from its left edge.
             canvas.performTouchInput {
-                down(at(15f, 15f))
-                moveTo(at(30f, 15f))
-                moveTo(at(50f, 15f))
+                down(position = at(x = 15f, y = 15f))
+                moveTo(position = at(x = 30f, y = 15f))
+                moveTo(position = at(x = 50f, y = 15f))
                 up()
             }
-            canvas.performTouchInput { doubleClick(at(15f, 50f)) }
-            canvas.performTouchInput { longClick(at(15f, 50f)) }
-            canvas.performTouchInput { pinch(at(14f, 85f), at(0f, 85f), at(16f, 85f), at(60f, 85f)) }
+            canvas.performTouchInput { doubleClick(position = at(x = 15f, y = 50f)) }
+            canvas.performTouchInput { longClick(position = at(x = 15f, y = 50f)) }
+            canvas.performTouchInput {
+                pinch(
+                    start0 = at(x = 14f, y = 85f),
+                    end0 = at(x = 0f, y = 85f),
+                    start1 = at(x = 16f, y = 85f),
+                    end1 = at(x = 60f, y = 85f),
+                )
+            }
             waitForIdle()
             assertTrue(
-                farthestDragWidths >= 3f,
-                "the drag keeps delivering moves 3 box widths outside the slot; got $farthestDragWidths widths",
+                actual = farthestDragWidths >= 3f,
+                message = "the drag keeps delivering moves 3 box widths outside the slot; got $farthestDragWidths widths",
             )
-            assertEquals(1, doubleTaps, "double tap")
-            assertEquals(1, longPresses, "long press")
-            assertTrue(zoom > 1f, "the pinch zooms; got $zoom")
+            assertEquals(expected = 1, actual = doubleTaps, message = "double tap")
+            assertEquals(expected = 1, actual = longPresses, message = "long press")
+            assertTrue(actual = zoom > 1f, message = "the pinch zooms; got $zoom")
         }
 
     /**
@@ -206,41 +257,49 @@ class SlotInputTest {
             var topObserved = 0
             var bottomTaps = 0
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(svg = OVERLAPPING_SLOTS, modifier = Modifier.fillMaxSize()) {
-                        Slot(key = "bottom", placement = SlotPlacement.Element("bottom")) {
-                            Box(Modifier.fillMaxSize().clickable { bottomTaps++ })
+                        Slot(key = "bottom", placement = SlotPlacement.Element(id = "bottom")) {
+                            Box(modifier = Modifier.fillMaxSize().clickable { bottomTaps++ })
                         }
-                        Slot(key = "top", placement = SlotPlacement.Element("top")) {
+                        Slot(key = "top", placement = SlotPlacement.Element(id = "top")) {
                             val content =
                                 if (topConsumes) {
                                     Modifier.clickable { topTaps++ }
                                 } else {
-                                    Modifier.pointerInput(Unit) { observeDowns { topObserved++ } }
+                                    Modifier.pointerInput(key1 = Unit) { observeDowns { topObserved++ } }
                                 }
-                            Box(Modifier.fillMaxSize().then(content))
+                            Box(modifier = Modifier.fillMaxSize().then(other = content))
                         }
                     }
                 }
             }
             waitForIdle()
-            val canvas = onNodeWithTag("canvas")
-            canvas.performTouchInput { click(at(55f, 55f)) }
+            val canvas = onNodeWithTag(testTag = "canvas")
+            canvas.performTouchInput { click(position = at(x = 55f, y = 55f)) }
             waitForIdle()
-            assertEquals(1, topTaps, "the upper slot gets the tap")
-            assertEquals(0, bottomTaps, "the upper slot consumed it")
+            assertEquals(expected = 1, actual = topTaps, message = "the upper slot gets the tap")
+            assertEquals(expected = 0, actual = bottomTaps, message = "the upper slot consumed it")
 
-            canvas.performTouchInput { click(at(33f, 33f)) }
+            canvas.performTouchInput { click(position = at(x = 33f, y = 33f)) }
             waitForIdle()
-            assertEquals(1, topTaps, "the upper slot's clipped-away corner is not its own")
-            assertEquals(1, bottomTaps, "a tap in the clipped-away corner falls through")
+            assertEquals(
+                expected = 1,
+                actual = topTaps,
+                message = "the upper slot's clipped-away corner is not its own",
+            )
+            assertEquals(expected = 1, actual = bottomTaps, message = "a tap in the clipped-away corner falls through")
 
             topConsumes = false
             waitForIdle()
-            canvas.performTouchInput { click(at(55f, 55f)) }
+            canvas.performTouchInput { click(position = at(x = 55f, y = 55f)) }
             waitForIdle()
-            assertTrue(topObserved > 0, "the observing upper slot sees the tap")
-            assertEquals(2, bottomTaps, "an unconsumed tap falls through to the slot below")
+            assertTrue(actual = topObserved > 0, message = "the observing upper slot sees the tap")
+            assertEquals(
+                expected = 2,
+                actual = bottomTaps,
+                message = "an unconsumed tap falls through to the slot below",
+            )
         }
 
     /**
@@ -259,30 +318,45 @@ class SlotInputTest {
                         hostZoom *= zoomChange
                         hostPan += panChange
                     }
-                Box(Modifier.size(100.dp).testTag("canvas").transformable(hostState)) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas").transformable(state = hostState)) {
                     Vektor(svg = PICTURE_ONLY, modifier = Modifier.fillMaxSize()) {
-                        Slot(key = "tile", placement = SlotPlacement.Element("tile")) {
-                            Box(Modifier.fillMaxSize().pointerInput(Unit) { dragWithOneFinger { dx -> slotDragX += dx } })
+                        Slot(key = "tile", placement = SlotPlacement.Element(id = "tile")) {
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxSize().pointerInput(key1 = Unit) {
+                                        dragWithOneFinger { dx ->
+                                            slotDragX +=
+                                                dx
+                                        }
+                                    },
+                            )
                         }
                     }
                 }
             }
             waitForIdle()
-            val canvas = onNodeWithTag("canvas")
+            val canvas = onNodeWithTag(testTag = "canvas")
             canvas.performTouchInput {
-                down(at(40f, 50f))
-                moveTo(at(50f, 50f))
-                moveTo(at(60f, 50f))
+                down(position = at(x = 40f, y = 50f))
+                moveTo(position = at(x = 50f, y = 50f))
+                moveTo(position = at(x = 60f, y = 50f))
                 up()
             }
             waitForIdle()
-            assertTrue(slotDragX > 0f, "the one-finger drag moves the slot; got $slotDragX")
-            assertEquals(Offset.Zero, hostPan, "the host sees the slot's drag consumed")
-            assertEquals(1f, hostZoom, "a one-finger drag does not zoom")
+            assertTrue(actual = slotDragX > 0f, message = "the one-finger drag moves the slot; got $slotDragX")
+            assertEquals(expected = Offset.Zero, actual = hostPan, message = "the host sees the slot's drag consumed")
+            assertEquals(expected = 1f, actual = hostZoom, message = "a one-finger drag does not zoom")
 
-            canvas.performTouchInput { pinch(at(45f, 50f), at(25f, 50f), at(55f, 50f), at(75f, 50f)) }
+            canvas.performTouchInput {
+                pinch(
+                    start0 = at(x = 45f, y = 50f),
+                    end0 = at(x = 25f, y = 50f),
+                    start1 = at(x = 55f, y = 50f),
+                    end1 = at(x = 75f, y = 50f),
+                )
+            }
             waitForIdle()
-            assertTrue(hostZoom > 1f, "the pinch over the slot zooms the host; got $hostZoom")
+            assertTrue(actual = hostZoom > 1f, message = "the pinch over the slot zooms the host; got $hostZoom")
         }
 }
 
@@ -290,7 +364,7 @@ class SlotInputTest {
 private fun TouchInjectionScope.at(
     x: Float,
     y: Float,
-): Offset = Offset(width * x / 100f, height * y / 100f)
+): Offset = Offset(x = width * x / 100f, y = height * y / 100f)
 
 /** Calls [onDown] for every down, consuming nothing. */
 private suspend fun PointerInputScope.observeDowns(onDown: () -> Unit) {

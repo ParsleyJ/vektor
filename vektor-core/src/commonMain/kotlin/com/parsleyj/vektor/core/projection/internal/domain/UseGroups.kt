@@ -17,7 +17,8 @@ private const val SYMBOL_WIDTH_KEY = "use symbol width"
 private const val SYMBOL_HEIGHT_KEY = "use symbol height"
 
 /** The `data` of a group around the copy of one shape, next to the [own] entries of the `<use>`. */
-internal fun shapeCopyData(own: ImmutableMap<String, String>): ImmutableMap<String, String> = own.toPersistentMap().put(SHAPE_COPY_KEY, "")
+internal fun shapeCopyData(own: ImmutableMap<String, String>): ImmutableMap<String, String> =
+    own.toPersistentMap().put(key = SHAPE_COPY_KEY, value = "")
 
 /** This node when it is a group around the copy of one shape, else `null`. */
 internal fun SvgNode.asShapeCopyOrNull(): SvgG? =
@@ -36,8 +37,8 @@ internal fun symbolContentData(
     height: Float?,
 ): ImmutableMap<String, String> =
     buildMap {
-        width?.let { put(SYMBOL_WIDTH_KEY, it.toString()) }
-        height?.let { put(SYMBOL_HEIGHT_KEY, it.toString()) }
+        width?.let { put(key = SYMBOL_WIDTH_KEY, value = it.toString()) }
+        height?.let { put(key = SYMBOL_HEIGHT_KEY, value = it.toString()) }
     }.toPersistentMap()
 
 /** The viewport inside [node], which stands in [around], when it has the content of a `<symbol>`; else [around]. */
@@ -50,7 +51,7 @@ internal fun symbolViewportInside(
     return if (width == null && height == null) {
         around
     } else {
-        sizeOrNull(width ?: around?.width, height ?: around?.height)
+        sizeOrNull(width = width ?: around?.width, height = height ?: around?.height)
     }
 }
 
@@ -61,5 +62,5 @@ private fun sizeOrNull(
     if (width == null || height == null) {
         null
     } else {
-        Size(width, height)
+        Size(width = width, height = height)
     }

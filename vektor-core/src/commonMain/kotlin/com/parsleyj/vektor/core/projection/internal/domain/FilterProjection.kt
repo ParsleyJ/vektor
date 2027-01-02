@@ -45,13 +45,19 @@ internal fun projectFragment(
 ): ImmutableList<Renderable>? {
     if (id in scope.visited) {
         scope.onIssue.report(
-            SvgIssue(Severity.Warning, "feImage href '#${id.issueValue()}' is recursive; primitive disabled", null),
+            issue =
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "feImage href '#${id.issueValue()}' is recursive; primitive disabled",
+                    source = null,
+                ),
         )
         return null
     }
-    val target = scope.doc.nodeById(id) ?: return null
-    val content = scope.inside(scope.ctx.viewportLookup.around(target.nodeId))
-    val lowered = content.lower(target, scope.visited + id, ProjectionMode.Rendered) ?: return null
+    val target = scope.doc.nodeById(svgId = id) ?: return null
+    val content = scope.inside(viewport = scope.ctx.viewportLookup.around(nodeId = target.nodeId))
+    val lowered =
+        content.lower(node = target, visited = scope.visited + id, mode = ProjectionMode.Rendered) ?: return null
     return persistentListOf(lowered)
 }
 
@@ -123,59 +129,71 @@ internal object FilterProjection {
     internal fun project(
         scope: ProjectionScope,
         filter: FilterValue?,
-        subjectBounds: Rect = Rect(0f, 0f, 0f, 0f),
+        subjectBounds: Rect = Rect(x = 0f, y = 0f, width = 0f, height = 0f),
         currentColor: Color.Resolved = SvgInitialValues.COLOR,
     ): FilterGraphSpec? {
         val doc = scope.doc
         val onIssue = scope.onIssue
-        val viewport = scope.viewport?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: subjectBounds
+        val viewport =
+            scope.viewport?.let { size -> Rect(x = 0f, y = 0f, width = size.width, height = size.height) }
+                ?: subjectBounds
         return when (filter) {
             null -> {
                 null
             }
 
             is FilterValue.Ref -> {
-                val svgFilter = doc.filterById(filter.id)
+                val svgFilter = doc.filterById(svgId = filter.id)
                 if (svgFilter == null) {
                     onIssue.report(
-                        SvgIssue(
-                            Severity.Warning,
-                            "filter reference url(#${filter.id.issueValue()}) could not be resolved; element renders unfiltered",
-                            null,
-                        ),
+                        issue =
+                            SvgIssue(
+                                severity = Severity.Warning,
+                                message = "filter reference url(#${filter.id.issueValue()}) could not be resolved; element renders unfiltered",
+                                source = null,
+                            ),
                     )
                     null
                 } else {
-                    val region = resolveFilterRegion(svgFilter, subjectBounds, viewport)
+                    val region = resolveFilterRegion(filter = svgFilter, bbox = subjectBounds, viewport = viewport)
                     buildGraph(
-                        svgFilter.primitives,
-                        onIssue,
-                        UnitsContext(
-                            bbox = subjectBounds,
-                            viewport = viewport,
-                            primitiveUnits = svgFilter.primitiveUnits,
-                            region = region,
-                            currentColor = currentColor,
-                        ),
-                        scope,
+                        primitives = svgFilter.primitives,
+                        onIssue = onIssue,
+                        ctx =
+                            UnitsContext(
+                                bbox = subjectBounds,
+                                viewport = viewport,
+                                primitiveUnits = svgFilter.primitiveUnits,
+                                region = region,
+                                currentColor = currentColor,
+                            ),
+                        scope = scope,
                         linearRgb = svgFilter.colorInterpolationLinear,
-                    )?.also { reportEmptyRegion(filter.id, region, subjectBounds, onIssue) }
+                    )?.also {
+                        reportEmptyRegion(
+                            id = filter.id,
+                            region = region,
+                            bbox = subjectBounds,
+                            onIssue = onIssue,
+                        )
+                    }
                 }
             }
 
             is FilterValue.Inline -> {
                 // CSS filter functions have no region, and their lengths are in user space.
                 buildGraph(
-                    filter.primitives,
-                    onIssue,
-                    UnitsContext(
-                        bbox = subjectBounds,
-                        viewport = viewport,
-                        primitiveUnits = FilterUnits.USER_SPACE_ON_USE,
-                        region = null,
-                        currentColor = currentColor,
-                    ),
-                    scope,
+                    primitives = filter.primitives,
+                    onIssue = onIssue,
+                    ctx =
+                        UnitsContext(
+                            bbox = subjectBounds,
+                            viewport = viewport,
+                            primitiveUnits = FilterUnits.USER_SPACE_ON_USE,
+                            region = null,
+                            currentColor = currentColor,
+                        ),
+                    scope = scope,
                     // CSS filter functions are defined in sRGB (Filter Effects
                     // L1 §2): color-interpolation-filters does not apply.
                     linearRgb = false,
@@ -208,11 +226,11 @@ internal object FilterProjection {
             if (graph == null) {
                 FilterInputSpec.SourceGraphic
             } else {
-                FilterInputSpec.Node(graph.nodes.lastIndex)
+                FilterInputSpec.Node(index = graph.nodes.lastIndex)
             }
         val step =
             FilterNodeSpec(
-                op = RenderEffectSpec.Shader(effect),
+                op = RenderEffectSpec.Shader(effect = effect),
                 inputs = persistentListOf(input),
             )
         return if (graph == null) {
@@ -255,18 +273,22 @@ internal object FilterProjection {
                     is RenderEffectSpec.Turbulence,
                     is RenderEffectSpec.ImageRaster,
                     is RenderEffectSpec.ImageFragment,
-                    -> Pair(DEFAULT_REGION_OUTSET * bounds.width, DEFAULT_REGION_OUTSET * bounds.height)
+                    ->
+                        Pair(
+                            first = DEFAULT_REGION_OUTSET * bounds.width,
+                            second = DEFAULT_REGION_OUTSET * bounds.height,
+                        )
 
-                    else -> spreadPadding(node.op)
+                    else -> spreadPadding(spec = node.op)
                 }
             padX += outset.first
             padY += outset.second
         }
         return Rect(
-            bounds.x - padX,
-            bounds.y - padY,
-            bounds.width + 2f * padX,
-            bounds.height + 2f * padY,
+            x = bounds.x - padX,
+            y = bounds.y - padY,
+            width = bounds.width + 2f * padX,
+            height = bounds.height + 2f * padY,
         )
     }
 
@@ -300,107 +322,111 @@ internal object FilterProjection {
     private fun spreadPadding(spec: RenderEffectSpec): Pair<Float, Float> =
         when (spec) {
             is RenderEffectSpec.Blur -> {
-                Pair(BLUR_EXTENT_SIGMAS * spec.radius, BLUR_EXTENT_SIGMAS * spec.radius)
+                Pair(first = BLUR_EXTENT_SIGMAS * spec.radius, second = BLUR_EXTENT_SIGMAS * spec.radius)
             }
 
             is RenderEffectSpec.DropShadow -> {
-                Pair(abs(spec.dx) + BLUR_EXTENT_SIGMAS * spec.radius, abs(spec.dy) + BLUR_EXTENT_SIGMAS * spec.radius)
+                Pair(
+                    first = abs(x = spec.dx) + BLUR_EXTENT_SIGMAS * spec.radius,
+                    second =
+                        abs(x = spec.dy) + BLUR_EXTENT_SIGMAS * spec.radius,
+                )
             }
 
             is RenderEffectSpec.Flood -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             // Per-pixel colour ops: no geometric outset.
             is RenderEffectSpec.ColorMatrix -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             // Per-pixel, per-channel op: no geometric outset.
             is RenderEffectSpec.ComponentTransfer -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             // Geometric shift: symmetric abs outset so the displaced content is
             // not clipped regardless of the sign of dx/dy.
             is RenderEffectSpec.Offset -> {
-                Pair(abs(spec.dx), abs(spec.dy))
+                Pair(first = abs(x = spec.dx), second = abs(x = spec.dy))
             }
 
             // Outset by the kernel radius so dilate's fattened content is not
             // clipped by the layer rect. Erode shrinks inward; no outset needed,
             // so negative radii are clamped to zero.
             is RenderEffectSpec.Morphology -> {
-                Pair(maxOf(spec.rx, 0f), maxOf(spec.ry, 0f))
+                Pair(first = maxOf(a = spec.rx, b = 0f), second = maxOf(a = spec.ry, b = 0f))
             }
 
             // Outset by the kernel cell extent so the convolution's neighbourhood
             // sampling is not clipped by the layer rect. A disabled (in-error)
             // primitive applies no effect, so it needs no outset.
             is RenderEffectSpec.ConvolveMatrix -> {
-                convolutionPadding(spec)
+                convolutionPadding(spec = spec)
             }
 
             // Compositing ops combine inputs in place; each input's own spread
             // is already summed into the chain aggregate.
             is RenderEffectSpec.Blend -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             is RenderEffectSpec.Composite -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             RenderEffectSpec.Merge -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             // Lighting reads a 3x3 neighbourhood for the surface normal —
             // no meaningful geometric outset.
             is RenderEffectSpec.DiffuseLighting -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             is RenderEffectSpec.SpecularLighting -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             // Generators fill their region in place.
             is RenderEffectSpec.Turbulence -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             is RenderEffectSpec.ImageRaster -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             is RenderEffectSpec.ImageFragment -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             // The maximum displacement per axis is scale/2 in either direction
             // (channel value 0 or 1 vs the 0.5 zero point, SVG §15.15).
             is RenderEffectSpec.DisplacementMap -> {
-                Pair(abs(spec.scale) / 2f, abs(spec.scale) / 2f)
+                Pair(first = abs(x = spec.scale) / 2f, second = abs(x = spec.scale) / 2f)
             }
 
             // feTile fills its own subregion; the explicit region (which every
             // tile fixture authors) bounds the graph, so no extra outset.
             RenderEffectSpec.Tile -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
 
             // The shader step's region is the element's rendered bounds
             // (ADR-0037 Decision 3): it outsets nothing.
             is RenderEffectSpec.Shader -> {
-                Pair(0f, 0f)
+                Pair(first = 0f, second = 0f)
             }
         }
 
     private fun convolutionPadding(spec: RenderEffectSpec.ConvolveMatrix): Pair<Float, Float> =
         if (spec.disabled) {
-            Pair(0f, 0f)
+            Pair(first = 0f, second = 0f)
         } else {
-            Pair(spec.orderX.toFloat(), spec.orderY.toFloat())
+            Pair(first = spec.orderX.toFloat(), second = spec.orderY.toFloat())
         }
 }

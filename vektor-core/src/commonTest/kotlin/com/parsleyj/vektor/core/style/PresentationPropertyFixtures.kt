@@ -30,8 +30,8 @@ import kotlinx.collections.immutable.persistentListOf
  * no-local-functions/DRY house rule.
  */
 internal object PresentationPropertyFixtures {
-    val fill: Paint = Paint.Solid(Color.Resolved(0.10f, 0.20f, 0.30f, 1f))
-    val stroke: Paint = Paint.Solid(Color.Resolved(0.40f, 0.50f, 0.60f, 1f))
+    val fill: Paint = Paint.Solid(color = Color.Resolved(r = 0.10f, g = 0.20f, b = 0.30f, a = 1f))
+    val stroke: Paint = Paint.Solid(color = Color.Resolved(r = 0.40f, g = 0.50f, b = 0.60f, a = 1f))
     val strokeWidth: Float = 7f
     val strokeLineCap: StrokeLineCap = StrokeLineCap.Round
     val strokeLineJoin: StrokeLineJoin = StrokeLineJoin.Round
@@ -42,18 +42,18 @@ internal object PresentationPropertyFixtures {
     val strokeOpacity: Float = 0.7f
     val opacity: Float = 0.8f
     val fillRule: FillRule = FillRule.EvenOdd
-    val color: Color = Color.Resolved(0.15f, 0.25f, 0.35f, 1f)
-    val clipPath: ClipPathValue = ClipPathValue.Ref("clipA")
+    val color: Color = Color.Resolved(r = 0.15f, g = 0.25f, b = 0.35f, a = 1f)
+    val clipPath: ClipPathValue = ClipPathValue.Ref(id = "clipA")
     val clip: ClipValue =
         ClipValue.Rect(
-            top = ClipEdge.Offset(Length(1f, LengthUnit.PX)),
+            top = ClipEdge.Offset(length = Length(value = 1f, unit = LengthUnit.PX)),
             right = ClipEdge.Auto,
-            bottom = ClipEdge.Offset(Length(2f, LengthUnit.PX)),
+            bottom = ClipEdge.Offset(length = Length(value = 2f, unit = LengthUnit.PX)),
             left = ClipEdge.Auto,
         )
     val clipRule: FillRule = FillRule.EvenOdd
-    val filter: FilterValue = FilterValue.Ref("filterA")
-    val mask: MaskValue = MaskValue.Ref("maskA")
+    val filter: FilterValue = FilterValue.Ref(id = "filterA")
+    val mask: MaskValue = MaskValue.Ref(id = "maskA")
     val maskType: MaskType = MaskType.ALPHA
     val fontFamily: String = "Consolas"
     val fontSize: Float = 42f
@@ -79,18 +79,21 @@ internal object PresentationPropertyFixtures {
     val imageRendering: ImageRendering = ImageRendering.Pixelated
     val shapeRendering: ShapeRendering = ShapeRendering.CrispEdges
     val transformOrigin: TransformOrigin =
-        TransformOrigin(x = OriginComponent.Percent(0.25f), y = OriginComponent.Percent(0.75f))
+        TransformOrigin(x = OriginComponent.Percent(fraction = 0.25f), y = OriginComponent.Percent(fraction = 0.75f))
     val direction: Direction = Direction.RTL
     val writingMode: WritingMode = WritingMode.VERTICAL_RL
     val dominantBaseline: DominantBaseline = DominantBaseline.HANGING
     val alignmentBaseline: AlignmentBaseline = AlignmentBaseline.MIDDLE
     val unicodeBidi: UnicodeBidi = UnicodeBidi.BIDI_OVERRIDE
     val vectorEffect: VectorEffect = VectorEffect.NonScalingStroke
-    val viewportFill: Paint = Paint.Solid(Color.Resolved(0.9f, 0.8f, 0.7f, 1f))
+    val viewportFill: Paint = Paint.Solid(color = Color.Resolved(r = 0.9f, g = 0.8f, b = 0.7f, a = 1f))
     val viewportFillOpacity: Float = 0.33f
     val colorInterpolation: ColorInterpolation = ColorInterpolation.LINEAR_RGB
     val colorInterpolationLinear: Boolean = false
-    val enableBackground: EnableBackground = EnableBackground.New(Rect(1f, 2f, 3f, 4f))
+    val enableBackground: EnableBackground =
+        EnableBackground.New(
+            region = Rect(x = 1f, y = 2f, width = 3f, height = 4f),
+        )
 
     /** A [Style] with every field set to its fixture value above. */
     val style: Style =

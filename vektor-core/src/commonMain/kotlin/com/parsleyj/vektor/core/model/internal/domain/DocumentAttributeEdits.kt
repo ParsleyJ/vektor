@@ -25,10 +25,10 @@ internal fun <N : SvgNode, V> SvgDocument.setAttrInternal(
     // node fails HERE with the documented IllegalArgumentException, not
     // downstream inside attr.set with a bare ClassCastException.
     val node =
-        findById(id)?.let(attr::narrow)
+        findById(id = id)?.let(block = attr::narrow)
             ?: throw IllegalArgumentException("node not found or wrong type: $id")
-    val updated = attr.set(node, value)
-    val newRoot = rebuildRoot(id, updated)
+    val updated = attr.set(node = node, value = value)
+    val newRoot = rebuildRoot(targetId = id, replacement = updated)
     // set preserves every NodeId and the tree shape, so parentOf
     // and childIndexOf are reusable as-is — no reindex. The id index is
     // shared too unless the edit changed this node's SVG id.
@@ -36,14 +36,20 @@ internal fun <N : SvgNode, V> SvgDocument.setAttrInternal(
         if (updated.id == node.id) {
             svgIdLazy
         } else {
-            lazy { svgIdIndexOf(newRoot) }
+            lazy { svgIdIndexOf(root = newRoot) }
         }
-    return SvgDocument(newRoot, parentOf, childIndexOf, svgIds, holdsNodeTwice)
+    return SvgDocument(
+        root = newRoot,
+        parentOf = parentOf,
+        childIndexOf = childIndexOf,
+        svgIdLazy = svgIds,
+        holdsNodeTwice = holdsNodeTwice,
+    )
 }
 
 /** Resolves an SVG `id="..."` string to its [NodeId], throwing when absent. */
 internal fun SvgDocument.nodeIdForSvgId(svgId: String): NodeId =
-    (getElementById(svgId) ?: throw IllegalArgumentException("no element with id: $svgId")).nodeId
+    (getElementById(svgId = svgId) ?: throw IllegalArgumentException("no element with id: $svgId")).nodeId
 
 /**
  * Read an attribute from the node identified by [id]. Internal kernel
@@ -59,7 +65,7 @@ internal fun <N : SvgNode, V> SvgDocument.getAttrInternal(
     // Attribute.narrow is the reified type proof — see
     // setAttrInternal.
     val node =
-        findById(id)?.let(attr::narrow)
+        findById(id = id)?.let(block = attr::narrow)
             ?: throw IllegalArgumentException("node not found or wrong type: $id")
-    return attr.get(node)
+    return attr.get(node = node)
 }

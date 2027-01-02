@@ -21,7 +21,7 @@ import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.impl.use
 
 /** Averages the pixels that fall together, so that thin lines stay. */
-private val SHRINKING: SamplingMode = FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR)
+private val SHRINKING: SamplingMode = FilterMipmap(filterMode = FilterMode.LINEAR, mipmapMode = MipmapMode.LINEAR)
 
 /** Start of Skia's message for a file that ends too early, whose pixels up to there are filled. */
 private const val CUT_OFF_MESSAGE: String = "Incomplete input"
@@ -38,13 +38,18 @@ internal actual fun decodeImageBytes(
     var refused: Long? = null
     val result =
         try {
-            Data.makeFromBytes(bytes).use { data ->
-                Codec.makeFromData(data).use { codec -> decodeUsingBounds(codec, maxPixels) { refused = it } }
+            Data.makeFromBytes(bytes = bytes).use { data ->
+                Codec.makeFromData(data = data).use { codec ->
+                    decodeUsingBounds(codec = codec, maxPixels = maxPixels) {
+                        refused =
+                            it
+                    }
+                }
             }
         } catch (_: Exception) {
             null
         }
-    refused?.let(onRefused)
+    refused?.let(block = onRefused)
     return result
 }
 
@@ -60,12 +65,12 @@ private fun decodeUsingBounds(
     }
     val read =
         if (pixels <= MAX_PICTURE_PIXELS) {
-            decodeAt(IntSize(codec.width, codec.height), codec)
+            decodeAt(size = IntSize(width = codec.width, height = codec.height), codec = codec)
         } else {
-            decodeReduced(codec)
+            decodeReduced(codec = codec)
         }
-    val intrinsic = orientedSize(codec.width, codec.height, codec.encodedOrigin)
-    return read?.let { decodedRaster(it.bitmap, intrinsic, isPartial = it.isPartial) }
+    val intrinsic = orientedSize(width = codec.width, height = codec.height, origin = codec.encodedOrigin)
+    return read?.let { decodedRaster(bitmap = it.bitmap, intrinsic = intrinsic, isPartial = it.isPartial) }
 }
 
 /** What was read of a file; [isPartial] when it is cut off or damaged. */
@@ -80,30 +85,35 @@ private fun orientedSize(
     origin: EncodedOrigin,
 ): IntSize =
     if (origin.swapsWidthHeight()) {
-        IntSize(height, width)
+        IntSize(width = height, height = width)
     } else {
-        IntSize(width, height)
+        IntSize(width = width, height = height)
     }
 
 /** Skia's JPEG decoder scales in eighths; WebP accepts the exact target size. */
 private fun decodeReduced(codec: Codec): ReadPicture? =
     when (codec.encodedImageFormat) {
         EncodedImageFormat.JPEG -> {
-            decodeAt(jpegDecodeSize(codec.width, codec.height), codec)
+            decodeAt(size = jpegDecodeSize(width = codec.width, height = codec.height), codec = codec)
         }
 
         EncodedImageFormat.WEBP -> {
-            decodeAt(reducedRasterSize(codec.width, codec.height), codec)
+            decodeAt(size = reducedRasterSize(width = codec.width, height = codec.height), codec = codec)
         }
 
         else -> {
             // The bindings expose no row/region decoder for PNG. Keep the full
             // intermediate out of Skia's image cache and release it after scaling.
             // In the file's own pixel form a grey picture takes one byte for each pixel.
-            val whole = codec.imageInfo.withColorAlphaType(ColorAlphaType.PREMUL)
-            readThrough(whole, codec, reducedRasterSize(codec.width, codec.height)) { bitmap, image ->
+            val whole = codec.imageInfo.withColorAlphaType(alphaType = ColorAlphaType.PREMUL)
+            readThrough(
+                info = whole,
+                codec = codec,
+                size = reducedRasterSize(width = codec.width, height = codec.height),
+            ) { bitmap, image ->
                 // Not `== true`: in JavaScript the binding returns the number 1, which differs from `true` there.
-                bitmap.peekPixels()?.use { image.scalePixels(it, SHRINKING, cache = false) } ?: false
+                bitmap.peekPixels()?.use { image.scalePixels(dst = it, samplingMode = SHRINKING, cache = false) }
+                    ?: false
             }
         }
     }
@@ -116,16 +126,16 @@ private fun decodeAt(
     val origin = codec.encodedOrigin
     if (origin == EncodedOrigin.TOP_LEFT) {
         var isWhole = true
-        return composeBitmap(size) { bitmap ->
-            isWhole = codec.fill(bitmap)
+        return composeBitmap(size = size) { bitmap ->
+            isWhole = codec.fill(pixels = bitmap)
             true
-        }?.let { ReadPicture(it, isPartial = !isWhole) }
+        }?.let { ReadPicture(bitmap = it, isPartial = !isWhole) }
     }
-    val shown = orientedSize(size.width, size.height, origin)
-    return readThrough(srgbInfo(size), codec, shown) { bitmap, image ->
-        Canvas(bitmap).use { canvas ->
-            canvas.concat(origin.toMatrix(shown.width, shown.height))
-            canvas.drawImage(image, 0f, 0f)
+    val shown = orientedSize(width = size.width, height = size.height, origin = origin)
+    return readThrough(info = srgbInfo(size = size), codec = codec, size = shown) { bitmap, image ->
+        Canvas(bitmap = bitmap).use { canvas ->
+            canvas.concat(matrix = origin.toMatrix(w = shown.width, h = shown.height))
+            canvas.drawImage(image = image, left = 0f, top = 0f)
         }
         true
     }
@@ -139,30 +149,33 @@ private inline fun readThrough(
     draw: (Bitmap, Image) -> Boolean,
 ): ReadPicture? =
     Bitmap().use { stored ->
-        if (!stored.allocPixels(info)) {
+        if (!stored.allocPixels(imageInfo = info)) {
             return null
         }
-        val isWhole = codec.fill(stored)
-        Image.makeFromBitmap(stored.setImmutable()).use { image ->
-            composeBitmap(size) { bitmap -> draw(bitmap, image) }?.let { ReadPicture(it, isPartial = !isWhole) }
+        val isWhole = codec.fill(pixels = stored)
+        Image.makeFromBitmap(bitmap = stored.setImmutable()).use { image ->
+            composeBitmap(
+                size = size,
+            ) { bitmap -> draw(bitmap, image) }?.let { ReadPicture(bitmap = it, isPartial = !isWhole) }
         }
     }
 
 /** Fills [pixels]; of a file that is cut off or damaged, with the part that can be read. `false` for such a file. */
 private fun Codec.fill(pixels: Bitmap): Boolean {
     try {
-        readPixels(pixels)
+        readPixels(bitmap = pixels)
         return true
     } catch (error: IllegalArgumentException) {
         val reason = error.message.orEmpty()
-        if (!reason.startsWith(CUT_OFF_MESSAGE) && !reason.startsWith(DAMAGED_MESSAGE)) {
+        if (!reason.startsWith(prefix = CUT_OFF_MESSAGE) && !reason.startsWith(prefix = DAMAGED_MESSAGE)) {
             throw error
         }
         return false
     }
 }
 
-private fun srgbInfo(size: IntSize): ImageInfo = ImageInfo.makeN32Premul(size.width, size.height, ColorSpace.sRGB)
+private fun srgbInfo(size: IntSize): ImageInfo =
+    ImageInfo.makeN32Premul(width = size.width, height = size.height, colorSpace = ColorSpace.sRGB)
 
 private inline fun composeBitmap(
     size: IntSize,
@@ -171,7 +184,7 @@ private inline fun composeBitmap(
     val bitmap = Bitmap()
     var complete = false
     try {
-        complete = bitmap.allocPixels(srgbInfo(size)) && fill(bitmap)
+        complete = bitmap.allocPixels(imageInfo = srgbInfo(size = size)) && fill(bitmap)
         return if (complete) {
             bitmap.setImmutable().asComposeImageBitmap()
         } else {
@@ -193,6 +206,11 @@ private fun jpegDecodeSize(
 ): IntSize {
     val roundUp = JPEG_SCALE_DENOMINATOR - 1
     return (roundUp downTo 1)
-        .map { IntSize((width * it + roundUp) / JPEG_SCALE_DENOMINATOR, (height * it + roundUp) / JPEG_SCALE_DENOMINATOR) }
-        .first { it.width.toLong() * it.height <= MAX_PICTURE_PIXELS }
+        .map {
+            IntSize(
+                width = (width * it + roundUp) / JPEG_SCALE_DENOMINATOR,
+                height =
+                    (height * it + roundUp) / JPEG_SCALE_DENOMINATOR,
+            )
+        }.first { it.width.toLong() * it.height <= MAX_PICTURE_PIXELS }
 }

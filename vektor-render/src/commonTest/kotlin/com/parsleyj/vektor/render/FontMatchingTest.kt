@@ -23,10 +23,13 @@ import kotlin.test.assertTrue
 internal class FontMatchingTest {
     @Test
     internal fun `split respects quotes and normalizes unquoted names`() {
-        assertEquals(listOf("Londrina Solid", "sans-serif"), parseFontFamilyList("'Londrina Solid', sans-serif"))
-        assertEquals(listOf("A, B", "C"), parseFontFamilyList("\"A, B\", C"))
-        assertEquals(listOf("Foo Bar", "serif"), parseFontFamilyList("  Foo   Bar ,serif"))
-        assertEquals(listOf("A", "B"), parseFontFamilyList("A,,B"))
+        assertEquals(
+            expected = listOf("Londrina Solid", "sans-serif"),
+            actual = parseFontFamilyList(raw = "'Londrina Solid', sans-serif"),
+        )
+        assertEquals(expected = listOf("A, B", "C"), actual = parseFontFamilyList(raw = "\"A, B\", C"))
+        assertEquals(expected = listOf("Foo Bar", "serif"), actual = parseFontFamilyList(raw = "  Foo   Bar ,serif"))
+        assertEquals(expected = listOf("A", "B"), actual = parseFontFamilyList(raw = "A,,B"))
     }
 
     @Test
@@ -47,40 +50,46 @@ internal class FontMatchingTest {
             "\"'serif'\"" to FontFamily.Serif,
         )) {
             val raw = case.first
-            val match = match(raw, null)
-            assertSame(case.second, match.family, raw)
-            assertTrue(match.missed.isEmpty(), raw)
-            assertFalse(match.stoppedOnNamed, raw)
+            val match = match(raw = raw, resolver = null)
+            assertSame(expected = case.second, actual = match.family, message = raw)
+            assertTrue(actual = match.missed.isEmpty(), message = raw)
+            assertFalse(actual = match.stoppedOnNamed, message = raw)
         }
     }
 
     @Test
     internal fun `next named family resolves with run weight and style`() {
-        val rec = RecordingResolver("Brand")
-        val result = match("PostScript, Brand", rec)
-        assertEquals(listOf("PostScript", "Brand").map { Triple(it, FontWeight(700), FontStyle.Italic) }, rec.calls)
-        assertSame(FontFamily.Monospace, result.family)
-        assertTrue(result.stoppedOnNamed)
-        assertEquals(listOf("PostScript"), result.missed)
+        val rec = RecordingResolver(known = "Brand")
+        val result = match(raw = "PostScript, Brand", resolver = rec)
+        assertEquals(
+            expected =
+                listOf("PostScript", "Brand").map {
+                    Triple(first = it, second = FontWeight(weight = 700), third = FontStyle.Italic)
+                },
+            actual = rec.calls,
+        )
+        assertSame(expected = FontFamily.Monospace, actual = result.family)
+        assertTrue(actual = result.stoppedOnNamed)
+        assertEquals(expected = listOf(element = "PostScript"), actual = result.missed)
     }
 
     @Test
     internal fun `generic stops the walk whether pinned or not`() {
         for (case in listOf("serif" to FontFamily.Monospace, "Brand" to FontFamily.Serif)) {
-            val rec = RecordingResolver(case.first)
-            val result = match("Missing, serif, Brand", rec)
-            assertEquals(listOf("Missing", "serif"), rec.calls.map { it.first })
-            assertSame(case.second, result.family)
-            assertFalse(result.stoppedOnNamed)
-            assertEquals(listOf("Missing"), result.missed)
+            val rec = RecordingResolver(known = case.first)
+            val result = match(raw = "Missing, serif, Brand", resolver = rec)
+            assertEquals(expected = listOf("Missing", "serif"), actual = rec.calls.map { it.first })
+            assertSame(expected = case.second, actual = result.family)
+            assertFalse(actual = result.stoppedOnNamed)
+            assertEquals(expected = listOf(element = "Missing"), actual = result.missed)
         }
     }
 
     @Test
     internal fun `map resolver matches trimmed keys without case sensitivity`() {
-        val resolver = fontResolverOf(mapOf(" Brand " to FontFamily.Cursive))
+        val resolver = fontResolverOf(families = mapOf(pair = " Brand " to FontFamily.Cursive))
         for (name in listOf("brand", "BRAND")) {
-            assertSame(FontFamily.Cursive, match(name, resolver).family)
+            assertSame(expected = FontFamily.Cursive, actual = match(raw = name, resolver = resolver).family)
         }
     }
 
@@ -88,24 +97,26 @@ internal class FontMatchingTest {
     internal fun `warnings name misses in first seen order and deduplicate by run style`() =
         runTest {
             val rawLists = listOf("Brand", "Brand, serif", "Brand, sans-serif", "serif", "PSName, Known", "Brand")
-            val texts = rawLists.joinToString("") { """<text font-family="$it">A</text>""" }
+            val texts = rawLists.joinToString(separator = "") { """<text font-family="$it">A</text>""" }
             val issues =
                 warnings(
-                    texts + """<text font-family="Brand" font-weight="700">B</text>
+                    body =
+                        texts + """<text font-family="Brand" font-weight="700">B</text>
                 <text font-family="Brand" font-style="italic" font-weight="700">I</text>""",
                 )
             val faces = listOf("400, normal", "400, normal", "400, normal", "700, normal", "700, italic")
-            assertEquals(faces.size, issues.size)
+            assertEquals(expected = faces.size, actual = issues.size)
             for (expected in listOf("Brand", "Brand, serif", "Brand, sans-serif", "Brand", "Brand").withIndex()) {
                 val i = expected.index
                 val raw = expected.value
                 val face = faces[i]
-                assertEquals(Severity.Warning, issues[i].severity)
-                assertNull(issues[i].source)
+                assertEquals(expected = Severity.Warning, actual = issues[i].severity)
+                assertNull(actual = issues[i].source)
                 assertEquals(
-                    "font-family \"$raw\" (weight $face): no named family resolved by " +
-                        "the FontResolver (tried \"Brand\"); text uses a generic or the platform default face",
-                    issues[i].message,
+                    expected =
+                        "font-family \"$raw\" (weight $face): no named family resolved by " +
+                            "the FontResolver (tried \"Brand\"); text uses a generic or the platform default face",
+                    actual = issues[i].message,
                 )
             }
         }
@@ -113,11 +124,15 @@ internal class FontMatchingTest {
     @Test
     internal fun `font warnings bound both the declaration and the list of misses`() =
         runTest {
-            val payload = "PRIVATE0".repeat(25_000)
-            for (family in listOf("x".repeat(60) + payload, "data:image/png,$payload", "Missing,".repeat(25_000))) {
-                val message = warnings("""<text font-family="$family">A</text>""").single().message
-                assertTrue(message.length <= 320, "font warning has ${message.length} characters")
-                assertFalse("PRIVATE" in message)
+            val payload = "PRIVATE0".repeat(n = 25_000)
+            for (family in listOf(
+                "x".repeat(n = 60) + payload,
+                "data:image/png,$payload",
+                "Missing,".repeat(n = 25_000),
+            )) {
+                val message = warnings(body = """<text font-family="$family">A</text>""").single().message
+                assertTrue(actual = message.length <= 320, message = "font warning has ${message.length} characters")
+                assertFalse(actual = "PRIVATE" in message)
             }
         }
 
@@ -127,13 +142,19 @@ internal class FontMatchingTest {
             val names = """"Alpha Sans", "Bravo Sans", "Charlie Sans", "Delta Sans", "Echo Sans""""
             val tried =
                 mapOf(
-                    names to "tried ${names.take(60)}… (${names.length} characters)",
+                    names to "tried ${names.take(n = 60)}… (${names.length} characters)",
                     "'data:font/woff;base64'" to "tried 1 name",
                     "'data:font/woff;base64,AAAA', Alpha" to "tried 2 names",
                 )
             for (entry in tried) {
-                val message = warnings("""<text font-family='${entry.key.replace("'", "&apos;")}'>A</text>""").single().message
-                assertTrue(entry.value in message, message)
+                val message =
+                    warnings(
+                        body = """<text font-family='${entry.key.replace(
+                            oldValue = "'",
+                            newValue = "&apos;",
+                        )}'>A</text>""",
+                    ).single().message
+                assertTrue(actual = entry.value in message, message = message)
             }
         }
 
@@ -142,10 +163,10 @@ internal class FontMatchingTest {
         runTest {
             val issues =
                 warnings(
-                    """<defs><mask id="m"><text font-family="Masked">A</text></mask></defs>
+                    body = """<defs><mask id="m"><text font-family="Masked">A</text></mask></defs>
             <rect width="50" height="50" mask="url(#m)"/>""",
                 )
-            assertTrue("Masked" in issues.single().message)
+            assertTrue(actual = "Masked" in issues.single().message)
         }
 
     @Test
@@ -154,24 +175,38 @@ internal class FontMatchingTest {
             val tile = """<text font-family="%s">A</text>"""
             val issues =
                 warnings(
-                    """<pattern id="p" width="1" height="1">${tile.replace("%s", "Tiled")}</pattern>
-            <pattern id="s" width="1" height="1">${tile.replace("%s", "Stroked")}</pattern>
+                    body = """<pattern id="p" width="1" height="1">${tile.replace(
+                        oldValue = "%s",
+                        newValue = "Tiled",
+                    )}</pattern>
+            <pattern id="s" width="1" height="1">${tile.replace(oldValue = "%s", newValue = "Stroked")}</pattern>
             <rect width="50" height="50" fill="url(#p)" stroke="url(#s)"/>""",
                 )
-            assertEquals(2, issues.size, issues.toString())
-            assertTrue("Tiled" in issues[0].message && "Stroked" in issues[1].message, issues.toString())
+            assertEquals(expected = 2, actual = issues.size, message = issues.toString())
+            assertTrue(
+                actual = "Tiled" in issues[0].message && "Stroked" in issues[1].message,
+                message = issues.toString(),
+            )
         }
 
     private suspend fun warnings(body: String): List<SvgIssue> {
-        val doc = VektorParser.parse("""<svg viewBox="0 0 50 50">$body</svg>""").doc
-        val resolver = fontResolverOf(mapOf("Known" to FontFamily.Monospace, "sans-serif" to FontFamily.Serif))
-        return buildList { reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(doc).tree, resolver, ::add) }
+        val doc = VektorParser.parse(xml = """<svg viewBox="0 0 50 50">$body</svg>""").doc
+        val resolver =
+            fontResolverOf(families = mapOf("Known" to FontFamily.Monospace, "sans-serif" to FontFamily.Serif))
+        return buildList {
+            reportUnresolvedFonts(
+                tree = VektorRasterizer.prepareSvgUnloaded(document = doc).tree,
+                fontResolver = resolver,
+                onIssue = ::add,
+            )
+        }
     }
 
     private fun match(
         raw: String?,
         resolver: FontResolver?,
-    ): FontMatch = matchFontFamily(raw, FontWeight(700), FontStyle.Italic, resolver)
+    ): FontMatch =
+        matchFontFamily(raw = raw, weight = FontWeight(weight = 700), style = FontStyle.Italic, resolver = resolver)
 
     private class RecordingResolver(
         private val known: String,
@@ -183,7 +218,7 @@ internal class FontMatchingTest {
             weight: FontWeight,
             style: FontStyle,
         ): FontFamily? {
-            calls += Triple(family, weight, style)
+            calls += Triple(first = family, second = weight, third = style)
             return if (family == known) {
                 FontFamily.Monospace
             } else {

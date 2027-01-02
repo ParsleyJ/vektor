@@ -155,8 +155,8 @@ internal class DefsEpoch(
  * Called once per [com.parsleyj.vektor.core.projection.internal.domain.BasicShapesProjectGeometry.invoke], not per node.
  */
 internal fun computeDefsEpochForDoc(doc: SvgDocument): DefsEpoch {
-    val acc = DefsEpochAccumulator(doc)
-    acc.visitTree(doc.root, rootViewportOf(doc.root))
+    val acc = DefsEpochAccumulator(doc = doc)
+    acc.visitTree(node = doc.root, viewport = rootViewportOf(root = doc.root))
     return acc.result()
 }
 
@@ -177,16 +177,16 @@ private class DefsEpochAccumulator(
         node: SvgNode,
         viewport: Size?,
     ) {
-        visit(node, viewport)
+        visit(node = node, viewport = viewport)
         val container = node.asContainerOrNull() ?: return
-        val inner = nestedViewportOf(node) ?: viewport
+        val inner = nestedViewportOf(node = node) ?: viewport
         for (child in container.children) {
-            visitTree(child, inner)
+            visitTree(node = child, viewport = inner)
         }
     }
 
     /** The epoch of all visited nodes. */
-    fun result(): DefsEpoch = DefsEpoch(nodes)
+    fun result(): DefsEpoch = DefsEpoch(nodes = nodes)
 
     /**
      * Collect [node] if it is a definition, and the targets it refers to if it
@@ -199,7 +199,7 @@ private class DefsEpochAccumulator(
     ) {
         when (node) {
             is SvgSolidColor -> {
-                addDefinition(node)
+                addDefinition(node = node)
             }
 
             // These also resolve percentages against the viewport around them:
@@ -211,16 +211,16 @@ private class DefsEpochAccumulator(
             is SvgLinearGradient,
             is SvgRadialGradient,
             -> {
-                addDefinition(node, viewport)
+                addDefinition(node = node, viewport = viewport)
             }
 
             is SvgFilter -> {
-                addDefinition(node)
-                addFragmentTargets(node.primitives)
+                addDefinition(node = node)
+                addFragmentTargets(primitives = node.primitives)
             }
 
             is SvgText -> {
-                addRunTargets(node.runs)
+                addRunTargets(runs = node.runs)
             }
 
             // <use> is expanded before projection. <view> is definitional, but it
@@ -250,7 +250,7 @@ private class DefsEpochAccumulator(
         // SvgStylable is a capability interface, not a sealed subtype narrowing.
         if (node is SvgStylable) {
             when (val filter = node.style.filter) {
-                is FilterValue.Inline -> addFragmentTargets(filter.primitives)
+                is FilterValue.Inline -> addFragmentTargets(primitives = filter.primitives)
 
                 is FilterValue.Ref,
                 null,
@@ -269,7 +269,7 @@ private class DefsEpochAccumulator(
     ) {
         val svgId = node.id
         if (svgId != null && doc.elementsById[svgId] == node.nodeId) {
-            add(node, viewport)
+            add(node = node, viewport = viewport)
         }
     }
 
@@ -282,16 +282,16 @@ private class DefsEpochAccumulator(
                 }
 
                 is SvgTextRun.Tspan -> {
-                    addRunTargets(run.runs)
+                    addRunTargets(runs = run.runs)
                 }
 
                 is SvgTextRun.Tref -> {
-                    addTarget(run.href)
+                    addTarget(svgId = run.href)
                 }
 
                 is SvgTextRun.TextPath -> {
-                    addTarget(run.href)
-                    addRunTargets(run.runs)
+                    addTarget(svgId = run.href)
+                    addRunTargets(runs = run.runs)
                 }
             }
         }
@@ -302,8 +302,8 @@ private class DefsEpochAccumulator(
         for (primitive in primitives) {
             when (primitive) {
                 is FilterPrimitive.Image -> {
-                    if (primitive.href.startsWith(FRAGMENT_PREFIX)) {
-                        addTarget(primitive.href.removePrefix(FRAGMENT_PREFIX))
+                    if (primitive.href.startsWith(prefix = FRAGMENT_PREFIX)) {
+                        addTarget(svgId = primitive.href.removePrefix(prefix = FRAGMENT_PREFIX))
                     }
                 }
 
@@ -332,8 +332,10 @@ private class DefsEpochAccumulator(
 
     /** Collect the node that [svgId] resolves to, once however many elements refer to it. */
     private fun addTarget(svgId: String) {
-        if (targetIds.add(svgId)) {
-            doc.nodeById(svgId)?.let { target -> add(target, doc.viewportAround(target.nodeId)) }
+        if (targetIds.add(element = svgId)) {
+            doc.nodeById(svgId = svgId)?.let { target ->
+                add(node = target, viewport = doc.viewportAround(nodeId = target.nodeId))
+            }
         }
     }
 
@@ -350,20 +352,22 @@ private class DefsEpochAccumulator(
             if (node.data.isEmpty()) {
                 node
             } else {
-                node.withData(persistentMapOf())
+                node.withData(data = persistentMapOf())
             }
-        val chain = doc.pathFromRoot(node.nodeId).orEmpty()
+        val chain = doc.pathFromRoot(targetId = node.nodeId).orEmpty()
         val frames = mutableListOf<ReadFrame>()
         var ancestor: SvgNode = doc.root
         for (i in chain.lastIndex downTo 1) {
             val group = ancestor.asGroupOrNull()
-            group?.viewport?.let { frame -> frames.add(ReadFrame(frame, group.style.overflow)) }
+            group?.viewport?.let { frame ->
+                frames.add(element = ReadFrame(viewport = frame, overflow = group.style.overflow))
+            }
             if (i > 1) {
                 val container = ancestor.asContainerOrNull() ?: break
                 val index = doc.childIndexOf[chain[i - 1]] ?: break
-                ancestor = container.children.getOrNull(index) ?: break
+                ancestor = container.children.getOrNull(index = index) ?: break
             }
         }
-        nodes += ReadNode(read, viewport, frames.asReversed())
+        nodes += ReadNode(node = read, viewport = viewport, frames = frames.asReversed())
     }
 }

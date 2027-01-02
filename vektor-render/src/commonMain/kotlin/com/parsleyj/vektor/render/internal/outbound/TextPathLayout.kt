@@ -72,7 +72,7 @@ internal fun placeRunsOnPaths(
 ): List<List<PathPlacedGlyph>> {
     val glyphs = mutableListOf<List<PathPlacedGlyph>>()
     while (glyphs.size < node.runs.size) {
-        val rest = node.runs.subList(glyphs.size, node.runs.size)
+        val rest = node.runs.subList(fromIndex = glyphs.size, toIndex = node.runs.size)
         val placement = rest.first().textPath
         val runs = rest.takeWhile { it.textPath === placement }
         glyphs +=
@@ -85,7 +85,13 @@ internal fun placeRunsOnPaths(
                     } else {
                         0f
                     }
-                placeGlyphsOnPath(runs, placement, measurer, fontResolver, startX)
+                placeGlyphsOnPath(
+                    runs = runs,
+                    placement = placement,
+                    measurer = measurer,
+                    fontResolver = fontResolver,
+                    startX = startX,
+                )
             }
     }
     return glyphs
@@ -117,23 +123,27 @@ internal fun placeGlyphsOnPath(
     fontResolver: FontResolver? = null,
     startX: Float = 0f,
 ): List<List<PathPlacedGlyph>> {
-    val path = placement.path.transformedBy(placement.pathTransform)
+    val path = placement.path.transformedBy(transform = placement.pathTransform)
     val total = path.length()
     if (total <= 0f) {
         return runs.map { emptyList() }
     }
-    val origin = placement.startOffset.alongPath(total, fontSize = runs.first().style.fontSize)
-    val pen = PathPen(origin, startX)
+    val origin = placement.startOffset.alongPath(total = total, fontSize = runs.first().style.fontSize)
+    val pen = PathPen(origin = origin, startX = startX)
     for (run in runs) {
         val plain = run.style.copy(letterSpacing = 0f, wordSpacing = 0f)
-        val style = plain.toComposeTextStyle(fontResolver)
+        val style = plain.toComposeTextStyle(fontResolver = fontResolver)
         val lines =
-            graphemes(run.content).map { grapheme ->
-                measurer.measure(plain.toComposeAnnotatedString(grapheme), style, plain.direction)
+            graphemes(text = run.content).map { grapheme ->
+                measurer.measure(
+                    text = plain.toComposeAnnotatedString(content = grapheme),
+                    style = style,
+                    direction = plain.direction,
+                )
             }
-        pen.place(run, lines)
+        pen.place(run = run, lines = lines)
     }
-    return pen.finish().map { it.glyphsOn(path, total) }
+    return pen.finish().map { it.glyphsOn(path = path, total = total) }
 }
 
 /** This `startOffset` in user units, on a path of length [total]. */
@@ -143,7 +153,7 @@ private fun Length.alongPath(
 ): Float =
     when (unit) {
         LengthUnit.PERCENT -> value / PERCENT_SCALE * total
-        else -> resolve(LengthContext(viewportRefLength = total, fontSize = fontSize))
+        else -> resolve(ctx = LengthContext(viewportRefLength = total, fontSize = fontSize))
     }
 
 /**
@@ -164,9 +174,9 @@ private data class PathRun(
                 } else {
                     0f
                 }
-            (line.advance + run.style.letterSpacing + wordSpacing).coerceAtLeast(0f)
+            (line.advance + run.style.letterSpacing + wordSpacing).coerceAtLeast(minimumValue = 0f)
         }
-    private val starts: List<Float> = advances.runningFold(start) { along, advance -> along + advance }
+    private val starts: List<Float> = advances.runningFold(initial = start) { along, advance -> along + advance }
     val end: Float = starts.last()
 
     fun glyphsOn(
@@ -177,10 +187,14 @@ private data class PathRun(
             val glyphAdvance = line.advance
             val middle = starts[i] + glyphAdvance / 2f
             if (middle in 0f..total) {
-                val frame = path.frameAtLength(middle / total)
+                val frame = path.frameAtLength(t = middle / total)
                 PathPlacedGlyph(
-                    point = Point(frame.point.x - frame.tangent.y * away, frame.point.y + frame.tangent.x * away),
-                    angleRad = atan2(frame.tangent.y, frame.tangent.x),
+                    point =
+                        Point(
+                            x = frame.point.x - frame.tangent.y * away,
+                            y = frame.point.y + frame.tangent.x * away,
+                        ),
+                    angleRad = atan2(y = frame.tangent.y, x = frame.tangent.x),
                     glyph = line.layout.layoutInput.text.text,
                     line = line,
                     glyphAdvance = glyphAdvance,
@@ -215,7 +229,7 @@ private class PathPen(
         run.x?.let { along = origin + it }
         along += run.dx
         away += run.dy
-        val placed = PathRun(run, lines, along, away)
+        val placed = PathRun(run = run, lines = lines, start = along, away = away)
         chunks.last() += placed
         along = placed.end
     }
@@ -244,38 +258,42 @@ private fun PathData.transformedBy(transform: Affine): PathData {
         return this
     }
     val moved = mutableListOf<PathCommand>()
-    var start = Point(0f, 0f)
+    var start = Point(x = 0f, y = 0f)
     var pen = start
     for (command in commands) {
         when (command) {
             is PathCommand.MoveTo -> {
-                pen = Point(command.x, command.y)
+                pen = Point(x = command.x, y = command.y)
                 start = pen
-                val to = transform.apply(pen)
-                moved += PathCommand.MoveTo(to.x, to.y)
+                val to = transform.apply(p = pen)
+                moved += PathCommand.MoveTo(x = to.x, y = to.y)
             }
 
             is PathCommand.LineTo -> {
-                pen = Point(command.x, command.y)
-                moved += transform.lineTo(pen)
+                pen = Point(x = command.x, y = command.y)
+                moved += transform.lineTo(point = pen)
             }
 
             is PathCommand.CubicTo -> {
-                pen = Point(command.x, command.y)
-                moved += transform.cubicTo(command)
+                pen = Point(x = command.x, y = command.y)
+                moved += transform.cubicTo(cubic = command)
             }
 
             is PathCommand.QuadTo -> {
-                pen = Point(command.x, command.y)
-                val control = transform.apply(Point(command.x1, command.y1))
-                val to = transform.apply(pen)
-                moved += PathCommand.QuadTo(control.x, control.y, to.x, to.y)
+                pen = Point(x = command.x, y = command.y)
+                val control = transform.apply(p = Point(x = command.x1, y = command.y1))
+                val to = transform.apply(p = pen)
+                moved += PathCommand.QuadTo(x1 = control.x, y1 = control.y, x = to.x, y = to.y)
             }
 
             is PathCommand.ArcTo -> {
-                val cubics = arcToCubics(pen.x, pen.y, command)
-                pen = Point(command.x, command.y)
-                moved += cubics.map(transform::cubicTo).ifEmpty { listOf(transform.lineTo(pen)) }
+                val cubics = arcToCubics(x0 = pen.x, y0 = pen.y, arc = command)
+                pen = Point(x = command.x, y = command.y)
+                moved +=
+                    cubics
+                        .map(
+                            transform = transform::cubicTo,
+                        ).ifEmpty { listOf(element = transform.lineTo(point = pen)) }
             }
 
             PathCommand.Close -> {
@@ -284,17 +302,17 @@ private fun PathData.transformedBy(transform: Affine): PathData {
             }
         }
     }
-    return PathData(moved.toPersistentList())
+    return PathData(commands = moved.toPersistentList())
 }
 
 private fun Affine.lineTo(point: Point): PathCommand.LineTo {
-    val to = apply(point)
-    return PathCommand.LineTo(to.x, to.y)
+    val to = apply(p = point)
+    return PathCommand.LineTo(x = to.x, y = to.y)
 }
 
 private fun Affine.cubicTo(cubic: PathCommand.CubicTo): PathCommand.CubicTo {
-    val control1 = apply(Point(cubic.x1, cubic.y1))
-    val control2 = apply(Point(cubic.x2, cubic.y2))
-    val to = apply(Point(cubic.x, cubic.y))
-    return PathCommand.CubicTo(control1.x, control1.y, control2.x, control2.y, to.x, to.y)
+    val control1 = apply(p = Point(x = cubic.x1, y = cubic.y1))
+    val control2 = apply(p = Point(x = cubic.x2, y = cubic.y2))
+    val to = apply(p = Point(x = cubic.x, y = cubic.y))
+    return PathCommand.CubicTo(x1 = control1.x, y1 = control1.y, x2 = control2.x, y2 = control2.y, x = to.x, y = to.y)
 }

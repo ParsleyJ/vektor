@@ -23,7 +23,12 @@ internal class ImageLoads(
         warn: (String) -> Unit,
     ): DecodedImage? {
         currentCoroutineContext().ensureActive()
-        return when (val result = byHref.getOrPut(href) { loadImage(href, source, codec) }) {
+        return when (
+            val result =
+                byHref.getOrPut(
+                    key = href,
+                ) { loadImage(href = href, source = source, codec = codec) }
+        ) {
             is ImageLoad.Decoded -> {
                 result.image
             }
@@ -70,24 +75,24 @@ private suspend fun loadImage(
     var problem = NOT_RESOLVED
     val decoded =
         try {
-            val bytes = readBytes(source, href)
+            val bytes = readBytes(source = source, href = href)
             if (bytes == null) {
                 null
             } else {
                 problem = NOT_DECODED
-                codec.decode(bytes)
+                codec.decode(bytes = bytes)
             }
         } catch (error: Error) {
             throw error
         } catch (error: Throwable) {
             currentCoroutineContext().ensureActive()
-            return ImageLoad.Failed("$problem (${describeOnOneLine(error)})")
+            return ImageLoad.Failed(problem = "$problem (${describeOnOneLine(error = error)})")
         }
     currentCoroutineContext().ensureActive()
     return if (decoded == null) {
-        ImageLoad.Failed(problem)
+        ImageLoad.Failed(problem = problem)
     } else {
-        ImageLoad.Decoded(decoded)
+        ImageLoad.Decoded(image = decoded)
     }
 }
 
@@ -102,7 +107,7 @@ private fun describeOnOneLine(error: Throwable): String =
         .trim()
         .lines()
         .joinToString(separator = " ") { it.trim() }
-        .take(MAX_REASON_LENGTH)
+        .take(n = MAX_REASON_LENGTH)
 
 /**
  * Read the bytes behind [href] with one collection of [source]: the found
@@ -118,7 +123,7 @@ private suspend inline fun readBytes(
 ): ByteArray? {
     val sink = FirstRead()
     try {
-        source.bytes(href).collect(sink)
+        source.bytes(href = href).collect(collector = sink)
     } catch (abort: CancellationException) {
         if (abort !== sink.abort) {
             throw abort

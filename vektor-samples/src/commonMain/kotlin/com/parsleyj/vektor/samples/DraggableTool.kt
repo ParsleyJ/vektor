@@ -37,29 +37,47 @@ private const val LENS_RADIUS: Float = 0.2552f
 internal fun initialGlassTools(): List<DraggableTool> =
     listOf(
         DraggableTool(
-            FROST_EFFECT,
-            ToolShape.Rectangle(Offset(FROST_HALF_WIDTH / BOX_WIDTH, FROST_HALF_HEIGHT / BOX_HEIGHT), FROST_CORNER / BOX_HEIGHT),
-            Offset(FROST_X / BOX_WIDTH, FROST_Y / BOX_HEIGHT),
-            FROST_TOOL_SHADER,
+            effect = FROST_EFFECT,
+            shape =
+                ToolShape.Rectangle(
+                    halfSize =
+                        Offset(
+                            x = FROST_HALF_WIDTH / BOX_WIDTH,
+                            y =
+                                FROST_HALF_HEIGHT / BOX_HEIGHT,
+                        ),
+                    cornerRadius = FROST_CORNER / BOX_HEIGHT,
+                ),
+            center = Offset(x = FROST_X / BOX_WIDTH, y = FROST_Y / BOX_HEIGHT),
+            program = FROST_TOOL_SHADER,
         ),
         DraggableTool(
-            MOSAIC_EFFECT,
-            ToolShape.Rectangle(Offset(MOSAIC_HALF_SIZE / BOX_WIDTH, MOSAIC_HALF_SIZE / BOX_HEIGHT), 0f),
-            Offset(MOSAIC_X / BOX_WIDTH, MOSAIC_Y / BOX_HEIGHT),
-            MOSAIC_TOOL_SHADER,
+            effect = MOSAIC_EFFECT,
+            shape =
+                ToolShape.Rectangle(
+                    halfSize =
+                        Offset(
+                            x = MOSAIC_HALF_SIZE / BOX_WIDTH,
+                            y =
+                                MOSAIC_HALF_SIZE / BOX_HEIGHT,
+                        ),
+                    cornerRadius = 0f,
+                ),
+            center = Offset(x = MOSAIC_X / BOX_WIDTH, y = MOSAIC_Y / BOX_HEIGHT),
+            program = MOSAIC_TOOL_SHADER,
         ),
         DraggableTool(
-            RIPPLE_EFFECT,
-            ToolShape.Circle(RIPPLE_RADIUS / BOX_HEIGHT),
-            Offset(RIPPLE_X / BOX_WIDTH, RIPPLE_Y / BOX_HEIGHT),
-            RIPPLE_TOOL_SHADER,
+            effect = RIPPLE_EFFECT,
+            shape = ToolShape.Circle(radius = RIPPLE_RADIUS / BOX_HEIGHT),
+            center = Offset(x = RIPPLE_X / BOX_WIDTH, y = RIPPLE_Y / BOX_HEIGHT),
+            program = RIPPLE_TOOL_SHADER,
             animated = true,
         ),
         DraggableTool(
-            LENS_EFFECT,
-            ToolShape.Circle(LENS_RADIUS),
-            Offset(0.5f, 0.5f),
-            GLASS_LENS_SHADER,
+            effect = LENS_EFFECT,
+            shape = ToolShape.Circle(radius = LENS_RADIUS),
+            center = Offset(x = 0.5f, y = 0.5f),
+            program = GLASS_LENS_SHADER,
             animated = true,
         ),
     )
@@ -70,21 +88,22 @@ internal fun glassToolEffects(tools: List<DraggableTool>): ShaderEffects =
         *tools
             .map { tool ->
                 ShaderEffectEntry(
-                    tool.effect,
-                    ShaderEffect(tool.program, animated = tool.animated) {
-                        val current = tools.first { it.effect == tool.effect }
-                        uniform(CENTER_UNIFORM, current.center.x, current.center.y)
-                        when (val shape = current.shape) {
-                            is ToolShape.Circle -> {
-                                uniform(RADIUS_UNIFORM, shape.radius)
-                            }
+                    name = tool.effect,
+                    effect =
+                        ShaderEffect(program = tool.program, animated = tool.animated) {
+                            val current = tools.first { it.effect == tool.effect }
+                            uniform(name = CENTER_UNIFORM, x = current.center.x, y = current.center.y)
+                            when (val shape = current.shape) {
+                                is ToolShape.Circle -> {
+                                    uniform(name = RADIUS_UNIFORM, value = shape.radius)
+                                }
 
-                            is ToolShape.Rectangle -> {
-                                uniform(HALF_SIZE_UNIFORM, shape.halfSize.x, shape.halfSize.y)
-                                uniform(CORNER_UNIFORM, shape.cornerRadius)
+                                is ToolShape.Rectangle -> {
+                                    uniform(name = HALF_SIZE_UNIFORM, x = shape.halfSize.x, y = shape.halfSize.y)
+                                    uniform(name = CORNER_UNIFORM, value = shape.cornerRadius)
+                                }
                             }
-                        }
-                    },
+                        },
                 )
             }.toTypedArray(),
     )
@@ -116,7 +135,18 @@ internal data class DraggableTool(
 internal fun moveTool(
     tool: DraggableTool,
     delta: Offset,
-): DraggableTool = tool.copy(center = Offset((tool.center.x + delta.x).coerceIn(0f, 1f), (tool.center.y + delta.y).coerceIn(0f, 1f)))
+): DraggableTool =
+    tool.copy(
+        center =
+            Offset(
+                x = (tool.center.x + delta.x).coerceIn(minimumValue = 0f, maximumValue = 1f),
+                y =
+                    (
+                        tool.center.y +
+                            delta.y
+                    ).coerceIn(minimumValue = 0f, maximumValue = 1f),
+            ),
+    )
 
 /** Finds the topmost containing tool, or null; [aspectRatio] is box width divided by height. */
 internal fun hitTool(
@@ -128,18 +158,22 @@ internal fun hitTool(
         val delta = point - tool.center
         when (val shape = tool.shape) {
             is ToolShape.Circle -> {
-                Offset(delta.x * aspectRatio, delta.y).getDistance() <= shape.radius
+                Offset(x = delta.x * aspectRatio, y = delta.y).getDistance() <= shape.radius
             }
 
             is ToolShape.Rectangle -> {
-                val x = abs(delta.x) * aspectRatio
-                val y = abs(delta.y)
+                val x = abs(x = delta.x) * aspectRatio
+                val y = abs(x = delta.y)
                 val halfWidth = shape.halfSize.x * aspectRatio
                 val halfHeight = shape.halfSize.y
                 val corner = shape.cornerRadius
                 x <= halfWidth &&
                     y <= halfHeight &&
-                    Offset(max(x - halfWidth + corner, 0f), max(y - halfHeight + corner, 0f)).getDistance() <= corner
+                    Offset(
+                        x = max(a = x - halfWidth + corner, b = 0f),
+                        y = max(a = y - halfHeight + corner, b = 0f),
+                    ).getDistance() <=
+                    corner
             }
         }
     }

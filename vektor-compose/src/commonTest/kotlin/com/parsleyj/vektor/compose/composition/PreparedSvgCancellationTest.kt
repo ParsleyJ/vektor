@@ -33,30 +33,43 @@ class PreparedSvgCancellationTest {
     fun `a replaced load never publishes under the new key`() =
         runComposeUiTest {
             val gate = CompletableDeferred<Unit>()
-            val resolverA = NonCancellableGatedResolver(gate)
-            val first = Input(name = "A", document = document(VIEWBOX_A, withImage = true), resolver = resolverA)
-            val second = Input(name = "B", document = document(VIEWBOX_B, withImage = false), resolver = DataUriAssetResolver())
-            val input = mutableStateOf(first)
+            val resolverA = NonCancellableGatedResolver(gate = gate)
+            val first =
+                Input(name = "A", document = document(viewBox = VIEWBOX_A, withImage = true), resolver = resolverA)
+            val second =
+                Input(
+                    name = "B",
+                    document = document(viewBox = VIEWBOX_B, withImage = false),
+                    resolver = DataUriAssetResolver(),
+                )
+            val input = mutableStateOf(value = first)
             val observed = mutableListOf<Observation>()
             setContent {
                 val current = input.value
-                val prepared = producePreparedSvg(current.document, current.resolver, null, DEFAULT_MAX_CREATED_ELEMENTS, onIssue = {})
+                val prepared =
+                    producePreparedSvg(document = current.document, assetResolver = current.resolver, fontResolver = null, maxCreatedElements = DEFAULT_MAX_CREATED_ELEMENTS, onIssue = {
+                    })
                 val viewBox = prepared.value.prepared.viewBox
-                SideEffect { observed += Observation(current.name, viewBox) }
+                SideEffect { observed += Observation(key = current.name, viewBox = viewBox) }
             }
             try {
                 waitUntil(timeoutMillis = 10_000) { resolverA.entered.isCompleted }
                 input.value = second
-                waitUntil(timeoutMillis = 10_000) { observed.lastOrNull() == Observation("B", VIEWBOX_B) }
+                waitUntil(
+                    timeoutMillis = 10_000,
+                ) { observed.lastOrNull() == Observation(key = "B", viewBox = VIEWBOX_B) }
             } finally {
-                gate.complete(Unit)
+                gate.complete(value = Unit)
             }
             waitUntil(timeoutMillis = 10_000) { resolverA.job?.isCompleted == true }
             waitForIdle()
 
-            val afterB = observed.dropWhile { it != Observation("B", VIEWBOX_B) }
-            assertTrue(afterB.none { it.viewBox == VIEWBOX_A }, "A's document published under key B: $observed")
-            assertEquals(Observation("B", VIEWBOX_B), observed.last())
+            val afterB = observed.dropWhile { it != Observation(key = "B", viewBox = VIEWBOX_B) }
+            assertTrue(
+                actual = afterB.none { it.viewBox == VIEWBOX_A },
+                message = "A's document published under key B: $observed",
+            )
+            assertEquals(expected = Observation(key = "B", viewBox = VIEWBOX_B), actual = observed.last())
         }
 
     private fun document(
@@ -93,14 +106,14 @@ class PreparedSvgCancellationTest {
 
         override suspend fun resolve(href: String): ByteArray? {
             job = currentCoroutineContext()[Job]
-            entered.complete(Unit)
-            withContext(NonCancellable) { gate.await() }
-            return ByteArray(1)
+            entered.complete(value = Unit)
+            withContext(context = NonCancellable) { gate.await() }
+            return ByteArray(size = 1)
         }
     }
 
     private companion object {
-        val VIEWBOX_A: Rect = Rect(0f, 0f, 10f, 10f)
-        val VIEWBOX_B: Rect = Rect(0f, 0f, 20f, 20f)
+        val VIEWBOX_A: Rect = Rect(x = 0f, y = 0f, width = 10f, height = 10f)
+        val VIEWBOX_B: Rect = Rect(x = 0f, y = 0f, width = 20f, height = 20f)
     }
 }

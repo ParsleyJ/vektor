@@ -30,13 +30,36 @@ class SlotPaintOrderTest {
     @Test
     fun element_slot_paints_in_element_box() =
         runComposeUiTest {
-            setContent { SlottedCanvas(svg("""<rect id="tile" x="20" y="30" width="40" height="40" fill="#ff0000"/>"""), "c") }
+            setContent {
+                SlottedCanvas(
+                    svg = svg(body = """<rect id="tile" x="20" y="30" width="40" height="40" fill="#ff0000"/>"""),
+                    tag = "c",
+                )
+            }
             waitForIdle()
-            val px = pixels("c")
-            px.assertColorAt(40f, 50f, SlotBlue, TOLERANCE, "inside the element box")
-            px.assertColorAt(22f, 32f, SlotBlue, TOLERANCE, "near the box corner")
-            px.assertColorAt(10f, 10f, Color.White, TOLERANCE, "outside the element box")
-            px.assertColorAt(65f, 50f, Color.White, TOLERANCE, "just right of the box")
+            val px = pixels(tag = "c")
+            px.assertColorAt(
+                x = 40f,
+                y = 50f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "inside the element box",
+            )
+            px.assertColorAt(x = 22f, y = 32f, expected = SlotBlue, tolerance = TOLERANCE, what = "near the box corner")
+            px.assertColorAt(
+                x = 10f,
+                y = 10f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "outside the element box",
+            )
+            px.assertColorAt(
+                x = 65f,
+                y = 50f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "just right of the box",
+            )
         }
 
     /** A template element painted earlier is under the slot, one painted later is over it. */
@@ -45,18 +68,36 @@ class SlotPaintOrderTest {
         runComposeUiTest {
             val doc =
                 svg(
-                    """
+                    body = """
                     <rect x="10" y="10" width="80" height="80" fill="#00ff00"/>
                     <rect id="tile" x="30" y="30" width="40" height="40" fill="#ff0000"/>
                     <rect x="45" y="0" width="10" height="100" fill="#ff00ff"/>
                     """,
                 )
-            setContent { SlottedCanvas(doc, "c") }
+            setContent { SlottedCanvas(svg = doc, tag = "c") }
             waitForIdle()
-            val px = pixels("c")
-            px.assertColorAt(15f, 15f, Color.Green, TOLERANCE, "earlier rect outside the slot")
-            px.assertColorAt(35f, 35f, SlotBlue, TOLERANCE, "slot over the earlier rect")
-            px.assertColorAt(50f, 50f, Color.Magenta, TOLERANCE, "later rect over the slot")
+            val px = pixels(tag = "c")
+            px.assertColorAt(
+                x = 15f,
+                y = 15f,
+                expected = Color.Green,
+                tolerance = TOLERANCE,
+                what = "earlier rect outside the slot",
+            )
+            px.assertColorAt(
+                x = 35f,
+                y = 35f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "slot over the earlier rect",
+            )
+            px.assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = Color.Magenta,
+                tolerance = TOLERANCE,
+                what = "later rect over the slot",
+            )
         }
 
     /** A ring painted after the tile is drawn over the tile slot. */
@@ -65,16 +106,28 @@ class SlotPaintOrderTest {
         runComposeUiTest {
             val doc =
                 svg(
-                    """
+                    body = """
                     <rect id="tile" x="20" y="20" width="60" height="60" fill="#ff0000"/>
                     <rect x="20" y="20" width="60" height="60" fill="none" stroke="#00ff00" stroke-width="8"/>
                     """,
                 )
-            setContent { SlottedCanvas(doc, "c") }
+            setContent { SlottedCanvas(svg = doc, tag = "c") }
             waitForIdle()
-            val px = pixels("c")
-            px.assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "tile inside the ring")
-            px.assertColorAt(21f, 50f, Color.Green, TOLERANCE, "ring over the tile edge")
+            val px = pixels(tag = "c")
+            px.assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "tile inside the ring",
+            )
+            px.assertColorAt(
+                x = 21f,
+                y = 50f,
+                expected = Color.Green,
+                tolerance = TOLERANCE,
+                what = "ring over the tile edge",
+            )
         }
 
     /**
@@ -96,10 +149,14 @@ class SlotPaintOrderTest {
             val over =
                 """<rect x="0" y="0" width="100" height="100" fill="url(#shade)" style="mix-blend-mode:multiply"/>"""
             mountParity(
-                slotted = svg("$defs<g opacity=\"0.5\" mask=\"url(#fade)\">${tile()}</g>$over"),
-                reference = svg("$defs<g opacity=\"0.5\" mask=\"url(#fade)\">${tile(fill = SLOT_HEX)}</g>$over"),
+                slotted = svg(body = "$defs<g opacity=\"0.5\" mask=\"url(#fade)\">${tile()}</g>$over"),
+                reference = svg(body = "$defs<g opacity=\"0.5\" mask=\"url(#fade)\">${tile(fill = SLOT_HEX)}</g>$over"),
             )
-            assertParity(pixels("slotted"), pixels("reference"), "opacity, mask and multiply gradient")
+            assertParity(
+                slotted = pixels(tag = "slotted"),
+                reference = pixels(tag = "reference"),
+                what = "opacity, mask and multiply gradient",
+            )
         }
 
     /**
@@ -112,76 +169,149 @@ class SlotPaintOrderTest {
         runComposeUiTest {
             val doc =
                 svg(
-                    """
+                    body = """
                     <rect id="base" x="0" y="0" width="100" height="100" fill="#00ff00"/>
                     <g id="overlay"><rect x="60" y="0" width="40" height="60" fill="#ff00ff"/></g>
                     """,
                 )
             setContent {
-                Canvas100(doc) {
+                Canvas100(svg = doc) {
                     Slot(
-                        "badge",
-                        SlotPlacement.Below("overlay"),
-                        geometry = { SlotGeometry(Rect(20f, 20f, 60f, 60f)) },
-                    ) { Fill(SlotBlue) }
+                        key = "badge",
+                        placement = SlotPlacement.Below(id = "overlay"),
+                        geometry = { SlotGeometry(box = Rect(x = 20f, y = 20f, width = 60f, height = 60f)) },
+                    ) { Fill(color = SlotBlue) }
                     Slot(
-                        "crown",
-                        SlotPlacement.TopOfGroup("overlay"),
-                        geometry = { SlotGeometry(Rect(80f, 0f, 20f, 20f)) },
-                    ) { Fill(Color.Cyan) }
-                    Slot("top", SlotPlacement.Top, geometry = { SlotGeometry(Rect(0f, 90f, 10f, 10f)) }) { Fill(Color.Yellow) }
+                        key = "crown",
+                        placement = SlotPlacement.TopOfGroup(id = "overlay"),
+                        geometry = { SlotGeometry(box = Rect(x = 80f, y = 0f, width = 20f, height = 20f)) },
+                    ) { Fill(color = Color.Cyan) }
+                    Slot(key = "top", placement = SlotPlacement.Top, geometry = {
+                        SlotGeometry(box = Rect(x = 0f, y = 90f, width = 10f, height = 10f))
+                    }) { Fill(color = Color.Yellow) }
                 }
             }
             waitForIdle()
-            val px = pixels("c")
-            px.assertColorAt(40f, 70f, SlotBlue, TOLERANCE, "badge over the base")
-            px.assertColorAt(70f, 40f, Color.Magenta, TOLERANCE, "overlay over the badge")
-            px.assertColorAt(90f, 10f, Color.Cyan, TOLERANCE, "top-of-group slot over the overlay")
-            px.assertColorAt(5f, 95f, Color.Yellow, TOLERANCE, "top slot over everything")
+            val px = pixels(tag = "c")
+            px.assertColorAt(x = 40f, y = 70f, expected = SlotBlue, tolerance = TOLERANCE, what = "badge over the base")
+            px.assertColorAt(
+                x = 70f,
+                y = 40f,
+                expected = Color.Magenta,
+                tolerance = TOLERANCE,
+                what = "overlay over the badge",
+            )
+            px.assertColorAt(
+                x = 90f,
+                y = 10f,
+                expected = Color.Cyan,
+                tolerance = TOLERANCE,
+                what = "top-of-group slot over the overlay",
+            )
+            px.assertColorAt(
+                x = 5f,
+                y = 95f,
+                expected = Color.Yellow,
+                tolerance = TOLERANCE,
+                what = "top slot over everything",
+            )
         }
 
     /** A runtime slot follows the state its geometry reads, and a null geometry hides it. */
     @Test
     fun runtime_slot_follows_geometry() =
         runComposeUiTest {
-            var left by mutableIntStateOf(10)
+            var left by mutableIntStateOf(value = 10)
             setContent {
-                Canvas100(svg("""<rect id="base" x="0" y="0" width="100" height="100" fill="#00ff00"/>""")) {
+                Canvas100(
+                    svg = svg(body = """<rect id="base" x="0" y="0" width="100" height="100" fill="#00ff00"/>"""),
+                ) {
                     Slot(
-                        "s",
-                        SlotPlacement.Above("base"),
-                        geometry = { SlotGeometry(Rect(left.toFloat(), 40f, 20f, 20f)) },
-                    ) { Fill(SlotBlue) }
+                        key = "s",
+                        placement = SlotPlacement.Above(id = "base"),
+                        geometry = { SlotGeometry(box = Rect(x = left.toFloat(), y = 40f, width = 20f, height = 20f)) },
+                    ) { Fill(color = SlotBlue) }
                 }
             }
             waitForIdle()
-            pixels("c").assertColorAt(20f, 50f, SlotBlue, TOLERANCE, "slot at its first position")
+            pixels(
+                tag = "c",
+            ).assertColorAt(
+                x = 20f,
+                y = 50f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "slot at its first position",
+            )
             left = 60
             waitForIdle()
-            val moved = pixels("c")
-            moved.assertColorAt(20f, 50f, Color.Green, TOLERANCE, "old position vacated")
-            moved.assertColorAt(70f, 50f, SlotBlue, TOLERANCE, "slot at its new position")
+            val moved = pixels(tag = "c")
+            moved.assertColorAt(
+                x = 20f,
+                y = 50f,
+                expected = Color.Green,
+                tolerance = TOLERANCE,
+                what = "old position vacated",
+            )
+            moved.assertColorAt(
+                x = 70f,
+                y = 50f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "slot at its new position",
+            )
         }
 
     /** Slots at one placement paint by ascending order, ties by declaration, across recompositions. */
     @Test
     fun ties_by_order_then_declaration_stable_across_recomposition() =
         runComposeUiTest {
-            var unrelated by mutableIntStateOf(0)
+            var unrelated by mutableIntStateOf(value = 0)
             setContent {
-                Canvas100(svg("""<rect id="base" x="0" y="0" width="100" height="100" fill="#00ff00"/>""")) {
-                    check(unrelated >= 0)
-                    val box = { SlotGeometry(Rect(10f, 10f, 80f, 80f)) }
-                    Slot("late", SlotPlacement.Above("base"), geometry = box, order = 5) { Fill(Color.Red) }
-                    Slot("first", SlotPlacement.Above("base"), geometry = box) { Fill(SlotBlue) }
-                    Slot("second", SlotPlacement.Above("base"), geometry = box) { Fill(Color.Yellow) }
+                Canvas100(
+                    svg = svg(body = """<rect id="base" x="0" y="0" width="100" height="100" fill="#00ff00"/>"""),
+                ) {
+                    check(value = unrelated >= 0)
+                    val box = { SlotGeometry(box = Rect(x = 10f, y = 10f, width = 80f, height = 80f)) }
+                    Slot(
+                        key = "late",
+                        placement = SlotPlacement.Above(id = "base"),
+                        geometry = box,
+                        order = 5,
+                    ) { Fill(color = Color.Red) }
+                    Slot(
+                        key = "first",
+                        placement = SlotPlacement.Above(id = "base"),
+                        geometry = box,
+                    ) { Fill(color = SlotBlue) }
+                    Slot(
+                        key = "second",
+                        placement = SlotPlacement.Above(id = "base"),
+                        geometry = box,
+                    ) { Fill(color = Color.Yellow) }
                 }
             }
             waitForIdle()
-            pixels("c").assertColorAt(50f, 50f, Color.Red, TOLERANCE, "highest order on top")
+            pixels(
+                tag = "c",
+            ).assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = Color.Red,
+                tolerance = TOLERANCE,
+                what = "highest order on top",
+            )
             unrelated++
             waitForIdle()
-            pixels("c").assertColorAt(50f, 50f, Color.Red, TOLERANCE, "unchanged after recomposition")
+            pixels(
+                tag = "c",
+            ).assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = Color.Red,
+                tolerance = TOLERANCE,
+                what = "unchanged after recomposition",
+            )
         }
 
     /** With equal orders the later declaration paints over the earlier one. */
@@ -189,14 +319,32 @@ class SlotPaintOrderTest {
     fun equal_order_keeps_declaration_order() =
         runComposeUiTest {
             setContent {
-                Canvas100(svg("""<rect id="base" x="0" y="0" width="100" height="100" fill="#00ff00"/>""")) {
-                    val box = { SlotGeometry(Rect(10f, 10f, 80f, 80f)) }
-                    Slot("first", SlotPlacement.Above("base"), geometry = box) { Fill(SlotBlue) }
-                    Slot("second", SlotPlacement.Above("base"), geometry = box) { Fill(Color.Yellow) }
+                Canvas100(
+                    svg = svg(body = """<rect id="base" x="0" y="0" width="100" height="100" fill="#00ff00"/>"""),
+                ) {
+                    val box = { SlotGeometry(box = Rect(x = 10f, y = 10f, width = 80f, height = 80f)) }
+                    Slot(
+                        key = "first",
+                        placement = SlotPlacement.Above(id = "base"),
+                        geometry = box,
+                    ) { Fill(color = SlotBlue) }
+                    Slot(
+                        key = "second",
+                        placement = SlotPlacement.Above(id = "base"),
+                        geometry = box,
+                    ) { Fill(color = Color.Yellow) }
                 }
             }
             waitForIdle()
-            pixels("c").assertColorAt(50f, 50f, Color.Yellow, TOLERANCE, "later declaration on top")
+            pixels(
+                tag = "c",
+            ).assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = Color.Yellow,
+                tolerance = TOLERANCE,
+                what = "later declaration on top",
+            )
         }
 
     /** A multiply gradient across the tile shades it as it shades a template shape. */
@@ -211,10 +359,14 @@ class SlotPaintOrderTest {
                 """
             val band = """<rect x="40" y="0" width="20" height="100" fill="url(#shade)" style="mix-blend-mode:multiply"/>"""
             mountParity(
-                slotted = svg("$shade${tile()}$band"),
-                reference = svg("$shade${tile(fill = SLOT_HEX)}$band"),
+                slotted = svg(body = "$shade${tile()}$band"),
+                reference = svg(body = "$shade${tile(fill = SLOT_HEX)}$band"),
             )
-            assertParity(pixels("slotted"), pixels("reference"), "band shading")
+            assertParity(
+                slotted = pixels(tag = "slotted"),
+                reference = pixels(tag = "reference"),
+                what = "band shading",
+            )
         }
 }
 
@@ -222,7 +374,8 @@ class SlotPaintOrderTest {
 private const val TOLERANCE: Float = 3f / 255f
 
 /** The tile element the slot replaces, crossing the board middle. */
-private fun tile(fill: String = "#ff0000"): String = """<rect id="tile" x="10" y="10" width="80" height="80" fill="$fill"/>"""
+private fun tile(fill: String = "#ff0000"): String =
+    """<rect id="tile" x="10" y="10" width="80" height="80" fill="$fill"/>"""
 
 /** A 100×100-viewBox document around [body]. */
 private fun svg(body: String): String = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>"""
@@ -234,7 +387,7 @@ internal fun Canvas100(
     viewState: VektorViewState = rememberVektorViewState(),
     slots: @Composable VektorSlotScope.() -> Unit,
 ) {
-    Box(Modifier.size(100.dp).testTag("c").background(Color.White)) {
+    Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "c").background(color = Color.White)) {
         Vektor(svg = svg, modifier = Modifier.fillMaxSize(), viewState = viewState, slots = slots)
     }
 }
@@ -242,5 +395,5 @@ internal fun Canvas100(
 /** Slot content: a box filled with [color]. */
 @Composable
 internal fun Fill(color: Color) {
-    Box(Modifier.fillMaxSize().background(color))
+    Box(modifier = Modifier.fillMaxSize().background(color = color))
 }

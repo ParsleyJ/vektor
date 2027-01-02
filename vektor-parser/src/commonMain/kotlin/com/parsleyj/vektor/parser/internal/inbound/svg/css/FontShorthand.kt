@@ -31,9 +31,9 @@ private val FONT_FACE_PROPERTIES: Map<String, (String) -> Any?> =
 /** This declaration, or the longhands it stands for when it is a readable `font`. An unreadable one stays, to be reported. */
 internal fun StyleDeclaration.longhands(): List<StyleDeclaration> =
     if (property == FONT_PROPERTY) {
-        fontLonghands(value)?.map { copy(property = it.key, value = it.value) } ?: listOf(this)
+        fontLonghands(font = value)?.map { copy(property = it.key, value = it.value) } ?: listOf(element = this)
     } else {
-        listOf(this)
+        listOf(element = this)
     }
 
 /**
@@ -42,32 +42,37 @@ internal fun StyleDeclaration.longhands(): List<StyleDeclaration> =
  * read; the names of system fonts, such as `caption`, cannot.
  */
 private fun fontLonghands(font: String): Map<String, String>? {
-    if (clearsProperty(font)) {
-        return (FONT_FACE_PROPERTIES.keys + FONT_KERNING_PROPERTY + FONT_SIZE_PROPERTY + FONT_FAMILY_PROPERTY).associateWith { font }
+    if (clearsProperty(raw = font)) {
+        return (FONT_FACE_PROPERTIES.keys + FONT_KERNING_PROPERTY + FONT_SIZE_PROPERTY + FONT_FAMILY_PROPERTY)
+            .associateWith {
+                font
+            }
     }
     val longhands = mutableMapOf(FONT_KERNING_PROPERTY to AUTO)
     var normals = 0
     var rest = font.trim()
-    var word = firstWord(rest)
+    var word = firstWord(text = rest)
     while (true) {
         val property = FONT_FACE_PROPERTIES.entries.firstOrNull { it.value(word) != null }?.key ?: break
         if (word == NORMAL) {
             normals++
-        } else if (longhands.put(property, word) != null) {
+        } else if (longhands.put(key = property, value = word) != null) {
             return null
         }
-        rest = rest.drop(word.length).trimStart()
-        word = firstWord(rest)
+        rest = rest.drop(n = word.length).trimStart()
+        word = firstWord(text = rest)
     }
     if (longhands.size - 1 + normals > FONT_FACE_PROPERTIES.size) {
         return null
     }
     for (property in FONT_FACE_PROPERTIES.keys) {
-        longhands.getOrPut(property) { NORMAL }
+        longhands.getOrPut(key = property) { NORMAL }
     }
-    val size = word.substringBefore(SIZE_END)
-    val family = withoutLineHeight(rest.drop(size.length).trimStart())
-    if (parseSvgFontSize(size) == null || family == null || parseSvgFontFamily(family) == null || family.first().isDigit()) {
+    val size = word.substringBefore(delimiter = SIZE_END)
+    val family = withoutLineHeight(text = rest.drop(n = size.length).trimStart())
+    if (parseSvgFontSize(raw = size) == null || family == null || parseSvgFontFamily(raw = family) == null ||
+        family.first().isDigit()
+    ) {
         return null
     }
     longhands[FONT_SIZE_PROPERTY] = size
@@ -82,13 +87,13 @@ private fun firstWord(text: String): String = text.takeWhile { !it.isWhitespace(
  * `null` when the line height is neither `normal` nor a non-negative number, length or percentage.
  */
 private fun withoutLineHeight(text: String): String? {
-    if (!text.startsWith(SIZE_END)) {
+    if (!text.startsWith(char = SIZE_END)) {
         return text
     }
-    val afterSlash = text.drop(1).trimStart()
+    val afterSlash = text.drop(n = 1).trimStart()
     val lineHeight = afterSlash.takeWhile { !it.isWhitespace() }
-    val family = afterSlash.drop(lineHeight.length).trimStart()
-    return if (isValidLineHeight(lineHeight)) {
+    val family = afterSlash.drop(n = lineHeight.length).trimStart()
+    return if (isValidLineHeight(word = lineHeight)) {
         family
     } else {
         null
@@ -100,14 +105,14 @@ private fun isValidLineHeight(word: String): Boolean {
     if (word.lowercase() == NORMAL) {
         return true
     }
-    val length = parseSvgLength(word) ?: return false
+    val length = parseSvgLength(raw = word) ?: return false
     return length.value >= 0f
 }
 
 /** A percentage stands for the size here. */
 private fun parseFontStretchKeyword(word: String): Any? =
-    if (word.endsWith('%')) {
+    if (word.endsWith(char = '%')) {
         null
     } else {
-        parseSvgFontStretch(word)
+        parseSvgFontStretch(raw = word)
     }

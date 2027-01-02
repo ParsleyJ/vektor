@@ -32,7 +32,7 @@ private const val FOUR_CORNERS: Int = 4
 
 /** The CSS function of a basic shape, then its box unless that is the default one. */
 internal fun shapeClip(clip: ClipPathValue.Shape): String {
-    val shape = basicShape(clip.shape)
+    val shape = basicShape(s = clip.shape)
     return when (clip.referenceBox) {
         GeometryBox.BorderBox -> shape
         GeometryBox.FillBox -> "$shape $FILL_BOX_KEYWORD"
@@ -45,43 +45,56 @@ internal fun shapeClip(clip: ClipPathValue.Shape): String {
 internal fun clip(c: ClipValue): String =
     when (c) {
         is ClipValue.Auto -> AUTO_KEYWORD
-        is ClipValue.Rect -> "$RECT_FUNCTION(${listOf(c.top, c.right, c.bottom, c.left).joinToString(transform = ::edge)})"
+
+        is ClipValue.Rect -> "$RECT_FUNCTION(${listOf(
+            c.top,
+            c.right,
+            c.bottom,
+            c.left,
+        ).joinToString(transform = ::edge)})"
     }
 
 private fun edge(e: ClipEdge): String =
     when (e) {
         is ClipEdge.Auto -> AUTO_KEYWORD
-        is ClipEdge.Offset -> length(e.length)
+        is ClipEdge.Offset -> length(l = e.length)
     }
 
 /** A shape without points or commands is one point: it shows nothing either, and CSS has no empty list. */
 private fun basicShape(s: BasicShape): String =
     when (s) {
         is BasicShape.Circle -> {
-            "$CIRCLE_FUNCTION(${radius(s.radius)} $POSITION_KEYWORD ${length(s.cx)} ${length(s.cy)})"
+            "$CIRCLE_FUNCTION(${radius(r = s.radius)} $POSITION_KEYWORD ${length(l = s.cx)} ${length(l = s.cy)})"
         }
 
         is BasicShape.Ellipse -> {
-            "$ELLIPSE_FUNCTION(${radius(s.rx)} ${radius(s.ry)} $POSITION_KEYWORD ${length(s.cx)} ${length(s.cy)})"
+            "$ELLIPSE_FUNCTION(${radius(
+                r = s.rx,
+            )} ${radius(r = s.ry)} $POSITION_KEYWORD ${length(l = s.cx)} ${length(l = s.cy)})"
         }
 
         is BasicShape.Inset -> {
-            "$INSET_FUNCTION(${listOf(s.top, s.right, s.bottom, s.left).joinToString(" ", transform = ::length)}${corners(s)})"
+            "$INSET_FUNCTION(${listOf(
+                s.top,
+                s.right,
+                s.bottom,
+                s.left,
+            ).joinToString(separator = " ", transform = ::length)}${corners(s = s)})"
         }
 
         is BasicShape.Polygon -> {
-            val points = s.points.joinToString { "${length(it.first)} ${length(it.second)}" }.ifEmpty { ORIGIN }
-            "$POLYGON_FUNCTION(${rule(s.rule)}$points)"
+            val points = s.points.joinToString { "${length(l = it.first)} ${length(l = it.second)}" }.ifEmpty { ORIGIN }
+            "$POLYGON_FUNCTION(${rule(r = s.rule)}$points)"
         }
 
         is BasicShape.Path -> {
-            "$PATH_FUNCTION(${rule(s.rule)}'${pathData(s.data).ifEmpty { MOVE_TO_ORIGIN }}')"
+            "$PATH_FUNCTION(${rule(r = s.rule)}'${pathData(d = s.data).ifEmpty { MOVE_TO_ORIGIN }}')"
         }
     }
 
 private fun radius(r: ShapeRadius): String =
     when (r) {
-        is ShapeRadius.Fixed -> length(r.length)
+        is ShapeRadius.Fixed -> length(l = r.length)
         is ShapeRadius.ClosestSide -> CLOSEST_SIDE_KEYWORD
         is ShapeRadius.FarthestSide -> FARTHEST_SIDE_KEYWORD
     }
@@ -94,11 +107,11 @@ private fun corners(s: BasicShape.Inset): String {
     }
     val horizontal = corners.map { it.horizontal }
     val vertical = corners.map { it.vertical }
-    val first = shorthand(horizontal)
+    val first = shorthand(values = horizontal)
     return if (horizontal == vertical) {
         " $CORNERS_KEYWORD $first"
     } else {
-        " $CORNERS_KEYWORD $first / ${shorthand(vertical)}"
+        " $CORNERS_KEYWORD $first / ${shorthand(values = vertical)}"
     }
 }
 
@@ -110,7 +123,7 @@ private fun shorthand(values: List<Length>): String {
             values[1] != values[0] -> 2
             else -> 1
         }
-    return values.take(count).joinToString(" ", transform = ::length)
+    return values.take(n = count).joinToString(separator = " ", transform = ::length)
 }
 
 private fun rule(r: FillRule): String =

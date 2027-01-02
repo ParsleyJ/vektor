@@ -46,13 +46,14 @@ class FontVariantCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertEquals(
-            FontVariant.NORMAL,
-            ResolvedStyle(child.style).fontVariant,
-            "ResolvedStyle must default unset fontVariant to FontVariant.NORMAL; " +
-                "got ${ResolvedStyle(child.style).fontVariant}",
+            expected = FontVariant.NORMAL,
+            actual = ResolvedStyle(style = child.style).fontVariant,
+            message =
+                "ResolvedStyle must default unset fontVariant to FontVariant.NORMAL; " +
+                    "got ${ResolvedStyle(style = child.style).fontVariant}",
         )
     }
 
@@ -68,10 +69,11 @@ class FontVariantCascadeTest {
         // Build a Style directly, bypassing the parser.
         val style = Style(fontVariant = FontVariant.SMALL_CAPS)
         assertEquals(
-            FontVariant.SMALL_CAPS,
-            ResolvedStyle(style).fontVariant,
-            "ResolvedStyle must return own fontVariant=SMALL_CAPS unchanged; " +
-                "got ${ResolvedStyle(style).fontVariant}",
+            expected = FontVariant.SMALL_CAPS,
+            actual = ResolvedStyle(style = style).fontVariant,
+            message =
+                "ResolvedStyle must return own fontVariant=SMALL_CAPS unchanged; " +
+                    "got ${ResolvedStyle(style = style).fontVariant}",
         )
     }
 
@@ -88,13 +90,14 @@ class FontVariantCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertEquals(
-            FontVariant.SMALL_CAPS,
-            child.style.fontVariant,
-            "text must inherit fontVariant=SMALL_CAPS from parent svg; " +
-                "got ${child.style.fontVariant}",
+            expected = FontVariant.SMALL_CAPS,
+            actual = child.style.fontVariant,
+            message =
+                "text must inherit fontVariant=SMALL_CAPS from parent svg; " +
+                    "got ${child.style.fontVariant}",
         )
     }
 }

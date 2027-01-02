@@ -29,8 +29,8 @@ internal fun parseSvgFontFamily(raw: String): String? {
         list.splitToSequence(',').any {
             it
                 .trim()
-                .removeSurrounding("\"")
-                .removeSurrounding("'")
+                .removeSurrounding(delimiter = "\"")
+                .removeSurrounding(delimiter = "'")
                 .isNotBlank()
         }
     return if (hasContent) {
@@ -65,7 +65,7 @@ internal fun parseSvgFontSize(
 
             "xx-large" -> XX_LARGE_FONT_SIZE
 
-            "larger" -> finiteOrNull(sizes.inherited * RELATIVE_FONT_SIZE_STEP)
+            "larger" -> finiteOrNull(value = sizes.inherited * RELATIVE_FONT_SIZE_STEP)
 
             "smaller" -> sizes.inherited / RELATIVE_FONT_SIZE_STEP
 
@@ -74,7 +74,7 @@ internal fun parseSvgFontSize(
     if (keyword != null) {
         return keyword
     }
-    return parseSvgLength(raw)?.toUserUnits { sizes.inherited }?.let {
+    return parseSvgLength(raw = raw)?.toUserUnits { sizes.inherited }?.let {
         if (it > 0f) {
             it
         } else {
@@ -104,7 +104,7 @@ internal fun parseSvgFontWeight(raw: String): Int? =
         }
 
         else -> {
-            parseSvgFloat(t)?.toInt()?.let {
+            parseSvgFloat(raw = t)?.toInt()?.let {
                 if (it in 1..MAX_FONT_WEIGHT) {
                     it
                 } else {
@@ -116,7 +116,7 @@ internal fun parseSvgFontWeight(raw: String): Int? =
 
 /** Parse `font-style`: `oblique` lowers to italic; else null. */
 internal fun parseSvgFontStyle(raw: String): FontStyle? =
-    when (raw.trim().lowercase().substringBefore(' ')) {
+    when (raw.trim().lowercase().substringBefore(delimiter = ' ')) {
         "normal" -> FontStyle.NORMAL
         "italic", "oblique" -> FontStyle.ITALIC
         else -> null
@@ -147,8 +147,8 @@ internal fun parseSvgFontStretch(raw: String): FontStretch? {
     if (trimmed.isEmpty()) {
         return null
     }
-    if (trimmed.endsWith(PERCENT_SUFFIX)) {
-        val pct = parseSvgFloat(trimmed.dropLast(1)) ?: return null
+    if (trimmed.endsWith(suffix = PERCENT_SUFFIX)) {
+        val pct = parseSvgFloat(raw = trimmed.dropLast(n = 1)) ?: return null
         if (pct < 0f) {
             return null
         }

@@ -46,18 +46,18 @@ class ViewportFillParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" viewport-fill="blue"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" viewport-fill="blue"/></svg>""",
                 )
             val rect =
                 result.doc.root.children
                     .single() as?
                     SvgRect
-                    ?: fail("expected SvgRect")
-            val fill = assertIs<Paint.Solid>(rect.style.viewportFill)
-            val color = assertIs<Color.Resolved>(fill.color)
-            assertEquals(0f, color.r, "viewport-fill=blue: r must be 0")
-            assertEquals(0f, color.g, "viewport-fill=blue: g must be 0")
-            assertEquals(1f, color.b, "viewport-fill=blue: b must be 1")
+                    ?: fail(message = "expected SvgRect")
+            val fill = assertIs<Paint.Solid>(value = rect.style.viewportFill)
+            val color = assertIs<Color.Resolved>(value = fill.color)
+            assertEquals(expected = 0f, actual = color.r, message = "viewport-fill=blue: r must be 0")
+            assertEquals(expected = 0f, actual = color.g, message = "viewport-fill=blue: g must be 0")
+            assertEquals(expected = 1f, actual = color.b, message = "viewport-fill=blue: b must be 1")
         }
 
     // -------------------------------------------------------------------------
@@ -74,17 +74,17 @@ class ViewportFillParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" viewport-fill-opacity="0.5"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" viewport-fill-opacity="0.5"/></svg>""",
                 )
             val rect =
                 result.doc.root.children
                     .single() as?
                     SvgRect
-                    ?: fail("expected SvgRect")
+                    ?: fail(message = "expected SvgRect")
             assertEquals(
-                0.5f,
-                rect.style.viewportFillOpacity,
-                "viewport-fill-opacity=0.5 must parse to 0.5",
+                expected = 0.5f,
+                actual = rect.style.viewportFillOpacity,
+                message = "viewport-fill-opacity=0.5 must parse to 0.5",
             )
         }
 
@@ -104,26 +104,26 @@ class ViewportFillParseTest {
         runTest {
             val presentationResult =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" viewport-fill="blue"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" viewport-fill="blue"/></svg>""",
                 )
             val styleResult =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" style="viewport-fill:blue"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" style="viewport-fill:blue"/></svg>""",
                 )
             val presentationRect =
                 presentationResult.doc.root.children
                     .single() as?
                     SvgRect
-                    ?: fail("expected SvgRect (presentation)")
+                    ?: fail(message = "expected SvgRect (presentation)")
             val styleRect =
                 styleResult.doc.root.children
                     .single() as?
                     SvgRect
-                    ?: fail("expected SvgRect (style)")
+                    ?: fail(message = "expected SvgRect (style)")
             assertEquals(
-                presentationRect.style.viewportFill,
-                styleRect.style.viewportFill,
-                "viewport-fill via style= must produce the same Paint as the presentation-attribute form",
+                expected = presentationRect.style.viewportFill,
+                actual = styleRect.style.viewportFill,
+                message = "viewport-fill via style= must produce the same Paint as the presentation-attribute form",
             )
         }
 
@@ -140,15 +140,15 @@ class ViewportFillParseTest {
     @Test
     fun `absent viewport-fill leaves viewportFill null`() =
         runTest {
-            val result = VektorParser.parse("""<svg><rect width="10" height="10"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><rect width="10" height="10"/></svg>""")
             val rect =
                 result.doc.root.children
                     .single() as?
                     SvgRect
-                    ?: fail("expected SvgRect")
+                    ?: fail(message = "expected SvgRect")
             assertNull(
-                rect.style.viewportFill,
-                "unset viewport-fill must leave Style.viewportFill null (initial = none)",
+                actual = rect.style.viewportFill,
+                message = "unset viewport-fill must leave Style.viewportFill null (initial = none)",
             )
         }
 
@@ -170,11 +170,12 @@ class ViewportFillParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100" viewport-fill="currentColor" color="blue">""" +
-                        """<rect x="10" y="10" width="10" height="10" fill="red"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100" viewport-fill="currentColor" color="blue">""" +
+                            """<rect x="10" y="10" width="10" height="10" fill="red"/>""" +
+                            """</svg>""",
                 )
-            val root = extractViewportFillRoot(VektorPipeline.renderTree(result.doc))
+            val root = extractViewportFillRoot(tree = VektorPipeline.renderTree(document = result.doc))
             val vf =
                 when (val v = root.viewportFill) {
                     is ResolvedPaint.Solid -> v
@@ -184,11 +185,11 @@ class ViewportFillParseTest {
                     is ResolvedPaint.Linear,
                     is ResolvedPaint.Radial,
                     is ResolvedPaint.Pattern,
-                    -> fail("expected ResolvedPaint.Solid for viewport-fill=currentColor(blue), got $v")
+                    -> fail(message = "expected ResolvedPaint.Solid for viewport-fill=currentColor(blue), got $v")
                 }
-            assertEquals(0f, vf.color.r, "viewport-fill currentColor=blue: r must be 0")
-            assertEquals(0f, vf.color.g, "viewport-fill currentColor=blue: g must be 0")
-            assertEquals(1f, vf.color.b, "viewport-fill currentColor=blue: b must be 1")
+            assertEquals(expected = 0f, actual = vf.color.r, message = "viewport-fill currentColor=blue: r must be 0")
+            assertEquals(expected = 0f, actual = vf.color.g, message = "viewport-fill currentColor=blue: g must be 0")
+            assertEquals(expected = 1f, actual = vf.color.b, message = "viewport-fill currentColor=blue: b must be 1")
         }
 }
 
@@ -204,5 +205,5 @@ private fun extractViewportFillRoot(tree: List<Renderable>): Container =
         is ImageLike,
         is TextLike,
         is SlotMarker,
-        -> fail("expected a Container at the root, got ${root::class.simpleName}")
+        -> fail(message = "expected a Container at the root, got ${root::class.simpleName}")
     }

@@ -35,10 +35,11 @@ public fun assertCloseTo(
     epsilon: Float = DEFAULT_EPSILON,
     message: String? = null,
 ) {
-    if (abs(expected - actual) > epsilon) {
+    if (abs(x = expected - actual) > epsilon) {
         fail(
-            (message?.let { "$it: " } ?: "") +
-                "expected <$expected> close to <$actual> within <$epsilon> (diff=${abs(expected - actual)})",
+            message =
+                (message?.let { "$it: " } ?: "") +
+                    "expected <$expected> close to <$actual> within <$epsilon> (diff=${abs(x = expected - actual)})",
         )
     }
 }
@@ -78,12 +79,12 @@ public fun assertAffine(
         } else {
             "[$label] "
         }
-    assertCloseTo(a, actual.a, message = "${pfx}a")
-    assertCloseTo(b, actual.b, message = "${pfx}b")
-    assertCloseTo(c, actual.c, message = "${pfx}c")
-    assertCloseTo(d, actual.d, message = "${pfx}d")
-    assertCloseTo(e, actual.e, message = "${pfx}e")
-    assertCloseTo(f, actual.f, message = "${pfx}f")
+    assertCloseTo(expected = a, actual = actual.a, message = "${pfx}a")
+    assertCloseTo(expected = b, actual = actual.b, message = "${pfx}b")
+    assertCloseTo(expected = c, actual = actual.c, message = "${pfx}c")
+    assertCloseTo(expected = d, actual = actual.d, message = "${pfx}d")
+    assertCloseTo(expected = e, actual = actual.e, message = "${pfx}e")
+    assertCloseTo(expected = f, actual = actual.f, message = "${pfx}f")
 }
 
 /**
@@ -98,7 +99,17 @@ public fun assertAffineCloseTo(
     expected: Affine,
     actual: Affine,
     label: String = "",
-): Unit = assertAffine(expected.a, expected.b, expected.c, expected.d, expected.e, expected.f, actual, label)
+): Unit =
+    assertAffine(
+        a = expected.a,
+        b = expected.b,
+        c = expected.c,
+        d = expected.d,
+        e = expected.e,
+        f = expected.f,
+        actual = actual,
+        label = label,
+    )
 
 /**
  * Assert both coordinates of [actual] against [expected] within [epsilon].
@@ -120,8 +131,8 @@ public fun assertPointCloseTo(
         } else {
             "[$label] "
         }
-    assertCloseTo(expected.x, actual.x, epsilon, "${pfx}x")
-    assertCloseTo(expected.y, actual.y, epsilon, "${pfx}y")
+    assertCloseTo(expected = expected.x, actual = actual.x, epsilon = epsilon, message = "${pfx}x")
+    assertCloseTo(expected = expected.y, actual = actual.y, epsilon = epsilon, message = "${pfx}y")
 }
 
 /**
@@ -144,8 +155,8 @@ public fun assertRectCloseTo(
         } else {
             "[$label] "
         }
-    assertCloseTo(expected.x, actual.x, epsilon, "${pfx}x")
-    assertCloseTo(expected.y, actual.y, epsilon, "${pfx}y")
-    assertCloseTo(expected.width, actual.width, epsilon, "${pfx}width")
-    assertCloseTo(expected.height, actual.height, epsilon, "${pfx}height")
+    assertCloseTo(expected = expected.x, actual = actual.x, epsilon = epsilon, message = "${pfx}x")
+    assertCloseTo(expected = expected.y, actual = actual.y, epsilon = epsilon, message = "${pfx}y")
+    assertCloseTo(expected = expected.width, actual = actual.width, epsilon = epsilon, message = "${pfx}width")
+    assertCloseTo(expected = expected.height, actual = actual.height, epsilon = epsilon, message = "${pfx}height")
 }

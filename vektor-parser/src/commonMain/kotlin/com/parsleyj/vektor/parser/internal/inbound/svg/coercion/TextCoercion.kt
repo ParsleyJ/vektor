@@ -27,7 +27,8 @@ internal fun parseSvgTextAnchor(raw: String): TextAnchor? =
     }
 
 /** Valid `text-decoration` keyword tokens (including vestigial `blink`). */
-private val TEXT_DECORATION_KEYWORDS = listOf(UNDERLINE_KEYWORD, OVERLINE_KEYWORD, LINE_THROUGH_KEYWORD, NONE_KEYWORD, BLINK_KEYWORD)
+private val TEXT_DECORATION_KEYWORDS =
+    listOf(UNDERLINE_KEYWORD, OVERLINE_KEYWORD, LINE_THROUGH_KEYWORD, NONE_KEYWORD, BLINK_KEYWORD)
 
 /**
  * Parse a `text-decoration` attribute value into a [TextDecoration].
@@ -60,9 +61,9 @@ internal fun parseSvgTextDecoration(raw: String): TextDecoration? {
         return null
     }
 
-    val hasKnownKeyword = TEXT_DECORATION_KEYWORDS.any { s.contains(it) }
+    val hasKnownKeyword = TEXT_DECORATION_KEYWORDS.any { s.contains(other = it) }
 
-    val tokens = s.split(WHITESPACE_RUN).filter { it.isNotEmpty() }
+    val tokens = s.split(regex = WHITESPACE_RUN).filter { it.isNotEmpty() }
     var underline = false
     var overline = false
     var lineThrough = false
@@ -101,17 +102,17 @@ internal fun parseSvgLetterSpacing(
     raw: String,
     sizes: FontSizes = FontSizes(),
 ): Float? =
-    if (raw.trim().equals(NORMAL_KEYWORD, ignoreCase = true)) {
+    if (raw.trim().equals(other = NORMAL_KEYWORD, ignoreCase = true)) {
         0f
     } else {
-        parseSvgLength(raw)?.toUserUnits { sizes.own }
+        parseSvgLength(raw = raw)?.toUserUnits { sizes.own }
     }
 
 /** Parse a `word-spacing` value, which has the grammar of [parseSvgLetterSpacing], for the gaps at space characters. */
 internal fun parseSvgWordSpacing(
     raw: String,
     sizes: FontSizes = FontSizes(),
-): Float? = parseSvgLetterSpacing(raw, sizes)
+): Float? = parseSvgLetterSpacing(raw = raw, sizes = sizes)
 
 /**
  * Parse a `baseline-shift` attribute/property value into a [BaselineShift].
@@ -162,11 +163,11 @@ internal fun parseSvgBaselineShift(
         }
 
         else -> {
-            if (lower.endsWith(PERCENT_SUFFIX)) {
-                val num = parseSvgFloat(lower.dropLast(1)) ?: return null
-                BaselineShift.Percentage(num / PERCENT_SCALE)
+            if (lower.endsWith(suffix = PERCENT_SUFFIX)) {
+                val num = parseSvgFloat(raw = lower.dropLast(n = 1)) ?: return null
+                BaselineShift.Percentage(fraction = num / PERCENT_SCALE)
             } else {
-                parseLengthInUserUnits(trimmed, sizes)?.let(BaselineShift::Length)
+                parseLengthInUserUnits(raw = trimmed, sizes = sizes)?.let(block = BaselineShift::Length)
             }
         }
     }

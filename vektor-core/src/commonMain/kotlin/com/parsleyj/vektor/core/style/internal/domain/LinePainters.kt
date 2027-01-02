@@ -14,7 +14,7 @@ internal data class LinePainters(
 internal fun Style.withLines(
     own: TextDecoration?,
     around: TextDecoration?,
-): Style = own?.let { copy(textDecoration = it.within(around, this)) } ?: this
+): Style = own?.let { copy(textDecoration = it.within(around = around, style = this)) } ?: this
 
 /**
  * The lines along the text of an element that declares these, in one with the lines [around] it.
@@ -34,9 +34,24 @@ internal fun TextDecoration.within(
         lineThrough = lineThrough || around?.lineThrough == true,
         painters =
             LinePainters(
-                underline = painterOf(underline, painters?.underline ?: paints, around?.painters?.underline),
-                overline = painterOf(overline, painters?.overline ?: paints, around?.painters?.overline),
-                lineThrough = painterOf(lineThrough, painters?.lineThrough ?: paints, around?.painters?.lineThrough),
+                underline =
+                    painterOf(
+                        isDeclared = underline,
+                        own = painters?.underline ?: paints,
+                        around = around?.painters?.underline,
+                    ),
+                overline =
+                    painterOf(
+                        isDeclared = overline,
+                        own = painters?.overline ?: paints,
+                        around = around?.painters?.overline,
+                    ),
+                lineThrough =
+                    painterOf(
+                        isDeclared = lineThrough,
+                        own = painters?.lineThrough ?: paints,
+                        around = around?.painters?.lineThrough,
+                    ),
             ),
     )
 }
@@ -59,11 +74,16 @@ internal fun TextDecoration?.painters(): List<Style> =
 /** These lines with [change] made to the paints of each; the lines themselves stay. */
 internal fun TextDecoration.mapPainters(change: (Style) -> Style): TextDecoration {
     val known = painters ?: return this
-    val changed = LinePainters(known.underline?.let(change), known.overline?.let(change), known.lineThrough?.let(change))
+    val changed =
+        LinePainters(
+            underline = known.underline?.let(block = change),
+            overline = known.overline?.let(block = change),
+            lineThrough = known.lineThrough?.let(block = change),
+        )
     return if (changed == known) {
         this
     } else {
-        TextDecoration(underline, overline, lineThrough, changed)
+        TextDecoration(underline = underline, overline = overline, lineThrough = lineThrough, painters = changed)
     }
 }
 

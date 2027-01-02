@@ -31,34 +31,43 @@ class VisibilityTextFlatteningTest {
             persistentListOf(
                 SvgTextRun.Tspan(
                     style = Style(visibility = Visibility.Hidden),
-                    runs = persistentListOf(SvgTextRun.Text("hidden")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "hidden")),
                 ),
                 SvgTextRun.Tspan(
-                    runs = persistentListOf(SvgTextRun.Text("visible")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "visible")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = Style.INITIAL,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
         assertEquals(
-            2,
-            out.size,
-            "visibility:hidden tspan must be KEPT in the flattened run list " +
-                "(visibility retains layout — contrast display:none which drops); " +
-                "got ${out.map { it.content }}",
+            expected = 2,
+            actual = out.size,
+            message =
+                "visibility:hidden tspan must be KEPT in the flattened run list " +
+                    "(visibility retains layout — contrast display:none which drops); " +
+                    "got ${out.map { it.content }}",
         )
         assertEquals(
-            listOf("hidden", "visible"),
-            out.map { it.content },
-            "both run contents must be present in document order; got ${out.map { it.content }}",
+            expected = listOf("hidden", "visible"),
+            actual = out.map { it.content },
+            message = "both run contents must be present in document order; got ${out.map { it.content }}",
         )
         assertFalse(
-            out[0].style.visible,
-            "first run (visibility:hidden tspan) must have style.visible == false; " +
-                "got ${out[0].style.visible}",
+            actual = out[0].style.visible,
+            message =
+                "first run (visibility:hidden tspan) must have style.visible == false; " +
+                    "got ${out[0].style.visible}",
         )
         assertTrue(
-            out[1].style.visible,
-            "second run (no visibility set) must have style.visible == true (initial); " +
-                "got ${out[1].style.visible}",
+            actual = out[1].style.visible,
+            message =
+                "second run (no visibility set) must have style.visible == true (initial); " +
+                    "got ${out[1].style.visible}",
         )
     }
 }

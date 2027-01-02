@@ -22,24 +22,31 @@ internal class OpenElements {
     /** What the nearest `xml:space` says about the character data at the cursor. */
     internal val keepsSpaces: Boolean
         get() =
-            generateSequence(currentContext) { it.parent }
+            generateSequence(seed = currentContext) { it.parent }
                 .firstNotNullOfOrNull { it.key.rawAttributes[SPACE_ATTRIBUTE] } == PRESERVE
 
     /** Open [element], a child of the one at the cursor. */
     internal fun open(element: ElementMatchKey) {
-        elements += ElementContext(element, parent = elements.lastOrNull(), precedingSibling = lastChildren.last())
+        elements +=
+            ElementContext(key = element, parent = elements.lastOrNull(), precedingSibling = lastChildren.last())
         lastChildren += null
     }
 
     /** Close the element at the cursor. */
     internal fun close() {
-        lastChildren.removeAt(lastChildren.lastIndex)
-        lastChildren[lastChildren.lastIndex] = elements.removeAt(elements.lastIndex)
+        lastChildren.removeAt(index = lastChildren.lastIndex)
+        lastChildren[lastChildren.lastIndex] = elements.removeAt(index = elements.lastIndex)
     }
 
     /** The position of the element at the cursor, which is [key] with its own declarations and measures the [viewport]. */
     internal fun contextOf(
         key: ElementMatchKey,
         viewport: Size?,
-    ): ElementContext = ElementContext(key, elements.last().parent, elements.last().precedingSibling, viewport)
+    ): ElementContext =
+        ElementContext(
+            key = key,
+            parent = elements.last().parent,
+            precedingSibling = elements.last().precedingSibling,
+            viewport = viewport,
+        )
 }

@@ -33,10 +33,10 @@ class A11yAccessorsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    title("Hello")
+                    title(text = "Hello")
                 }
             }
-        assertEquals("Hello", doc.title)
+        assertEquals(expected = "Hello", actual = doc.title)
     }
 
     @Test
@@ -44,10 +44,10 @@ class A11yAccessorsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    desc("A detailed description")
+                    desc(text = "A detailed description")
                 }
             }
-        assertEquals("A detailed description", doc.description)
+        assertEquals(expected = "A detailed description", actual = doc.description)
     }
 
     @Test
@@ -55,10 +55,10 @@ class A11yAccessorsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    metadata("<x/>")
+                    metadata(rawXml = "<x/>")
                 }
             }
-        assertEquals("<x/>", doc.metadata)
+        assertEquals(expected = "<x/>", actual = doc.metadata)
     }
 
     // -------------------------------------------------------------------------
@@ -73,7 +73,7 @@ class A11yAccessorsTest {
                     rect(x = 0f, y = 0f, width = 10f, height = 10f)
                 }
             }
-        assertNull(doc.title)
+        assertNull(actual = doc.title)
     }
 
     @Test
@@ -84,7 +84,7 @@ class A11yAccessorsTest {
                     rect(x = 0f, y = 0f, width = 10f, height = 10f)
                 }
             }
-        assertNull(doc.description)
+        assertNull(actual = doc.description)
     }
 
     @Test
@@ -95,7 +95,7 @@ class A11yAccessorsTest {
                     rect(x = 0f, y = 0f, width = 10f, height = 10f)
                 }
             }
-        assertNull(doc.metadata)
+        assertNull(actual = doc.metadata)
     }
 
     // -------------------------------------------------------------------------
@@ -107,11 +107,11 @@ class A11yAccessorsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    title("A")
-                    title("B")
+                    title(text = "A")
+                    title(text = "B")
                 }
             }
-        assertEquals("A", doc.title)
+        assertEquals(expected = "A", actual = doc.title)
     }
 
     @Test
@@ -119,11 +119,11 @@ class A11yAccessorsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    desc("First")
-                    desc("Second")
+                    desc(text = "First")
+                    desc(text = "Second")
                 }
             }
-        assertEquals("First", doc.description)
+        assertEquals(expected = "First", actual = doc.description)
     }
 
     // -------------------------------------------------------------------------
@@ -139,11 +139,11 @@ class A11yAccessorsTest {
                 svg(viewBox = null) {
                     rect(x = 0f, y = 0f, width = 10f, height = 10f)
                     g {
-                        title("inner")
+                        title(text = "inner")
                     }
                 }
             }
-        assertNull(doc.title)
+        assertNull(actual = doc.title)
     }
 
     @Test
@@ -153,13 +153,13 @@ class A11yAccessorsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    title("outer")
+                    title(text = "outer")
                     g {
-                        title("inner")
+                        title(text = "inner")
                     }
                 }
             }
-        assertEquals("outer", doc.title)
+        assertEquals(expected = "outer", actual = doc.title)
     }
 
     // -------------------------------------------------------------------------
@@ -173,10 +173,10 @@ class A11yAccessorsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    title("a  b")
+                    title(text = "a  b")
                 }
             }
-        assertEquals("a  b", doc.title)
+        assertEquals(expected = "a  b", actual = doc.title)
     }
 
     // -------------------------------------------------------------------------
@@ -188,13 +188,13 @@ class A11yAccessorsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    title("The Title")
-                    desc("The Description")
+                    title(text = "The Title")
+                    desc(text = "The Description")
                 }
             }
-        val title = doc.title.let(::assertNotNull)
-        val description = doc.description.let(::assertNotNull)
-        assertEquals("The Title", title)
-        assertEquals("The Description", description)
+        val title = doc.title.let(block = ::assertNotNull)
+        val description = doc.description.let(block = ::assertNotNull)
+        assertEquals(expected = "The Title", actual = title)
+        assertEquals(expected = "The Description", actual = description)
     }
 }

@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -38,18 +38,19 @@ class CssFilterFunctionRenderTest {
     fun `grayscale filter desaturates a coloured fill`() {
         val px =
             rasterizeSvgToPixels(
-                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+                svgMarkup = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
                <rect x="16" y="16" width="32" height="32"
                      style="fill: green; filter: grayscale(1)"/>
             </svg>""",
             )
         val centre = px[32, 32]
-        val maxCh = maxOf(centre.red, centre.green, centre.blue)
-        val minCh = minOf(centre.red, centre.green, centre.blue)
+        val maxCh = maxOf(a = centre.red, b = centre.green, c = centre.blue)
+        val minCh = minOf(a = centre.red, b = centre.green, c = centre.blue)
         assertTrue(
-            maxCh - minCh < 0.1f,
-            "grayscale filter: centre must be near-grey (R≈G≈B); " +
-                "got R=${centre.red} G=${centre.green} B=${centre.blue}, spread=${maxCh - minCh}",
+            actual = maxCh - minCh < 0.1f,
+            message =
+                "grayscale filter: centre must be near-grey (R≈G≈B); " +
+                    "got R=${centre.red} G=${centre.green} B=${centre.blue}, spread=${maxCh - minCh}",
         )
     }
 
@@ -65,21 +66,23 @@ class CssFilterFunctionRenderTest {
     fun `blur filter softens a hard edge`() {
         val px =
             rasterizeSvgToPixels(
-                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+                svgMarkup = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
                <rect x="16" y="16" width="32" height="32"
                      style="fill: red; filter: blur(3px)"/>
             </svg>""",
             )
         // Edge at x=48; px[50,32] is 2px outside.
         assertTrue(
-            px[50, 32].green < 0.9f,
-            "blur filter: green must drop below white 2px outside the edge; " +
-                "got green=${px[50, 32].green} (stub → unset → no blur → white stays white)",
+            actual = px[50, 32].green < 0.9f,
+            message =
+                "blur filter: green must drop below white 2px outside the edge; " +
+                    "got green=${px[50, 32].green} (stub → unset → no blur → white stays white)",
         )
         assertTrue(
-            px[50, 32].blue < 0.9f,
-            "blur filter: blue must drop below white 2px outside the edge; " +
-                "got blue=${px[50, 32].blue}",
+            actual = px[50, 32].blue < 0.9f,
+            message =
+                "blur filter: blue must drop below white 2px outside the edge; " +
+                    "got blue=${px[50, 32].blue}",
         )
     }
 
@@ -95,21 +98,23 @@ class CssFilterFunctionRenderTest {
     fun `invert filter flips a dark fill toward light`() {
         val px =
             rasterizeSvgToPixels(
-                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+                svgMarkup = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
                <rect x="16" y="16" width="32" height="32"
                      style="fill: blue; filter: invert(1)"/>
             </svg>""",
             )
         val centre = px[32, 32]
         assertTrue(
-            centre.red > 0.7f,
-            "invert(1) of blue: red must be high (yellow output); " +
-                "got red=${centre.red} at $centre (stub → filter unset → blue unchanged)",
+            actual = centre.red > 0.7f,
+            message =
+                "invert(1) of blue: red must be high (yellow output); " +
+                    "got red=${centre.red} at $centre (stub → filter unset → blue unchanged)",
         )
         assertTrue(
-            centre.green > 0.7f,
-            "invert(1) of blue: green must be high (yellow output); " +
-                "got green=${centre.green} at $centre",
+            actual = centre.green > 0.7f,
+            message =
+                "invert(1) of blue: green must be high (yellow output); " +
+                    "got green=${centre.green} at $centre",
         )
     }
 
@@ -125,7 +130,7 @@ class CssFilterFunctionRenderTest {
     fun `drop-shadow filter renders an offset copy`() {
         val px =
             rasterizeSvgToPixels(
-                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+                svgMarkup = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
                <rect x="12" y="12" width="20" height="20"
                      style="fill: red; filter: drop-shadow(8px 8px 2px black)"/>
             </svg>""",
@@ -133,9 +138,10 @@ class CssFilterFunctionRenderTest {
         val shadow = px[36, 36]
         val luminance = 0.2126f * shadow.red + 0.7152f * shadow.green + 0.0722f * shadow.blue
         assertTrue(
-            luminance < 0.5f,
-            "drop-shadow filter: pixel inside shadow core must be dark; " +
-                "luminance=$luminance at $shadow (stub → filter unset → no shadow → white here)",
+            actual = luminance < 0.5f,
+            message =
+                "drop-shadow filter: pixel inside shadow core must be dark; " +
+                    "luminance=$luminance at $shadow (stub → filter unset → no shadow → white here)",
         )
     }
 }
@@ -151,7 +157,7 @@ private fun rasterizeSvgToPixels(svgMarkup: String): PixelMap =
     runBlocking {
         VektorRasterizer.rasterizeSvg(
             xml = svgMarkup,
-            size = PixelSize(64, 64),
+            size = PixelSize(width = 64, height = 64),
             background = ArgbColor.WHITE,
         )
     }.bitmap.toRasterPixelMap()

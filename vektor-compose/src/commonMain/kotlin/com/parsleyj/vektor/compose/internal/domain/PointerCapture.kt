@@ -25,19 +25,19 @@ internal class PointerCapture {
     internal fun onMove(
         pointerId: Long,
         hitAtPointer: () -> NodeId?,
-    ): NodeId? = capturedOrHit(pointerId, hitAtPointer)
+    ): NodeId? = capturedOrHit(pointerId = pointerId, hitAtPointer = hitAtPointer)
 
     /** Releases the capture for [pointerId] and returns its node, or [hitAtPointer] when it was not down. */
     internal fun onUp(
         pointerId: Long,
         hitAtPointer: () -> NodeId?,
-    ): NodeId? = releaseCapture(pointerId, hitAtPointer)
+    ): NodeId? = releaseCapture(pointerId = pointerId, hitAtPointer = hitAtPointer)
 
     /** Releases the capture for [pointerId] and returns its node, or `null` when it was not down. */
-    internal fun onCancel(pointerId: Long): NodeId? = releaseCapture(pointerId) { null }
+    internal fun onCancel(pointerId: Long): NodeId? = releaseCapture(pointerId = pointerId) { null }
 
     /** Whether [pointerId] went down and has not been released yet. */
-    internal fun isCaptured(pointerId: Long): Boolean = capturedNodes.containsKey(pointerId)
+    internal fun isCaptured(pointerId: Long): Boolean = capturedNodes.containsKey(key = pointerId)
 
     /**
      * A move of a pointer that is not pressed is hover. Any capture still held for [pointerId] is stale
@@ -47,7 +47,7 @@ internal class PointerCapture {
         pointerId: Long,
         hitAtPointer: () -> NodeId?,
     ): NodeId? {
-        capturedNodes.remove(pointerId)
+        capturedNodes.remove(key = pointerId)
         return hitAtPointer()
     }
 
@@ -56,7 +56,7 @@ internal class PointerCapture {
         pointerId: Long,
         hitAtPointer: () -> NodeId?,
     ): NodeId? {
-        if (isCaptured(pointerId)) {
+        if (isCaptured(pointerId = pointerId)) {
             return capturedNodes[pointerId]
         }
         return hitAtPointer()
@@ -67,8 +67,8 @@ internal class PointerCapture {
         pointerId: Long,
         hitAtPointer: () -> NodeId?,
     ): NodeId? {
-        if (isCaptured(pointerId)) {
-            return capturedNodes.remove(pointerId)
+        if (isCaptured(pointerId = pointerId)) {
+            return capturedNodes.remove(key = pointerId)
         }
         return hitAtPointer()
     }

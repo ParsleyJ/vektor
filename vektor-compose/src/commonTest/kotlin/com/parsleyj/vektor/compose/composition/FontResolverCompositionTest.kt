@@ -43,29 +43,38 @@ internal class FontResolverCompositionTest {
     public fun `Vektor passes family weight and style to the resolver`() =
         runComposeUiTest {
             val rec = RecordingResolver()
-            val doc = document("Brand")
-            setContent { Vektor(doc, Modifier.size(60.dp), fontResolver = rec) }
+            val doc = document(family = "Brand")
+            setContent { Vektor(document = doc, modifier = Modifier.size(size = 60.dp), fontResolver = rec) }
             waitForIdle()
             // One lookup diagnoses the declaration; drawing must consult the resolver too.
-            assertTrue(rec.calls.count { it == Triple("Brand", FontWeight(700), FontStyle.Italic) } >= 2)
+            assertTrue(
+                actual =
+                    rec.calls.count {
+                        it ==
+                            Triple(first = "Brand", second = FontWeight(weight = 700), third = FontStyle.Italic)
+                    } >=
+                        2,
+            )
         }
 
     @Test
     public fun `Vektor reports a miss once`() =
         runComposeUiTest {
-            val doc = document("Missing")
+            val doc = document(family = "Missing")
             val alternate = mutableStateOf(value = false)
             val issues = mutableListOf<SvgIssue>()
             setContent {
                 Vektor(
-                    doc,
-                    Modifier.size(
-                        if (alternate.value) {
-                            61.dp
-                        } else {
-                            60.dp
-                        },
-                    ),
+                    document = doc,
+                    modifier =
+                        Modifier.size(
+                            size =
+                                if (alternate.value) {
+                                    61.dp
+                                } else {
+                                    60.dp
+                                },
+                        ),
                     fontResolver = remember { RecordingResolver() },
                     onIssue = issues::add,
                 )
@@ -73,57 +82,88 @@ internal class FontResolverCompositionTest {
             waitForIdle()
             alternate.value = true
             waitForIdle()
-            assertTrue("Missing" in issues.fontWarnings().single().message)
+            assertTrue(actual = "Missing" in issues.fontWarnings().single().message)
         }
 
     @Test
     public fun `Vektor reports the new document after a swap`() =
         runComposeUiTest {
-            val doc = mutableStateOf(document("Missing1"))
+            val doc = mutableStateOf(value = document(family = "Missing1"))
             val issues = mutableListOf<SvgIssue>()
-            setContent { Vektor(doc.value, Modifier.size(60.dp), fontResolver = remember { RecordingResolver() }, onIssue = issues::add) }
+            setContent {
+                Vektor(
+                    document = doc.value,
+                    modifier = Modifier.size(size = 60.dp),
+                    fontResolver =
+                        remember {
+                            RecordingResolver()
+                        },
+                    onIssue = issues::add,
+                )
+            }
             waitForIdle()
-            doc.value = document("Missing2")
+            doc.value = document(family = "Missing2")
             waitForIdle()
             val warnings = issues.fontWarnings()
-            assertEquals(2, warnings.size)
-            assertTrue("Missing1" in warnings.first().message)
-            assertTrue("Missing2" in warnings.last().message)
+            assertEquals(expected = 2, actual = warnings.size)
+            assertTrue(actual = "Missing1" in warnings.first().message)
+            assertTrue(actual = "Missing2" in warnings.last().message)
         }
 
     @Test
     public fun `no resolver means no font issue`() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
-            val doc = document("Missing")
-            setContent { Vektor(doc, Modifier.size(60.dp), onIssue = issues::add) }
+            val doc = document(family = "Missing")
+            setContent { Vektor(document = doc, modifier = Modifier.size(size = 60.dp), onIssue = issues::add) }
             waitForIdle()
-            assertTrue(issues.fontWarnings().isEmpty())
+            assertTrue(actual = issues.fontWarnings().isEmpty())
         }
 
     @Test
     public fun `font report uses the prepared tree without projecting the source again`() =
         runComposeUiTest {
-            val source = document("Missing")
-            val prepared = VektorRasterizer().prepareSvgUnloaded(document("Brand"))
-            val preparation = mutableStateOf(PreparedDocument(source, prepared, isLoaded = true, issues = emptyList()))
+            val source = document(family = "Missing")
+            val prepared = VektorRasterizer().prepareSvgUnloaded(document = document(family = "Brand"))
+            val preparation =
+                mutableStateOf(
+                    value =
+                        PreparedDocument(
+                            source = source,
+                            prepared = prepared,
+                            isLoaded = true,
+                            issues = emptyList(),
+                        ),
+                )
             val resolver = RecordingResolver()
             val issues = mutableListOf<SvgIssue>()
             setContent {
-                ReportUnresolvedFonts(source, preparation, resolver, DEFAULT_MAX_CREATED_ELEMENTS, issues::add)
+                ReportUnresolvedFonts(
+                    document = source,
+                    preparation = preparation,
+                    fontResolver = resolver,
+                    maxCreatedElements = DEFAULT_MAX_CREATED_ELEMENTS,
+                    onIssue = issues::add,
+                )
             }
             waitForIdle()
-            assertTrue(issues.fontWarnings().isEmpty(), issues.toString())
+            assertTrue(actual = issues.fontWarnings().isEmpty(), message = issues.toString())
         }
 
     @Test
     public fun `rememberSvgPainter uses the resolver`() =
         runComposeUiTest {
             val rec = RecordingResolver()
-            val doc = document("Brand")
-            setContent { Image(rememberSvgPainter(doc, fontResolver = rec), null, Modifier.size(60.dp)) }
+            val doc = document(family = "Brand")
+            setContent {
+                Image(
+                    painter = rememberSvgPainter(document = doc, fontResolver = rec),
+                    contentDescription = null,
+                    modifier = Modifier.size(size = 60.dp),
+                )
+            }
             waitForIdle()
-            assertTrue(rec.calls.size >= 2, "both prepare and draw consult the resolver")
+            assertTrue(actual = rec.calls.size >= 2, message = "both prepare and draw consult the resolver")
         }
 
     @Test
@@ -131,14 +171,14 @@ internal class FontResolverCompositionTest {
         runComposeUiTest {
             val first = RecordingResolver()
             val second = RecordingResolver()
-            val fonts = mutableStateOf(first)
+            val fonts = mutableStateOf(value = first)
             val doc = nestedImageDocument()
-            setContent { Vektor(doc, Modifier.size(60.dp), fontResolver = fonts.value) }
+            setContent { Vektor(document = doc, modifier = Modifier.size(size = 60.dp), fontResolver = fonts.value) }
             waitForIdle()
-            assertTrue(first.calls.any { it.first == "Nested" }, first.calls.toString())
+            assertTrue(actual = first.calls.any { it.first == "Nested" }, message = first.calls.toString())
             fonts.value = second
             waitForIdle()
-            assertTrue(second.calls.any { it.first == "Nested" }, second.calls.toString())
+            assertTrue(actual = second.calls.any { it.first == "Nested" }, message = second.calls.toString())
         }
 
     @Test
@@ -146,39 +186,51 @@ internal class FontResolverCompositionTest {
         runComposeUiTest {
             val first = RecordingResolver()
             val second = RecordingResolver()
-            val fonts = mutableStateOf(first)
+            val fonts = mutableStateOf(value = first)
             val doc = nestedImageDocument()
-            setContent { Image(rememberSvgPainter(doc, fontResolver = fonts.value), null, Modifier.size(60.dp)) }
+            setContent {
+                Image(
+                    painter = rememberSvgPainter(document = doc, fontResolver = fonts.value),
+                    contentDescription = null,
+                    modifier = Modifier.size(size = 60.dp),
+                )
+            }
             waitForIdle()
-            assertTrue(first.calls.any { it.first == "Nested" }, first.calls.toString())
+            assertTrue(actual = first.calls.any { it.first == "Nested" }, message = first.calls.toString())
             fonts.value = second
             waitForIdle()
-            assertTrue(second.calls.any { it.first == "Nested" }, second.calls.toString())
+            assertTrue(actual = second.calls.any { it.first == "Nested" }, message = second.calls.toString())
         }
 
     @Test
     public fun `unstable resolver does not refetch raster images`() =
         runComposeUiTest {
             val assets = CountingAssetResolver()
-            val tick = mutableStateOf(0)
+            val tick = mutableStateOf(value = 0)
             val doc =
                 Build.document {
-                    svg(viewBox = Rect(0f, 0f, 60f, 60f)) { image(href = RED_PNG, width = 60f, height = 60f) }
+                    svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 60f, height = 60f),
+                    ) { image(href = RED_PNG, width = 60f, height = 60f) }
                 }
             setContent {
                 Vektor(
-                    doc,
-                    Modifier.size((60 + tick.value % 2).dp),
+                    document = doc,
+                    modifier = Modifier.size(size = (60 + tick.value % 2).dp),
                     assetResolver = assets,
-                    fontResolver = fontResolverOf(emptyMap()),
+                    fontResolver = fontResolverOf(families = emptyMap()),
                 )
             }
             waitForIdle()
-            repeat(5) {
+            repeat(times = 5) {
                 tick.value++
                 waitForIdle()
             }
-            assertEquals(1, assets.fetches, "a new resolver instance per recomposition must not re-fetch raster images")
+            assertEquals(
+                expected = 1,
+                actual = assets.fetches,
+                message = "a new resolver instance per recomposition must not re-fetch raster images",
+            )
         }
 
     @Test
@@ -186,9 +238,26 @@ internal class FontResolverCompositionTest {
         runComposeUiTest {
             val assets = CountingAssetResolver()
             val doc = nestedImageDocument()
-            setContent { Vektor(doc, Modifier.size(60.dp), assetResolver = assets, fontResolver = remember { RecordingResolver() }) }
+            setContent {
+                Vektor(
+                    document = doc,
+                    modifier =
+                        Modifier.size(
+                            size = 60.dp,
+                        ),
+                    assetResolver = assets,
+                    fontResolver =
+                        remember {
+                            RecordingResolver()
+                        },
+                )
+            }
             waitForIdle()
-            assertEquals(1, assets.fetches, "turning the font key on after the first load must not load again")
+            assertEquals(
+                expected = 1,
+                actual = assets.fetches,
+                message = "turning the font key on after the first load must not load again",
+            )
         }
 
     private class CountingAssetResolver : AssetResolver {
@@ -197,7 +266,7 @@ internal class FontResolverCompositionTest {
 
         public override suspend fun resolve(href: String): ByteArray? {
             fetches++
-            return inner.resolve(href)
+            return inner.resolve(href = href)
         }
     }
 
@@ -205,9 +274,9 @@ internal class FontResolverCompositionTest {
         val inner =
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 60 60\">" +
                 "<text x=\"2\" y=\"25\" font-family=\"Nested\" font-size=\"20\">A</text></svg>"
-        val href = "data:image/svg+xml;base64," + Base64.encode(inner.encodeToByteArray())
+        val href = "data:image/svg+xml;base64," + Base64.encode(source = inner.encodeToByteArray())
         return Build.document {
-            svg(viewBox = Rect(0f, 0f, 60f, 60f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 60f, height = 60f)) {
                 image(href = href, width = 60f, height = 60f)
             }
         }
@@ -215,12 +284,20 @@ internal class FontResolverCompositionTest {
 
     private fun document(family: String): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 60f, 60f)) {
-                text(x = 2f, y = 25f, style = Style(fontFamily = family, fontWeight = 700, fontStyle = SvgFontStyle.ITALIC)) { +"A" }
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 60f, height = 60f)) {
+                text(
+                    x = 2f,
+                    y = 25f,
+                    style = Style(fontFamily = family, fontWeight = 700, fontStyle = SvgFontStyle.ITALIC),
+                ) { +"A" }
             }
         }
 
-    private fun List<SvgIssue>.fontWarnings(): List<SvgIssue> = filter { it.severity == Severity.Warning && "font-family" in it.message }
+    private fun List<SvgIssue>.fontWarnings(): List<SvgIssue> =
+        filter {
+            it.severity == Severity.Warning &&
+                "font-family" in it.message
+        }
 
     private companion object {
         /** Solid-red 8×8 PNG. */
@@ -236,7 +313,7 @@ internal class FontResolverCompositionTest {
             weight: FontWeight,
             style: FontStyle,
         ): FontFamily? {
-            calls += Triple(family, weight, style)
+            calls += Triple(first = family, second = weight, third = style)
             return if (family == "Brand") {
                 FontFamily.Monospace
             } else {

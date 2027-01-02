@@ -37,14 +37,14 @@ internal fun <T> ParseContext.readAttr(
     name: String,
     parse: (String) -> T?,
 ): T? {
-    val raw = pull.attribute(name) ?: return null
-    if (clearsProperty(raw)) {
+    val raw = pull.attribute(name = name) ?: return null
+    if (clearsProperty(raw = raw)) {
         return null
     }
     return parse(raw) ?: run {
         recordIssue(
-            Severity.Warning,
-            "$PARSE_PREFIX$name=$QUOTE${raw.issueValue()}$QUOTE$UNSET_SUFFIX",
+            severity = Severity.Warning,
+            message = "$PARSE_PREFIX$name=$QUOTE${raw.issueValue()}$QUOTE$UNSET_SUFFIX",
             source = currentLoc(),
         )
         null
@@ -58,11 +58,11 @@ internal fun <T> ParseContext.readAttr(
  * see `parseSvgTransform`), so the element renders untransformed.
  */
 internal fun ParseContext.readTransformAttr(): Affine {
-    val raw = pull.attribute(TRANSFORM_ATTR) ?: return Affine.identity()
-    return parseSvgTransform(raw) ?: run {
+    val raw = pull.attribute(name = TRANSFORM_ATTR) ?: return Affine.identity()
+    return parseSvgTransform(raw = raw) ?: run {
         recordIssue(
-            Severity.Warning,
-            "$PARSE_PREFIX$TRANSFORM_ATTR=$QUOTE${raw.issueValue()}$QUOTE$IGNORE_SUFFIX",
+            severity = Severity.Warning,
+            message = "$PARSE_PREFIX$TRANSFORM_ATTR=$QUOTE${raw.issueValue()}$QUOTE$IGNORE_SUFFIX",
             source = currentLoc(),
         )
         Affine.identity()
@@ -74,7 +74,7 @@ internal fun ParseContext.readTransformAttr(): Affine {
  * Any non-empty string is a legal id at this layer; uniqueness is
  * resolved at lookup (first occurrence wins).
  */
-internal fun ParseContext.readIdAttr(): String? = pull.attribute(ID_ATTR)
+internal fun ParseContext.readIdAttr(): String? = pull.attribute(name = ID_ATTR)
 
 /**
  * Read the current element's `class` attribute as its whitespace-separated
@@ -83,8 +83,8 @@ internal fun ParseContext.readIdAttr(): String? = pull.attribute(ID_ATTR)
  */
 internal fun ParseContext.readClassAttr(): List<String> =
     pull
-        .attribute(CLASS_ATTR)
-        ?.split(WHITESPACE_RUN)
+        .attribute(name = CLASS_ATTR)
+        ?.split(regex = WHITESPACE_RUN)
         ?.filter { it.isNotEmpty() }
         ?: emptyList()
 
@@ -97,7 +97,7 @@ internal fun ParseContext.readClassAttr(): List<String> =
 internal fun ParseContext.readRawAttributes(): Map<String, String> {
     val result = mutableMapOf<String, String>()
     for (i in 0 until pull.attributeCount) {
-        result[pull.attributeName(i)] = pull.attributeValue(i)
+        result[pull.attributeName(i = i)] = pull.attributeValue(i = i)
     }
     return result
 }

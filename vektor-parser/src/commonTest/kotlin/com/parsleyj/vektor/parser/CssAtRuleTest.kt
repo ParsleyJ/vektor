@@ -25,17 +25,21 @@ class CssAtRuleTest {
                     "@import 'a';@charset 'b';",
                 )
             for (rule in rules) {
-                assertRed("$rule.a{fill:red}")
-                assertRed("@media screen{$rule.a{fill:red}}")
+                assertRed(sheet = "$rule.a{fill:red}")
+                assertRed(sheet = "@media screen{$rule.a{fill:red}}")
             }
-            assertRed(".a{fill:red}@import 'a'")
+            assertRed(sheet = ".a{fill:red}@import 'a'")
         }
 
     @Test
     fun `an at-rule with a block ends at its closing brace`() =
         runTest {
-            for (rule in listOf("@font-face{font-family:x}", "@keyframes x{from{fill:blue}to{fill:blue}}", "@media print{.a{fill:blue}}")) {
-                assertRed("$rule.a{fill:red}")
+            for (rule in listOf(
+                "@font-face{font-family:x}",
+                "@keyframes x{from{fill:blue}to{fill:blue}}",
+                "@media print{.a{fill:blue}}",
+            )) {
+                assertRed(sheet = "$rule.a{fill:red}")
             }
         }
 
@@ -50,36 +54,41 @@ class CssAtRuleTest {
                 ".a{fill:red",
                 ".a{fill:red;",
             )) {
-                assertRed(".a{fill:red}$sheet")
+                assertRed(sheet = ".a{fill:red}$sheet")
             }
-            assertRed(".a{fill:red")
-            assertRed("@media screen{.a{fill:red}")
-            assertRed("@media screen{.a{fill:red")
+            assertRed(sheet = ".a{fill:red")
+            assertRed(sheet = "@media screen{.a{fill:red}")
+            assertRed(sheet = "@media screen{.a{fill:red")
         }
 
     @Test
     fun `a brace in quotes is not a brace`() =
         runTest {
-            assertRed(".b{font-family:'}'}.a{fill:red}")
-            assertRed(".b[title='{']{fill:blue}.a{fill:red}")
-            assertRed("@media screen{.b{font-family:'}}'}.a{fill:red}}")
+            assertRed(sheet = ".b{font-family:'}'}.a{fill:red}")
+            assertRed(sheet = ".b[title='{']{fill:blue}.a{fill:red}")
+            assertRed(sheet = "@media screen{.b{font-family:'}}'}.a{fill:red}}")
         }
 
     @Test
     fun `html comment marks around a sheet are skipped`() =
         runTest {
-            assertRed("<![CDATA[<!-- .a{fill:red} -->]]>")
-            assertRed("<![CDATA[<!--\n.b{fill:blue}\n-->.a{fill:red}]]>")
+            assertRed(sheet = "<![CDATA[<!-- .a{fill:red} -->]]>")
+            assertRed(sheet = "<![CDATA[<!--\n.b{fill:blue}\n-->.a{fill:red}]]>")
         }
 
     private suspend fun assertRed(sheet: String) {
-        val result = VektorParser.parse("""<svg><style>$sheet</style><rect class="a"/></svg>""")
+        val result = VektorParser.parse(xml = """<svg><style>$sheet</style><rect class="a"/></svg>""")
         val rect =
             assertIs<SvgRect>(
-                result.doc.root.children
-                    .single(),
+                value =
+                    result.doc.root.children
+                        .single(),
             )
-        assertEquals(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), rect.style.fill, sheet)
-        assertEquals(emptyList(), result.issues, sheet)
+        assertEquals(
+            expected = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)),
+            actual = rect.style.fill,
+            message = sheet,
+        )
+        assertEquals(expected = emptyList(), actual = result.issues, message = sheet)
     }
 }

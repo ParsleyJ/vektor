@@ -47,35 +47,45 @@ class HandleDragScrollTest {
         runComposeUiTest {
             val initial = buildTransformState()
             val rect = initial.shapes.first().nodeId
-            var state by mutableStateOf(initial.select(rect))
+            var state by mutableStateOf(value = initial.select(next = rect))
             lateinit var scroll: ScrollState
             setContent {
                 scroll = rememberScrollState()
-                Column(modifier = Modifier.verticalScroll(scroll)) {
-                    Column(modifier = Modifier.width(CANVAS_WIDTH_DP.dp).testTag(CANVAS_TAG)) {
+                Column(modifier = Modifier.verticalScroll(state = scroll)) {
+                    Column(modifier = Modifier.width(width = CANVAS_WIDTH_DP.dp).testTag(tag = CANVAS_TAG)) {
                         HandlesCanvas(
                             doc = state.edited.current,
                             transform = state,
                             isDragging = { state.gesture != null },
-                            onPointerEvent = { event, view -> state = reduceTransform(state, event, view) },
+                            onPointerEvent = { event, view ->
+                                state =
+                                    reduceTransform(state = state, event = event, view = view)
+                            },
                         )
                     }
-                    Spacer(modifier = Modifier.height(FILLER_HEIGHT_DP.dp))
+                    Spacer(modifier = Modifier.height(height = FILLER_HEIGHT_DP.dp))
                 }
             }
             waitForIdle()
-            onNodeWithTag(CANVAS_TAG).performTouchInput {
-                val toScreen = documentToCanvas(state.edited.current.root.viewBox, Size(width.toFloat(), height.toFloat()))
-                val north = toScreen.apply(handleLocalPoint(boundsOf(state, rect), HandleKind.North))
+            onNodeWithTag(testTag = CANVAS_TAG).performTouchInput {
+                val toScreen =
+                    documentToCanvas(
+                        viewBox = state.edited.current.root.viewBox,
+                        canvasSize = Size(width = width.toFloat(), height = height.toFloat()),
+                    )
+                val north =
+                    toScreen.apply(
+                        p = handleLocalPoint(bounds = boundsOf(state = state, nodeId = rect), kind = HandleKind.North),
+                    )
                 // Just above the North handle: inside its slop, outside the rect, so the hit is empty space.
-                val press = Point(north.x, north.y - ABOVE_PX)
-                down(Offset(press.x, press.y))
-                repeat(MOVE_STEPS) { moveBy(Offset(0f, -STEP_PX)) }
+                val press = Point(x = north.x, y = north.y - ABOVE_PX)
+                down(position = Offset(x = press.x, y = press.y))
+                repeat(times = MOVE_STEPS) { moveBy(delta = Offset(x = 0f, y = -STEP_PX)) }
             }
             waitForIdle()
-            assertResizing(state.gesture)
-            assertEquals(0, scroll.value)
-            onNodeWithTag(CANVAS_TAG).performTouchInput { up() }
+            assertResizing(gesture = state.gesture)
+            assertEquals(expected = 0, actual = scroll.value)
+            onNodeWithTag(testTag = CANVAS_TAG).performTouchInput { up() }
         }
 
     private fun assertResizing(gesture: HandleGesture?) {
@@ -85,7 +95,7 @@ class HandleDragScrollTest {
             is TranslateGesture,
             is RotateGesture,
             null,
-            -> fail("expected a handle resize but was $gesture")
+            -> fail(message = "expected a handle resize but was $gesture")
         }
     }
 

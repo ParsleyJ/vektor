@@ -40,7 +40,7 @@ private const val MIDDLE_EM: Float = 0.25f
 
 private const val RADIANS_PER_DEGREE: Float = (PI / 180.0).toFloat()
 
-private val NOTHING: Rect = Rect(0f, 0f, 0f, 0f)
+private val NOTHING: Rect = Rect(x = 0f, y = 0f, width = 0f, height = 0f)
 
 /** The two boxes of [estimatedTextBounds], in the space of the text. */
 internal data class TextBounds(
@@ -83,12 +83,12 @@ internal fun estimatedTextBounds(
         if (isVertical || lengthGroups.isEmpty()) {
             emptyList()
         } else {
-            measured(lengthGroups, anchor.x, runs)
+            measured(groups = lengthGroups, start = anchor.x, runs = runs)
         }
-    val extent = TextExtent(anchor, isVertical)
+    val extent = TextExtent(anchor = anchor, isVertical = isVertical)
     runs.forEachIndexed { i, run ->
-        val group = run.groupIn(groups)
-        extent.add(run, stretch = group?.stretch, gap = group?.gapAfter(i) ?: 0f)
+        val group = run.groupIn(groups = groups)
+        extent.add(run = run, stretch = group?.stretch, gap = group?.gapAfter(index = i) ?: 0f)
     }
     return extent.bounds()
 }
@@ -99,12 +99,12 @@ private fun measured(
     start: Float,
     runs: List<ResolvedTextRun>,
 ): List<LengthGroup> {
-    val measured = groups.map(::LengthGroup)
+    val measured = groups.map(transform = ::LengthGroup)
     var pen = start
     runs.forEachIndexed { i, run ->
         pen = (run.x ?: pen) + run.dx
         val end = pen + run.letters(isVertical = false).advance
-        run.groupIn(measured)?.add(i, from = pen, to = end)
+        run.groupIn(groups = measured)?.add(index = i, from = pen, to = end)
         pen = end
     }
     return measured
@@ -166,7 +166,8 @@ private class LengthGroup(
         }
 }
 
-private fun ResolvedTextRun.groupIn(groups: List<LengthGroup>): LengthGroup? = lengthGroup?.let(groups::getOrNull)
+private fun ResolvedTextRun.groupIn(groups: List<LengthGroup>): LengthGroup? =
+    lengthGroup?.let(block = groups::getOrNull)
 
 /**
  * The letters of a run along the line, from its start: their boxes go from [from] to [to], and the pen moves
@@ -193,8 +194,8 @@ private fun ResolvedTextRun.letters(isVertical: Boolean): Letters {
     var narrowPen = 0f
     var length = 0f
     for (char in content) {
-        from = minOf(from, narrowPen)
-        to = maxOf(to, pen + fontSize)
+        from = minOf(a = from, b = narrowPen)
+        to = maxOf(a = to, b = pen + fontSize)
         val own =
             if (char == ' ' && style.wordSpacing != 0f) {
                 style.wordSpacing
@@ -203,18 +204,25 @@ private fun ResolvedTextRun.letters(isVertical: Boolean): Letters {
             }
         val spacing =
             if (isVertical) {
-                own.coerceAtLeast(-NARROW_LETTER_EM * fontSize)
+                own.coerceAtLeast(minimumValue = -NARROW_LETTER_EM * fontSize)
             } else {
                 own
             }
         pen += fontSize + spacing
         narrowPen += NARROW_LETTER_EM * fontSize + spacing
-        length += fontSize + abs(spacing)
+        length += fontSize + abs(x = spacing)
     }
-    val advance = pen.coerceAtLeast(0f)
+    val advance = pen.coerceAtLeast(minimumValue = 0f)
     return when (style.direction) {
-        Direction.LTR -> Letters(from, to, advance, length)
-        Direction.RTL -> Letters(0f, maxOf(to, fontSize - narrowPen), advance, length)
+        Direction.LTR -> Letters(from = from, to = to, advance = advance, length = length)
+
+        Direction.RTL ->
+            Letters(
+                from = 0f,
+                to = maxOf(a = to, b = fontSize - narrowPen),
+                advance = advance,
+                length = length,
+            )
     }
 }
 
@@ -226,8 +234,8 @@ private class TextExtent(
     anchor: Point,
     private val isVertical: Boolean,
 ) {
-    private var pen = along(anchor.x, anchor.y)
-    private var line = across(anchor.x, anchor.y)
+    private var pen = along(x = anchor.x, y = anchor.y)
+    private var line = across(x = anchor.x, y = anchor.y)
     private var chunk: TextChunk? = null
     private var path: PathText? = null
     private var layer = NOTHING
@@ -248,8 +256,8 @@ private class TextExtent(
         gap: Float,
     ) {
         val scale = stretch ?: 1f
-        val position = along(run.x, run.y)
-        val move = along(run.dx, run.dy)
+        val position = along(x = run.x, y = run.y)
+        val move = along(x = run.dx, y = run.dy)
         pen = position ?: pen
         val open = chunk
         val current =
@@ -261,16 +269,16 @@ private class TextExtent(
             }
         chunk = current
         pen += move
-        line = (across(run.x, run.y) ?: line) + across(run.dx, run.dy)
-        val letters = run.letters(isVertical)
+        line = (across(x = run.x, y = run.y) ?: line) + across(x = run.dx, y = run.dy)
+        val letters = run.letters(isVertical = isVertical)
         val placement = run.textPath
         // Vertical text does not follow a path.
         if (placement != null && !isVertical) {
-            addToPath(run, placement)
+            addToPath(run = run, placement = placement)
         } else if (run.content.isNotEmpty()) {
-            addToLine(current, run, letters, stretch)
+            addToLine(chunk = current, run = run, letters = letters, stretch = stretch)
         }
-        current.length += abs(move) + letters.length * abs(scale) + abs(gap)
+        current.length += abs(x = move) + letters.length * abs(x = scale) + abs(x = gap)
         current.end = pen + letters.advance * scale
         pen = current.end + gap
     }
@@ -278,7 +286,7 @@ private class TextExtent(
     fun bounds(): TextBounds {
         finishChunk()
         return TextBounds(
-            layer = layer.union(geometry),
+            layer = layer.union(other = geometry),
             geometry =
                 if (geometry.isEmpty) {
                     null
@@ -309,14 +317,19 @@ private class TextExtent(
                 top = baseline - ascentEm * fontSize,
                 bottom = baseline + descentEm * fontSize,
             )
-        val turn = Affine.rotate((run.rotate ?: 0f) * RADIANS_PER_DEGREE, along(pen, baseline), across(pen, baseline))
-        chunk.letters = chunk.letters.union(turn.apply(upright))
+        val turn =
+            Affine.rotate(
+                radians = (run.rotate ?: 0f) * RADIANS_PER_DEGREE,
+                cx = along(x = pen, y = baseline),
+                cy = across(x = pen, y = baseline),
+            )
+        chunk.letters = chunk.letters.union(other = turn.apply(r = upright))
         // Among narrow letters, which stretch more than estimated, a wide one gets that much wider.
-        val widest = stretch?.let { maxOf(1f, abs(it) / NARROW_LETTER_EM) } ?: 1f
+        val widest = stretch?.let { maxOf(a = 1f, b = abs(x = it) / NARROW_LETTER_EM) } ?: 1f
         // Letter spacing also moves the letter itself away from the pen.
-        chunk.reach = maxOf(chunk.reach, LAYER_REACH_EM * fontSize * widest + abs(run.style.letterSpacing))
-        chunk.top = minOf(chunk.top, baseline - chunk.reach)
-        chunk.bottom = maxOf(chunk.bottom, baseline + chunk.reach)
+        chunk.reach = maxOf(a = chunk.reach, b = LAYER_REACH_EM * fontSize * widest + abs(x = run.style.letterSpacing))
+        chunk.top = minOf(a = chunk.top, b = baseline - chunk.reach)
+        chunk.bottom = maxOf(a = chunk.bottom, b = baseline + chunk.reach)
     }
 
     private fun addToPath(
@@ -326,7 +339,7 @@ private class TextExtent(
         val open = path
         val current =
             if (open == null || open.placement !== placement) {
-                PathText(placement)
+                PathText(placement = placement)
             } else {
                 open
             }
@@ -334,7 +347,7 @@ private class TextExtent(
         current.away += run.dy
         val box = current.box ?: return
         val fontSize = run.style.fontSize
-        val away = abs(current.away)
+        val away = abs(x = current.away)
         val rotated = run.rotate != null && run.rotate != 0f
         val geometryReach =
             if (rotated) {
@@ -348,17 +361,42 @@ private class TextExtent(
             } else {
                 LAYER_REACH_EM
             }
-        geometry = geometry.union(ShapeGeometry.outset(box, geometryReach * fontSize + away))
-        layer = layer.union(ShapeGeometry.outset(box, layerReach * fontSize + abs(run.style.letterSpacing) + away))
+        geometry = geometry.union(other = ShapeGeometry.outset(rect = box, d = geometryReach * fontSize + away))
+        layer =
+            layer.union(
+                other =
+                    ShapeGeometry.outset(
+                        rect = box,
+                        d =
+                            layerReach * fontSize + abs(x = run.style.letterSpacing) + away,
+                    ),
+            )
     }
 
     private fun finishChunk() {
         val done = chunk ?: return
-        val shift = done.anchorShift(isVertical)
-        geometry = geometry.union(Affine.translate(along(shift, 0f), across(shift, 0f)).apply(done.letters))
+        val shift = done.anchorShift(isVertical = isVertical)
+        geometry =
+            geometry.union(
+                other =
+                    Affine
+                        .translate(
+                            tx = along(x = shift, y = 0f),
+                            ty = across(x = shift, y = 0f),
+                        ).apply(r = done.letters),
+            )
         val reach = done.length + done.reach
         if (done.top < done.bottom) {
-            layer = layer.union(box(done.start - reach, done.start + reach, done.top, done.bottom))
+            layer =
+                layer.union(
+                    other =
+                        box(
+                            from = done.start - reach,
+                            to = done.start + reach,
+                            top = done.top,
+                            bottom = done.bottom,
+                        ),
+                )
         }
     }
 
@@ -369,9 +407,9 @@ private class TextExtent(
         bottom: Float,
     ): Rect =
         if (isVertical) {
-            Rect(top, from, bottom - top, to - from)
+            Rect(x = top, y = from, width = bottom - top, height = to - from)
         } else {
-            Rect(from, top, to - from, bottom - top)
+            Rect(x = from, y = top, width = to - from, height = bottom - top)
         }
 
     private fun <T> along(
@@ -435,7 +473,7 @@ private class TextChunk(
 private class PathText(
     val placement: TextPathPlacement,
 ) {
-    val box: Rect? = pathTightBounds(placement.path)?.let(placement.pathTransform::apply)
+    val box: Rect? = pathTightBounds(data = placement.path)?.let(block = placement.pathTransform::apply)
     var away: Float = 0f
 }
 

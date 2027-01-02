@@ -22,8 +22,8 @@ private const val BYTES_PER_ISSUE: Long = 120L
  */
 @InternalVektorApi
 public fun SvgNode.sizeInBytes(pictureBytes: (ImageRef.Resolved) -> Long): Long {
-    val size = NodeSize(pictureBytes)
-    size.add(this)
+    val size = NodeSize(pictureBytes = pictureBytes)
+    size.add(node = this)
     return size.bytes
 }
 
@@ -43,42 +43,42 @@ private class NodeSize(
     fun add(node: SvgNode) {
         bytes += BYTES_PER_ELEMENT
         when (node) {
-            is SvgContainer -> node.children.forEach(::add)
-            is SvgPattern -> node.tile.forEach(::add)
-            is SvgImage -> addPicture(node.href)
-            is SvgFilter -> node.primitives.forEach(::addPrimitive)
-            is SvgPath -> addPoints(node.d.commands.size)
-            is SvgPolygon -> addPoints(node.points.size)
-            is SvgPolyline -> addPoints(node.points.size)
-            is SvgGradient -> addPoints(node.stops.size)
-            is SvgText -> addText(node)
-            is SvgTitle -> addCharacters(node.text)
-            is SvgDesc -> addCharacters(node.text)
-            is SvgMetadata -> addCharacters(node.rawXml)
+            is SvgContainer -> node.children.forEach(action = ::add)
+            is SvgPattern -> node.tile.forEach(action = ::add)
+            is SvgImage -> addPicture(image = node.href)
+            is SvgFilter -> node.primitives.forEach(action = ::addPrimitive)
+            is SvgPath -> addPoints(count = node.d.commands.size)
+            is SvgPolygon -> addPoints(count = node.points.size)
+            is SvgPolyline -> addPoints(count = node.points.size)
+            is SvgGradient -> addPoints(count = node.stops.size)
+            is SvgText -> addText(text = node)
+            is SvgTitle -> addCharacters(text = node.text)
+            is SvgDesc -> addCharacters(text = node.text)
+            is SvgMetadata -> addCharacters(text = node.rawXml)
             is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgUse, is SvgSolidColor, is SvgView -> Unit
         }
     }
 
     private fun addText(text: SvgText) {
-        addPoints(text.xList.size + text.yList.size + text.dxList.size + text.dyList.size + text.rotate.size)
-        text.runs.forEach(::addRun)
+        addPoints(count = text.xList.size + text.yList.size + text.dxList.size + text.dyList.size + text.rotate.size)
+        text.runs.forEach(action = ::addRun)
     }
 
     private fun addRun(run: SvgTextRun) {
         when (run) {
             is SvgTextRun.Text -> {
-                addCharacters(run.content)
+                addCharacters(text = run.content)
             }
 
             is SvgTextRun.Tspan -> {
                 bytes += BYTES_PER_ELEMENT
-                addPoints(run.xList.size + run.yList.size + run.dxList.size + run.dyList.size + run.rotate.size)
-                run.runs.forEach(::addRun)
+                addPoints(count = run.xList.size + run.yList.size + run.dxList.size + run.dyList.size + run.rotate.size)
+                run.runs.forEach(action = ::addRun)
             }
 
             is SvgTextRun.TextPath -> {
                 bytes += BYTES_PER_ELEMENT
-                run.runs.forEach(::addRun)
+                run.runs.forEach(action = ::addRun)
             }
 
             is SvgTextRun.Tref -> {
@@ -97,14 +97,14 @@ private class NodeSize(
 
     private fun addPrimitive(primitive: FilterPrimitive) {
         if (primitive is FilterPrimitive.Image) {
-            addPicture(primitive.image)
+            addPicture(image = primitive.image)
         }
     }
 
     private fun addPicture(image: ImageRef) {
         when (image) {
             is ImageRef.Resolved -> {
-                if (pictures.add(image.key)) {
+                if (pictures.add(element = image.key)) {
                     bytes += pictureBytes(image)
                 }
             }

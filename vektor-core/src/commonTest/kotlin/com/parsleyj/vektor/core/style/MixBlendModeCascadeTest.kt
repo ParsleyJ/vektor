@@ -42,10 +42,11 @@ class MixBlendModeCascadeTest {
         // ResolvedStyle.mixBlendMode defaults null → BlendMode.Normal.
         val style = Style()
         assertEquals(
-            BlendMode.Normal,
-            ResolvedStyle(style).mixBlendMode,
-            "ResolvedStyle must default unset mixBlendMode to BlendMode.Normal; " +
-                "got ${ResolvedStyle(style).mixBlendMode}",
+            expected = BlendMode.Normal,
+            actual = ResolvedStyle(style = style).mixBlendMode,
+            message =
+                "ResolvedStyle must default unset mixBlendMode to BlendMode.Normal; " +
+                    "got ${ResolvedStyle(style = style).mixBlendMode}",
         )
     }
 
@@ -54,10 +55,11 @@ class MixBlendModeCascadeTest {
         // ResolvedStyle.isolation defaults null → Isolation.AUTO.
         val style = Style()
         assertEquals(
-            Isolation.AUTO,
-            ResolvedStyle(style).isolation,
-            "ResolvedStyle must default unset isolation to Isolation.AUTO; " +
-                "got ${ResolvedStyle(style).isolation}",
+            expected = Isolation.AUTO,
+            actual = ResolvedStyle(style = style).isolation,
+            message =
+                "ResolvedStyle must default unset isolation to Isolation.AUTO; " +
+                    "got ${ResolvedStyle(style = style).isolation}",
         )
     }
 
@@ -78,12 +80,13 @@ class MixBlendModeCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val child = out.root.children.single() as SvgCircle
         assertNull(
-            child.style.mixBlendMode,
-            "mix-blend-mode must NOT inherit: child.style.mixBlendMode must be null " +
-                "(parent has Multiply); got ${child.style.mixBlendMode}",
+            actual = child.style.mixBlendMode,
+            message =
+                "mix-blend-mode must NOT inherit: child.style.mixBlendMode must be null " +
+                    "(parent has Multiply); got ${child.style.mixBlendMode}",
         )
     }
 
@@ -97,12 +100,13 @@ class MixBlendModeCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val child = out.root.children.single() as SvgCircle
         assertNull(
-            child.style.isolation,
-            "isolation must NOT inherit: child.style.isolation must be null " +
-                "(parent has ISOLATE); got ${child.style.isolation}",
+            actual = child.style.isolation,
+            message =
+                "isolation must NOT inherit: child.style.isolation must be null " +
+                    "(parent has ISOLATE); got ${child.style.isolation}",
         )
     }
 
@@ -121,12 +125,12 @@ class MixBlendModeCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(mixBlendMode = BlendMode.Screen))
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val child = out.root.children.single() as SvgCircle
         assertEquals(
-            BlendMode.Screen,
-            child.style.mixBlendMode,
-            "child's own mixBlendMode=Screen must survive cascade; got ${child.style.mixBlendMode}",
+            expected = BlendMode.Screen,
+            actual = child.style.mixBlendMode,
+            message = "child's own mixBlendMode=Screen must survive cascade; got ${child.style.mixBlendMode}",
         )
     }
 
@@ -140,12 +144,12 @@ class MixBlendModeCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(isolation = Isolation.ISOLATE))
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val child = out.root.children.single() as SvgCircle
         assertEquals(
-            Isolation.ISOLATE,
-            child.style.isolation,
-            "child's own isolation=ISOLATE must survive cascade; got ${child.style.isolation}",
+            expected = Isolation.ISOLATE,
+            actual = child.style.isolation,
+            message = "child's own isolation=ISOLATE must survive cascade; got ${child.style.isolation}",
         )
     }
 }

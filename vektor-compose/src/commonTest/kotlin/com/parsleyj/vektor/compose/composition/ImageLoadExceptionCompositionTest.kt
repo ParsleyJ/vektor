@@ -35,7 +35,12 @@ class ImageLoadExceptionCompositionTest {
     fun `Vektor draws the rest and shows the picture once a new resolver works`() =
         runComposeUiTest {
             assertRecovers { document, resolver, onIssue ->
-                Vektor(document, Modifier.size(100.dp), assetResolver = resolver, onIssue = onIssue)
+                Vektor(
+                    document = document,
+                    modifier = Modifier.size(size = 100.dp),
+                    assetResolver = resolver,
+                    onIssue = onIssue,
+                )
             }
         }
 
@@ -43,7 +48,11 @@ class ImageLoadExceptionCompositionTest {
     fun `rememberSvgPainter draws the rest and shows the picture once a new resolver works`() =
         runComposeUiTest {
             assertRecovers { document, resolver, onIssue ->
-                Image(rememberSvgPainter(document, assetResolver = resolver, onIssue = onIssue), null, Modifier.size(100.dp))
+                Image(
+                    painter = rememberSvgPainter(document = document, assetResolver = resolver, onIssue = onIssue),
+                    contentDescription = null,
+                    modifier = Modifier.size(size = 100.dp),
+                )
             }
         }
 
@@ -51,15 +60,15 @@ class ImageLoadExceptionCompositionTest {
     fun `a new document asks a resolver that threw before again`() =
         runComposeUiTest {
             val resolver = FirstCallFails()
-            val document = mutableStateOf(VektorParser.parse(PICTURE_AND_RECT).doc)
+            val document = mutableStateOf(value = VektorParser.parse(xml = PICTURE_AND_RECT).doc)
             setContent {
-                Box(Modifier.testTag("canvas")) {
-                    Vektor(document.value, Modifier.size(100.dp), assetResolver = resolver)
+                Box(modifier = Modifier.testTag(tag = "canvas")) {
+                    Vektor(document = document.value, modifier = Modifier.size(size = 100.dp), assetResolver = resolver)
                 }
             }
             waitForIdle()
             assertDrawn(picture = null)
-            document.value = VektorParser.parse(PICTURE_AND_RECT).doc
+            document.value = VektorParser.parse(xml = PICTURE_AND_RECT).doc
             waitForIdle()
             assertDrawn(picture = Color.Red)
         }
@@ -67,38 +76,43 @@ class ImageLoadExceptionCompositionTest {
     @Test
     fun `a failed picture inside an SVG picture gives one warning`() =
         runComposeUiTest {
-            val document = VektorParser.parse(PICTURE_AND_RECT).doc
+            val document = VektorParser.parse(xml = PICTURE_AND_RECT).doc
             val resolver =
                 AssetResolver { href ->
-                    check(href == "logo.png") { "offline" }
+                    check(value = href == "logo.png") { "offline" }
                     SVG_WITH_PICTURE.encodeToByteArray()
                 }
             val issues = mutableListOf<SvgIssue>()
             setContent {
-                Box(Modifier.testTag("canvas")) {
-                    Vektor(document, Modifier.size(100.dp), assetResolver = resolver, onIssue = issues::add)
+                Box(modifier = Modifier.testTag(tag = "canvas")) {
+                    Vektor(
+                        document = document,
+                        modifier = Modifier.size(size = 100.dp),
+                        assetResolver = resolver,
+                        onIssue = issues::add,
+                    )
                 }
             }
             waitForIdle()
             assertDrawn(picture = Color.Red)
             assertEquals(
-                listOf("image href 'inner.png' did not resolve (offline); leaving unresolved"),
-                issues.map { it.message },
+                expected = listOf(element = "image href 'inner.png' did not resolve (offline); leaving unresolved"),
+                actual = issues.map { it.message },
             )
         }
 
     @Test
     fun `an SVG picture whose font resolver throws appears once a new one works`() =
         runComposeUiTest {
-            val document = VektorParser.parse(PICTURE_AND_RECT).doc
+            val document = VektorParser.parse(xml = PICTURE_AND_RECT).doc
             val resolver = AssetResolver { SVG_WITH_TEXT.encodeToByteArray() }
-            val fonts = mutableStateOf(FontResolver { _, _, _ -> error("no font") })
+            val fonts = mutableStateOf(value = FontResolver { _, _, _ -> error(message = "no font") })
             val issues = mutableListOf<SvgIssue>()
             setContent {
-                Box(Modifier.testTag("canvas")) {
+                Box(modifier = Modifier.testTag(tag = "canvas")) {
                     Vektor(
-                        document,
-                        Modifier.size(100.dp),
+                        document = document,
+                        modifier = Modifier.size(size = 100.dp),
                         assetResolver = resolver,
                         fontResolver = fonts.value,
                         onIssue = issues::add,
@@ -108,37 +122,42 @@ class ImageLoadExceptionCompositionTest {
             waitForIdle()
             assertDrawn(picture = null)
             assertEquals(
-                listOf("image href 'logo.png' resolved but did not decode (no font); leaving unresolved"),
-                issues.map { it.message }.filter { "did not decode" in it },
+                expected =
+                    listOf(
+                        element = "image href 'logo.png' resolved but did not decode (no font); leaving unresolved",
+                    ),
+                actual = issues.map { it.message }.filter { "did not decode" in it },
             )
             fonts.value = FontResolver { _, _, _ -> FontFamily.Default }
             waitForIdle()
             assertDrawn(picture = Color.Red)
         }
 
-    private suspend fun ComposeUiTest.assertRecovers(content: @Composable (SvgDocument, AssetResolver, (SvgIssue) -> Unit) -> Unit) {
-        val document = VektorParser.parse(PICTURE_AND_RECT).doc
-        val resolver = mutableStateOf(AssetResolver { error("offline") })
+    private suspend fun ComposeUiTest.assertRecovers(
+        content: @Composable (SvgDocument, AssetResolver, (SvgIssue) -> Unit) -> Unit,
+    ) {
+        val document = VektorParser.parse(xml = PICTURE_AND_RECT).doc
+        val resolver = mutableStateOf(value = AssetResolver { error(message = "offline") })
         val issues = mutableListOf<SvgIssue>()
         setContent {
-            Box(Modifier.testTag("canvas")) { content(document, resolver.value, issues::add) }
+            Box(modifier = Modifier.testTag(tag = "canvas")) { content(document, resolver.value, issues::add) }
         }
         waitForIdle()
         assertDrawn(picture = null)
         assertEquals(
-            listOf("image href 'logo.png' did not resolve (offline); leaving unresolved"),
-            issues.map { it.message }.filter { "did not resolve" in it },
+            expected = listOf(element = "image href 'logo.png' did not resolve (offline); leaving unresolved"),
+            actual = issues.map { it.message }.filter { "did not resolve" in it },
         )
-        resolver.value = AssetResolver { Base64.decode(RED_PNG) }
+        resolver.value = AssetResolver { Base64.decode(source = RED_PNG) }
         waitForIdle()
         assertDrawn(picture = Color.Red)
     }
 
     /** The rectangle on the right is drawn, and the left half shows [picture], or nothing when `null`. */
     private fun ComposeUiTest.assertDrawn(picture: Color?) {
-        val pixels = pixels("canvas")
-        assertEquals(Color.Green, pixels[pixels.width * 3 / 4, pixels.height / 2])
-        assertEquals(picture == Color.Red, pixels[pixels.width / 4, pixels.height / 2] == Color.Red)
+        val pixels = pixels(tag = "canvas")
+        assertEquals(expected = Color.Green, actual = pixels[pixels.width * 3 / 4, pixels.height / 2])
+        assertEquals(expected = picture == Color.Red, actual = pixels[pixels.width / 4, pixels.height / 2] == Color.Red)
     }
 }
 
@@ -167,7 +186,7 @@ private class FirstCallFails : AssetResolver {
 
     override suspend fun resolve(href: String): ByteArray {
         calls++
-        check(calls > 1) { "offline" }
-        return Base64.decode(RED_PNG)
+        check(value = calls > 1) { "offline" }
+        return Base64.decode(source = RED_PNG)
     }
 }

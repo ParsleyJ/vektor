@@ -115,7 +115,7 @@ internal fun androidDroppedFilterPrimitives(effect: FilterGraphSpec): List<Strin
     // Shader availability is reported at draw time; plan ordinary filter
     // degradation independently of shader steps.
     val planned = effect.withoutShaderSteps()
-    when (triageEffect(planned)) {
+    when (triageEffect(effect = planned)) {
         // SVG §15.13 in-error: the whole element is suppressed on both platforms —
         // consistent output, nothing silently dropped.
         EffectTriage.Unfiltered,
@@ -131,14 +131,14 @@ internal fun androidDroppedFilterPrimitives(effect: FilterGraphSpec): List<Strin
     val nodes = planned.nodes
     val dropped = LinkedHashSet<String>()
     // Non-final nodes: dropped wholesale by the final-node-only collapse.
-    for (node in nodes.dropLast(1)) {
-        if (!isDisabledPassThrough(node.op)) {
-            dropped += primitiveName(node.op)
+    for (node in nodes.dropLast(n = 1)) {
+        if (!isDisabledPassThrough(op = node.op)) {
+            dropped += primitiveName(op = node.op)
         }
     }
     val lastOp = nodes.last().op
-    if (finalNodeRendersUnfiltered(lastOp)) {
-        dropped += primitiveName(lastOp)
+    if (finalNodeRendersUnfiltered(op = lastOp)) {
+        dropped += primitiveName(op = lastOp)
     }
     return dropped.toList()
 }
@@ -158,7 +158,7 @@ internal fun collectAndroidDroppedFilterPrimitives(tree: List<Renderable>): List
     tree.forEachDrawnNode { node ->
         when (node) {
             is Container -> {
-                node.effect?.let { dropped += androidDroppedFilterPrimitives(it) }
+                node.effect?.let { dropped += androidDroppedFilterPrimitives(effect = it) }
                 Unit
             }
 
@@ -225,7 +225,7 @@ internal fun finalNodeRendersUnfiltered(op: RenderEffectSpec): Boolean =
  */
 internal fun finalNodeReadsSourceAlpha(effect: FilterGraphSpec): Boolean {
     val last = effect.nodes.last()
-    return !finalNodeRendersUnfiltered(last.op) && readsSourceAlpha(effect, last)
+    return !finalNodeRendersUnfiltered(op = last.op) && readsSourceAlpha(effect = effect, node = last)
 }
 
 /** Android skips the earlier nodes, so an input of [node] counts through those that would change nothing. */
@@ -240,8 +240,8 @@ private tailrec fun readsSourceAlpha(
 
         is FilterInputSpec.Node -> {
             val earlier = effect.nodes[input.index]
-            if (isDisabledPassThrough(earlier.op)) {
-                readsSourceAlpha(effect, earlier)
+            if (isDisabledPassThrough(op = earlier.op)) {
+                readsSourceAlpha(effect = effect, node = earlier)
             } else {
                 false
             }
@@ -272,7 +272,7 @@ private fun primitiveName(op: RenderEffectSpec): String =
         is RenderEffectSpec.Offset,
         is RenderEffectSpec.Morphology,
         is RenderEffectSpec.ConvolveMatrix,
-        -> plannedPrimitiveName(op)
+        -> plannedPrimitiveName(op = op)
 
         is RenderEffectSpec.Blend,
         is RenderEffectSpec.Composite,
@@ -284,7 +284,7 @@ private fun primitiveName(op: RenderEffectSpec): String =
         is RenderEffectSpec.Turbulence,
         is RenderEffectSpec.ImageRaster,
         is RenderEffectSpec.ImageFragment,
-        -> unsupportedPrimitiveName(op)
+        -> unsupportedPrimitiveName(op = op)
 
         // Unreachable: trailing shader steps are stripped before drop
         // reporting, and a non-final one is a disabled pass-through, which
@@ -322,7 +322,7 @@ private fun plannedPrimitiveName(op: RenderEffectSpec): String =
         is RenderEffectSpec.ImageRaster,
         is RenderEffectSpec.ImageFragment,
         is RenderEffectSpec.Shader,
-        -> error("unplanned op routed to plannedPrimitiveName: ${op::class}")
+        -> error(message = "unplanned op routed to plannedPrimitiveName: ${op::class}")
     }
 
 /** Name of an op that [planAndroidEffect] maps to [AndroidEffectPlan.Unsupported] (both `feImage` forms share one name). */
@@ -357,5 +357,5 @@ private fun unsupportedPrimitiveName(op: RenderEffectSpec): String =
         is RenderEffectSpec.Morphology,
         is RenderEffectSpec.ConvolveMatrix,
         is RenderEffectSpec.Shader,
-        -> error("planned op routed to unsupportedPrimitiveName: ${op::class}")
+        -> error(message = "planned op routed to unsupportedPrimitiveName: ${op::class}")
     }

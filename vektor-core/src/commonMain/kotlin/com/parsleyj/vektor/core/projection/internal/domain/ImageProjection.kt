@@ -39,19 +39,30 @@ internal object ImageProjection {
         node: SvgImage,
         scope: ProjectionScope,
     ): ProjectedLeaf<ImageLike>? {
-        val dst = imageDestRect(node, scope.onIssue) ?: return null
+        val dst = imageDestRect(node = node, onIssue = scope.onIssue) ?: return null
         val resolved = node.style.resolved()
-        val clip = ClipProjection.project(scope, node.style.clipPath, dst, fontSize = resolved.fontSize)
+        val clip =
+            ClipProjection.project(
+                scope = scope,
+                clipPath = node.style.clipPath,
+                targetBounds = dst,
+                fontSize = resolved.fontSize,
+            )
         if (clip == ClipProjection.ClipResolution.Hidden) {
             return null
         }
         val clipPathDefinition = clip.definition
         // clip="rect(...)" on <image> only. clip on non-image viewport elements not yet implemented.
-        val deprecatedClip = ClipProjection.projectDeprecatedClip(resolved.clip, dst, resolved.fontSize)
+        val deprecatedClip =
+            ClipProjection.projectDeprecatedClip(
+                clip = resolved.clip,
+                refBounds = dst,
+                fontSize = resolved.fontSize,
+            )
         val clipDefinition =
             when {
                 clipPathDefinition != null && deprecatedClip != null -> {
-                    appendIntersect(clipPathDefinition, deprecatedClip)
+                    appendIntersect(base = clipPathDefinition, extra = deprecatedClip)
                 }
 
                 clipPathDefinition != null -> {
@@ -65,7 +76,12 @@ internal object ImageProjection {
         when (node.href) {
             is ImageRef.Unresolved -> {
                 scope.onIssue.report(
-                    SvgIssue(Severity.Warning, "image not loaded; reserving bounds and painting nothing", null),
+                    issue =
+                        SvgIssue(
+                            severity = Severity.Warning,
+                            message = "image not loaded; reserving bounds and painting nothing",
+                            source = null,
+                        ),
                 )
             }
 
@@ -76,7 +92,7 @@ internal object ImageProjection {
         val image =
             ImageLike(
                 nodeId = node.nodeId,
-                ctm = pivotedCtm(node.style, node.transform, scope.viewport),
+                ctm = pivotedCtm(style = node.style, nodeTransform = node.transform, viewport = scope.viewport),
                 source = node.href,
                 dst = dst,
                 fit = node.preserveAspectRatio,
@@ -85,7 +101,7 @@ internal object ImageProjection {
                 visible = resolved.visibility == Visibility.Visible,
                 imageRendering = resolved.imageRendering,
             )
-        return ProjectedLeaf(image, clip.mask)
+        return ProjectedLeaf(node = image, clipMask = clip.mask)
     }
 }
 
@@ -105,26 +121,45 @@ private fun imageDestRect(
     node: SvgImage,
     onIssue: IssueSink,
 ): Rect? {
-    val intrinsic = intrinsicSize(node.href)
+    val intrinsic = intrinsicSize(href = node.href)
     // SVG2 default sizing: a single auto dimension derives from the
     // declared one through the intrinsic ASPECT RATIO; both auto →
     // the intrinsic size itself.
-    val width = intrinsic?.let { derivedExtent(node.width, node.height, it.first, it.second) } ?: node.width
-    val height = intrinsic?.let { derivedExtent(node.height, node.width, it.second, it.first) } ?: node.height
+    val width =
+        intrinsic?.let {
+            derivedExtent(
+                declared = node.width,
+                otherDeclared = node.height,
+                intrinsicSelf = it.first,
+                intrinsicOther = it.second,
+            )
+        }
+            ?: node.width
+    val height =
+        intrinsic?.let {
+            derivedExtent(
+                declared = node.height,
+                otherDeclared = node.width,
+                intrinsicSelf = it.second,
+                intrinsicOther = it.first,
+            )
+        }
+            ?: node.height
     if (width == null || height == null) {
         onIssue.report(
-            SvgIssue(
-                Severity.Warning,
-                "image is not loaded and has auto dimensions; nothing to render",
-                null,
-            ),
+            issue =
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "image is not loaded and has auto dimensions; nothing to render",
+                    source = null,
+                ),
         )
         return null
     }
     if (width <= 0f || height <= 0f) {
         return null
     }
-    return Rect(node.x, node.y, width, height)
+    return Rect(x = node.x, y = node.y, width = width, height = height)
 }
 
 /**
@@ -192,6 +227,6 @@ private fun appendIntersect(
     return if (existingIntersect == null) {
         base.copy(intersect = extra)
     } else {
-        base.copy(intersect = appendIntersect(existingIntersect, extra))
+        base.copy(intersect = appendIntersect(base = existingIntersect, extra = extra))
     }
 }

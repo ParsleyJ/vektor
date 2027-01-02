@@ -73,7 +73,7 @@ internal class Expansion(
     public fun isExceededBy(
         elements: Long,
         parts: Long,
-    ): Boolean = budget.isExceededBy(elements, parts)
+    ): Boolean = budget.isExceededBy(elements = elements, parts = parts)
 
     /**
      * Charge [replacement] for a reference at [level], before it is created;
@@ -84,7 +84,9 @@ internal class Expansion(
         replacement: Extent,
         level: Int,
     ): Boolean {
-        if (replacement.elements + replacement.parts > 0 && !budget.admits(replacement.elements, replacement.parts, onIssue)) {
+        if (replacement.elements + replacement.parts > 0 &&
+            !budget.admits(elements = replacement.elements, parts = replacement.parts, issues = onIssue)
+        ) {
             return false
         }
         val isTooDeep = replacement.levelsBelow > 0 && level + replacement.levelsBelow > MAX_EXPANDED_LEVELS
@@ -99,11 +101,12 @@ internal class Expansion(
         if (!isDepthReported) {
             isDepthReported = true
             onIssue.report(
-                SvgIssue(
-                    Severity.Error,
-                    "references nest more than $MAX_EXPANDED_LEVELS levels deep; those that reach deeper are not drawn",
-                    source = null,
-                ),
+                issue =
+                    SvgIssue(
+                        severity = Severity.Error,
+                        message = "references nest more than $MAX_EXPANDED_LEVELS levels deep; those that reach deeper are not drawn",
+                        source = null,
+                    ),
             )
         }
     }
@@ -165,21 +168,21 @@ internal fun replacementExtent(
         }
 
         is SvgGraphic -> {
-            if (needsShapeEffectWrapper(use, target)) {
-                wrapped(target, WRAPPER_ELEMENTS)
+            if (needsShapeEffectWrapper(use = use, target = target)) {
+                wrapped(target = target, wrapperElements = WRAPPER_ELEMENTS)
             } else {
-                extentOf(target)
+                extentOf(node = target)
             }
         }
 
         is SvgG,
         is SvgUse,
         -> {
-            wrapped(target, WRAPPER_ELEMENTS)
+            wrapped(target = target, wrapperElements = WRAPPER_ELEMENTS)
         }
 
         is SvgSymbol -> {
-            symbolExtent(use, target, box)
+            symbolExtent(use = use, symbol = target, box = box)
         }
 
         is SvgSvg,
@@ -207,9 +210,17 @@ private fun symbolExtent(
     box: Size?,
 ): Extent =
     when {
-        viewportClip(symbol, box) == null -> wrapped(symbol, WRAPPER_ELEMENTS)
-        isClippedInside(use, symbol) -> wrapped(symbol, CLIPPED_SYMBOL_WRAPPER_ELEMENTS + 1, levels = 2)
-        else -> wrapped(symbol, CLIPPED_SYMBOL_WRAPPER_ELEMENTS)
+        viewportClip(symbol = symbol, box = box) == null -> wrapped(target = symbol, wrapperElements = WRAPPER_ELEMENTS)
+
+        isClippedInside(use = use, symbol = symbol) ->
+            wrapped(
+                target = symbol,
+                wrapperElements =
+                    CLIPPED_SYMBOL_WRAPPER_ELEMENTS + 1,
+                levels = 2,
+            )
+
+        else -> wrapped(target = symbol, wrapperElements = CLIPPED_SYMBOL_WRAPPER_ELEMENTS)
     }
 
 private fun wrapped(
@@ -217,30 +228,38 @@ private fun wrapped(
     wrapperElements: Int,
     levels: Int = 1,
 ): Extent {
-    val content = extentOf(target)
-    return Extent(content.elements + wrapperElements, content.levelsBelow + levels, content.parts)
+    val content = extentOf(node = target)
+    return Extent(
+        elements = content.elements + wrapperElements,
+        levelsBelow = content.levelsBelow + levels,
+        parts = content.parts,
+    )
 }
 
 internal fun extentOf(node: SvgNode): Extent =
     when (node) {
-        is SvgContainer -> around(node.children.map(::extentOf), partsOf(node.style))
+        is SvgContainer ->
+            around(
+                content = node.children.map(transform = ::extentOf),
+                parts = partsOf(style = node.style),
+            )
 
-        is SvgPattern -> around(node.tile.map(::extentOf))
+        is SvgPattern -> around(content = node.tile.map(transform = ::extentOf))
 
-        is SvgText -> around(node.runs.map(::runExtent), partsOf(node.style))
+        is SvgText -> around(content = node.runs.map(transform = ::runExtent), parts = partsOf(style = node.style))
 
         // the rest is charged when it is expanded itself
-        is SvgUse -> partsExtent(partsOf(node.style))
+        is SvgUse -> partsExtent(parts = partsOf(style = node.style))
 
-        is SvgPolygon -> leaf(node.points.size + partsOf(node.style))
+        is SvgPolygon -> leaf(parts = node.points.size + partsOf(style = node.style))
 
-        is SvgPolyline -> leaf(node.points.size + partsOf(node.style))
+        is SvgPolyline -> leaf(parts = node.points.size + partsOf(style = node.style))
 
-        is SvgLinearGradient -> leaf(node.stops.size)
+        is SvgLinearGradient -> leaf(parts = node.stops.size)
 
-        is SvgRadialGradient -> leaf(node.stops.size)
+        is SvgRadialGradient -> leaf(parts = node.stops.size)
 
-        is SvgFilter -> leaf(node.primitives.size)
+        is SvgFilter -> leaf(parts = node.primitives.size)
 
         is SvgCircle,
         is SvgRect,
@@ -248,7 +267,7 @@ internal fun extentOf(node: SvgNode): Extent =
         is SvgLine,
         is SvgPath,
         is SvgImage,
-        -> leaf(partsOf(node.style))
+        -> leaf(parts = partsOf(style = node.style))
 
         is SvgSolidColor,
         is SvgView,
@@ -262,9 +281,9 @@ internal fun extentOf(node: SvgNode): Extent =
 private fun runExtent(run: SvgTextRun): Extent =
     when (run) {
         is SvgTextRun.Text -> Extent(elements = 0, levelsBelow = -1, parts = run.content.length.toLong())
-        is SvgTextRun.Tspan -> around(run.runs.map(::runExtent))
+        is SvgTextRun.Tspan -> around(content = run.runs.map(transform = ::runExtent))
         is SvgTextRun.Tref -> ELEMENT
-        is SvgTextRun.TextPath -> around(run.runs.map(::runExtent))
+        is SvgTextRun.TextPath -> around(content = run.runs.map(transform = ::runExtent))
     }
 
 /** One element with [parts] and nothing in it. */

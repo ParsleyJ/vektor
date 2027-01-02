@@ -17,7 +17,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.coercion.parseSvgViewBox
  * `inherit` unsets without warning, so the element falls back to no
  * explicit view box.
  */
-internal fun readViewBoxAttr(ctx: ParseContext): Rect? = ctx.readAttr("viewBox", ::parseSvgViewBox)
+internal fun readViewBoxAttr(ctx: ParseContext): Rect? = ctx.readAttr(name = "viewBox", parse = ::parseSvgViewBox)
 
 /**
  * Read the optional `viewBox` of a `<pattern>`: [readViewBoxAttr], except that a
@@ -26,8 +26,8 @@ internal fun readViewBoxAttr(ctx: ParseContext): Rect? = ctx.readAttr("viewBox",
  * `patternContentUnits` to apply.
  */
 internal fun readPatternViewBox(ctx: ParseContext): Rect? =
-    ctx.readAttr("viewBox") { raw ->
-        val box = parseSvgViewBox(raw)
+    ctx.readAttr(name = "viewBox") { raw ->
+        val box = parseSvgViewBox(raw = raw)
         if (box == null || box.width < 0f || box.height < 0f) {
             null
         } else {
@@ -43,4 +43,4 @@ internal fun readPatternViewBox(ctx: ParseContext): Rect? =
  * [PreserveAspectRatio.DEFAULT].
  */
 internal fun readPreserveAspectRatioAttr(ctx: ParseContext): PreserveAspectRatio =
-    ctx.readAttr("preserveAspectRatio", ::parseSvgPreserveAspectRatio) ?: PreserveAspectRatio.DEFAULT
+    ctx.readAttr(name = "preserveAspectRatio", parse = ::parseSvgPreserveAspectRatio) ?: PreserveAspectRatio.DEFAULT

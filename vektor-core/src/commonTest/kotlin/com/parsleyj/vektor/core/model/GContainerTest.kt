@@ -51,22 +51,22 @@ class GContainerTest {
 
     @Test
     fun `dsl builds a g with transform style and children`() {
-        val t = Affine.translate(10f, 0f)
+        val t = Affine.translate(tx = 10f, ty = 0f)
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(transform = t, style = Style(fill = Paint.Solid(TestColors.RED))) {
+                    g(transform = t, style = Style(fill = Paint.Solid(color = TestColors.RED))) {
                         circle(cx = 0f, cy = 0f, r = 1f)
                         rect(x = 0f, y = 0f, width = 1f, height = 1f)
                     }
                 }
             }
-        val g = assertIs<SvgG>(doc.root.children.single())
-        assertEquals(t, g.transform)
-        assertEquals(Paint.Solid(TestColors.RED), g.style.fill)
-        assertEquals(2, g.children.size)
-        assertIs<SvgCircle>(g.children[0])
-        assertIs<SvgRect>(g.children[1])
+        val g = assertIs<SvgG>(value = doc.root.children.single())
+        assertEquals(expected = t, actual = g.transform)
+        assertEquals(expected = Paint.Solid(color = TestColors.RED), actual = g.style.fill)
+        assertEquals(expected = 2, actual = g.children.size)
+        assertIs<SvgCircle>(value = g.children[0])
+        assertIs<SvgRect>(value = g.children[1])
     }
 
     // ---- Build DSL --------------------------------------------------------
@@ -80,14 +80,14 @@ class GContainerTest {
                     captured = g { circle(cx = 0f, cy = 0f, r = 1f) }
                 }
             }
-        val g = assertIs<SvgG>(doc.root.children.single())
-        assertEquals(g.nodeId, captured?.nodeId)
+        val g = assertIs<SvgG>(value = doc.root.children.single())
+        assertEquals(expected = g.nodeId, actual = captured?.nodeId)
     }
 
     @Test
     fun `nested g projects to nested containers with node-local ctms`() {
-        val t10 = Affine.translate(10f, 0f)
-        val t20 = Affine.translate(20f, 0f)
+        val t10 = Affine.translate(tx = 10f, ty = 0f)
+        val t20 = Affine.translate(tx = 20f, ty = 0f)
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -98,13 +98,17 @@ class GContainerTest {
                     }
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val outer = assertIs<Container>(root.children.single())
-        assertEquals(t10, outer.ctm, "outer g carries its own transform only")
-        val inner = assertIs<Container>(outer.children.single())
-        assertEquals(t20, inner.ctm, "inner g carries its own transform only — no accumulation")
-        val leaf = assertIs<PathLike>(inner.children.single())
-        assertEquals(Affine.identity(), leaf.ctm, "untransformed leaf stays identity")
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val outer = assertIs<Container>(value = root.children.single())
+        assertEquals(expected = t10, actual = outer.ctm, message = "outer g carries its own transform only")
+        val inner = assertIs<Container>(value = outer.children.single())
+        assertEquals(
+            expected = t20,
+            actual = inner.ctm,
+            message = "inner g carries its own transform only — no accumulation",
+        )
+        val leaf = assertIs<PathLike>(value = inner.children.single())
+        assertEquals(expected = Affine.identity(), actual = leaf.ctm, message = "untransformed leaf stays identity")
     }
 
     // ---- Projection -------------------------------------------------------
@@ -118,15 +122,23 @@ class GContainerTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(transform = Affine.translate(10f, 0f)) {
+                    g(transform = Affine.translate(tx = 10f, ty = 0f)) {
                         circle(cx = 0f, cy = 0f, r = 1f)
                     }
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val g = assertIs<Container>(root.children.single())
-        assertEquals(Rect(-1f, -1f, 2f, 2f), g.bounds, "g bounds = child AABB in g-local frame")
-        assertEquals(Rect(9f, -1f, 2f, 2f), root.bounds, "root bounds = g bounds mapped by g ctm")
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val g = assertIs<Container>(value = root.children.single())
+        assertEquals(
+            expected = Rect(x = -1f, y = -1f, width = 2f, height = 2f),
+            actual = g.bounds,
+            message = "g bounds = child AABB in g-local frame",
+        )
+        assertEquals(
+            expected = Rect(x = 9f, y = -1f, width = 2f, height = 2f),
+            actual = root.bounds,
+            message = "root bounds = g bounds mapped by g ctm",
+        )
     }
 
     @Test
@@ -135,9 +147,9 @@ class GContainerTest {
             Build.document {
                 svg(viewBox = null) { g { } }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val g = assertIs<Container>(root.children.single())
-        assertEquals(0, g.children.size)
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val g = assertIs<Container>(value = root.children.single())
+        assertEquals(expected = 0, actual = g.children.size)
     }
 
     @Test
@@ -145,15 +157,15 @@ class GContainerTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(style = Style(fill = Paint.Solid(TestColors.RED))) {
+                    g(style = Style(fill = Paint.Solid(color = TestColors.RED))) {
                         circle(cx = 0f, cy = 0f, r = 1f)
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val g = assertIs<SvgG>(out.root.children.single())
-        val child = stylable(g.children.single())
-        assertEquals(Paint.Solid(TestColors.RED), child.style.fill)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val g = assertIs<SvgG>(value = out.root.children.single())
+        val child = stylable(node = g.children.single())
+        assertEquals(expected = Paint.Solid(color = TestColors.RED), actual = child.style.fill)
     }
 
     // ---- Cascade through the group -----------------------------------------
@@ -171,11 +183,11 @@ class GContainerTest {
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val g = assertIs<SvgG>(out.root.children.single())
-        val child = stylable(g.children.single())
-        assertEquals(Paint.CurrentColor, child.style.fill)
-        assertEquals(TestColors.RED, child.style.color)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val g = assertIs<SvgG>(value = out.root.children.single())
+        val child = stylable(node = g.children.single())
+        assertEquals(expected = Paint.CurrentColor, actual = child.style.fill)
+        assertEquals(expected = TestColors.RED, actual = child.style.color)
     }
 
     @Test
@@ -184,24 +196,24 @@ class GContainerTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(transform = Affine.translate(10f, 0f)) {
+                    g(transform = Affine.translate(tx = 10f, ty = 0f)) {
                         g {
                             circleId = circle(cx = 0f, cy = 0f, r = 1f).nodeId
                         }
                     }
                 }
             }
-        val id = circleId ?: fail("circle id not captured")
-        val updated = doc.set(id, SvgCircle.R, 42f)
-        val outer = assertIs<SvgG>(updated.root.children.single())
-        val inner = assertIs<SvgG>(outer.children.single())
-        val circle = assertIs<SvgCircle>(inner.children.single())
-        assertEquals(42f, circle.r)
-        assertEquals(id, circle.nodeId, "nodeId survives the rebuild")
+        val id = circleId ?: fail(message = "circle id not captured")
+        val updated = doc.set(id = id, attr = SvgCircle.R, value = 42f)
+        val outer = assertIs<SvgG>(value = updated.root.children.single())
+        val inner = assertIs<SvgG>(value = outer.children.single())
+        val circle = assertIs<SvgCircle>(value = inner.children.single())
+        assertEquals(expected = 42f, actual = circle.r)
+        assertEquals(expected = id, actual = circle.nodeId, message = "nodeId survives the rebuild")
         assertEquals(
-            Affine.translate(10f, 0f),
-            outer.transform,
-            "sibling fields survive the rebuild",
+            expected = Affine.translate(tx = 10f, ty = 0f),
+            actual = outer.transform,
+            message = "sibling fields survive the rebuild",
         )
     }
 
@@ -216,10 +228,10 @@ class GContainerTest {
                     gId = g { circle(cx = 0f, cy = 0f, r = 1f) }.nodeId
                 }
             }
-        val id = gId ?: fail("g id not captured")
-        val t = Affine.rotate(1f)
-        val updated = doc.set(id, Attributes.Transform, t)
-        assertEquals(t, assertIs<SvgG>(updated.root.children.single()).transform)
+        val id = gId ?: fail(message = "g id not captured")
+        val t = Affine.rotate(radians = 1f)
+        val updated = doc.set(id = id, attr = Attributes.Transform, value = t)
+        assertEquals(expected = t, actual = assertIs<SvgG>(value = updated.root.children.single()).transform)
     }
 
     /** Narrow to [SvgStylable] without a cast, per the sealed-hierarchy house rule. */
@@ -236,6 +248,6 @@ class GContainerTest {
             is SvgPattern,
             is SvgSolidColor,
             is SvgView,
-            -> fail("expected a stylable node, got ${node::class.simpleName}")
+            -> fail(message = "expected a stylable node, got ${node::class.simpleName}")
         }
 }

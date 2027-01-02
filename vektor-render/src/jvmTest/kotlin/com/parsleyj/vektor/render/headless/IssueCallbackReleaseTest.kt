@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -23,33 +23,38 @@ class IssueCallbackReleaseTest {
     @Test
     fun `rasterize lets go of onIssue`() {
         assertReleased { document, onIssue ->
-            VektorRasterizer.rasterize(document, PixelSize(8, 8), assetResolver = resolver, onIssue = onIssue)
+            VektorRasterizer.rasterize(
+                document = document,
+                size = PixelSize(width = 8, height = 8),
+                assetResolver = resolver,
+                onIssue = onIssue,
+            )
         }
     }
 
     @Test
     fun `prepareSvg lets go of onIssue`() {
         assertReleased { document, onIssue ->
-            VektorRasterizer.prepareSvg(document, resolver, onIssue = onIssue)
+            VektorRasterizer.prepareSvg(document = document, resolver = resolver, onIssue = onIssue)
         }
     }
 
     private fun assertReleased(load: suspend (SvgDocument, (SvgIssue) -> Unit) -> Unit) {
-        val caller = loadForNewCaller(load)
-        repeat(20) {
+        val caller = loadForNewCaller(load = load)
+        repeat(times = 20) {
             if (caller.get() != null) {
                 System.gc()
                 Thread.sleep(20)
             }
         }
-        assertNull(caller.get(), "the caller is still reachable")
+        assertNull(actual = caller.get(), message = "the caller is still reachable")
     }
 
     /** In its own function, so that no local variable of the test keeps the caller alive. */
     private fun loadForNewCaller(load: suspend (SvgDocument, (SvgIssue) -> Unit) -> Unit): WeakReference<Caller> {
         val caller = Caller()
         runBlocking {
-            load(VektorParser.parse(OUTER_SVG).doc, caller::report)
+            load(VektorParser.parse(xml = OUTER_SVG).doc, caller::report)
         }
         return WeakReference(caller)
     }

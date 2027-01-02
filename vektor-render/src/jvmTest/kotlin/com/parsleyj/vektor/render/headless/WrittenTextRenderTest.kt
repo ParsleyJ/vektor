@@ -24,27 +24,28 @@ private val STYLES: List<String> =
     )
 
 /** Values of text properties that act on a part of a text. */
-private val SPAN_STYLES: List<String> = listOf("baseline-shift: super", "baseline-shift: -25%", "alignment-baseline: middle")
+private val SPAN_STYLES: List<String> =
+    listOf("baseline-shift: super", "baseline-shift: -25%", "alignment-baseline: middle")
 
 /** Text that `writeSvg` wrote must give the same pixels after reading it again (ADR-0027). */
 class WrittenTextRenderTest {
     @Test
     fun `text keeps its pixels after writing and reading`() {
         for (style in STYLES) {
-            checkPixels(svg(text = style))
-            checkPixels(svg(group = style))
+            checkPixels(xml = svg(text = style))
+            checkPixels(xml = svg(group = style))
         }
         for (style in SPAN_STYLES) {
-            checkPixels(svg(span = style))
+            checkPixels(xml = svg(span = style))
         }
     }
 
     private fun checkPixels(xml: String) {
-        val pixels = pixels(xml)
-        assertFalse(pixels.contentEquals(pixels(svg())), "no effect: $xml")
-        val written = runBlocking { writeSvg(VektorParser.parse(xml).doc) }
-        assertEquals(emptyList(), written.issues, xml)
-        assertContentEquals(pixels, pixels(written.svg), written.svg)
+        val pixels = pixels(xml = xml)
+        assertFalse(actual = pixels.contentEquals(other = pixels(xml = svg())), message = "no effect: $xml")
+        val written = runBlocking { writeSvg(doc = VektorParser.parse(xml = xml).doc) }
+        assertEquals(expected = emptyList(), actual = written.issues, message = xml)
+        assertContentEquals(expected = pixels, actual = pixels(xml = written.svg), message = written.svg)
     }
 }
 
@@ -59,6 +60,12 @@ private fun svg(
 
 private fun pixels(xml: String): IntArray {
     val map: PixelMap =
-        RenderTestSupport.rasterizeToPixels(runBlocking { VektorParser.parse(xml).doc }, RenderTestSupport.WIDE_CANVAS)
+        RenderTestSupport.rasterizeToPixels(
+            doc =
+                runBlocking {
+                    VektorParser.parse(xml = xml).doc
+                },
+            size = RenderTestSupport.WIDE_CANVAS,
+        )
     return map.buffer
 }

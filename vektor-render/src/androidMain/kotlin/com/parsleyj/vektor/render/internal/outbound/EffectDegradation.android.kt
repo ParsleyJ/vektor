@@ -16,5 +16,5 @@ internal actual fun reportDroppedEffectPrimitives(
     tree: List<Renderable>,
     onIssue: (SvgIssue) -> Unit,
 ) {
-    reportAndroidDroppedFilterPrimitives(tree, onIssue)
+    reportAndroidDroppedFilterPrimitives(tree = tree, onIssue = onIssue)
 }

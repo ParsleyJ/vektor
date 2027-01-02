@@ -25,7 +25,7 @@ internal class BitmapKey(
     internal val reducedFrom: IntSize? = null,
     internal val isPartial: Boolean = false,
 ) : ImageRef.CustomKey {
-    internal val sampling: PictureSampling = PictureSampling(bitmap)
+    internal val sampling: PictureSampling = PictureSampling(bitmap = bitmap)
 }
 
 /** Platform codec hook for [DefaultImageDecoder]; `null` = undecodable. */
@@ -50,7 +50,11 @@ internal fun decodedRaster(
         } else {
             null
         }
-    return DecodedImage(intrinsic.width, intrinsic.height, BitmapKey(bitmap, reduced, isPartial))
+    return DecodedImage(
+        width = intrinsic.width,
+        height = intrinsic.height,
+        key = BitmapKey(bitmap = bitmap, reducedFrom = reduced, isPartial = isPartial),
+    )
 }
 
 /** Fit a raster to the area limit, rounding down to keep both dimensions within the budget. */
@@ -58,8 +62,16 @@ internal fun reducedRasterSize(
     width: Int,
     height: Int,
 ): IntSize {
-    val ratio = sqrt(MAX_PICTURE_PIXELS.toDouble() / (width.toLong() * height))
-    val targetWidth = (width * ratio).toInt().coerceIn(1, MAX_PICTURE_PIXELS.toInt())
-    val targetHeight = (height * ratio).toInt().coerceIn(1, (MAX_PICTURE_PIXELS / targetWidth).toInt())
-    return IntSize(targetWidth, targetHeight)
+    val ratio = sqrt(x = MAX_PICTURE_PIXELS.toDouble() / (width.toLong() * height))
+    val targetWidth = (width * ratio).toInt().coerceIn(minimumValue = 1, maximumValue = MAX_PICTURE_PIXELS.toInt())
+    val targetHeight =
+        (height * ratio).toInt().coerceIn(
+            minimumValue = 1,
+            maximumValue =
+                (
+                    MAX_PICTURE_PIXELS /
+                        targetWidth
+                ).toInt(),
+        )
+    return IntSize(width = targetWidth, height = targetHeight)
 }

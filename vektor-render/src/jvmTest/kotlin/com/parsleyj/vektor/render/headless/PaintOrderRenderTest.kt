@@ -54,7 +54,7 @@ class PaintOrderRenderTest {
     fun `paint-order normal paints stroke over fill so the overlap band is stroke colored`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     rect(
                         x = 16f,
                         y = 16f,
@@ -62,8 +62,8 @@ class PaintOrderRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.BLUE),
-                                stroke = Paint.Solid(TestColors.RED),
+                                fill = Paint.Solid(color = TestColors.BLUE),
+                                stroke = Paint.Solid(color = TestColors.RED),
                                 strokeWidth = 8f,
                                 // Canonical order: FILL first, STROKE over it.
                                 paintOrder =
@@ -76,20 +76,22 @@ class PaintOrderRenderTest {
                     )
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Probe at (32, 18): inner top stroke band, inside the fill region.
         // With fill-then-stroke, stroke covers the probe → red.
         val probe = pixels[32, 18]
         assertTrue(
-            probe.red > 0.75f,
-            "paint-order fill→stroke: probe (32,18) in inner stroke band must be RED-dominant " +
-                "(stroke painted over fill); got red=${probe.red} blue=${probe.blue}",
+            actual = probe.red > 0.75f,
+            message =
+                "paint-order fill→stroke: probe (32,18) in inner stroke band must be RED-dominant " +
+                    "(stroke painted over fill); got red=${probe.red} blue=${probe.blue}",
         )
         assertTrue(
-            probe.blue < 0.25f,
-            "paint-order fill→stroke: probe (32,18) must have LOW blue " +
-                "(stroke, not fill, on top); got red=${probe.red} blue=${probe.blue}",
+            actual = probe.blue < 0.25f,
+            message =
+                "paint-order fill→stroke: probe (32,18) must have LOW blue " +
+                    "(stroke, not fill, on top); got red=${probe.red} blue=${probe.blue}",
         )
     }
 
@@ -109,7 +111,7 @@ class PaintOrderRenderTest {
     fun `paint-order stroke fill paints fill over stroke so the inner band flips to fill colored`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     rect(
                         x = 16f,
                         y = 16f,
@@ -117,8 +119,8 @@ class PaintOrderRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.BLUE),
-                                stroke = Paint.Solid(TestColors.RED),
+                                fill = Paint.Solid(color = TestColors.BLUE),
+                                stroke = Paint.Solid(color = TestColors.RED),
                                 strokeWidth = 8f,
                                 // Reversed order: STROKE first, FILL over it.
                                 paintOrder =
@@ -131,20 +133,22 @@ class PaintOrderRenderTest {
                     )
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Probe at (32, 18): inner top stroke band, inside the fill region.
         // With stroke-then-fill, the fill is painted last → blue covers the probe.
         val probe = pixels[32, 18]
         assertTrue(
-            probe.blue > 0.75f,
-            "paint-order stroke→fill: probe (32,18) in inner stroke band must be BLUE-dominant " +
-                "(fill painted over stroke); got red=${probe.red} blue=${probe.blue}",
+            actual = probe.blue > 0.75f,
+            message =
+                "paint-order stroke→fill: probe (32,18) in inner stroke band must be BLUE-dominant " +
+                    "(fill painted over stroke); got red=${probe.red} blue=${probe.blue}",
         )
         assertTrue(
-            probe.red < 0.25f,
-            "paint-order stroke→fill: probe (32,18) must have LOW red " +
-                "(fill, not stroke, on top); got red=${probe.red} blue=${probe.blue}",
+            actual = probe.red < 0.25f,
+            message =
+                "paint-order stroke→fill: probe (32,18) must have LOW red " +
+                    "(fill, not stroke, on top); got red=${probe.red} blue=${probe.blue}",
         )
     }
 }

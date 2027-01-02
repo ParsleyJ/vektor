@@ -24,17 +24,17 @@ private val SAMPLES: Map<String, List<String>> =
     mapOf(
         "fill" to listOf("#123456", "none", "currentColor", "url(#gradient) #aabbcc", "context-stroke"),
         "stroke" to listOf("#123456", "none", "url(#gradient)"),
-        "stroke-width" to listOf("2.5"),
+        "stroke-width" to listOf(element = "2.5"),
         "stroke-linecap" to listOf("round", "square"),
         "stroke-linejoin" to listOf("round", "bevel"),
-        "stroke-miterlimit" to listOf("7"),
+        "stroke-miterlimit" to listOf(element = "7"),
         "stroke-dasharray" to listOf("3 1", "none"),
-        "stroke-dashoffset" to listOf("1.5"),
-        "fill-opacity" to listOf("0.3"),
-        "stroke-opacity" to listOf("0.3"),
-        "opacity" to listOf("0.3"),
-        "fill-rule" to listOf("evenodd"),
-        "color" to listOf("#654321"),
+        "stroke-dashoffset" to listOf(element = "1.5"),
+        "fill-opacity" to listOf(element = "0.3"),
+        "stroke-opacity" to listOf(element = "0.3"),
+        "opacity" to listOf(element = "0.3"),
+        "fill-rule" to listOf(element = "evenodd"),
+        "color" to listOf(element = "#654321"),
         "clip-path" to
             listOf(
                 "url(#clip)",
@@ -50,13 +50,13 @@ private val SAMPLES: Map<String, List<String>> =
                 "path(evenodd, 'M0 0L9 0L0 9Z')",
             ),
         "clip" to listOf("rect(1px, 5px, 4px, 2px)", "rect(auto, 10%, auto, 2px)", "auto"),
-        "clip-rule" to listOf("evenodd"),
+        "clip-rule" to listOf(element = "evenodd"),
         "filter" to listOf("url(#blur)", "blur(2px)"),
         "mask" to listOf("url(#mask)", "none"),
         "mask-type" to listOf("alpha", "luminance"),
-        "font-family" to listOf("Inter, sans-serif"),
-        "font-size" to listOf("21"),
-        "font-weight" to listOf("700"),
+        "font-family" to listOf(element = "Inter, sans-serif"),
+        "font-size" to listOf(element = "21"),
+        "font-weight" to listOf(element = "700"),
         "font-style" to listOf("italic", "oblique"),
         "font-stretch" to
             listOf(
@@ -102,13 +102,13 @@ private val SAMPLES: Map<String, List<String>> =
         "display" to listOf("none", "inline"),
         "visibility" to listOf("hidden", "visible"),
         "paint-order" to listOf("stroke", "markers fill", "normal"),
-        "marker-start" to listOf("url(#marker)"),
-        "marker-mid" to listOf("url(#marker)"),
-        "marker-end" to listOf("url(#marker)"),
+        "marker-start" to listOf(element = "url(#marker)"),
+        "marker-mid" to listOf(element = "url(#marker)"),
+        "marker-end" to listOf(element = "url(#marker)"),
         "color-interpolation" to listOf("linearRGB", "sRGB"),
         "color-interpolation-filters" to listOf("sRGB", "linearRGB"),
-        "image-rendering" to listOf("pixelated"),
-        "shape-rendering" to listOf("crispEdges"),
+        "image-rendering" to listOf(element = "pixelated"),
+        "shape-rendering" to listOf(element = "crispEdges"),
         "transform-origin" to listOf("10 20", "5mm -3px", "25% 33.3%", "right bottom", "1em 2ex"),
         "direction" to listOf("rtl", "ltr"),
         "writing-mode" to listOf("tb", "vertical-rl", "vertical-lr", "horizontal-tb"),
@@ -144,12 +144,13 @@ private val SAMPLES: Map<String, List<String>> =
         "unicode-bidi" to listOf("embed", "bidi-override", "normal"),
         "vector-effect" to listOf("non-scaling-stroke", "none"),
         "viewport-fill" to listOf("#123456", "none", "url(#gradient)"),
-        "viewport-fill-opacity" to listOf("0.3"),
+        "viewport-fill-opacity" to listOf(element = "0.3"),
         "enable-background" to listOf("new", "new 1 2 30 40"),
     )
 
 /** The style properties that VeKTor keeps in the document but does not draw. */
-private val NOT_DRAWN: Set<String> = setOf("font-stretch", "font-variant", "font-kerning", "shape-rendering", "enable-background")
+private val NOT_DRAWN: Set<String> =
+    setOf("font-stretch", "font-variant", "font-kerning", "shape-rendering", "enable-background")
 
 /** The elements of [document] that a test can style, by id. */
 private val PLACES: List<String> =
@@ -198,30 +199,33 @@ class SvgWriterStyleTest {
                 )
             for (case in cases) {
                 val source = """<svg><rect width="100" height="100" clip-path="inset(0 round ${case.key})"/></svg>"""
-                val written = writeSvg(VektorParser.parse(source).doc).svg
-                assertTrue("""clip-path="inset(0 0 0 0${case.value})"""" in written, written)
-                val again = writeSvg(VektorParser.parse(written).doc).svg
-                assertEquals(written, again)
+                val written = writeSvg(doc = VektorParser.parse(xml = source).doc).svg
+                assertTrue(actual = """clip-path="inset(0 0 0 0${case.value})"""" in written, message = written)
+                val again = writeSvg(doc = VektorParser.parse(xml = written).doc).svg
+                assertEquals(expected = written, actual = again)
             }
         }
 
     @Test
     fun `every style property is written`() =
         runTest {
-            assertEquals(Style.presentationPropertyNames, SAMPLES.keys)
-            val plain = VektorParser.parse(document()).doc.drawing()
+            assertEquals(expected = Style.presentationPropertyNames, actual = SAMPLES.keys)
+            val plain = VektorParser.parse(xml = document()).doc.drawing()
             val notDrawn = mutableSetOf<String>()
             for (sample in SAMPLES) {
                 val property = sample.key
                 val values = sample.value
-                val atEachPlace = PLACES.map { document(mapOf(it to "$property: ${values.first()}")) }
-                val everywhere = values.drop(1).map { value -> document(PLACES.associateWith { "$property: $value" }) }
-                everywhere.forEach { checkWritten(it, property) }
-                if (atEachPlace.map { checkWritten(it, property) }.all { it == plain }) {
+                val atEachPlace = PLACES.map { document(styles = mapOf(pair = it to "$property: ${values.first()}")) }
+                val everywhere =
+                    values.drop(n = 1).map { value ->
+                        document(styles = PLACES.associateWith { "$property: $value" })
+                    }
+                everywhere.forEach { checkWritten(xml = it, property = property) }
+                if (atEachPlace.map { checkWritten(xml = it, property = property) }.all { it == plain }) {
                     notDrawn += property
                 }
             }
-            assertEquals(NOT_DRAWN, notDrawn)
+            assertEquals(expected = NOT_DRAWN, actual = notDrawn)
         }
 
     @Test
@@ -229,7 +233,7 @@ class SvgWriterStyleTest {
         runTest {
             val written =
                 roundTrip(
-                    """<svg><text writing-mode="vertical-rl" letter-spacing="0.5em" word-spacing="3" direction="rtl"
+                    xml = """<svg><text writing-mode="vertical-rl" letter-spacing="0.5em" word-spacing="3" direction="rtl"
                             dominant-baseline="text-before-edge" text-decoration="line-through underline" font-stretch="62.5%"
                             font-variant="small-caps" unicode-bidi="bidi-override" paint-order="stroke">a<tspan
                             baseline-shift="33.3%" alignment-baseline="before-edge">b</tspan></text></svg>""",
@@ -239,7 +243,7 @@ class SvgWriterStyleTest {
                     """word-spacing="3" paint-order="stroke fill markers" direction="rtl" writing-mode="tb-rl" """ +
                     """dominant-baseline="text-before-edge" unicode-bidi="bidi-override">a""" +
                     """<tspan baseline-shift="33.3%" alignment-baseline="before-edge">b</tspan></text>"""
-            assertTrue(text in written, written)
+            assertTrue(actual = text in written, message = written)
         }
 
     @Test
@@ -247,32 +251,38 @@ class SvgWriterStyleTest {
         runTest {
             val written =
                 roundTrip(
-                    """<svg><g id="g" fill="red" vector-effect="non-scaling-stroke" data-a="1"
+                    xml = """<svg><g id="g" fill="red" vector-effect="non-scaling-stroke" data-a="1"
                             style="isolation: isolate; mix-blend-mode: color-dodge; font-kerning: none"/></svg>""",
                 ).written
             val group =
                 """<g id="g" fill="#ff0000" vector-effect="non-scaling-stroke" """ +
                     """style="font-kerning: none; mix-blend-mode: color-dodge; isolation: isolate" data-a="1"/>"""
-            assertTrue(group in written, written)
+            assertTrue(actual = group in written, message = written)
         }
 
     @Test
     fun `the alpha of a viewport fill goes to its opacity`() =
         runTest {
-            val written = roundTrip("""<svg viewBox="0 0 9 9" viewport-fill="rgba(255, 0, 0, 0.5)" viewport-fill-opacity="0.5"/>""").written
-            assertTrue("""viewport-fill="#ff0000" viewport-fill-opacity="0.25"/>""" in written, written)
-            val opaque = roundTrip("""<svg viewBox="0 0 9 9" viewport-fill="red"/>""").written
-            assertTrue("""viewport-fill="#ff0000"/>""" in opaque, opaque)
+            val written =
+                roundTrip(
+                    xml = """<svg viewBox="0 0 9 9" viewport-fill="rgba(255, 0, 0, 0.5)" viewport-fill-opacity="0.5"/>""",
+                ).written
+            assertTrue(
+                actual = """viewport-fill="#ff0000" viewport-fill-opacity="0.25"/>""" in written,
+                message = written,
+            )
+            val opaque = roundTrip(xml = """<svg viewBox="0 0 9 9" viewport-fill="red"/>""").written
+            assertTrue(actual = """viewport-fill="#ff0000"/>""" in opaque, message = opaque)
         }
 
     @Test
     fun `a paint order without all three layers is reported and left out`() =
         runTest {
-            val doc = VektorParser.parse("""<svg><rect id="r" width="1" height="1" stroke="red"/></svg>""").doc
+            val doc = VektorParser.parse(xml = """<svg><rect id="r" width="1" height="1" stroke="red"/></svg>""").doc
             val strokeOnly = Style(paintOrder = persistentListOf(PaintOrderSlot.STROKE))
-            val written = writeSvg(doc.set("r", Attributes.Style, strokeOnly))
-            assertFalse("paint-order" in written.svg, written.svg)
-            assertTrue("'paint-order'" in written.issues.single().message, written.issues.toString())
+            val written = writeSvg(doc = doc.set(svgId = "r", attr = Attributes.Style, value = strokeOnly))
+            assertFalse(actual = "paint-order" in written.svg, message = written.svg)
+            assertTrue(actual = "'paint-order'" in written.issues.single().message, message = written.issues.toString())
         }
 
     @Test
@@ -280,7 +290,7 @@ class SvgWriterStyleTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg viewBox="10 0 100 80">
+                    xml = """<svg viewBox="10 0 100 80">
                         <rect width="1" height="1" transform="matrix(0 1 -1 0 0 0)" transform-origin="10 20"/>
                         <g transform="scale(2)" transform-origin="right 25%"/>
                         <text transform="scale(2)" transform-origin="1in">a</text>
@@ -295,49 +305,72 @@ class SvgWriterStyleTest {
                 """<g transform="matrix(3 0 0 3 -100 -80)"><svg width="9" height="9"/></g>""",
                 """<use xlink:href="#none" x="0" y="0" transform="matrix(3 0 0 3 -32 0)"/>""",
             )) {
-                assertTrue(element in result.written, "$element\n${result.written}")
+                assertTrue(actual = element in result.written, message = "$element\n${result.written}")
             }
-            assertFalse("transform-origin" in result.written, result.written)
+            assertFalse(actual = "transform-origin" in result.written, message = result.written)
         }
 
     @Test
     fun `a transform origin that depends on more than the matrix stays a property`() =
         runTest {
             val inEm =
-                Style(transformOrigin = TransformOrigin(OriginComponent.Len(Length(1f, LengthUnit.EM)), OriginComponent.Percent(0.5f)))
+                Style(
+                    transformOrigin =
+                        TransformOrigin(
+                            x = OriginComponent.Len(length = Length(value = 1f, unit = LengthUnit.EM)),
+                            y = OriginComponent.Percent(fraction = 0.5f),
+                        ),
+                )
             for (element in listOf("rect", "svg")) {
                 val doc =
                     VektorParser
                         .parse(
-                            """<svg viewBox="0 0 9 9"><$element id="a" width="9" height="9" transform="scale(2)"/></svg>""",
+                            xml = """<svg viewBox="0 0 9 9"><$element id="a" width="9" height="9" transform="scale(2)"/></svg>""",
                         ).doc
-                val written = writeSvg(doc.set("a", Attributes.Style, inEm)).svg
-                assertTrue("""height="9" transform="matrix(2 0 0 2 0 0)" transform-origin="1em 50%"/>""" in written, written)
+                val written = writeSvg(doc = doc.set(svgId = "a", attr = Attributes.Style, value = inEm)).svg
+                assertTrue(
+                    actual =
+                        """height="9" transform="matrix(2 0 0 2 0 0)" transform-origin="1em 50%"/>""" in written,
+                    message = written,
+                )
             }
-            val onRoot = roundTrip("""<svg viewBox="10 0 9 9" transform="scale(2)"><rect width="1" height="1"/></svg>""")
-            assertTrue("""transform="matrix(2 0 0 2 0 0)" transform-origin="50% 50%">""" in onRoot.written, onRoot.written)
+            val onRoot =
+                roundTrip(xml = """<svg viewBox="10 0 9 9" transform="scale(2)"><rect width="1" height="1"/></svg>""")
+            assertTrue(
+                actual = """transform="matrix(2 0 0 2 0 0)" transform-origin="50% 50%">""" in onRoot.written,
+                message = onRoot.written,
+            )
             for (content in listOf(
                 """<rect width="1" height="1" transform="translate(3)" transform-origin="10 20"/>""",
                 """<rect width="1" height="1" transform-origin="10 20"/>""",
                 """<symbol transform-origin="10 20" viewBox="0 0 9 9"/>""",
                 """<text><tspan transform-origin="10 20">a</tspan></text>""",
             )) {
-                val result = roundTrip("""<svg viewBox="0 0 100 80">$content</svg>""")
-                assertTrue("""transform-origin="10 20"""" in result.written, result.written)
-                assertEquals(result.original.structure(), result.reparsed.structure())
+                val result = roundTrip(xml = """<svg viewBox="0 0 100 80">$content</svg>""")
+                assertTrue(actual = """transform-origin="10 20"""" in result.written, message = result.written)
+                assertEquals(expected = result.original.structure(), actual = result.reparsed.structure())
             }
-            val withoutBox = roundTrip("""<svg><rect width="1" height="1" transform="scale(2)" transform-origin="10% 20"/></svg>""")
-            assertTrue("""transform-origin="10% 20"""" in withoutBox.written, withoutBox.written)
+            val withoutBox =
+                roundTrip(
+                    xml = """<svg><rect width="1" height="1" transform="scale(2)" transform-origin="10% 20"/></svg>""",
+                )
+            assertTrue(actual = """transform-origin="10% 20"""" in withoutBox.written, message = withoutBox.written)
         }
 
     @Test
     fun `inherited text properties act the same on a group a use and the element it names`() =
         runTest {
-            val plain = VektorParser.parse(document()).doc.drawing()
+            val plain = VektorParser.parse(xml = document()).doc.drawing()
             val style = "letter-spacing: 2; dominant-baseline: hanging; direction: rtl; paint-order: stroke"
-            for (places in listOf(listOf("group"), listOf("use"), listOf("named"), listOf("use", "named"), listOf("root", "use", "text"))) {
-                val result = roundTrip(document(places.associateWith { style }))
-                assertNotEquals(plain, result.original.drawing(), places.toString())
+            for (places in listOf(
+                listOf(element = "group"),
+                listOf(element = "use"),
+                listOf(element = "named"),
+                listOf("use", "named"),
+                listOf("root", "use", "text"),
+            )) {
+                val result = roundTrip(xml = document(styles = places.associateWith { style }))
+                assertNotEquals(illegal = plain, actual = result.original.drawing(), message = places.toString())
             }
         }
 
@@ -346,9 +379,13 @@ class SvgWriterStyleTest {
         xml: String,
         property: String,
     ): String {
-        val result = roundTrip(xml)
+        val result = roundTrip(xml = xml)
         if (property != "transform-origin") {
-            assertEquals(result.original.structure(), result.reparsed.structure(), result.written)
+            assertEquals(
+                expected = result.original.structure(),
+                actual = result.reparsed.structure(),
+                message = result.written,
+            )
         }
         return result.original.drawing()
     }

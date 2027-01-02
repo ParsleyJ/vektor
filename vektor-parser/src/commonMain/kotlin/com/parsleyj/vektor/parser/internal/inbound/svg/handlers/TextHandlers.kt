@@ -42,14 +42,14 @@ internal fun parseText(
     ctx: ParseContext,
     name: String,
 ): SvgText {
-    val xs = ctx.readCoordListAttr("x", ViewportAxis.HORIZONTAL)
-    val ys = ctx.readCoordListAttr("y", ViewportAxis.VERTICAL)
-    val dxs = ctx.readCoordListAttr("dx", ViewportAxis.HORIZONTAL)
-    val dys = ctx.readCoordListAttr("dy", ViewportAxis.VERTICAL)
-    val rotate = ctx.readListAttr("rotate", ::parseSvgFloat)
-    val textLength = ctx.readAttr("textLength", ::parseSvgLength)
+    val xs = ctx.readCoordListAttr(name = "x", axis = ViewportAxis.HORIZONTAL)
+    val ys = ctx.readCoordListAttr(name = "y", axis = ViewportAxis.VERTICAL)
+    val dxs = ctx.readCoordListAttr(name = "dx", axis = ViewportAxis.HORIZONTAL)
+    val dys = ctx.readCoordListAttr(name = "dy", axis = ViewportAxis.VERTICAL)
+    val rotate = ctx.readListAttr(name = "rotate", parse = ::parseSvgFloat)
+    val textLength = ctx.readAttr(name = "textLength", parse = ::parseSvgLength)
     val lengthAdjust =
-        when (ctx.pull.attribute("lengthAdjust")?.trim()) {
+        when (ctx.pull.attribute(name = "lengthAdjust")?.trim()) {
             "spacingAndGlyphs" -> LengthAdjust.SPACING_AND_GLYPHS
             else -> LengthAdjust.SPACING
         }
@@ -59,13 +59,13 @@ internal fun parseText(
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseTextRuns(ctx, name, spaces)
+            parseTextRuns(ctx = ctx, parentName = name, spaces = spaces)
         }
     val node =
         Build.text(
             x = xs.firstOrNull() ?: 0f,
             y = ys.firstOrNull() ?: 0f,
-            runs = spaces.withoutLastSpace(runs).toPersistentList(),
+            runs = spaces.withoutLastSpace(runs = runs).toPersistentList(),
             style = common.style,
             transform = common.transform,
             id = common.id,
@@ -77,7 +77,7 @@ internal fun parseText(
             textLength = textLength,
             lengthAdjust = lengthAdjust,
         )
-    ctx.record(node.nodeId, name, common)
+    ctx.record(nodeId = node.nodeId, tag = name, common = common)
     return node
 }
 
@@ -96,11 +96,11 @@ private fun parseTextRuns(
     while (ctx.pull.next() != XmlEvent.EOF) {
         when (ctx.pull.event) {
             XmlEvent.TEXT -> {
-                runs.addText(spaces.collapse(ctx.pull.text, ctx.openElements.keepsSpaces))
+                runs.addText(text = spaces.collapse(raw = ctx.pull.text, keepsSpaces = ctx.openElements.keepsSpaces))
             }
 
             XmlEvent.START -> {
-                runs += ctx.readChildElement { parseChildRun(ctx, spaces, parentName) }
+                runs += ctx.readChildElement { parseChildRun(ctx = ctx, spaces = spaces, parentName = parentName) }
             }
 
             XmlEvent.END -> {
@@ -123,29 +123,29 @@ private fun parseChildRun(
 ): List<SvgTextRun> =
     when (ctx.pull.name) {
         TSPAN_ELEMENT -> {
-            listOf(parseTspan(ctx, spaces))
+            listOf(element = parseTspan(ctx = ctx, spaces = spaces))
         }
 
         ANCHOR_ELEMENT -> {
-            listOf(parseInlineAnchor(ctx, spaces))
+            listOf(element = parseInlineAnchor(ctx = ctx, spaces = spaces))
         }
 
         TREF_ELEMENT -> {
-            listOf(parseTref(ctx).also(spaces::add))
+            listOf(element = parseTref(ctx = ctx).also(block = spaces::add))
         }
 
         TEXT_PATH_ELEMENT -> {
-            listOf(parseTextPath(ctx, spaces))
+            listOf(element = parseTextPath(ctx = ctx, spaces = spaces))
         }
 
         else -> {
             ctx.recordIssue(
-                Severity.Info,
-                "skipping <${ctx.pull.name.issueName()}> inside <$parentName>",
+                severity = Severity.Info,
+                message = "skipping <${ctx.pull.name.issueName()}> inside <$parentName>",
                 source = ctx.currentLoc(),
             )
             if (!ctx.pull.selfClose) {
-                ctx.skipToMatchingEnd(ctx.pull.name)
+                ctx.skipToMatchingEnd(startName = ctx.pull.name)
             }
             emptyList()
         }
@@ -155,21 +155,21 @@ private fun parseTspan(
     ctx: ParseContext,
     spaces: WhitespaceCollapser,
 ): SvgTextRun.Tspan {
-    val xs = ctx.readCoordListAttr("x", ViewportAxis.HORIZONTAL)
-    val ys = ctx.readCoordListAttr("y", ViewportAxis.VERTICAL)
-    val dxs = ctx.readCoordListAttr("dx", ViewportAxis.HORIZONTAL)
-    val dys = ctx.readCoordListAttr("dy", ViewportAxis.VERTICAL)
-    val rotate = ctx.readListAttr("rotate", ::parseSvgFloat)
-    val textLength = ctx.readAttr("textLength", ::parseSvgLength)
+    val xs = ctx.readCoordListAttr(name = "x", axis = ViewportAxis.HORIZONTAL)
+    val ys = ctx.readCoordListAttr(name = "y", axis = ViewportAxis.VERTICAL)
+    val dxs = ctx.readCoordListAttr(name = "dx", axis = ViewportAxis.HORIZONTAL)
+    val dys = ctx.readCoordListAttr(name = "dy", axis = ViewportAxis.VERTICAL)
+    val rotate = ctx.readListAttr(name = "rotate", parse = ::parseSvgFloat)
+    val textLength = ctx.readAttr(name = "textLength", parse = ::parseSvgLength)
     val lengthAdjust =
-        when (ctx.pull.attribute("lengthAdjust")?.trim()) {
+        when (ctx.pull.attribute(name = "lengthAdjust")?.trim()) {
             "spacingAndGlyphs" -> LengthAdjust.SPACING_AND_GLYPHS
             else -> LengthAdjust.SPACING
         }
     val style = ctx.readStyleAttrs()
     val id = ctx.readIdAttr()
     val data = ctx.readDataAttributes()
-    val runs = parsePieces(ctx, TSPAN_ELEMENT, style, spaces)
+    val runs = parsePieces(ctx = ctx, name = TSPAN_ELEMENT, style = style, spaces = spaces)
     return SvgTextRun.Tspan(
         x = xs.firstOrNull(),
         y = ys.firstOrNull(),
@@ -199,14 +199,14 @@ private fun parseTspan(
  * in SVG 1.1 and they must NOT leak into the run list.
  */
 private fun parseTref(ctx: ParseContext): SvgTextRun.Tref {
-    val x = ctx.readCoordListAttr("x", ViewportAxis.HORIZONTAL).firstOrNull()
-    val y = ctx.readCoordListAttr("y", ViewportAxis.VERTICAL).firstOrNull()
-    val dx = ctx.readCoordListAttr("dx", ViewportAxis.HORIZONTAL).firstOrNull() ?: 0f
-    val dy = ctx.readCoordListAttr("dy", ViewportAxis.VERTICAL).firstOrNull() ?: 0f
+    val x = ctx.readCoordListAttr(name = "x", axis = ViewportAxis.HORIZONTAL).firstOrNull()
+    val y = ctx.readCoordListAttr(name = "y", axis = ViewportAxis.VERTICAL).firstOrNull()
+    val dx = ctx.readCoordListAttr(name = "dx", axis = ViewportAxis.HORIZONTAL).firstOrNull() ?: 0f
+    val dy = ctx.readCoordListAttr(name = "dy", axis = ViewportAxis.VERTICAL).firstOrNull() ?: 0f
     val style = ctx.readStyleAttrs()
-    val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX) ?: ""
+    val href = ctx.readHrefAttr()?.removePrefix(prefix = FRAGMENT_PREFIX) ?: ""
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(TREF_ELEMENT)
+        ctx.skipToMatchingEnd(startName = TREF_ELEMENT)
     }
     return SvgTextRun.Tref(
         href = href,
@@ -239,15 +239,15 @@ private fun parseTextPath(
     ctx: ParseContext,
     spaces: WhitespaceCollapser,
 ): SvgTextRun.TextPath {
-    val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX) ?: ""
+    val href = ctx.readHrefAttr()?.removePrefix(prefix = FRAGMENT_PREFIX) ?: ""
     val startOffset =
-        ctx.readAttr("startOffset", ::parseSvgLength) ?: Length(0f, LengthUnit.USER)
+        ctx.readAttr(name = "startOffset", parse = ::parseSvgLength) ?: Length(value = 0f, unit = LengthUnit.USER)
     // Consume and ignore: side/method/spacing are not currently supported.
-    ctx.pull.attribute("side")
-    ctx.pull.attribute("method")
-    ctx.pull.attribute("spacing")
+    ctx.pull.attribute(name = "side")
+    ctx.pull.attribute(name = "method")
+    ctx.pull.attribute(name = "spacing")
     val style = ctx.readStyleAttrs()
-    val runs = parsePieces(ctx, TEXT_PATH_ELEMENT, style, spaces)
+    val runs = parsePieces(ctx = ctx, name = TEXT_PATH_ELEMENT, style = style, spaces = spaces)
     return SvgTextRun.TextPath(
         href = href,
         startOffset = startOffset,
@@ -278,7 +278,7 @@ private fun parseInlineAnchor(
     val style = ctx.readStyleAttrs()
     val id = ctx.readIdAttr()
     val data = ctx.readDataAttributes()
-    val runs = parsePieces(ctx, ANCHOR_ELEMENT, style, spaces)
+    val runs = parsePieces(ctx = ctx, name = ANCHOR_ELEMENT, style = style, spaces = spaces)
     return SvgTextRun.Tspan(
         x = null,
         y = null,
@@ -305,8 +305,8 @@ private fun parsePieces(
 ): List<SvgTextRun> =
     when {
         ctx.pull.selfClose -> emptyList()
-        style.display == Display.None -> parseTextRuns(ctx, name, WhitespaceCollapser())
-        else -> parseTextRuns(ctx, name, spaces)
+        style.display == Display.None -> parseTextRuns(ctx = ctx, parentName = name, spaces = WhitespaceCollapser())
+        else -> parseTextRuns(ctx = ctx, parentName = name, spaces = spaces)
     }
 
 /** Text beside text is one run: a comment or a skipped element between them draws nothing. */
@@ -316,7 +316,7 @@ private fun MutableList<SvgTextRun>.addText(text: String) {
     }
     when (val last = lastOrNull()) {
         is SvgTextRun.Text -> {
-            this[lastIndex] = SvgTextRun.Text(last.content + text)
+            this[lastIndex] = SvgTextRun.Text(content = last.content + text)
         }
 
         is SvgTextRun.Tspan,
@@ -324,7 +324,7 @@ private fun MutableList<SvgTextRun>.addText(text: String) {
         is SvgTextRun.TextPath,
         null,
         -> {
-            add(SvgTextRun.Text(text))
+            add(element = SvgTextRun.Text(content = text))
         }
     }
 }

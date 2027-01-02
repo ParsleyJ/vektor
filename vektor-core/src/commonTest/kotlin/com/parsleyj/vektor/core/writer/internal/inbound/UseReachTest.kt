@@ -12,12 +12,26 @@ import kotlin.test.assertTrue
 class UseReachTest {
     @Test
     fun `explicit none does not make shapes context paint donors`() {
-        val marker = Build.marker(persistentListOf(Build.rect(0f, 0f, 1f, 1f, style = Style(fill = Paint.ContextFill))), id = "m")
-        val shape = Build.rect(0f, 0f, 10f, 10f, style = Style(markerStart = "", markerMid = "", markerEnd = ""))
-        val withoutMarker = useReach(svgDocOf(marker, shape))
-        val withMarker = useReach(svgDocOf(marker, shape.copy(style = Style(markerEnd = "m"))))
+        val marker =
+            Build.marker(
+                children =
+                    persistentListOf(
+                        Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, style = Style(fill = Paint.ContextFill)),
+                    ),
+                id = "m",
+            )
+        val shape =
+            Build.rect(
+                x = 0f,
+                y = 0f,
+                width = 10f,
+                height = 10f,
+                style = Style(markerStart = "", markerMid = "", markerEnd = ""),
+            )
+        val withoutMarker = useReach(doc = svgDocOf(marker, shape))
+        val withMarker = useReach(doc = svgDocOf(marker, shape.copy(style = Style(markerEnd = "m"))))
 
-        assertTrue(withoutMarker.donors.isEmpty())
-        assertFalse(withMarker.donors.isEmpty())
+        assertTrue(actual = withoutMarker.donors.isEmpty())
+        assertFalse(actual = withMarker.donors.isEmpty())
     }
 }

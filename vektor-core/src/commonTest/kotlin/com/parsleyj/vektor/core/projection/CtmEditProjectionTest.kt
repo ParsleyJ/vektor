@@ -34,29 +34,45 @@ class CtmEditProjectionTest {
     @Test
     fun `a child transform edit sets its local ctm and reuses its siblings`() {
         val edit = childTransformEdit()
-        val projection = assertIncrementalEdit(edit, ROOT_GROUP_AND_LEAF, listOf(INNER_ID, SIBLING_ID))
-        val leaf = projection.after(edit.nodeId(EDITED_ID)).let { assertNotNull(it, "the edited leaf must project") }
-        assertEquals(childShift, leaf.ctm, "a renderable's ctm is node-local: the child's own new transform")
+        val projection =
+            assertIncrementalEdit(
+                edit = edit,
+                spineDepth = ROOT_GROUP_AND_LEAF,
+                reusedIds = listOf(INNER_ID, SIBLING_ID),
+            )
+        val leaf =
+            projection.after(nodeId = edit.nodeId(svgId = EDITED_ID)).let {
+                assertNotNull(actual = it, message = "the edited leaf must project")
+            }
+        assertEquals(
+            expected = childShift,
+            actual = leaf.ctm,
+            message = "a renderable's ctm is node-local: the child's own new transform",
+        )
     }
 
     @Test
     fun `a parent scale edit re-derives the non-scaling stroke of an unchanged child`() {
-        assertUnchangedChildMatchesReference(nonScalingStrokeParentEdit())
+        assertUnchangedChildMatchesReference(edit = nonScalingStrokeParentEdit())
     }
 
     @Test
     fun `a parent scale edit re-derives a non-scaling stroke inside a referenced mask`() {
-        assertUnchangedChildMatchesReference(nonScalingMaskParentEdit())
+        assertUnchangedChildMatchesReference(edit = nonScalingMaskParentEdit())
     }
 
     @Test
     fun `a parent transform edit that moves an unchanged child into the bucket projects it`() {
-        assertUnchangedChildMatchesReference(parentMovesChildEdit(childCx = OFF_BUCKET_CX, parentShift = intoBucket))
+        assertUnchangedChildMatchesReference(
+            edit = parentMovesChildEdit(childCx = OFF_BUCKET_CX, parentShift = intoBucket),
+        )
     }
 
     @Test
     fun `a parent transform edit that moves an unchanged child out of the bucket culls it`() {
-        assertUnchangedChildMatchesReference(parentMovesChildEdit(childCx = IN_BUCKET_CX, parentShift = outOfBucket))
+        assertUnchangedChildMatchesReference(
+            edit = parentMovesChildEdit(childCx = IN_BUCKET_CX, parentShift = outOfBucket),
+        )
     }
 }
 
@@ -73,11 +89,11 @@ private const val PARENT_SCALE: Float = 2f
 
 private const val MASK_ID: String = "nonScalingMask"
 
-private val childShift: Affine = Affine.translate(10f, 0f)
+private val childShift: Affine = Affine.translate(tx = 10f, ty = 0f)
 
-private val intoBucket: Affine = Affine.translate(-100f, 0f)
+private val intoBucket: Affine = Affine.translate(tx = -100f, ty = 0f)
 
-private val outOfBucket: Affine = Affine.translate(100f, 0f)
+private val outOfBucket: Affine = Affine.translate(tx = 100f, ty = 0f)
 
 /** Quantises to the bucket `[0,100)×[0,100)`. */
 private val viewport: Rect = Rect(x = 0f, y = 0f, width = 80f, height = 100f)
@@ -94,30 +110,41 @@ internal fun ctmEdits(): List<ProjectionEdit> =
 
 private fun childTransformEdit(): ProjectionEdit {
     val doc =
-        svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+        svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
             g(id = GROUP_ID) {
                 circle(cx = 20f, cy = 50f, r = 5f, id = EDITED_ID)
                 circle(cx = 60f, cy = 50f, r = 5f, id = INNER_ID)
             }
             circle(cx = 80f, cy = 50f, r = 5f, id = SIBLING_ID)
         }
-    return ProjectionEdit(doc, doc.set(EDITED_ID, Attributes.Transform, childShift))
+    return ProjectionEdit(
+        before = doc,
+        after = doc.set(svgId = EDITED_ID, attr = Attributes.Transform, value = childShift),
+    )
 }
 
 private fun nonScalingStrokeParentEdit(): ProjectionEdit {
     val stroke =
         Style(
-            stroke = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+            stroke = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
             strokeWidth = NON_SCALING_WIDTH,
             vectorEffect = VectorEffect.NonScalingStroke,
         )
     val doc =
-        svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+        svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
             g(id = GROUP_ID) {
                 circle(cx = 20f, cy = 20f, r = 5f, style = stroke, id = EDITED_ID)
             }
         }
-    return ProjectionEdit(doc, doc.set(GROUP_ID, Attributes.Transform, Affine.scale(PARENT_SCALE, PARENT_SCALE)))
+    return ProjectionEdit(
+        before = doc,
+        after =
+            doc.set(
+                svgId = GROUP_ID,
+                attr = Attributes.Transform,
+                value = Affine.scale(sx = PARENT_SCALE, sy = PARENT_SCALE),
+            ),
+    )
 }
 
 /**
@@ -130,7 +157,7 @@ private fun nonScalingStrokeParentEdit(): ProjectionEdit {
 private fun nonScalingMaskParentEdit(): ProjectionEdit {
     val nonScaling =
         Style(
-            stroke = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+            stroke = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
             strokeWidth = NON_SCALING_WIDTH,
             vectorEffect = VectorEffect.NonScalingStroke,
         )
@@ -139,11 +166,30 @@ private fun nonScalingMaskParentEdit(): ProjectionEdit {
             children = persistentListOf(Build.circle(cx = 20f, cy = 20f, r = 5f, style = nonScaling)),
             id = MASK_ID,
         )
-    val plainStroke = Style(stroke = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)), mask = MaskValue.Ref(MASK_ID))
+    val plainStroke =
+        Style(
+            stroke = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
+            mask = MaskValue.Ref(id = MASK_ID),
+        )
     val masked = Build.circle(cx = 20f, cy = 20f, r = 5f, style = plainStroke, id = EDITED_ID)
     val group = Build.g(children = persistentListOf(masked), id = GROUP_ID)
-    val doc = Build.document(Build.svg(viewBox = Rect(0f, 0f, 100f, 100f), children = persistentListOf(mask, group)))
-    return ProjectionEdit(doc, doc.set(GROUP_ID, Attributes.Transform, Affine.scale(PARENT_SCALE, PARENT_SCALE)))
+    val doc =
+        Build.document(
+            root =
+                Build.svg(
+                    viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                    children = persistentListOf(mask, group),
+                ),
+        )
+    return ProjectionEdit(
+        before = doc,
+        after =
+            doc.set(
+                svgId = GROUP_ID,
+                attr = Attributes.Transform,
+                value = Affine.scale(sx = PARENT_SCALE, sy = PARENT_SCALE),
+            ),
+    )
 }
 
 /** Only the group's transform changes; the child at [childCx] and the in-view sibling stay value-equal. */
@@ -152,13 +198,17 @@ private fun parentMovesChildEdit(
     parentShift: Affine,
 ): ProjectionEdit {
     val doc =
-        svgDoc(viewBox = Rect(0f, 0f, 300f, 100f)) {
+        svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 300f, height = 100f)) {
             g(id = GROUP_ID) {
                 circle(cx = childCx, cy = 50f, r = 10f, id = EDITED_ID)
             }
             circle(cx = 30f, cy = 50f, r = 10f, id = SIBLING_ID)
         }
-    return ProjectionEdit(doc, doc.set(GROUP_ID, Attributes.Transform, parentShift), viewport)
+    return ProjectionEdit(
+        before = doc,
+        after = doc.set(svgId = GROUP_ID, attr = Attributes.Transform, value = parentShift),
+        viewport = viewport,
+    )
 }
 
 /**
@@ -166,12 +216,16 @@ private fun parentMovesChildEdit(
  * expected and actual renderable, then the whole tree.
  */
 private fun assertUnchangedChildMatchesReference(edit: ProjectionEdit) {
-    val projection = projectEdit(edit)
-    val child = edit.nodeId(EDITED_ID)
+    val projection = projectEdit(edit = edit)
+    val child = edit.nodeId(svgId = EDITED_ID)
     assertEquals(
-        projection.reference(child),
-        projection.after(child),
-        "unchanged child under an edited parent transform: cached re-projection vs no-memo reference",
+        expected = projection.reference(nodeId = child),
+        actual = projection.after(nodeId = child),
+        message = "unchanged child under an edited parent transform: cached re-projection vs no-memo reference",
     )
-    assertEquals(projection.reference, projection.after, "cached re-projection vs no-memo reference")
+    assertEquals(
+        expected = projection.reference,
+        actual = projection.after,
+        message = "cached re-projection vs no-memo reference",
+    )
 }

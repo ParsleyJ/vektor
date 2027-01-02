@@ -24,11 +24,11 @@ private const val SLOT_REGION_STROKE_WIDTH: Float = 1.5f
 /** Nanoseconds in one millisecond, to convert the flash fade from milliseconds to frame time. */
 internal const val NANOS_PER_MILLI: Long = 1_000_000L
 
-private val NodeBoundsColor: Color = Color(0xCCE91E63.toInt())
-private val SlotRegionStrokeColor: Color = Color(0xFF00BCD4.toInt())
-private val SlotRegionFillColor: Color = Color(0x1A00BCD4.toInt())
-private val LabelBackingColor: Color = Color(0x66000000.toInt())
-internal val FlashHighlightColor: Color = Color(0xFFFFEB3B.toInt())
+private val NodeBoundsColor: Color = Color(color = 0xCCE91E63.toInt())
+private val SlotRegionStrokeColor: Color = Color(color = 0xFF00BCD4.toInt())
+private val SlotRegionFillColor: Color = Color(color = 0x1A00BCD4.toInt())
+private val LabelBackingColor: Color = Color(color = 0x66000000.toInt())
+internal val FlashHighlightColor: Color = Color(color = 0xFFFFEB3B.toInt())
 
 /**
  * Renders [items] (as produced by [computeOverlay]) into [scope].
@@ -40,8 +40,8 @@ internal fun drawDebugOverlay(
     textMeasurer: TextMeasurer?,
 ) {
     for (item in items) {
-        val topLeft = Offset(item.rect.x, item.rect.y)
-        val size = Size(item.rect.width, item.rect.height)
+        val topLeft = Offset(x = item.rect.x, y = item.rect.y)
+        val size = Size(width = item.rect.width, height = item.rect.height)
         when (item.kind) {
             OverlayKind.NodeBounds -> {
                 scope.drawRect(
@@ -50,7 +50,7 @@ internal fun drawDebugOverlay(
                     size = size,
                     style = Stroke(width = 1f),
                 )
-                drawOverlayLabel(scope, item, textMeasurer, NodeBoundsColor)
+                drawOverlayLabel(scope = scope, item = item, textMeasurer = textMeasurer, color = NodeBoundsColor)
             }
 
             OverlayKind.SlotRegion -> {
@@ -65,7 +65,7 @@ internal fun drawDebugOverlay(
                     size = size,
                     style = Stroke(width = SLOT_REGION_STROKE_WIDTH),
                 )
-                drawOverlayLabel(scope, item, textMeasurer, SlotRegionStrokeColor)
+                drawOverlayLabel(scope = scope, item = item, textMeasurer = textMeasurer, color = SlotRegionStrokeColor)
             }
         }
     }
@@ -82,12 +82,12 @@ private fun drawOverlayLabel(
         return
     }
     val style = TextStyle(color = color, fontSize = LABEL_FONT_SIZE_SP.sp)
-    val measured = textMeasurer.measure(label, style)
-    val labelTopLeft = Offset(item.rect.x, item.rect.y)
+    val measured = textMeasurer.measure(text = label, style = style)
+    val labelTopLeft = Offset(x = item.rect.x, y = item.rect.y)
     scope.drawRect(
         color = LabelBackingColor,
         topLeft = labelTopLeft,
-        size = Size(measured.size.width.toFloat(), measured.size.height.toFloat()),
+        size = Size(width = measured.size.width.toFloat(), height = measured.size.height.toFloat()),
     )
     scope.drawText(
         textLayoutResult = measured,
@@ -119,8 +119,8 @@ internal fun drawFlash(
         val rect = flash.rect
         scope.drawRect(
             color = color.copy(alpha = color.alpha * flash.alpha),
-            topLeft = Offset(rect.x, rect.y),
-            size = Size(rect.width, rect.height),
+            topLeft = Offset(x = rect.x, y = rect.y),
+            size = Size(width = rect.width, height = rect.height),
         )
     }
 }

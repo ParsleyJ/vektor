@@ -16,7 +16,11 @@ public actual fun graphemes(text: String): List<String> {
     return buildList {
         var start = 0
         while (start < text.length) {
-            val end = string.rangeOfComposedCharacterSequenceAtIndex(start.toULong()).useContents { (location + length).toInt() }
+            val end =
+                string
+                    .rangeOfComposedCharacterSequenceAtIndex(
+                        start.toULong(),
+                    ).useContents { (location + length).toInt() }
             add(text.substring(start, end))
             start = end
         }

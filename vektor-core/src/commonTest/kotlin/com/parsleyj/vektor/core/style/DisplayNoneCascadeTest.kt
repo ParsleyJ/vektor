@@ -34,12 +34,13 @@ class DisplayNoneCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgCircle>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgCircle>(value = out.root.children.single())
         assertNull(
-            child.style.display,
-            "display must not inherit: child.style.display must be null after cascade, " +
-                "not None; got ${child.style.display}",
+            actual = child.style.display,
+            message =
+                "display must not inherit: child.style.display must be null after cascade, " +
+                    "not None; got ${child.style.display}",
         )
     }
 
@@ -53,12 +54,12 @@ class DisplayNoneCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(display = Display.Inline))
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgCircle>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgCircle>(value = out.root.children.single())
         assertEquals(
-            Display.Inline,
-            child.style.display,
-            "child's explicit display=Inline must survive cascade unchanged; got ${child.style.display}",
+            expected = Display.Inline,
+            actual = child.style.display,
+            message = "child's explicit display=Inline must survive cascade unchanged; got ${child.style.display}",
         )
     }
 }

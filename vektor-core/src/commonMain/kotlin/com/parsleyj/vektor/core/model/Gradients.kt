@@ -46,7 +46,7 @@ public enum class SpreadMethod {
  */
 public data class SvgStop(
     val offset: Float,
-    val stopColor: Color = Color.Resolved(0f, 0f, 0f, 1f),
+    val stopColor: Color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f),
     val stopOpacity: Float = 1f,
 )
 

@@ -43,33 +43,34 @@ class ExpandUsesTileTest {
             Build.pattern(
                 id = "pat",
                 tile = persistentListOf(tileUse),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 100f, 100f),
-                    children =
-                        persistentListOf(
-                            Build.defs(children = persistentListOf(dot)),
-                            pat,
-                        ),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                        children =
+                            persistentListOf(
+                                Build.defs(children = persistentListOf(dot)),
+                                pat,
+                            ),
+                    ),
             )
 
         // Act
-        val (out, issues) = expandCollecting(doc)
+        val (out, issues) = expandCollecting(doc = doc)
 
         // Assert: tile's single child must be an inlined shape — NOT SvgUse.
-        assertTrue(issues.isEmpty(), "clean expansion must not report; got $issues")
-        val outPat = patternFromDoc(out)
+        assertTrue(actual = issues.isEmpty(), message = "clean expansion must not report; got $issues")
+        val outPat = patternFromDoc(doc = out)
         val tileChild = outPat.tile.single()
         // FAILS at current code: tile passes through untouched → tileChild IS still SvgUse,
         // not an SvgGraphic.
         assertIs<SvgGraphic>(
-            tileChild,
-            "tile <use> must be inlined into the referenced shape; got ${tileChild::class.simpleName}",
+            value = tileChild,
+            message = "tile <use> must be inlined into the referenced shape; got ${tileChild::class.simpleName}",
         )
     }
 
@@ -91,28 +92,29 @@ class ExpandUsesTileTest {
             Build.pattern(
                 id = "pat",
                 tile = persistentListOf(tileUse),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 100f, 100f),
-                    children = persistentListOf(Build.defs(children = persistentListOf(grp)), pat),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                        children = persistentListOf(Build.defs(children = persistentListOf(grp)), pat),
+                    ),
             )
 
         // Act
-        val (out, issues) = expandCollecting(doc)
+        val (out, issues) = expandCollecting(doc = doc)
 
         // Assert: tile's single child is a SvgG wrapper (not SvgUse).
-        assertTrue(issues.isEmpty(), "clean expansion must not report; got $issues")
-        val outPat = patternFromDoc(out)
+        assertTrue(actual = issues.isEmpty(), message = "clean expansion must not report; got $issues")
+        val outPat = patternFromDoc(doc = out)
         val tileChild = outPat.tile.single()
         // FAILS at current code: tileChild is still the SvgUse, not a SvgG.
         assertIs<SvgG>(
-            tileChild,
-            "tile <use href='#grp'> must expand into a <g> wrapper; got ${tileChild::class.simpleName}",
+            value = tileChild,
+            message = "tile <use href='#grp'> must expand into a <g> wrapper; got ${tileChild::class.simpleName}",
         )
     }
 
@@ -128,26 +130,27 @@ class ExpandUsesTileTest {
             Build.pattern(
                 id = "pat",
                 tile = persistentListOf(tileUse),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 100f, 100f),
-                    children = persistentListOf(pat),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                        children = persistentListOf(pat),
+                    ),
             )
 
         // Act
-        val (out, issues) = expandCollecting(doc)
+        val (out, issues) = expandCollecting(doc = doc)
 
         // Assert: nothing is left of the unresolved use; Warning emitted.
-        val outPat = patternFromDoc(out)
-        assertLeftEmpty(outPat)
+        val outPat = patternFromDoc(doc = out)
+        assertLeftEmpty(pattern = outPat)
         assertTrue(
-            issues.any { it.severity == Severity.Warning },
-            "unresolved tile <use> must emit a Warning; got $issues",
+            actual = issues.any { it.severity == Severity.Warning },
+            message = "unresolved tile <use> must emit a Warning; got $issues",
         )
     }
 
@@ -164,8 +167,8 @@ class ExpandUsesTileTest {
             Build.pattern(
                 id = "pat",
                 tile = persistentListOf(tileUse),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val outer =
             Build.g(
@@ -174,23 +177,24 @@ class ExpandUsesTileTest {
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 100f, 100f),
-                    children = persistentListOf(outer),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                        children = persistentListOf(outer),
+                    ),
             )
 
         // Act — must NOT stack-overflow
-        val (out, issues) = expandCollecting(doc)
+        val (out, issues) = expandCollecting(doc = doc)
 
         // Assert: tile must be empty (cycle-guard drops the use); Error/Warning emitted.
-        val outG = assertIs<SvgG>(out.root.children.single())
+        val outG = assertIs<SvgG>(value = out.root.children.single())
         val outPat = outG.children.filterIsInstance<SvgPattern>().single()
         // FAILS at current code: tile use is never visited, passes through.
-        assertLeftEmpty(outPat)
+        assertLeftEmpty(pattern = outPat)
         assertTrue(
-            issues.any { it.severity == Severity.Error || it.severity == Severity.Warning },
-            "cycle must emit an issue; got $issues",
+            actual = issues.any { it.severity == Severity.Error || it.severity == Severity.Warning },
+            message = "cycle must emit an issue; got $issues",
         )
     }
 
@@ -209,8 +213,8 @@ class ExpandUsesTileTest {
             Build.pattern(
                 id = "pat",
                 tile = persistentListOf(tileCircle),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val wrapper =
             Build.g(
@@ -219,34 +223,35 @@ class ExpandUsesTileTest {
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 100f, 100f),
-                    children =
-                        persistentListOf(
-                            Build.defs(children = persistentListOf(wrapper)),
-                            Build.use(href = "#wrapper"),
-                        ),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                        children =
+                            persistentListOf(
+                                Build.defs(children = persistentListOf(wrapper)),
+                                Build.use(href = "#wrapper"),
+                            ),
+                    ),
             )
 
         // Act
-        val (out, issues) = expandCollecting(doc)
+        val (out, issues) = expandCollecting(doc = doc)
 
         // Assert: the cloned pattern's tile child must have a DIFFERENT NodeId
         // than the original tile child (reident must have reached the tile).
-        assertTrue(issues.isEmpty(), "no issues expected; got $issues")
+        assertTrue(actual = issues.isEmpty(), message = "no issues expected; got $issues")
         // The expanded <use href="#wrapper"> becomes a SvgG (outer useWrapper) at
         // root.children[1].  Its single child is the re-idented SvgG (the clone of
         // wrapper itself), which in turn contains the re-idented SvgPattern.
-        val outerWrapper = assertIs<SvgG>(out.root.children[1])
-        val innerClonedG = assertIs<SvgG>(outerWrapper.children.single())
+        val outerWrapper = assertIs<SvgG>(value = out.root.children[1])
+        val innerClonedG = assertIs<SvgG>(value = outerWrapper.children.single())
         val clonedPat = innerClonedG.children.filterIsInstance<SvgPattern>().single()
         val clonedTileChild = clonedPat.tile.single()
         // FAILS at current code: reident does NOT re-id tile children → IDs collide.
         assertNotEquals(
-            originalTileChildId,
-            clonedTileChild.nodeId,
-            "cloned tile child must get a fresh NodeId; still has original $originalTileChildId",
+            illegal = originalTileChildId,
+            actual = clonedTileChild.nodeId,
+            message = "cloned tile child must get a fresh NodeId; still has original $originalTileChildId",
         )
     }
 
@@ -263,28 +268,29 @@ class ExpandUsesTileTest {
             Build.pattern(
                 id = "pat",
                 tile = persistentListOf(tileCircle),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 100f, 100f),
-                    children = persistentListOf(pat),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                        children = persistentListOf(pat),
+                    ),
             )
 
         // Act
-        val (out, _) = expandCollecting(doc)
+        val (out, _) = expandCollecting(doc = doc)
 
         // Assert: the pattern node in the output is the same reference as the input.
         // This PASSES at current code (pattern pass-through is the existing behaviour)
         // and must remain passing after the GREEN change (regression lock).
-        val outPat = patternFromDoc(out)
+        val outPat = patternFromDoc(doc = out)
         assertSame(
-            pat,
-            outPat,
-            "a shape-only-tile pattern must be returned reference-equal by ExpandUses",
+            expected = pat,
+            actual = outPat,
+            message = "a shape-only-tile pattern must be returned reference-equal by ExpandUses",
         )
     }
 
@@ -294,16 +300,32 @@ class ExpandUsesTileTest {
         val definitions =
             persistentListOf(
                 Build.pattern(id = "pattern"),
-                Build.mask(none, id = "mask"),
-                Build.marker(none, id = "marker"),
-                Build.clipPath(none, id = "clip"),
+                Build.mask(children = none, id = "mask"),
+                Build.marker(children = none, id = "marker"),
+                Build.clipPath(children = none, id = "clip"),
                 Build.linearGradient(id = "linear"),
                 Build.radialGradient(id = "radial"),
             )
-        val children = persistentListOf(Build.use(href = "#s"), Build.symbol(definitions, id = "s"))
-        val (out, _) = expandCollecting(SvgDocument.fromRoot(Build.svg(viewBox = Rect(0f, 0f, 10f, 10f), children = children)))
+        val children = persistentListOf(Build.use(href = "#s"), Build.symbol(children = definitions, id = "s"))
+        val (out, _) =
+            expandCollecting(
+                doc =
+                    SvgDocument.fromRoot(
+                        root =
+                            Build.svg(
+                                viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                                children = children,
+                            ),
+                    ),
+            )
 
-        assertEquals(definitions.map { it.nodeId }, definitions.map { out.nodeById(it.id.let(::assertNotNull))?.nodeId })
+        assertEquals(
+            expected =
+                definitions.map {
+                    it.nodeId
+                },
+            actual = definitions.map { out.nodeById(svgId = it.id.let(block = ::assertNotNull))?.nodeId },
+        )
     }
 
     // =========================================================================
@@ -312,7 +334,7 @@ class ExpandUsesTileTest {
 
     private fun expandCollecting(doc: SvgDocument): Pair<SvgDocument, List<SvgIssue>> {
         val issues = mutableListOf<SvgIssue>()
-        val out = expand(doc) { issues += it }
+        val out = expand(doc = doc) { issues += it }
         return out to issues
     }
 
@@ -327,6 +349,6 @@ class ExpandUsesTileTest {
 
     /** An empty group is left of the tile, so that the pattern doesn't take the one that its href names. */
     private fun assertLeftEmpty(pattern: SvgPattern) {
-        assertEquals(0, assertIs<SvgG>(pattern.tile.single()).children.size)
+        assertEquals(expected = 0, actual = assertIs<SvgG>(value = pattern.tile.single()).children.size)
     }
 }

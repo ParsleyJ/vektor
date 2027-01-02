@@ -49,14 +49,15 @@ class VisibilityProjectionTest {
                     circle(cx = 10f, cy = 10f, r = 5f, style = Style(visibility = Visibility.Hidden))
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
         assertEquals(
-            1,
-            root.children.size,
-            "visibility:hidden circle must NOT be pruned — container must have 1 child; " +
-                "got ${root.children.size}",
+            expected = 1,
+            actual = root.children.size,
+            message =
+                "visibility:hidden circle must NOT be pruned — container must have 1 child; " +
+                    "got ${root.children.size}",
         )
-        assertIs<PathLike>(root.children.single())
+        assertIs<PathLike>(value = root.children.single())
     }
 
     @Test
@@ -70,16 +71,16 @@ class VisibilityProjectionTest {
                     circle(cx = 10f, cy = 10f, r = 5f, style = Style(visibility = Visibility.Hidden))
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val leaf = assertIs<PathLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(value = root.children.single())
         assertFalse(
-            leaf.visible,
-            "visibility:hidden circle must have PathLike.visible == false; got ${leaf.visible}",
+            actual = leaf.visible,
+            message = "visibility:hidden circle must have PathLike.visible == false; got ${leaf.visible}",
         )
         assertEquals(
-            Rect(5f, 5f, 10f, 10f),
-            leaf.bounds,
-            "visibility:hidden circle must retain its geometry bounds; got ${leaf.bounds}",
+            expected = Rect(x = 5f, y = 5f, width = 10f, height = 10f),
+            actual = leaf.bounds,
+            message = "visibility:hidden circle must retain its geometry bounds; got ${leaf.bounds}",
         )
     }
 
@@ -113,15 +114,16 @@ class VisibilityProjectionTest {
                     }
                 }
             }
-        val cascaded = cascade(doc, NoopIssueSink)
-        val svgRoot = assertIs<Container>(pg(cascaded, null, NoopIssueSink).single())
-        val groupContainer = assertIs<Container>(svgRoot.children.single())
+        val cascaded = cascade(doc = doc, onIssue = NoopIssueSink)
+        val svgRoot = assertIs<Container>(value = pg(doc = cascaded, viewport = null, onIssue = NoopIssueSink).single())
+        val groupContainer = assertIs<Container>(value = svgRoot.children.single())
         assertEquals(
-            Rect(0f, 0f, 100f, 100f),
-            groupContainer.bounds,
-            "container bounds must be the UNION including the hidden rect " +
-                "(visibility:hidden keeps geometry — contrast display:none which prunes); " +
-                "got ${groupContainer.bounds}",
+            expected = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+            actual = groupContainer.bounds,
+            message =
+                "container bounds must be the UNION including the hidden rect " +
+                    "(visibility:hidden keeps geometry — contrast display:none which prunes); " +
+                    "got ${groupContainer.bounds}",
         )
         // The rect child must still project as PathLike but be marked not visible.
         val rectLeaf =
@@ -129,8 +131,8 @@ class VisibilityProjectionTest {
                 .filterIsInstance<PathLike>()
                 .first()
         assertFalse(
-            rectLeaf.visible,
-            "the hidden rect must project with PathLike.visible == false; got ${rectLeaf.visible}",
+            actual = rectLeaf.visible,
+            message = "the hidden rect must project with PathLike.visible == false; got ${rectLeaf.visible}",
         )
     }
 
@@ -152,26 +154,28 @@ class VisibilityProjectionTest {
                     }
                 }
             }
-        val cascaded = cascade(doc, NoopIssueSink)
-        val svgRoot = assertIs<Container>(pg(cascaded, null, NoopIssueSink).single())
-        val groupContainer = assertIs<Container>(svgRoot.children.single())
+        val cascaded = cascade(doc = doc, onIssue = NoopIssueSink)
+        val svgRoot = assertIs<Container>(value = pg(doc = cascaded, viewport = null, onIssue = NoopIssueSink).single())
+        val groupContainer = assertIs<Container>(value = svgRoot.children.single())
         assertEquals(
-            2,
-            groupContainer.children.size,
-            "both circles must project (visibility:hidden does not prune); " +
-                "got ${groupContainer.children.size}",
+            expected = 2,
+            actual = groupContainer.children.size,
+            message =
+                "both circles must project (visibility:hidden does not prune); " +
+                    "got ${groupContainer.children.size}",
         )
         // Circles project in document order: first = A (inherits Hidden), second = B (explicit Visible).
-        val circleA = assertIs<PathLike>(groupContainer.children[0])
-        val circleB = assertIs<PathLike>(groupContainer.children[1])
+        val circleA = assertIs<PathLike>(value = groupContainer.children[0])
+        val circleB = assertIs<PathLike>(value = groupContainer.children[1])
         assertFalse(
-            circleA.visible,
-            "circle A inherits Hidden from the group → PathLike.visible must be false; " +
-                "got ${circleA.visible}",
+            actual = circleA.visible,
+            message =
+                "circle A inherits Hidden from the group → PathLike.visible must be false; " +
+                    "got ${circleA.visible}",
         )
         assertTrue(
-            circleB.visible,
-            "circle B has explicit Visible → PathLike.visible must be true; got ${circleB.visible}",
+            actual = circleB.visible,
+            message = "circle B has explicit Visible → PathLike.visible must be true; got ${circleB.visible}",
         )
     }
 }

@@ -28,8 +28,8 @@ class PreparationModuleGraphTest {
         val key = DocProjectionKey(document = doc, resolverToken = Any(), viewport = null)
         val firstTree = ArrayList<Renderable>()
         val secondTree = ArrayList<Renderable>()
-        val firstProjector = RecordingProjector(firstTree)
-        val secondProjector = RecordingProjector(secondTree)
+        val firstProjector = RecordingProjector(tree = firstTree)
+        val secondProjector = RecordingProjector(tree = secondTree)
         val firstCache = InMemoryDocumentProjectionCache()
         val secondCache = InMemoryDocumentProjectionCache()
         val firstProject = projectDocument()
@@ -39,31 +39,31 @@ class PreparationModuleGraphTest {
 
         val projected =
             secondProject(
-                doc,
-                secondProjector,
-                CreationBudget(),
-                {},
-                ProjectionStore(secondCache, key, dependsOnFonts = false, fontResolver = null),
+                document = doc,
+                projector = secondProjector,
+                budget = CreationBudget(),
+                onIssue = {},
+                store = ProjectionStore(cache = secondCache, key = key, dependsOnFonts = false, fontResolver = null),
             )
 
-        assertSame(secondTree, projected)
-        assertEquals(0, firstProjector.calls)
-        assertEquals(1, secondProjector.calls)
-        assertNull(firstReuse(firstCache, key, null) {})
-        assertSame(secondTree, secondReuse(secondCache, key, null) {})
+        assertSame(expected = secondTree, actual = projected)
+        assertEquals(expected = 0, actual = firstProjector.calls)
+        assertEquals(expected = 1, actual = secondProjector.calls)
+        assertNull(actual = firstReuse(cache = firstCache, key = key, fontResolver = null) {})
+        assertSame(expected = secondTree, actual = secondReuse(cache = secondCache, key = key, fontResolver = null) {})
 
         firstProject(
-            doc,
-            firstProjector,
-            CreationBudget(),
-            {},
-            ProjectionStore(firstCache, key, dependsOnFonts = false, fontResolver = null),
+            document = doc,
+            projector = firstProjector,
+            budget = CreationBudget(),
+            onIssue = {},
+            store = ProjectionStore(cache = firstCache, key = key, dependsOnFonts = false, fontResolver = null),
         )
 
-        assertEquals(1, firstProjector.calls)
-        assertEquals(1, secondProjector.calls)
-        assertSame(firstTree, firstReuse(firstCache, key, null) {})
-        assertSame(secondTree, secondReuse(secondCache, key, null) {})
+        assertEquals(expected = 1, actual = firstProjector.calls)
+        assertEquals(expected = 1, actual = secondProjector.calls)
+        assertSame(expected = firstTree, actual = firstReuse(cache = firstCache, key = key, fontResolver = null) {})
+        assertSame(expected = secondTree, actual = secondReuse(cache = secondCache, key = key, fontResolver = null) {})
     }
 }
 

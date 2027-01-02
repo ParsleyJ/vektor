@@ -33,11 +33,11 @@ class NestedSvgOverflowTest {
     @Test
     fun `every way to write overflow decides the viewport clip`() =
         runTest {
-            for (xml in listOf("hidden", "scroll").flatMap(::allSpellings)) {
-                assertTrue(isClipped(parse(xml)), xml)
+            for (xml in listOf("hidden", "scroll").flatMap(transform = ::allSpellings)) {
+                assertTrue(actual = isClipped(doc = parse(body = xml)), message = xml)
             }
-            for (xml in listOf("visible", "auto").flatMap(::allSpellings)) {
-                assertFalse(isClipped(parse(xml)), xml)
+            for (xml in listOf("visible", "auto").flatMap(transform = ::allSpellings)) {
+                assertFalse(actual = isClipped(doc = parse(body = xml)), message = xml)
             }
         }
 
@@ -46,18 +46,61 @@ class NestedSvgOverflowTest {
         runTest {
             val rule = { value: String -> "<style>.v{overflow:$value}</style>" }
 
-            assertTrue(isClipped(parse(rule("hidden") + nested("""class="v" overflow="visible""""))), "rule over attribute")
-            assertFalse(isClipped(parse(rule("visible") + nested("""class="v" overflow="hidden""""))), "rule over attribute")
-            assertTrue(isClipped(parse(rule("visible") + nested("""class="v" style="overflow:hidden""""))), "inline over rule")
-            assertFalse(isClipped(parse(rule("hidden") + nested("""class="v" style="overflow:visible""""))), "inline over rule")
+            assertTrue(
+                actual =
+                    isClipped(
+                        doc =
+                            parse(
+                                body =
+                                    rule("hidden") + nested(attributes = """class="v" overflow="visible""""),
+                            ),
+                    ),
+                message = "rule over attribute",
+            )
+            assertFalse(
+                actual =
+                    isClipped(
+                        doc =
+                            parse(
+                                body =
+                                    rule("visible") + nested(attributes = """class="v" overflow="hidden""""),
+                            ),
+                    ),
+                message = "rule over attribute",
+            )
+            assertTrue(
+                actual =
+                    isClipped(
+                        doc =
+                            parse(
+                                body =
+                                    rule("visible") + nested(attributes = """class="v" style="overflow:hidden""""),
+                            ),
+                    ),
+                message = "inline over rule",
+            )
+            assertFalse(
+                actual =
+                    isClipped(
+                        doc =
+                            parse(
+                                body =
+                                    rule("hidden") + nested(attributes = """class="v" style="overflow:visible""""),
+                            ),
+                    ),
+                message = "inline over rule",
+            )
         }
 
     @Test
     fun `a rule does not clip a nested svg without an authored size`() =
         runTest {
-            val doc = parse("""<style>.v{overflow:hidden}</style><svg id="n" class="v" overflow="visible" viewBox="0 0 9 9"/>""")
+            val doc =
+                parse(
+                    body = """<style>.v{overflow:hidden}</style><svg id="n" class="v" overflow="visible" viewBox="0 0 9 9"/>""",
+                )
 
-            assertFalse(isClipped(doc))
+            assertFalse(actual = isClipped(doc = doc))
         }
 
     @Test
@@ -65,18 +108,25 @@ class NestedSvgOverflowTest {
         runTest {
             val doc =
                 parse(
-                    """<style>svg.v{overflow:visible} rect{fill:red}</style>""" +
-                        """<svg id="outer" class="v" width="50" height="50">${nested("""class="v"""")}</svg>""",
+                    body =
+                        """<style>svg.v{overflow:visible} rect{fill:red}</style>""" +
+                            """<svg id="outer" class="v" width="50" height="50">${nested(
+                                attributes = """class="v"""",
+                            )}</svg>""",
                 )
             val attributes =
                 parse(
-                    """<svg id="outer" class="v" overflow="visible" width="50" height="50">""" +
-                        nested("""class="v" overflow="visible"""").replace("<rect", """<rect fill="red"""") + "</svg>",
+                    body =
+                        """<svg id="outer" class="v" overflow="visible" width="50" height="50">""" +
+                            nested(
+                                attributes = """class="v" overflow="visible"""",
+                            ).replace(oldValue = "<rect", newValue = """<rect fill="red"""") +
+                            "</svg>",
                 )
 
-            assertFalse(isClipped(doc, "outer"))
-            assertFalse(isClipped(doc))
-            assertEquals(writeSvg(attributes).svg, writeSvg(doc).svg)
+            assertFalse(actual = isClipped(doc = doc, id = "outer"))
+            assertFalse(actual = isClipped(doc = doc))
+            assertEquals(expected = writeSvg(doc = attributes).svg, actual = writeSvg(doc = doc).svg)
         }
 
     @Test
@@ -84,22 +134,35 @@ class NestedSvgOverflowTest {
         val few = walksOverRoot(nestedCount = 2)
         val many = walksOverRoot(nestedCount = 40)
 
-        assertTrue(few > 0, "indexing the document walks the children of its root")
-        assertEquals(few, many, "walks over the whole document for 2 and for 40 changed nested svgs")
+        assertTrue(actual = few > 0, message = "indexing the document walks the children of its root")
+        assertEquals(
+            expected = few,
+            actual = many,
+            message = "walks over the whole document for 2 and for 40 changed nested svgs",
+        )
     }
 
     @Test
     fun `writing the document keeps the clip`() =
         runTest {
             for (value in listOf("visible", "auto", "hidden", "scroll")) {
-                for (xml in allSpellings(value) + (nested("""class="v" overflow="visible"""") + "<style>.v{overflow:$value}</style>")) {
-                    val doc = parse(xml)
-                    val written = writeSvg(doc)
-                    val again = VektorParser.parse(written.svg).doc
+                for (xml in allSpellings(value = value) +
+                    (nested(attributes = """class="v" overflow="visible"""") + "<style>.v{overflow:$value}</style>")) {
+                    val doc = parse(body = xml)
+                    val written = writeSvg(doc = doc)
+                    val again = VektorParser.parse(xml = written.svg).doc
 
-                    assertEquals(emptyList(), written.issues, "issues writing $xml")
-                    assertEquals(isClipped(doc), isClipped(again), "clip after writing $xml")
-                    assertEquals(written.svg, writeSvg(again).svg, "second writing of $xml")
+                    assertEquals(expected = emptyList(), actual = written.issues, message = "issues writing $xml")
+                    assertEquals(
+                        expected = isClipped(doc = doc),
+                        actual = isClipped(doc = again),
+                        message = "clip after writing $xml",
+                    )
+                    assertEquals(
+                        expected = written.svg,
+                        actual = writeSvg(doc = again).svg,
+                        message = "second writing of $xml",
+                    )
                 }
             }
         }
@@ -108,16 +171,18 @@ class NestedSvgOverflowTest {
 /** The same nested `<svg>` with `overflow` given by attribute, inline style, class, id and element rule. */
 private fun allSpellings(value: String): List<String> =
     listOf(
-        nested("""overflow="$value""""),
-        nested("""style="overflow:$value""""),
-        "<style>.v{overflow:$value}</style>" + nested("""class="v""""),
-        "<style>#n{overflow:$value}</style>" + nested(""),
-        "<style>svg svg{overflow:$value}</style>" + nested(""),
+        nested(attributes = """overflow="$value""""),
+        nested(attributes = """style="overflow:$value""""),
+        "<style>.v{overflow:$value}</style>" + nested(attributes = """class="v""""),
+        "<style>#n{overflow:$value}</style>" + nested(attributes = ""),
+        "<style>svg svg{overflow:$value}</style>" + nested(attributes = ""),
     )
 
-private fun nested(attributes: String): String = """<svg id="n" width="20" height="20" $attributes><rect width="60" height="60"/></svg>"""
+private fun nested(attributes: String): String =
+    """<svg id="n" width="20" height="20" $attributes><rect width="60" height="60"/></svg>"""
 
-private suspend fun parse(body: String): SvgDocument = VektorParser.parse("""<svg viewBox="0 0 200 100">$body</svg>""").doc
+private suspend fun parse(body: String): SvgDocument =
+    VektorParser.parse(xml = """<svg viewBox="0 0 200 100">$body</svg>""").doc
 
 /**
  * How often applying `overflow:visible` to [nestedCount] nested `<svg>` elements walks over the children of
@@ -125,19 +190,41 @@ private suspend fun parse(body: String): SvgDocument = VektorParser.parse("""<sv
  */
 private fun walksOverRoot(nestedCount: Int): Int {
     var walks = 0
-    val nested = List(nestedCount) { clippedNestedSvg() }
-    val root = Build.svg(viewBox = null, children = WalkCountingList(nested.toPersistentList<SvgNode>()) { walks++ })
-    val visible = nested.map { node -> NodeCascadeUpdate.StyleChange(node.nodeId, Style(overflow = Overflow.VISIBLE)) }
-    val changed = Build.document(applyCascadeUpdates(root, visible))
+    val nested = List(size = nestedCount) { clippedNestedSvg() }
+    val root =
+        Build.svg(
+            viewBox = null,
+            children =
+                WalkCountingList(items = nested.toPersistentList<SvgNode>()) {
+                    walks++
+                },
+        )
+    val visible =
+        nested.map { node ->
+            NodeCascadeUpdate.StyleChange(nodeId = node.nodeId, style = Style(overflow = Overflow.VISIBLE))
+        }
+    val changed = Build.document(root = applyCascadeUpdates(root = root, updates = visible))
     for (node in nested) {
-        assertEquals(Overflow.VISIBLE, assertIs<SvgG>(changed.findById(node.nodeId)).style.overflow)
+        assertEquals(
+            expected = Overflow.VISIBLE,
+            actual = assertIs<SvgG>(value = changed.findById(id = node.nodeId)).style.overflow,
+        )
     }
     return walks
 }
 
 private fun clippedNestedSvg(): SvgG {
-    val viewport = NestedSvgViewport(Size(20f, 20f), viewBox = null, PreserveAspectRatio(), sizeAuthored = true)
-    return Build.viewportG(persistentListOf(Build.rect(0f, 0f, 60f, 60f)), viewport)
+    val viewport =
+        NestedSvgViewport(
+            size = Size(width = 20f, height = 20f),
+            viewBox = null,
+            preserveAspectRatio = PreserveAspectRatio(),
+            sizeAuthored = true,
+        )
+    return Build.viewportG(
+        children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 60f, height = 60f)),
+        viewport = viewport,
+    )
 }
 
 /** [items], also after a child is replaced, calling [onWalk] each time somebody walks over all of them. */
@@ -153,7 +240,7 @@ private class WalkCountingList(
     override fun set(
         index: Int,
         element: SvgNode,
-    ): PersistentList<SvgNode> = WalkCountingList(items.set(index, element), onWalk)
+    ): PersistentList<SvgNode> = WalkCountingList(items = items.set(index = index, element = element), onWalk = onWalk)
 }
 
 /** Whether the content of the nested `<svg>` with [id] sits behind its viewport clip. */
@@ -161,7 +248,7 @@ private fun isClipped(
     doc: SvgDocument,
     id: String = "n",
 ): Boolean {
-    val node = assertIs<SvgG>(doc.getElementById(id))
+    val node = assertIs<SvgG>(value = doc.getElementById(svgId = id))
     val frame = node.viewport ?: return false
     return frame.sizeAuthored && node.style.overflow != Overflow.VISIBLE && node.style.overflow != Overflow.AUTO
 }

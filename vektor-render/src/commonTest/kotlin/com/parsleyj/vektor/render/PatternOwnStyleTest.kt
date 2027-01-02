@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.model.Attributes
@@ -19,31 +19,51 @@ class PatternOwnStyleTest {
     @Test
     fun patternChildrenResolveInheritedCurrentColorAgainstTheirOwnColor() =
         runTest {
-            assertEquals(Color.Blue, patternPixel("""fill="currentColor" color="red"""", """color="blue""""))
+            assertEquals(
+                expected = Color.Blue,
+                actual =
+                    patternPixel(
+                        patternStyle = """fill="currentColor" color="red"""",
+                        childStyle = """color="blue"""",
+                    ),
+            )
         }
 
     @Test
     fun patternChildrenInheritCssRule() =
         runTest {
-            assertEquals(Color.Red, patternPixel("", "", "<style>#p { fill: red }</style>"))
+            assertEquals(
+                expected = Color.Red,
+                actual = patternPixel(patternStyle = "", childStyle = "", extra = "<style>#p { fill: red }</style>"),
+            )
         }
 
     @Test
     fun patternChildrenInheritInlineStyle() =
         runTest {
-            assertEquals(Color.Red, patternPixel("""style="fill: red"""", ""))
+            assertEquals(
+                expected = Color.Red,
+                actual = patternPixel(patternStyle = """style="fill: red"""", childStyle = ""),
+            )
         }
 
     @Test
     fun patternChildrenInheritFillOpacity() =
         runTest {
-            assertEquals(0.5f, patternPixel("""fill-opacity="0.5"""", "").alpha, 0.01f)
+            assertEquals(
+                expected = 0.5f,
+                actual = patternPixel(patternStyle = """fill-opacity="0.5"""", childStyle = "").alpha,
+                absoluteTolerance = 0.01f,
+            )
         }
 
     @Test
     fun childFillOverridesPatternFill() =
         runTest {
-            assertEquals(Color.Blue, patternPixel("""fill="red"""", """fill="blue""""))
+            assertEquals(
+                expected = Color.Blue,
+                actual = patternPixel(patternStyle = """fill="red"""", childStyle = """fill="blue""""),
+            )
         }
 
     /** @covers SVG11.13.3.11 */
@@ -55,8 +75,14 @@ class PatternOwnStyleTest {
                 <defs><pattern id="base" width="50" height="50" patternUnits="userSpaceOnUse" fill="red">
                 <rect width="50" height="50"/></pattern><pattern id="p" href="#base" fill="blue"/></defs>
                 <rect width="50" height="50" fill="url(#p)"/></svg>"""
-            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(50, 50)).bitmap.toRasterPixelMap()
-            assertEquals(Color.Red, pixels[25, 25])
+            val pixels =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = svg,
+                        size = PixelSize(width = 50, height = 50),
+                    ).bitmap
+                    .toRasterPixelMap()
+            assertEquals(expected = Color.Red, actual = pixels[25, 25])
         }
 
     @Test
@@ -67,11 +93,16 @@ class PatternOwnStyleTest {
                 <defs><pattern id="p" width="50" height="50" patternUnits="userSpaceOnUse" fill="red">
                 <rect width="50" height="50"/></pattern><pattern id="blue" fill="blue"/></defs>
                 <rect width="50" height="50" fill="url(#p)"/></svg>"""
-            val original = VektorParser.parse(svg).doc
-            assertEquals(Color.Red, documentPixel(original))
-            val changed = original.set("p", Attributes.Style, original.get("blue", Attributes.Style))
-            assertEquals(Color.Blue, documentPixel(changed))
-            assertEquals(Color.Red, documentPixel(original))
+            val original = VektorParser.parse(xml = svg).doc
+            assertEquals(expected = Color.Red, actual = documentPixel(document = original))
+            val changed =
+                original.set(
+                    svgId = "p",
+                    attr = Attributes.Style,
+                    value = original.get(svgId = "blue", attr = Attributes.Style),
+                )
+            assertEquals(expected = Color.Blue, actual = documentPixel(document = changed))
+            assertEquals(expected = Color.Red, actual = documentPixel(document = original))
         }
 
     @Test
@@ -82,10 +113,10 @@ class PatternOwnStyleTest {
                 <defs><pattern id="p" width="50" height="50" patternUnits="userSpaceOnUse"
                 style="fill: red; fill-opacity: 0.5"><rect width="50" height="50"/></pattern></defs>
                 <rect width="50" height="50" fill="url(#p)"/></svg>"""
-            val original = VektorParser.parse(svg).doc
-            val reparsed = VektorParser.parse(writeSvg(original).svg).doc
-            assertEquals(documentPixel(original), documentPixel(reparsed))
-            assertEquals(0.5f, documentPixel(reparsed).alpha, 0.01f)
+            val original = VektorParser.parse(xml = svg).doc
+            val reparsed = VektorParser.parse(xml = writeSvg(doc = original).svg).doc
+            assertEquals(expected = documentPixel(document = original), actual = documentPixel(document = reparsed))
+            assertEquals(expected = 0.5f, actual = documentPixel(document = reparsed).alpha, absoluteTolerance = 0.01f)
         }
 
     @Test
@@ -96,19 +127,36 @@ class PatternOwnStyleTest {
                 <defs><pattern id="p" width="50" height="50" patternUnits="userSpaceOnUse" fill="rgba(255,0,0,0.5)">
                 <rect width="25" height="50"/><rect x="25" width="25" height="50" fill="blue"/></pattern></defs>
                 <rect width="50" height="50" fill="url(#p)"/></svg>"""
-            val original = VektorParser.parse(svg).doc
-            val reparsed = VektorParser.parse(writeSvg(original).svg).doc
-            val before = VektorRasterizer.rasterize(original, PixelSize(50, 50)).bitmap.toRasterPixelMap()
-            val after = VektorRasterizer.rasterize(reparsed, PixelSize(50, 50)).bitmap.toRasterPixelMap()
-            assertEquals(before[10, 25], after[10, 25])
-            assertEquals(before[40, 25], after[40, 25])
-            assertEquals(Color.Blue, after[40, 25])
-            assertEquals(0.5f, after[10, 25].alpha, 0.01f)
+            val original = VektorParser.parse(xml = svg).doc
+            val reparsed = VektorParser.parse(xml = writeSvg(doc = original).svg).doc
+            val before =
+                VektorRasterizer
+                    .rasterize(
+                        document = original,
+                        size = PixelSize(width = 50, height = 50),
+                    ).bitmap
+                    .toRasterPixelMap()
+            val after =
+                VektorRasterizer
+                    .rasterize(
+                        document = reparsed,
+                        size = PixelSize(width = 50, height = 50),
+                    ).bitmap
+                    .toRasterPixelMap()
+            assertEquals(expected = before[10, 25], actual = after[10, 25])
+            assertEquals(expected = before[40, 25], actual = after[40, 25])
+            assertEquals(expected = Color.Blue, actual = after[40, 25])
+            assertEquals(expected = 0.5f, actual = after[10, 25].alpha, absoluteTolerance = 0.01f)
         }
 }
 
 private suspend fun documentPixel(document: SvgDocument): Color =
-    VektorRasterizer.rasterize(document, PixelSize(50, 50)).bitmap.toRasterPixelMap()[25, 25]
+    VektorRasterizer
+        .rasterize(
+            document = document,
+            size = PixelSize(width = 50, height = 50),
+        ).bitmap
+        .toRasterPixelMap()[25, 25]
 
 private suspend fun patternPixel(
     patternStyle: String,
@@ -120,5 +168,10 @@ private suspend fun patternPixel(
         <defs>$extra<pattern id="p" patternUnits="userSpaceOnUse" width="50" height="50" $patternStyle>
         <rect width="50" height="50" $childStyle/></pattern></defs>
         <rect width="50" height="50" fill="url(#p)"/></svg>"""
-    return VektorRasterizer.rasterizeSvg(svg, PixelSize(50, 50)).bitmap.toRasterPixelMap()[25, 25]
+    return VektorRasterizer
+        .rasterizeSvg(
+            xml = svg,
+            size = PixelSize(width = 50, height = 50),
+        ).bitmap
+        .toRasterPixelMap()[25, 25]
 }

@@ -30,59 +30,62 @@ import kotlinx.coroutines.launch
 
 private const val GLIDE_NANOS: Float = 600_000_000f
 private const val TARGET_KEY: String = "target"
-private val TargetBox: Rect = Rect(70f, 30f, 60f, 40f)
+private val TargetBox: Rect = Rect(x = 70f, y = 30f, width = 60f, height = 40f)
 private const val TARGET_ROTATION_DEGREES: Float = 15f
 private const val HANDLE_RADIUS_PX: Float = 14f
 private const val HANDLE_STROKE_PX: Float = 4f
-private val HandleColor: Color = Color(0xFF00C853)
+private val HandleColor: Color = Color(color = 0xFF00C853)
 
 /** Six tile slots on the board: dragging one moves it without recomposing any slot's content. */
 @Composable
 internal fun DragSixTilesDemo() {
     val viewState = rememberVektorViewState()
-    val offsets = remember { BOARD_TILES.map { mutableStateOf(Offset.Zero) } }
+    val offsets = remember { BOARD_TILES.map { mutableStateOf(value = Offset.Zero) } }
     val recompositions = remember { BOARD_TILES.map { Counter() } }
     val scope = rememberCoroutineScope()
     DemoColumn(
-        "Drag any tile around: the fps stays high and every 'recomposed' count stays at 0. " +
-            "Glide moves tile 1 onto tile 2's frame by itself.",
+        caption =
+            "Drag any tile around: the fps stays high and every 'recomposed' count stays at 0. " +
+                "Glide moves tile 1 onto tile 2's frame by itself.",
     ) {
         Button(
             onClick = {
                 scope.launch {
                     glide(
-                        offsets.first(),
-                        BOARD_TILES[1].box.x - BOARD_TILES[0].box.x,
-                        BOARD_TILES[1].box.y - BOARD_TILES[0].box.y,
+                        state = offsets.first(),
+                        dx = BOARD_TILES[1].box.x - BOARD_TILES[0].box.x,
+                        dy = BOARD_TILES[1].box.y - BOARD_TILES[0].box.y,
                     )
                 }
             },
         ) {
-            Text("Glide tile 1 to tile 2")
+            Text(text = "Glide tile 1 to tile 2")
         }
         Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.boardFrame(), viewState = viewState) {
             TileSlots(geometryOf = { tile ->
-                offsets[BOARD_TILES.indexOf(tile)].value.let { tile.geometryAt(it.x, it.y) }
+                offsets[BOARD_TILES.indexOf(element = tile)].value.let { tile.geometryAt(dx = it.x, dy = it.y) }
             }) { tile ->
-                val index = BOARD_TILES.indexOf(tile)
-                CountRecompositions(recompositions[index])
+                val index = BOARD_TILES.indexOf(element = tile)
+                CountRecompositions(counter = recompositions[index])
                 TileFill(
-                    tile.color,
-                    Modifier.pointerInput(tile.id) {
-                        detectDragGestures { change, drag ->
-                            change.consume()
-                            val pixelsPerUnit = viewState.templateToScreen?.a ?: 1f
-                            offsets[index].value += drag / pixelsPerUnit
-                        }
-                    },
+                    color = tile.color,
+                    modifier =
+                        Modifier.pointerInput(key1 = tile.id) {
+                            detectDragGestures { change, drag ->
+                                change.consume()
+                                val pixelsPerUnit = viewState.templateToScreen?.a ?: 1f
+                                offsets[index].value += drag / pixelsPerUnit
+                            }
+                        },
                     label = tile.id,
                 )
             }
         }
         Hud {
             listOf(
-                "recomposed since mount: " +
-                    BOARD_TILES.indices.joinToString { index -> "${index + 1}=${recompositions[index].value - 1}" },
+                element =
+                    "recomposed since mount: " +
+                        BOARD_TILES.indices.joinToString { index -> "${index + 1}=${recompositions[index].value - 1}" },
             )
         }
     }
@@ -102,8 +105,8 @@ private suspend fun glide(
         if (start < 0L) {
             start = now
         }
-        progress = minOf(1f, (now - start) / GLIDE_NANOS)
-        state.value = Offset(from.x + dx * progress, from.y + dy * progress)
+        progress = minOf(a = 1f, b = (now - start) / GLIDE_NANOS)
+        state.value = Offset(x = from.x + dx * progress, y = from.y + dy * progress)
     }
 }
 
@@ -111,42 +114,44 @@ private suspend fun glide(
 @Composable
 internal fun ZoomAlignmentDemo() {
     val viewState = rememberVektorViewState()
-    DemoColumn("Pinch and drag the board: the green handles stay glued to the tilted card at every zoom.") {
-        Button(onClick = { viewState.viewTransform = Affine.identity() }) { Text("Reset") }
-        Box(Modifier.boardFrame().panZoomGestures(viewState)) {
+    DemoColumn(caption = "Pinch and drag the board: the green handles stay glued to the tilted card at every zoom.") {
+        Button(onClick = { viewState.viewTransform = Affine.identity() }) { Text(text = "Reset") }
+        Box(modifier = Modifier.boardFrame().panZoomGestures(viewState = viewState)) {
             Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize(), viewState = viewState) {
-                TileSlots { tile -> TileFill(tile.color) }
+                TileSlots { tile -> TileFill(color = tile.color) }
                 Slot(
                     key = TARGET_KEY,
                     placement = SlotPlacement.Top,
-                    geometry = { SlotGeometry(TargetBox, rotationDegrees = TARGET_ROTATION_DEGREES) },
+                    geometry = { SlotGeometry(box = TargetBox, rotationDegrees = TARGET_ROTATION_DEGREES) },
                 ) {
-                    TileFill(Color(0xCCFFFFFF), label = TARGET_KEY)
+                    TileFill(color = Color(color = 0xCCFFFFFF), label = TARGET_KEY)
                 }
             }
-            Canvas(Modifier.fillMaxSize()) { drawHandles(viewState) }
+            Canvas(modifier = Modifier.fillMaxSize()) { drawHandles(viewState = viewState) }
         }
     }
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHandles(viewState: VektorViewState) {
-    val toScreen = viewState.slotTransform(TARGET_KEY) ?: return
+    val toScreen = viewState.slotTransform(key = TARGET_KEY) ?: return
     val corners =
         listOf(
-            Point(0f, 0f),
-            Point(TargetBox.width, 0f),
-            Point(TargetBox.width, TargetBox.height),
-            Point(0f, TargetBox.height),
-        ).map { corner -> toScreen.apply(corner) }
+            Point(x = 0f, y = 0f),
+            Point(x = TargetBox.width, y = 0f),
+            Point(x = TargetBox.width, y = TargetBox.height),
+            Point(x = 0f, y = TargetBox.height),
+        ).map { corner -> toScreen.apply(p = corner) }
     val outline = Path()
     corners.forEachIndexed { index, corner ->
         if (index == 0) {
-            outline.moveTo(corner.x, corner.y)
+            outline.moveTo(x = corner.x, y = corner.y)
         } else {
-            outline.lineTo(corner.x, corner.y)
+            outline.lineTo(x = corner.x, y = corner.y)
         }
     }
     outline.close()
-    drawPath(outline, HandleColor, style = Stroke(HANDLE_STROKE_PX))
-    corners.forEach { corner -> drawCircle(HandleColor, HANDLE_RADIUS_PX, Offset(corner.x, corner.y)) }
+    drawPath(path = outline, color = HandleColor, style = Stroke(width = HANDLE_STROKE_PX))
+    corners.forEach { corner ->
+        drawCircle(color = HandleColor, radius = HANDLE_RADIUS_PX, center = Offset(x = corner.x, y = corner.y))
+    }
 }

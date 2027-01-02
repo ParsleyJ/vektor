@@ -21,8 +21,8 @@ class CoreModuleGraphTest {
     fun `core modules provide everything VektorPipeline needs`() {
         val pipeline = corePipeline()
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        val tree = pipeline.toCanvas(pipeline.renderTree(doc), Affine.identity())
-        assertEquals(1, tree.size)
+        val tree = pipeline.toCanvas(tree = pipeline.renderTree(document = doc), fit = Affine.identity())
+        assertEquals(expected = 1, actual = tree.size)
     }
 
     @Test
@@ -39,19 +39,29 @@ class CoreModuleGraphTest {
                     svg(viewBox = null) { image(href = "file:a.png", x = 0f, y = 0f, width = 1f, height = 1f) }
                 }
 
-            secondLoad(doc, ResolverAssetSource(second), DecoderImageCodec(secondDecoder)) {}
+            secondLoad(
+                doc = doc,
+                source = ResolverAssetSource(resolver = second),
+                codec = DecoderImageCodec(decoder = secondDecoder),
+            ) {
+            }
 
-            assertEquals(emptyList(), first.hrefs)
-            assertEquals(listOf("file:a.png"), second.hrefs)
-            assertEquals(emptyList(), firstDecoder.payloads)
-            assertEquals(listOf(listOf<Byte>(2)), secondDecoder.payloads)
+            assertEquals(expected = emptyList(), actual = first.hrefs)
+            assertEquals(expected = listOf(element = "file:a.png"), actual = second.hrefs)
+            assertEquals(expected = emptyList(), actual = firstDecoder.payloads)
+            assertEquals(expected = listOf(element = listOf<Byte>(element = 2)), actual = secondDecoder.payloads)
 
-            firstLoad(doc, ResolverAssetSource(first), DecoderImageCodec(firstDecoder)) {}
+            firstLoad(
+                doc = doc,
+                source = ResolverAssetSource(resolver = first),
+                codec = DecoderImageCodec(decoder = firstDecoder),
+            ) {
+            }
 
-            assertEquals(listOf("file:a.png"), first.hrefs)
-            assertEquals(listOf("file:a.png"), second.hrefs)
-            assertEquals(listOf(listOf<Byte>(1)), firstDecoder.payloads)
-            assertEquals(listOf(listOf<Byte>(2)), secondDecoder.payloads)
+            assertEquals(expected = listOf(element = "file:a.png"), actual = first.hrefs)
+            assertEquals(expected = listOf(element = "file:a.png"), actual = second.hrefs)
+            assertEquals(expected = listOf(element = listOf<Byte>(element = 1)), actual = firstDecoder.payloads)
+            assertEquals(expected = listOf(element = listOf<Byte>(element = 2)), actual = secondDecoder.payloads)
         }
 }
 

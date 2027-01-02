@@ -68,7 +68,7 @@ internal class WriteScope private constructor(
 ) {
     internal constructor(doc: SvgDocument, useTargets: Set<NodeId>) : this(
         useTargets = useTargets,
-        viewport = rootViewportOf(doc.root),
+        viewport = rootViewportOf(root = doc.root),
         isOnlyViewport = !doc.root.hasInnerViewport(),
         issues = mutableListOf(),
     )
@@ -78,16 +78,18 @@ internal class WriteScope private constructor(
         if (isOnlyViewport || node.nodeId !in useTargets) {
             this
         } else {
-            around(null)
+            around(viewport = null)
         }
 
     /** The scope for the children of [node]. */
     internal fun inside(node: SvgNode): WriteScope {
         val group = node.asGroupOrNull()
-        return if (group != null && group.nodeId in useTargets && group.viewport != null && group.viewport.viewBox == null) {
-            around(null)
+        return if (group != null && group.nodeId in useTargets && group.viewport != null &&
+            group.viewport.viewBox == null
+        ) {
+            around(viewport = null)
         } else {
-            around(viewportInside(node, viewport))
+            around(viewport = viewportInside(node = node, around = viewport))
         }
     }
 
@@ -105,10 +107,11 @@ internal class WriteScope private constructor(
             } else {
                 "<$element $ID_ATTRIBUTE=\"${id.issueValue()}\">"
             }
-        issues += SvgIssue(Severity.Warning, "writeSvg: $label $what", source = null)
+        issues += SvgIssue(severity = Severity.Warning, message = "writeSvg: $label $what", source = null)
     }
 
-    private fun around(viewport: Size?): WriteScope = WriteScope(useTargets, viewport, isOnlyViewport, issues)
+    private fun around(viewport: Size?): WriteScope =
+        WriteScope(useTargets = useTargets, viewport = viewport, isOnlyViewport = isOnlyViewport, issues = issues)
 }
 
 /** Whether an element below this one sets up a viewport for its content, as a nested `<svg>` and a `<symbol>` do. */
@@ -119,7 +122,7 @@ private fun SvgNode.hasInnerViewport(): Boolean =
         }
 
         is SvgContainer -> {
-            nestedViewportOf(this) != null || children.any { it.hasInnerViewport() }
+            nestedViewportOf(node = this) != null || children.any { it.hasInnerViewport() }
         }
 
         is SvgPattern -> {
@@ -143,7 +146,7 @@ private fun SvgNode.hasInnerViewport(): Boolean =
 internal fun serialize(
     root: XmlNode,
     scope: WriteScope,
-): String = StringBuilder().also { appendNode(it, root, root.name(), scope) }.toString()
+): String = StringBuilder().also { appendNode(sb = it, node = root, parent = root.name(), scope = scope) }.toString()
 
 private fun appendNode(
     sb: StringBuilder,
@@ -153,7 +156,7 @@ private fun appendNode(
 ) {
     when (node) {
         is XmlNode.Text -> {
-            sb.append(escapeText(xmlChars(node.content, parent, TEXT_LABEL, scope)))
+            sb.append(escapeText(s = xmlChars(s = node.content, element = parent, where = TEXT_LABEL, scope = scope)))
         }
 
         is XmlNode.Element -> {
@@ -161,21 +164,21 @@ private fun appendNode(
             for (entry in node.attributes) {
                 val name = entry.name
                 val value = entry.value
-                if (!writable(node.name, name, value, scope)) {
+                if (!writable(element = node.name, name = name, value = value, scope = scope)) {
                     continue
                 }
                 sb
                     .append(' ')
                     .append(name)
                     .append("=\"")
-                    .append(escapeAttribute(xmlChars(value, node.name, name, scope)))
+                    .append(escapeAttribute(s = xmlChars(s = value, element = node.name, where = name, scope = scope)))
                     .append('"')
             }
             if (node.children.isEmpty()) {
                 sb.append("/>")
             } else {
                 sb.append('>')
-                node.children.forEach { appendNode(sb, it, node.name, scope) }
+                node.children.forEach { appendNode(sb = sb, node = it, parent = node.name, scope = scope) }
                 sb
                     .append("</")
                     .append(node.name)
@@ -187,7 +190,7 @@ private fun appendNode(
 
 /** `data-` keys are non-empty and ASCII-only: letters, digits, `.`, `_`, `-` (ADR-0027 §2). */
 private const val DATA_KEY_PATTERN: String = "[A-Za-z0-9._-]+"
-private val DATA_KEY = Regex(DATA_KEY_PATTERN)
+private val DATA_KEY = Regex(pattern = DATA_KEY_PATTERN)
 private const val TEXT_LABEL: String = "text"
 
 private fun writable(
@@ -199,18 +202,25 @@ private fun writable(
     val problem =
         when {
             name.startsWith(
-                DATA_ATTRIBUTE_PREFIX,
-            ) && !DATA_KEY.matches(name.removePrefix(DATA_ATTRIBUTE_PREFIX)) -> "is not an ASCII XML name"
+                prefix = DATA_ATTRIBUTE_PREFIX,
+            ) &&
+                !DATA_KEY.matches(
+                    input = name.removePrefix(prefix = DATA_ATTRIBUTE_PREFIX),
+                )
+            -> "is not an ASCII XML name"
 
             NON_FINITE_MARK in value -> "holds a non-finite number"
 
             else -> null
         }
-    problem?.let { scope.unsupported(element, null, "drops attribute '${name.issueValue()}': it $it") }
+    problem?.let {
+        scope.unsupported(element = element, id = null, what = "drops attribute '${name.issueValue()}': it $it")
+    }
     return problem == null
 }
 
-private fun isXmlChar(c: Char): Boolean = c == '\t' || c == '\n' || c == '\r' || c in ' '..'\uD7FF' || c in '\uE000'..'\uFFFD'
+private fun isXmlChar(c: Char): Boolean =
+    c == '\t' || c == '\n' || c == '\r' || c in ' '..'\uD7FF' || c in '\uE000'..'\uFFFD'
 
 /**
  * [s] with every character outside the XML 1.0 `Char` production replaced
@@ -230,14 +240,18 @@ private fun xmlChars(
         val pair = c.isHighSurrogate() && i + 1 < s.length && s[i + 1].isLowSurrogate()
         when {
             pair -> out.append(c).append(s[i + 1]).also { i++ }
-            isXmlChar(c) -> out.append(c)
+            isXmlChar(c = c) -> out.append(c)
             else -> out.append('\uFFFD')
         }
         i++
     }
     val clean = out.toString()
     if (clean != s) {
-        scope.unsupported(element, null, "replaces characters outside XML 1.0 in '${where.issueValue()}' with U+FFFD")
+        scope.unsupported(
+            element = element,
+            id = null,
+            what = "replaces characters outside XML 1.0 in '${where.issueValue()}' with U+FFFD",
+        )
     }
     return clean
 }
@@ -248,15 +262,21 @@ private fun XmlNode.name(): String =
         is XmlNode.Text -> TEXT_LABEL
     }
 
-internal fun escapeText(s: String): String = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+internal fun escapeText(s: String): String =
+    s
+        .replace(
+            oldValue = "&",
+            newValue = "&amp;",
+        ).replace(oldValue = "<", newValue = "&lt;")
+        .replace(oldValue = ">", newValue = "&gt;")
 
 /** Escapes `"` too, and the whitespace an XML reader would otherwise normalise to a space. */
 internal fun escapeAttribute(s: String): String =
-    escapeText(s)
-        .replace("\"", "&quot;")
-        .replace("\n", "&#10;")
-        .replace("\r", "&#13;")
-        .replace("\t", "&#9;")
+    escapeText(s = s)
+        .replace(oldValue = "\"", newValue = "&quot;")
+        .replace(oldValue = "\n", newValue = "&#10;")
+        .replace(oldValue = "\r", newValue = "&#13;")
+        .replace(oldValue = "\t", newValue = "&#9;")
 
 /** Append `name="value"` unless [value] is null. */
 internal fun MutableList<XmlAttribute>.attr(
@@ -264,6 +284,6 @@ internal fun MutableList<XmlAttribute>.attr(
     value: String?,
 ) {
     if (value != null) {
-        add(XmlAttribute(name, value))
+        add(element = XmlAttribute(name = name, value = value))
     }
 }

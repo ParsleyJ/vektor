@@ -30,66 +30,107 @@ class ClipPropertyParseTest {
 
     @Test
     fun `rect with comma-separated offsets parses four edges`() {
-        val result = parseSvgClip("rect(10,20,30,40)")
-        val rect = assertIs<ClipValue.Rect>(result, "rect(...) with four comma-separated values must parse to ClipValue.Rect")
-        val top = assertIs<ClipEdge.Offset>(rect.top, "top edge must be Offset")
-        assertEquals(Length(10f, LengthUnit.USER), top.length, "top length must be 10 user units")
-        val right = assertIs<ClipEdge.Offset>(rect.right, "right edge must be Offset")
-        assertEquals(Length(20f, LengthUnit.USER), right.length, "right length must be 20 user units")
-        val bottom = assertIs<ClipEdge.Offset>(rect.bottom, "bottom edge must be Offset")
-        assertEquals(Length(30f, LengthUnit.USER), bottom.length, "bottom length must be 30 user units")
-        val left = assertIs<ClipEdge.Offset>(rect.left, "left edge must be Offset")
-        assertEquals(Length(40f, LengthUnit.USER), left.length, "left length must be 40 user units")
+        val result = parseSvgClip(raw = "rect(10,20,30,40)")
+        val rect =
+            assertIs<ClipValue.Rect>(
+                value = result,
+                message = "rect(...) with four comma-separated values must parse to ClipValue.Rect",
+            )
+        val top = assertIs<ClipEdge.Offset>(value = rect.top, message = "top edge must be Offset")
+        assertEquals(
+            expected = Length(value = 10f, unit = LengthUnit.USER),
+            actual = top.length,
+            message = "top length must be 10 user units",
+        )
+        val right = assertIs<ClipEdge.Offset>(value = rect.right, message = "right edge must be Offset")
+        assertEquals(
+            expected = Length(value = 20f, unit = LengthUnit.USER),
+            actual = right.length,
+            message = "right length must be 20 user units",
+        )
+        val bottom = assertIs<ClipEdge.Offset>(value = rect.bottom, message = "bottom edge must be Offset")
+        assertEquals(
+            expected = Length(value = 30f, unit = LengthUnit.USER),
+            actual = bottom.length,
+            message = "bottom length must be 30 user units",
+        )
+        val left = assertIs<ClipEdge.Offset>(value = rect.left, message = "left edge must be Offset")
+        assertEquals(
+            expected = Length(value = 40f, unit = LengthUnit.USER),
+            actual = left.length,
+            message = "left length must be 40 user units",
+        )
     }
 
     @Test
     fun `rect with space-separated offsets parses`() {
-        val result = parseSvgClip("rect(0px 50px 50px 0px)")
-        val rect = assertIs<ClipValue.Rect>(result, "rect(...) with four space-separated px values must parse to ClipValue.Rect")
-        val top = assertIs<ClipEdge.Offset>(rect.top, "top edge must be Offset")
-        assertEquals(Length(0f, LengthUnit.PX), top.length, "top must be 0px")
-        val right = assertIs<ClipEdge.Offset>(rect.right, "right edge must be Offset")
-        assertEquals(Length(50f, LengthUnit.PX), right.length, "right must be 50px")
-        val bottom = assertIs<ClipEdge.Offset>(rect.bottom, "bottom edge must be Offset")
-        assertEquals(Length(50f, LengthUnit.PX), bottom.length, "bottom must be 50px")
-        val left = assertIs<ClipEdge.Offset>(rect.left, "left edge must be Offset")
-        assertEquals(Length(0f, LengthUnit.PX), left.length, "left must be 0px")
+        val result = parseSvgClip(raw = "rect(0px 50px 50px 0px)")
+        val rect =
+            assertIs<ClipValue.Rect>(
+                value = result,
+                message = "rect(...) with four space-separated px values must parse to ClipValue.Rect",
+            )
+        val top = assertIs<ClipEdge.Offset>(value = rect.top, message = "top edge must be Offset")
+        assertEquals(
+            expected = Length(value = 0f, unit = LengthUnit.PX),
+            actual = top.length,
+            message = "top must be 0px",
+        )
+        val right = assertIs<ClipEdge.Offset>(value = rect.right, message = "right edge must be Offset")
+        assertEquals(
+            expected = Length(value = 50f, unit = LengthUnit.PX),
+            actual = right.length,
+            message = "right must be 50px",
+        )
+        val bottom = assertIs<ClipEdge.Offset>(value = rect.bottom, message = "bottom edge must be Offset")
+        assertEquals(
+            expected = Length(value = 50f, unit = LengthUnit.PX),
+            actual = bottom.length,
+            message = "bottom must be 50px",
+        )
+        val left = assertIs<ClipEdge.Offset>(value = rect.left, message = "left edge must be Offset")
+        assertEquals(
+            expected = Length(value = 0f, unit = LengthUnit.PX),
+            actual = left.length,
+            message = "left must be 0px",
+        )
     }
 
     @Test
     fun `rect with auto edges resolves to ClipEdge Auto`() {
-        val result = parseSvgClip("rect(auto, 50px, auto, 0px)")
-        val rect = assertIs<ClipValue.Rect>(result, "rect with auto values must parse to ClipValue.Rect")
-        assertIs<ClipEdge.Auto>(rect.top, "top=auto must be ClipEdge.Auto")
-        val right = assertIs<ClipEdge.Offset>(rect.right, "right=50px must be ClipEdge.Offset")
-        assertEquals(Length(50f, LengthUnit.PX), right.length)
-        assertIs<ClipEdge.Auto>(rect.bottom, "bottom=auto must be ClipEdge.Auto")
-        val left = assertIs<ClipEdge.Offset>(rect.left, "left=0px must be ClipEdge.Offset")
-        assertEquals(Length(0f, LengthUnit.PX), left.length)
+        val result = parseSvgClip(raw = "rect(auto, 50px, auto, 0px)")
+        val rect =
+            assertIs<ClipValue.Rect>(value = result, message = "rect with auto values must parse to ClipValue.Rect")
+        assertIs<ClipEdge.Auto>(value = rect.top, message = "top=auto must be ClipEdge.Auto")
+        val right = assertIs<ClipEdge.Offset>(value = rect.right, message = "right=50px must be ClipEdge.Offset")
+        assertEquals(expected = Length(value = 50f, unit = LengthUnit.PX), actual = right.length)
+        assertIs<ClipEdge.Auto>(value = rect.bottom, message = "bottom=auto must be ClipEdge.Auto")
+        val left = assertIs<ClipEdge.Offset>(value = rect.left, message = "left=0px must be ClipEdge.Offset")
+        assertEquals(expected = Length(value = 0f, unit = LengthUnit.PX), actual = left.length)
     }
 
     @Test
     fun `clip auto keyword parses to ClipValue Auto`() {
-        val result = parseSvgClip("auto")
-        assertIs<ClipValue.Auto>(result, "\"auto\" keyword must parse to ClipValue.Auto; got $result")
+        val result = parseSvgClip(raw = "auto")
+        assertIs<ClipValue.Auto>(value = result, message = "\"auto\" keyword must parse to ClipValue.Auto; got $result")
     }
 
     @Test
     fun `clip none keyword parses to ClipValue Auto`() {
-        val result = parseSvgClip("none")
-        assertIs<ClipValue.Auto>(result, "\"none\" keyword must parse to ClipValue.Auto; got $result")
+        val result = parseSvgClip(raw = "none")
+        assertIs<ClipValue.Auto>(value = result, message = "\"none\" keyword must parse to ClipValue.Auto; got $result")
     }
 
     @Test
     fun `malformed rect with three args is unset`() {
-        val result = parseSvgClip("rect(10,20,30)")
-        assertNull(result, "rect(...) with only 3 values must return null (unset); got $result")
+        val result = parseSvgClip(raw = "rect(10,20,30)")
+        assertNull(actual = result, message = "rect(...) with only 3 values must return null (unset); got $result")
     }
 
     @Test
     fun `non-rect garbage is unset`() {
-        val result = parseSvgClip("circle(50%)")
-        assertNull(result, "a non-rect value must return null (unset); got $result")
+        val result = parseSvgClip(raw = "circle(50%)")
+        assertNull(actual = result, message = "a non-rect value must return null (unset); got $result")
     }
 
     // =========================================================================
@@ -99,22 +140,45 @@ class ClipPropertyParseTest {
     @Test
     fun `clip in a presentation attribute is wired to style`() =
         runTest {
-            val result = VektorParser.parse("""<svg><image href="data:x" width="10" height="10" clip="rect(0,10,10,0)"/></svg>""")
+            val result =
+                VektorParser.parse(
+                    xml = """<svg><image href="data:x" width="10" height="10" clip="rect(0,10,10,0)"/></svg>""",
+                )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child image; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child image; issues: ${result.issues}",
             )
-            val image = assertIs<SvgImage>(result.doc.root.children[0])
-            val clip = image.style.clip.let(::assertNotNull)
-            val rect = assertIs<ClipValue.Rect>(clip, "clip=\"rect(0,10,10,0)\" must parse to ClipValue.Rect on Style.clip")
-            val top = assertIs<ClipEdge.Offset>(rect.top)
-            assertEquals(Length(0f, LengthUnit.USER), top.length, "top offset must be 0")
-            val right = assertIs<ClipEdge.Offset>(rect.right)
-            assertEquals(Length(10f, LengthUnit.USER), right.length, "right offset must be 10")
-            val bottom = assertIs<ClipEdge.Offset>(rect.bottom)
-            assertEquals(Length(10f, LengthUnit.USER), bottom.length, "bottom offset must be 10")
-            val left = assertIs<ClipEdge.Offset>(rect.left)
-            assertEquals(Length(0f, LengthUnit.USER), left.length, "left offset must be 0")
+            val image = assertIs<SvgImage>(value = result.doc.root.children[0])
+            val clip = image.style.clip.let(block = ::assertNotNull)
+            val rect =
+                assertIs<ClipValue.Rect>(
+                    value = clip,
+                    message = "clip=\"rect(0,10,10,0)\" must parse to ClipValue.Rect on Style.clip",
+                )
+            val top = assertIs<ClipEdge.Offset>(value = rect.top)
+            assertEquals(
+                expected = Length(value = 0f, unit = LengthUnit.USER),
+                actual = top.length,
+                message = "top offset must be 0",
+            )
+            val right = assertIs<ClipEdge.Offset>(value = rect.right)
+            assertEquals(
+                expected = Length(value = 10f, unit = LengthUnit.USER),
+                actual = right.length,
+                message = "right offset must be 10",
+            )
+            val bottom = assertIs<ClipEdge.Offset>(value = rect.bottom)
+            assertEquals(
+                expected = Length(value = 10f, unit = LengthUnit.USER),
+                actual = bottom.length,
+                message = "bottom offset must be 10",
+            )
+            val left = assertIs<ClipEdge.Offset>(value = rect.left)
+            assertEquals(
+                expected = Length(value = 0f, unit = LengthUnit.USER),
+                actual = left.length,
+                message = "left offset must be 0",
+            )
         }
 }

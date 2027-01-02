@@ -67,23 +67,25 @@ internal fun PatternTileGeometry.renderTile(
     deviceTransform: Affine,
     drawTile: DrawScope.(Affine) -> Unit,
 ): ImageBitmap {
-    val bitmap = ImageBitmap(bitmapWidth, bitmapHeight, ImageBitmapConfig.Argb8888)
-    val canvas = Canvas(bitmap)
+    val bitmap = ImageBitmap(width = bitmapWidth, height = bitmapHeight, config = ImageBitmapConfig.Argb8888)
+    val canvas = Canvas(image = bitmap)
     CanvasDrawScope().draw(
-        density = Density(1f),
+        density = Density(density = 1f),
         layoutDirection = LayoutDirection.Ltr,
         canvas = canvas,
-        size = Size(bitmapWidth.toFloat(), bitmapHeight.toFloat()),
+        size = Size(width = bitmapWidth.toFloat(), height = bitmapHeight.toFloat()),
     ) {
-        scale(contentScaleX, contentScaleY, pivot = Offset.Zero) {
+        scale(scaleX = contentScaleX, scaleY = contentScaleY, pivot = Offset.Zero) {
             val deviceTile = deviceTransform * pattern.transform
-            val deviceX = hypot(deviceTile.a, deviceTile.b) / hypot(pattern.transform.a, pattern.transform.b)
-            val deviceY = hypot(deviceTile.c, deviceTile.d) / hypot(pattern.transform.c, pattern.transform.d)
+            val deviceX =
+                hypot(x = deviceTile.a, y = deviceTile.b) / hypot(x = pattern.transform.a, y = pattern.transform.b)
+            val deviceY =
+                hypot(x = deviceTile.c, y = deviceTile.d) / hypot(x = pattern.transform.c, y = pattern.transform.d)
             // Bound rounding enlargement on each tile axis, without reducing the other axis.
             val adjustment =
                 Affine.scale(
-                    min(1f, MAX_ENLARGEMENT * deviceX / contentScaleX),
-                    min(1f, MAX_ENLARGEMENT * deviceY / contentScaleY),
+                    sx = min(a = 1f, b = MAX_ENLARGEMENT * deviceX / contentScaleX),
+                    sy = min(a = 1f, b = MAX_ENLARGEMENT * deviceY / contentScaleY),
                 )
             drawTile(adjustment)
         }

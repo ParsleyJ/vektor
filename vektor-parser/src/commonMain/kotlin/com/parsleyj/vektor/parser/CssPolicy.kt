@@ -35,11 +35,11 @@ public data class CssPolicy private constructor(
 
         /** Process inline `<style>` blocks: match selectors and cascade into resolved styles. The default. */
         @JvmField
-        public val Inline: CssPolicy = CssPolicy(MediaSituation())
+        public val Inline: CssPolicy = CssPolicy(media = MediaSituation())
 
         /** As the constant [Inline], with media conditions checked against [media]. */
         @JvmStatic
         @Suppress("ktlint:standard:function-naming")
-        public fun Inline(media: MediaSituation): CssPolicy = CssPolicy(media)
+        public fun Inline(media: MediaSituation): CssPolicy = CssPolicy(media = media)
     }
 }

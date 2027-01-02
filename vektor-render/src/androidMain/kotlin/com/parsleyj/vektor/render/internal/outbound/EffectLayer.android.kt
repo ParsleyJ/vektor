@@ -43,10 +43,10 @@ internal fun deviceEffectLayerGeometry(
 ): EffectLayerGeometry {
     val canvas = scope.drawContext.canvas.nativeCanvas
     val matrix = scope.drawContext.canvas.deviceMatrix()
-    val scaleX = sanitizeEffectScale(canvasAxisScale(matrix.a, matrix.b))
-    val scaleY = sanitizeEffectScale(canvasAxisScale(matrix.c, matrix.d))
+    val scaleX = sanitizeEffectScale(scale = canvasAxisScale(a = matrix.a, b = matrix.b))
+    val scaleY = sanitizeEffectScale(scale = canvasAxisScale(a = matrix.c, b = matrix.d))
     val needed =
-        visiblePixels(canvas, scaleX, scaleY)?.grownByEffect(
+        visiblePixels(canvas = canvas, scaleX = scaleX, scaleY = scaleY)?.grownByEffect(
             sigmaX = sigmaX * scaleX,
             sigmaY = sigmaY * scaleY,
             shadowDx = (shadow?.dx ?: 0f) * scaleX,
@@ -56,7 +56,16 @@ internal fun deviceEffectLayerGeometry(
         bounds = bounds,
         scaleX = scaleX,
         scaleY = scaleY,
-        visible = needed?.let { Rect(it.x / scaleX, it.y / scaleY, it.width / scaleX, it.height / scaleY) },
+        visible =
+            needed?.let {
+                Rect(
+                    x = it.x / scaleX,
+                    y = it.y / scaleY,
+                    width = it.width / scaleX,
+                    height =
+                        it.height / scaleY,
+                )
+            },
     )
 }
 
@@ -75,9 +84,18 @@ private fun visiblePixels(
     canvas.scale(1f / scaleX, 1f / scaleY)
     canvas.getClipBounds(clip)
     canvas.restore()
-    val farthest = max(max(abs(clip.left), abs(clip.right)), max(abs(clip.top), abs(clip.bottom)))
+    val farthest =
+        max(
+            a = max(a = abs(n = clip.left), b = abs(n = clip.right)),
+            b = max(a = abs(n = clip.top), b = abs(n = clip.bottom)),
+        )
     return if (farthest in 0..LARGEST_CLIP_EDGE) {
-        Rect(clip.left.toFloat(), clip.top.toFloat(), clip.width().toFloat(), clip.height().toFloat())
+        Rect(
+            x = clip.left.toFloat(),
+            y = clip.top.toFloat(),
+            width = clip.width().toFloat(),
+            height = clip.height().toFloat(),
+        )
     } else {
         null
     }
@@ -100,10 +118,10 @@ internal fun drawEffectLayerContent(
         density = scope.drawContext.density,
         layoutDirection = scope.layoutDirection,
         canvas = target,
-        size = Size(geom.bitmapWidth.toFloat(), geom.bitmapHeight.toFloat()),
+        size = Size(width = geom.bitmapWidth.toFloat(), height = geom.bitmapHeight.toFloat()),
     ) {
-        scale(geom.scaleX, geom.scaleY, pivot = Offset.Zero) {
-            translate(geom.recordDx, geom.recordDy) {
+        scale(scaleX = geom.scaleX, scaleY = geom.scaleY, pivot = Offset.Zero) {
+            translate(left = geom.recordDx, top = geom.recordDy) {
                 drawContent()
             }
         }

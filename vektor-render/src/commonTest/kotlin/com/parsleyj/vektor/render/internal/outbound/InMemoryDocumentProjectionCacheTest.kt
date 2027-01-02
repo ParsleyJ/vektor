@@ -56,11 +56,15 @@ class InMemoryDocumentProjectionCacheTest {
             )
         val tree: List<Renderable> = emptyList()
 
-        cache.put(key, KeptProjection(tree))
+        cache.put(key = key, projection = KeptProjection(tree = tree))
 
-        val retrieved = cache.get(key)
-        assertNotNull(retrieved, "get() returned null after put()")
-        assertEquals(tree, retrieved.tree, "get() returned a different list than was put()")
+        val retrieved = cache.get(key = key)
+        assertNotNull(actual = retrieved, message = "get() returned null after put()")
+        assertEquals(
+            expected = tree,
+            actual = retrieved.tree,
+            message = "get() returned a different list than was put()",
+        )
     }
 
     @Test
@@ -76,12 +80,16 @@ class InMemoryDocumentProjectionCacheTest {
         // Use a distinct non-singleton list so assertSame is meaningful.
         val tree: List<Renderable> = ArrayList()
 
-        cache.put(key, KeptProjection(tree))
+        cache.put(key = key, projection = KeptProjection(tree = tree))
 
-        val retrieved = cache.get(key)
-        assertNotNull(retrieved, "get() returned null after put()")
+        val retrieved = cache.get(key = key)
+        assertNotNull(actual = retrieved, message = "get() returned null after put()")
         // Reference equality: the cache must hand back the exact same instance.
-        assertSame(tree, retrieved.tree, "get() should return the SAME list instance that was put()")
+        assertSame(
+            expected = tree,
+            actual = retrieved.tree,
+            message = "get() should return the SAME list instance that was put()",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -103,12 +111,12 @@ class InMemoryDocumentProjectionCacheTest {
             )
 
         // Miss: key is absent.
-        cache.get(key)
+        cache.get(key = key)
 
         assertEquals(
-            1,
-            cache.misses,
-            "misses should be 1 after one cache miss",
+            expected = 1,
+            actual = cache.misses,
+            message = "misses should be 1 after one cache miss",
         )
     }
 
@@ -125,16 +133,16 @@ class InMemoryDocumentProjectionCacheTest {
         val tree: List<Renderable> = emptyList()
 
         // Miss: key is absent → misses becomes 1.
-        cache.get(key)
+        cache.get(key = key)
         // Populate.
-        cache.put(key, KeptProjection(tree))
+        cache.put(key = key, projection = KeptProjection(tree = tree))
         // Hit: key is present → misses must NOT increment.
-        cache.get(key)
+        cache.get(key = key)
 
         assertEquals(
-            1,
-            cache.misses,
-            "a cache hit must not increment misses",
+            expected = 1,
+            actual = cache.misses,
+            message = "a cache hit must not increment misses",
         )
     }
 
@@ -150,15 +158,15 @@ class InMemoryDocumentProjectionCacheTest {
             )
 
         // Two misses.
-        cache.get(key)
-        cache.get(key)
+        cache.get(key = key)
+        cache.get(key = key)
         // Reset.
         cache.resetMisses()
 
         assertEquals(
-            0,
-            cache.misses,
-            "misses should be 0 after resetMisses()",
+            expected = 0,
+            actual = cache.misses,
+            message = "misses should be 0 after resetMisses()",
         )
     }
 
@@ -189,11 +197,11 @@ class InMemoryDocumentProjectionCacheTest {
             )
         val treeA: List<Renderable> = listOf()
 
-        cache.put(keyA, KeptProjection(treeA))
+        cache.put(key = keyA, projection = KeptProjection(tree = treeA))
 
         assertNull(
-            cache.get(keyB),
-            "get(keyB) should be null — resolverToken differs; the two keys must not share an entry",
+            actual = cache.get(key = keyB),
+            message = "get(keyB) should be null — resolverToken differs; the two keys must not share an entry",
         )
     }
 
@@ -201,8 +209,8 @@ class InMemoryDocumentProjectionCacheTest {
     fun `U3 keys differing by viewport value are distinct entries`() {
         val cache = InMemoryDocumentProjectionCache()
         val doc = simpleSvgDoc()
-        val viewportA = Rect(0f, 0f, 100f, 100f)
-        val viewportB = Rect(0f, 0f, 200f, 200f)
+        val viewportA = Rect(x = 0f, y = 0f, width = 100f, height = 100f)
+        val viewportB = Rect(x = 0f, y = 0f, width = 200f, height = 200f)
         val keyA =
             DocProjectionKey(
                 document = doc,
@@ -217,11 +225,11 @@ class InMemoryDocumentProjectionCacheTest {
             )
         val treeA: List<Renderable> = listOf()
 
-        cache.put(keyA, KeptProjection(treeA))
+        cache.put(key = keyA, projection = KeptProjection(tree = treeA))
 
         assertNull(
-            cache.get(keyB),
-            "get(keyB) should be null — viewport value differs; the two keys must not share an entry",
+            actual = cache.get(key = keyB),
+            message = "get(keyB) should be null — viewport value differs; the two keys must not share an entry",
         )
     }
 
@@ -239,15 +247,15 @@ class InMemoryDocumentProjectionCacheTest {
             DocProjectionKey(
                 document = doc,
                 resolverToken = Unit,
-                viewport = Rect(0f, 0f, 100f, 100f),
+                viewport = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
             )
         val tree: List<Renderable> = listOf()
 
-        cache.put(keyNull, KeptProjection(tree))
+        cache.put(key = keyNull, projection = KeptProjection(tree = tree))
 
         assertNull(
-            cache.get(keyNonNull),
-            "get(keyNonNull) should be null — viewport=null vs Rect(...); distinct entries",
+            actual = cache.get(key = keyNonNull),
+            message = "get(keyNonNull) should be null — viewport=null vs Rect(...); distinct entries",
         )
     }
 
@@ -278,11 +286,15 @@ class InMemoryDocumentProjectionCacheTest {
             )
         val tree: List<Renderable> = ArrayList()
 
-        cache.put(key1, KeptProjection(tree))
+        cache.put(key = key1, projection = KeptProjection(tree = tree))
 
-        val hit = cache.get(key2)
-        assertNotNull(hit, "get(key2) returned null — same doc instance should be a cache hit")
-        assertSame(tree, hit.tree, "get(key2) should return the same tree instance; same SvgDocument reference must equal")
+        val hit = cache.get(key = key2)
+        assertNotNull(actual = hit, message = "get(key2) returned null — same doc instance should be a cache hit")
+        assertSame(
+            expected = tree,
+            actual = hit.tree,
+            message = "get(key2) should return the same tree instance; same SvgDocument reference must equal",
+        )
     }
 
     @Test
@@ -305,12 +317,13 @@ class InMemoryDocumentProjectionCacheTest {
             )
         val tree: List<Renderable> = ArrayList()
 
-        cache.put(key1, KeptProjection(tree))
+        cache.put(key = key1, projection = KeptProjection(tree = tree))
 
         assertNull(
-            cache.get(key2),
-            "get(key2) should be null — different SvgDocument instances are distinct keys " +
-                "even when the document content is structurally identical (reference-identity axis)",
+            actual = cache.get(key = key2),
+            message =
+                "get(key2) should be null — different SvgDocument instances are distinct keys " +
+                    "even when the document content is structurally identical (reference-identity axis)",
         )
     }
 
@@ -334,22 +347,22 @@ class InMemoryDocumentProjectionCacheTest {
         val tree2: List<Renderable> = ArrayList()
         val tree3: List<Renderable> = ArrayList()
 
-        cache.put(k1, KeptProjection(tree1)) // LRU order: [K1]
-        cache.put(k2, KeptProjection(tree2)) // LRU order: [K1, K2]
-        cache.get(k1) // Touch K1 → it becomes MRU; LRU order: [K2, K1]
-        cache.put(k3, KeptProjection(tree3)) // Capacity exceeded → evict LRU = K2; LRU order: [K1, K3]
+        cache.put(key = k1, projection = KeptProjection(tree = tree1)) // LRU order: [K1]
+        cache.put(key = k2, projection = KeptProjection(tree = tree2)) // LRU order: [K1, K2]
+        cache.get(key = k1) // Touch K1 → it becomes MRU; LRU order: [K2, K1]
+        cache.put(key = k3, projection = KeptProjection(tree = tree3)) // Capacity exceeded → evict LRU = K2; LRU order: [K1, K3]
 
         assertNull(
-            cache.get(k2),
-            "K2 should have been evicted as the LRU entry when K3 was inserted",
+            actual = cache.get(key = k2),
+            message = "K2 should have been evicted as the LRU entry when K3 was inserted",
         )
         assertNotNull(
-            cache.get(k1),
-            "K1 should still be resident — it was touched before K3 was inserted",
+            actual = cache.get(key = k1),
+            message = "K1 should still be resident — it was touched before K3 was inserted",
         )
         assertNotNull(
-            cache.get(k3),
-            "K3 should be resident — it was just put()",
+            actual = cache.get(key = k3),
+            message = "K3 should be resident — it was just put()",
         )
     }
 
@@ -372,11 +385,11 @@ class InMemoryDocumentProjectionCacheTest {
             )
         val tree: List<Renderable> = listOf()
 
-        cache.put(key, KeptProjection(tree))
+        cache.put(key = key, projection = KeptProjection(tree = tree))
 
         assertNull(
-            cache.get(key),
-            "maxEntries=0 cache must always return null — it stores nothing",
+            actual = cache.get(key = key),
+            message = "maxEntries=0 cache must always return null — it stores nothing",
         )
     }
 
@@ -388,14 +401,15 @@ class InMemoryDocumentProjectionCacheTest {
         val k1 = DocProjectionKey(document = doc1, resolverToken = Unit, viewport = null)
         val k2 = DocProjectionKey(document = doc2, resolverToken = Unit, viewport = null)
 
-        cache.put(k1, KeptProjection(emptyList()))
-        cache.put(k2, KeptProjection(emptyList()))
+        cache.put(key = k1, projection = KeptProjection(tree = emptyList()))
+        cache.put(key = k2, projection = KeptProjection(tree = emptyList()))
 
         assertEquals(
-            2,
-            cache.misses,
-            "maxEntries=0 cache: each put() is a miss because nothing is ever stored; " +
-                "expected misses=2, got ${cache.misses}",
+            expected = 2,
+            actual = cache.misses,
+            message =
+                "maxEntries=0 cache: each put() is a miss because nothing is ever stored; " +
+                    "expected misses=2, got ${cache.misses}",
         )
     }
 
@@ -406,50 +420,53 @@ class InMemoryDocumentProjectionCacheTest {
     @Test
     fun `U7 drawings above the limit in bytes push out the oldest`() {
         val cache = InMemoryDocumentProjectionCache(maxBytes = 2 * PICTURE_BYTES + SPARE_BYTES)
-        val keys = List(3) { cache.putPictures(pictureOf(PICTURE_SIDE)) }
+        val keys = List(size = 3) { cache.putPictures(pictureOf(side = PICTURE_SIDE)) }
 
-        assertNull(cache.get(keys[0]), "three pictures do not fit, so the oldest drawing goes")
-        assertNotNull(cache.get(keys[1]))
-        assertNotNull(cache.get(keys[2]))
+        assertNull(actual = cache.get(key = keys[0]), message = "three pictures do not fit, so the oldest drawing goes")
+        assertNotNull(actual = cache.get(key = keys[1]))
+        assertNotNull(actual = cache.get(key = keys[2]))
     }
 
     @Test
     fun `U7 a drawing larger than the limit is not kept and pushes nothing out`() {
         val cache = InMemoryDocumentProjectionCache(maxBytes = 2 * PICTURE_BYTES + SPARE_BYTES)
-        val small = cache.putPictures(pictureOf(PICTURE_SIDE))
-        val large = cache.putPictures(pictureOf(2 * PICTURE_SIDE))
+        val small = cache.putPictures(pictureOf(side = PICTURE_SIDE))
+        val large = cache.putPictures(pictureOf(side = 2 * PICTURE_SIDE))
 
-        assertNull(cache.get(large))
-        assertNotNull(cache.get(small))
+        assertNull(actual = cache.get(key = large))
+        assertNotNull(actual = cache.get(key = small))
     }
 
     @Test
     fun `U7 a picture that a drawing shows twice counts once`() {
         val cache = InMemoryDocumentProjectionCache(maxBytes = PICTURE_BYTES + SPARE_BYTES)
-        val picture = pictureOf(PICTURE_SIDE)
+        val picture = pictureOf(side = PICTURE_SIDE)
 
-        assertNotNull(cache.get(cache.putPictures(picture, picture)))
+        assertNotNull(actual = cache.get(key = cache.putPictures(picture, picture)))
     }
 
     @Test
     fun `U7 a drawing put again counts once`() {
         val cache = InMemoryDocumentProjectionCache(maxBytes = 2 * PICTURE_BYTES + SPARE_BYTES)
-        val first = cache.putPictures(pictureOf(PICTURE_SIDE))
-        val again = cache.putPictures(pictureOf(PICTURE_SIDE))
+        val first = cache.putPictures(pictureOf(side = PICTURE_SIDE))
+        val again = cache.putPictures(pictureOf(side = PICTURE_SIDE))
 
-        repeat(2) { cache.put(again, KeptProjection(emptyList())) }
+        repeat(times = 2) { cache.put(key = again, projection = KeptProjection(tree = emptyList())) }
 
-        assertNotNull(cache.get(first))
+        assertNotNull(actual = cache.get(key = first))
     }
 
     @Test
     fun `U7 a picture inside a pattern and one inside a filter count`() {
-        for (definition in listOf(patternWith(pictureOf(PICTURE_SIDE)), filterWith(pictureOf(PICTURE_SIDE)))) {
+        for (definition in listOf(
+            patternWith(picture = pictureOf(side = PICTURE_SIDE)),
+            filterWith(picture = pictureOf(side = PICTURE_SIDE)),
+        )) {
             val cache = InMemoryDocumentProjectionCache(maxBytes = PICTURE_BYTES)
 
-            val key = cache.putDrawingOf(listOf(definition))
+            val key = cache.putDrawingOf(nodes = listOf(element = definition))
 
-            assertNull(cache.get(key), "the picture in ${definition::class.simpleName}")
+            assertNull(actual = cache.get(key = key), message = "the picture in ${definition::class.simpleName}")
         }
     }
 
@@ -458,28 +475,44 @@ class InMemoryDocumentProjectionCacheTest {
         runTest {
             awaitSkiaRuntime()
             val cache = InMemoryDocumentProjectionCache(maxBytes = PICTURE_BYTES + SPARE_BYTES)
-            val key = BitmapKey(ImageBitmap(PICTURE_SIDE, PICTURE_SIDE), reducedFrom = IntSize(8000, 8000))
+            val key =
+                BitmapKey(
+                    bitmap = ImageBitmap(width = PICTURE_SIDE, height = PICTURE_SIDE),
+                    reducedFrom = IntSize(width = 8000, height = 8000),
+                )
 
-            assertNotNull(cache.get(cache.putPictures(ImageRef.Resolved(key, 8000, 8000))))
+            assertNotNull(
+                actual = cache.get(key = cache.putPictures(ImageRef.Resolved(key = key, width = 8000, height = 8000))),
+            )
         }
 
     @Test
     fun `U7 shapes and path data count without any picture`() {
         val cache = InMemoryDocumentProjectionCache(maxBytes = SPARE_BYTES)
-        val line = PathData(List(LONG_PATH) { PathCommand.LineTo(it.toFloat(), 0f) }.toPersistentList())
+        val line =
+            PathData(
+                commands = List(size = LONG_PATH) { PathCommand.LineTo(x = it.toFloat(), y = 0f) }.toPersistentList(),
+            )
 
-        assertNull(cache.get(cache.putDrawingOf(listOf(Build.path(d = line)))))
+        assertNull(actual = cache.get(key = cache.putDrawingOf(nodes = listOf(element = Build.path(d = line)))))
     }
 
     @Test
     fun `the texts of the issues count`() {
         val cache = InMemoryDocumentProjectionCache(maxEntries = 2, maxBytes = PICTURE_SIDE.toLong() * PICTURE_SIDE)
-        val key = DocProjectionKey(simpleSvgDoc(), resolverToken = Unit, viewport = null)
-        val text = "x".repeat(PICTURE_SIDE * PICTURE_SIDE)
+        val key = DocProjectionKey(document = simpleSvgDoc(), resolverToken = Unit, viewport = null)
+        val text = "x".repeat(n = PICTURE_SIDE * PICTURE_SIDE)
 
-        cache.put(key, KeptProjection(emptyList(), issues = listOf(SvgIssue(Severity.Warning, text, source = null))))
+        cache.put(
+            key = key,
+            projection =
+                KeptProjection(
+                    tree = emptyList(),
+                    issues = listOf(element = SvgIssue(severity = Severity.Warning, message = text, source = null)),
+                ),
+        )
 
-        assertNull(cache.get(key))
+        assertNull(actual = cache.get(key = key))
     }
 }
 
@@ -494,12 +527,12 @@ class InMemoryDocumentProjectionCacheTest {
  */
 private fun simpleSvgDoc() =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
             circle(
                 cx = 50f,
                 cy = 50f,
                 r = 25f,
-                style = Style(fill = Paint.Solid(TestColors.RED)),
+                style = Style(fill = Paint.Solid(color = TestColors.RED)),
             )
         }
     }
@@ -517,25 +550,31 @@ private const val LONG_PATH: Int = 2_000
 
 private class StubPicture : ImageRef.CustomKey
 
-private fun pictureOf(side: Int): ImageRef.Resolved = ImageRef.Resolved(StubPicture(), side, side)
+private fun pictureOf(side: Int): ImageRef.Resolved =
+    ImageRef.Resolved(key = StubPicture(), width = side, height = side)
 
 /** Stores a drawing of a new document that shows [pictures], and returns its key. */
 private fun InMemoryDocumentProjectionCache.putPictures(vararg pictures: ImageRef.Resolved): DocProjectionKey =
-    putDrawingOf(pictures.map { Build.image(href = it) })
+    putDrawingOf(nodes = pictures.map { Build.image(href = it) })
 
 private fun InMemoryDocumentProjectionCache.putDrawingOf(nodes: List<SvgNode>): DocProjectionKey {
-    val document = Build.document(Build.svg(viewBox = null, children = nodes.toPersistentList()))
-    val key = DocProjectionKey(document, resolverToken = Unit, viewport = null)
-    put(key, KeptProjection(emptyList()))
+    val document = Build.document(root = Build.svg(viewBox = null, children = nodes.toPersistentList()))
+    val key = DocProjectionKey(document = document, resolverToken = Unit, viewport = null)
+    put(key = key, projection = KeptProjection(tree = emptyList()))
     return key
 }
 
-private fun patternWith(picture: ImageRef.Resolved): SvgNode = Build.pattern(tile = persistentListOf(Build.image(href = picture)))
+private fun patternWith(picture: ImageRef.Resolved): SvgNode =
+    Build.pattern(tile = persistentListOf(Build.image(href = picture)))
 
 private fun filterWith(picture: ImageRef.Resolved): SvgNode =
     Build.filter(
         primitives =
             persistentListOf(
-                FilterPrimitive.Image(href = "a.png", preserveAspectRatio = PreserveAspectRatio.DEFAULT, image = picture),
+                FilterPrimitive.Image(
+                    href = "a.png",
+                    preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+                    image = picture,
+                ),
             ),
     )

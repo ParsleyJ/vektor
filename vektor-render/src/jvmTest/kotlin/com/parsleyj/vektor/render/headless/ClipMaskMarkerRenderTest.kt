@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test
@@ -26,7 +26,7 @@ class ClipMaskMarkerRenderTest {
         val second = """<text x="110" y="82" font-size="42">CD</text>"""
         val shape = """<rect x="36" y="30" width="72" height="48"/>"""
         for (content in listOf(first, first + second, first + shape, first + shape + second)) {
-            assertSamePicture(textClip(content), content)
+            assertSamePicture(body = textClip(content = content), reference = content)
         }
     }
 
@@ -35,7 +35,7 @@ class ClipMaskMarkerRenderTest {
     fun `a direct use of text clips at the copy position`() {
         val source = """<defs><text id="letters" x="12" y="62" font-size="54">AB</text></defs>"""
         val use = """<use href="#letters" x="20" transform="translate(7 5)"/>"""
-        assertSamePicture(source + textClip(use), source + use)
+        assertSamePicture(body = source + textClip(content = use), reference = source + use)
     }
 
     @Test
@@ -45,7 +45,7 @@ class ClipMaskMarkerRenderTest {
             """<text x="38 62" dx="2 -1" rotate="5 -14 10" y="33" font-size="24" text-anchor="middle">""" +
                 """AB<tspan dx="4" font-size="18">CD</tspan></text>"""
         val onPath = """<text font-size="25"><textPath href="#baseline" startOffset="12%">ABCD</textPath></text>"""
-        assertSamePicture(path + textClip(positioned + onPath), path + positioned + onPath)
+        assertSamePicture(body = path + textClip(content = positioned + onPath), reference = path + positioned + onPath)
     }
 
     @Test
@@ -60,11 +60,12 @@ class ClipMaskMarkerRenderTest {
         for (fill in listOf("none", "transparent", "url(#clear)", "red")) {
             val styled =
                 visible.replace(
-                    "<text",
-                    """<text fill="$fill" opacity="0" fill-opacity="0" stroke="red" stroke-width="20"""" +
-                        """ mask="url(#empty)" filter="url(#offset)" """,
+                    oldValue = "<text",
+                    newValue =
+                        """<text fill="$fill" opacity="0" fill-opacity="0" stroke="red" stroke-width="20"""" +
+                            """ mask="url(#empty)" filter="url(#offset)" """,
                 )
-            assertSamePicture(defs + textClip(styled + hidden), visible)
+            assertSamePicture(body = defs + textClip(content = styled + hidden), reference = visible)
         }
     }
 
@@ -73,8 +74,8 @@ class ClipMaskMarkerRenderTest {
         val outline = """<path d="M10 10h70v70H10z M25 25h40v40H25z" """
         val letters = """<text x="100" y="62" font-size="54">AB</text>"""
         assertSamePicture(
-            textClip("""${outline}clip-rule="evenodd" fill-rule="nonzero"/>$letters"""),
-            """${outline}fill-rule="evenodd"/>$letters""",
+            body = textClip(content = """${outline}clip-rule="evenodd" fill-rule="nonzero"/>$letters"""),
+            reference = """${outline}fill-rule="evenodd"/>$letters""",
         )
     }
 
@@ -87,7 +88,7 @@ class ClipMaskMarkerRenderTest {
             """<rect x="20" y="10" width="100" height="70" transform="translate(10 5)" clip-path="url(#textClip)"/>"""
         val visible =
             """<text x="12" y="62" font-size="54" transform="translate(34 17) scale(.8 .84)">AB</text>"""
-        assertSamePicture(clip + subject, visible)
+        assertSamePicture(body = clip + subject, reference = visible)
     }
 
     @Test
@@ -99,11 +100,18 @@ class ClipMaskMarkerRenderTest {
             val content = pair.first
             val intersection = pair.second
             val defs = """<clipPath id="intersection">$intersection</clipPath>"""
-            val childClipped = content.replaceFirst(" ", """ clip-path="url(#intersection)" """)
-            assertSamePicture(defs + textClip(childClipped), reference)
+            val childClipped = content.replaceFirst(oldValue = " ", newValue = """ clip-path="url(#intersection)" """)
+            assertSamePicture(body = defs + textClip(content = childClipped), reference = reference)
             assertSamePicture(
-                defs + textClip(content).replace("""id="textClip"""", """id="textClip" clip-path="url(#intersection)""""),
-                reference,
+                body =
+                    defs +
+                        textClip(
+                            content = content,
+                        ).replace(
+                            oldValue = """id="textClip"""",
+                            newValue = """id="textClip" clip-path="url(#intersection)"""",
+                        ),
+                reference = reference,
             )
         }
     }
@@ -114,12 +122,14 @@ class ClipMaskMarkerRenderTest {
         val shift = """<filter id="shift" filterUnits="userSpaceOnUse" width="200" height="100"><feOffset dx="30"/></filter>"""
         val subject = """<rect y="20" width="80" height="50" fill="#68f" filter="url(#shift)"/>"""
         val outer = """mask="url(#m)" opacity=".55" style="mix-blend-mode:screen""""
-        val partialMask = mask("0", "0", "75", "100")
-        val clipped = subject.replace("/>", """ clip-path="url(#textClip)" $outer/>""")
+        val partialMask = mask(x = "0", y = "0", width = "75", height = "100")
+        val clipped = subject.replace(oldValue = "/>", newValue = """ clip-path="url(#textClip)" $outer/>""")
         val reference = """<clipPath id="shifted"><rect x="30" y="20" width="80" height="50"/></clipPath>"""
         assertSamePictureExceptEdges(
-            BACKDROP + partialMask + shift + textClip(letters, clipped),
-            BACKDROP + partialMask + reference + """<g $outer><g fill="#68f" clip-path="url(#shifted)">$letters</g></g>""",
+            body = BACKDROP + partialMask + shift + textClip(content = letters, subject = clipped),
+            reference =
+                BACKDROP + partialMask + reference +
+                    """<g $outer><g fill="#68f" clip-path="url(#shifted)">$letters</g></g>""",
         )
     }
 
@@ -130,7 +140,7 @@ class ClipMaskMarkerRenderTest {
             """<image width="200" height="100" preserveAspectRatio="none" clip-path="url(#textClip)" """ +
                 """href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='2'%20height='2'%3E""" +
                 """%3Crect%20width='2'%20height='2'/%3E%3C/svg%3E"/>"""
-        assertSamePicture(textClip(letters, image), letters)
+        assertSamePicture(body = textClip(content = letters, subject = image), reference = letters)
     }
 
     @Test
@@ -138,12 +148,24 @@ class ClipMaskMarkerRenderTest {
         val letters = """<text x="12" y="62" font-size="54">AB</text>"""
         val reference = """<g fill="red">$letters</g>"""
         assertSamePicture(
-            textClip(letters, """<g clip-path="url(#textClip)"><rect width="200" height="100" fill="red"/></g>"""),
-            reference,
+            body =
+                textClip(
+                    content = letters,
+                    subject = """<g clip-path="url(#textClip)"><rect width="200" height="100" fill="red"/></g>""",
+                ),
+            reference = reference,
         )
         assertSamePictureExceptEdges(
-            textClip(letters, letters.replace("<text", """<text fill="red" clip-path="url(#textClip)"""")),
-            reference,
+            body =
+                textClip(
+                    content = letters,
+                    subject =
+                        letters.replace(
+                            oldValue = "<text",
+                            newValue = """<text fill="red" clip-path="url(#textClip)"""",
+                        ),
+                ),
+            reference = reference,
         )
     }
 
@@ -152,11 +174,14 @@ class ClipMaskMarkerRenderTest {
     fun `empty text hides its target and a clip cycle keeps its nonrecursive coverage`() {
         val letters = """<text x="12" y="62" font-size="54">AB</text>"""
         assertSamePicture(
-            BACKDROP + textClip("""<text x="12" y="62" font-size="54"></text>"""),
-            BACKDROP,
+            body = BACKDROP + textClip(content = """<text x="12" y="62" font-size="54"></text>"""),
+            reference = BACKDROP,
         )
-        val recursive = textClip(letters).replace("""id="textClip"""", """id="textClip" clip-path="url(#textClip)"""")
-        assertSamePicture(recursive, letters)
+        val recursive =
+            textClip(
+                content = letters,
+            ).replace(oldValue = """id="textClip"""", newValue = """id="textClip" clip-path="url(#textClip)"""")
+        assertSamePicture(body = recursive, reference = letters)
     }
 
     // ---- mask regions in user space ----------------------------------------------
@@ -165,32 +190,43 @@ class ClipMaskMarkerRenderTest {
     fun `a mask region of 100 percent of the viewport shows the whole element`() {
         val rect = """<rect x="100" y="40" width="40" height="40" """
 
-        assertSamePicture("""${mask("0", "0", "100%", "100%")}$rect mask="url(#m)"/>""", "$rect/>")
         assertSamePicture(
-            """${mask("60%", "0", "100%", "100%")}$rect mask="url(#m)"/>""",
-            """<rect x="120" y="40" width="20" height="40"/>""",
+            body = """${mask(x = "0", y = "0", width = "100%", height = "100%")}$rect mask="url(#m)"/>""",
+            reference = "$rect/>",
         )
-        assertSamePicture("""${mask("110", "50", "20", "20")}$rect mask="url(#m)"/>""", """<rect x="110" y="50" width="20" height="20"/>""")
+        assertSamePicture(
+            body = """${mask(x = "60%", y = "0", width = "100%", height = "100%")}$rect mask="url(#m)"/>""",
+            reference = """<rect x="120" y="40" width="20" height="40"/>""",
+        )
+        assertSamePicture(
+            body = """${mask(x = "110", y = "50", width = "20", height = "20")}$rect mask="url(#m)"/>""",
+            reference = """<rect x="110" y="50" width="20" height="20"/>""",
+        )
     }
 
     @Test
     fun `a mask region in percentages measures the viewport it stands in`() {
-        val mask = mask("0", "0", "100%", "100%")
+        val mask = mask(x = "0", y = "0", width = "100%", height = "100%")
         val rect = """<rect x="300" y="300" width="100" height="100" """
         val nested = """<svg x="100" width="100" height="100" viewBox="0 0 400 400">"""
 
-        assertSamePicture("""$nested$mask$rect mask="url(#m)"/></svg>""", "$nested$rect/></svg>")
+        assertSamePicture(body = """$nested$mask$rect mask="url(#m)"/></svg>""", reference = "$nested$rect/></svg>")
     }
 
     @Test
     fun `a mask region in percentages inside a symbol measures the viewport around the symbol`() {
-        val masked = """${mask("0", "0", "100%", "100%")}<rect x="150" y="50" width="100" height="100" mask="url(#m)"/>"""
+        val masked = """${mask(
+            x = "0",
+            y = "0",
+            width = "100%",
+            height = "100%",
+        )}<rect x="150" y="50" width="100" height="100" mask="url(#m)"/>"""
         val symbol = """<symbol id="s" viewBox="0 0 400 400">$masked</symbol>"""
         val use = """<use href="#s" width="100" height="100"/>"""
         val upperLeftQuarter = """<svg width="100" height="100" viewBox="0 0 400 400"><rect x="150" y="50" width="50" height="50"/></svg>"""
 
-        assertSamePicture(symbol + use, upperLeftQuarter)
-        assertSamePicture(use + symbol, upperLeftQuarter)
+        assertSamePicture(body = symbol + use, reference = upperLeftQuarter)
+        assertSamePicture(body = use + symbol, reference = upperLeftQuarter)
     }
 
     @Test
@@ -200,8 +236,8 @@ class ClipMaskMarkerRenderTest {
         val line = """$TALL_MARKER<path d="M100 20h20" stroke="blue" stroke-width="4" marker-end="url(#k)" """
 
         for (drawn in listOf(shifted, line)) {
-            assertSamePicture("""$FULL_MASK$drawn mask="url(#m)"/>""", "$drawn/>")
-            assertSamePicture("""$FULL_MASK<g mask="url(#m)">$drawn/></g>""", "$drawn/>")
+            assertSamePicture(body = """$FULL_MASK$drawn mask="url(#m)"/>""", reference = "$drawn/>")
+            assertSamePicture(body = """$FULL_MASK<g mask="url(#m)">$drawn/></g>""", reference = "$drawn/>")
         }
     }
 
@@ -210,8 +246,15 @@ class ClipMaskMarkerRenderTest {
         val rect = """<rect x="100" y="40" width="100" height="60" fill="url(#p)"/>"""
         val nested = """<svg width="100" height="100" viewBox="80 20 100 80">"""
 
-        assertSamePicture(pattern("50%", "50%") + rect, pattern("100", "50") + rect)
-        assertSamePicture("$nested${pattern("50%", "50%")}$rect</svg>", "$nested${pattern("50", "40")}$rect</svg>")
+        assertSamePicture(
+            body = pattern(width = "50%", height = "50%") + rect,
+            reference =
+                pattern(width = "100", height = "50") + rect,
+        )
+        assertSamePicture(
+            body = "$nested${pattern(width = "50%", height = "50%")}$rect</svg>",
+            reference = "$nested${pattern(width = "50", height = "40")}$rect</svg>",
+        )
     }
 
     @Test
@@ -220,8 +263,8 @@ class ClipMaskMarkerRenderTest {
         val stroke = """stroke="#fff" stroke-width="8" vector-effect="non-scaling-stroke"/></mask>"""
 
         assertSamePicture(
-            """<mask id="m"><path d="M10 10h20" transform="scale(4)" $stroke$masked""",
-            """<mask id="m"><path d="M40 40h80" $stroke$masked""",
+            body = """<mask id="m"><path d="M10 10h20" transform="scale(4)" $stroke$masked""",
+            reference = """<mask id="m"><path d="M40 40h80" $stroke$masked""",
         )
     }
 
@@ -231,13 +274,17 @@ class ClipMaskMarkerRenderTest {
     fun `markers are whole inside a group with opacity or a filter`() {
         val line = """<path d="M100 20h20" stroke="blue" stroke-width="4" marker-end="url(#k)"/>"""
 
-        assertSamePicture("""$TALL_MARKER<g opacity=".99">$line</g>""", TALL_MARKER + line)
-        assertSamePicture("""$TALL_MARKER$NO_SHIFT<g filter="url(#f)">$line</g>""", TALL_MARKER + line)
+        assertSamePicture(body = """$TALL_MARKER<g opacity=".99">$line</g>""", reference = TALL_MARKER + line)
+        assertSamePicture(
+            body = """$TALL_MARKER$NO_SHIFT<g filter="url(#f)">$line</g>""",
+            reference =
+                TALL_MARKER + line,
+        )
     }
 
     @Test
     fun `transform and opacity and mask and clip and filter of a shape cover its markers`() {
-        val mask = mask("0", "0", "45", "100")
+        val mask = mask(x = "0", y = "0", width = "45", height = "100")
         val clip = """<clipPath id="c"><rect width="45" height="100"/></clipPath>"""
         val attributes =
             listOf(
@@ -250,12 +297,14 @@ class ClipMaskMarkerRenderTest {
             )
         for (order in PAINT_ORDERS) {
             for (attribute in attributes) {
-                val shape = SHAPE.replace("/>", """ paint-order="$order"/>""")
+                val shape = SHAPE.replace(oldValue = "/>", newValue = """ paint-order="$order"/>""")
 
                 assertSamePicture(
-                    BACKDROP + SQUARE_MARKER + mask + clip + NO_SHIFT + shape.replace("/>", " $attribute/>"),
-                    "$BACKDROP$SQUARE_MARKER$mask$clip$NO_SHIFT<g $attribute>$shape</g>",
-                    "$order with $attribute",
+                    body =
+                        BACKDROP + SQUARE_MARKER + mask + clip + NO_SHIFT +
+                            shape.replace(oldValue = "/>", newValue = " $attribute/>"),
+                    reference = "$BACKDROP$SQUARE_MARKER$mask$clip$NO_SHIFT<g $attribute>$shape</g>",
+                    message = "$order with $attribute",
                 )
             }
         }
@@ -265,8 +314,12 @@ class ClipMaskMarkerRenderTest {
     fun `a hidden shape draws no markers`() {
         val dot = """<rect width="5" height="5"/>"""
         for (value in listOf("hidden", "collapse")) {
-            assertSamePicture(SQUARE_MARKER + SHAPE.replace("/>", """ visibility="$value"/>""") + dot, dot)
-            assertSamePicture("""$SQUARE_MARKER<g visibility="$value">$SHAPE</g>$dot""", dot)
+            assertSamePicture(
+                body =
+                    SQUARE_MARKER + SHAPE.replace(oldValue = "/>", newValue = """ visibility="$value"/>""") + dot,
+                reference = dot,
+            )
+            assertSamePicture(body = """$SQUARE_MARKER<g visibility="$value">$SHAPE</g>$dot""", reference = dot)
         }
     }
 
@@ -276,7 +329,7 @@ class ClipMaskMarkerRenderTest {
     fun `fill and stroke and markers paint in each of the six orders`() {
         for (order in PAINT_ORDERS) {
             val layers =
-                order.split(" ").joinToString("") { slot ->
+                order.split(" ").joinToString(separator = "") { slot ->
                     when (slot) {
                         "fill" -> """<path d="$OUTLINE" fill="#0c0"/>"""
                         "stroke" -> """<path d="$OUTLINE" fill="none" stroke="#00f" stroke-width="10"/>"""
@@ -284,7 +337,12 @@ class ClipMaskMarkerRenderTest {
                     }
                 }
 
-            assertSamePicture(SQUARE_MARKER + SHAPE.replace("/>", """ paint-order="$order"/>"""), layers, order)
+            assertSamePicture(
+                body =
+                    SQUARE_MARKER + SHAPE.replace(oldValue = "/>", newValue = """ paint-order="$order"/>"""),
+                reference = layers,
+                message = order,
+            )
         }
     }
 
@@ -294,15 +352,19 @@ class ClipMaskMarkerRenderTest {
     fun `overflow from a rule shows the content of a nested svg and of a symbol`() {
         val content = """width="20" height="20"><rect width="60" height="60"/></svg>"""
 
-        assertSamePicture("""<style>.v{overflow:visible}</style><svg class="v" $content""", """<rect width="60" height="60"/>""")
         assertSamePicture(
-            """<style>.v{overflow:hidden}</style><svg class="v" overflow="visible" $content""",
-            """<rect width="20" height="20"/>""",
+            body = """<style>.v{overflow:visible}</style><svg class="v" $content""",
+            reference = """<rect width="60" height="60"/>""",
         )
         assertSamePicture(
-            """<style>.v{overflow:visible}</style><symbol id="s" class="v"><rect width="60" height="60"/></symbol>""" +
-                """<use href="#s" width="20" height="20"/>""",
-            """<rect width="60" height="60"/>""",
+            body = """<style>.v{overflow:hidden}</style><svg class="v" overflow="visible" $content""",
+            reference = """<rect width="20" height="20"/>""",
+        )
+        assertSamePicture(
+            body =
+                """<style>.v{overflow:visible}</style><symbol id="s" class="v"><rect width="60" height="60"/></symbol>""" +
+                    """<use href="#s" width="20" height="20"/>""",
+            reference = """<rect width="60" height="60"/>""",
         )
     }
 }
@@ -364,17 +426,26 @@ private fun assertSamePicture(
     reference: String,
     message: String = body,
 ) {
-    val expected = picture(reference)
+    val expected = picture(body = reference)
     val painted = pixels { x, y -> expected[x, y].alpha > 0f }
-    assertTrue(painted > 0, "the reference paints nothing: $reference")
-    val actual = picture(body)
+    assertTrue(actual = painted > 0, message = "the reference paints nothing: $reference")
+    val actual = picture(body = body)
     val differing =
         pixels { x, y ->
             val a = actual[x, y]
             val b = expected[x, y]
-            maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue), abs(a.alpha - b.alpha)) > CHANNEL_TOLERANCE
+            maxOf(
+                a = abs(x = a.red - b.red),
+                abs(x = a.green - b.green),
+                abs(x = a.blue - b.blue),
+                abs(
+                    x =
+                        a.alpha - b.alpha,
+                ),
+            ) >
+                CHANNEL_TOLERANCE
         }
-    assertEquals(0, differing, "differing pixels of $painted painted: $message")
+    assertEquals(expected = 0, actual = differing, message = "differing pixels of $painted painted: $message")
 }
 
 /** A glyph clipped by itself multiplies the coverage of its anti-aliased edge. */
@@ -382,24 +453,33 @@ private fun assertSamePictureExceptEdges(
     body: String,
     reference: String,
 ) {
-    val actual = picture(body)
-    val expected = picture(reference)
+    val actual = picture(body = body)
+    val expected = picture(body = reference)
     val differing =
         pixels { x, y ->
             val color = expected[x, y]
             val inside = x in 2 until PICTURE_WIDTH - 2 && y in 2 until PICTURE_HEIGHT - 2
             inside &&
                 (-2..2).all { dx ->
-                    (-2..2).all { dy -> colorDistance(color, expected[x + dx, y + dy]) <= CHANNEL_TOLERANCE }
-                } && colorDistance(color, actual[x, y]) > CHANNEL_TOLERANCE
+                    (-2..2).all { dy -> colorDistance(a = color, b = expected[x + dx, y + dy]) <= CHANNEL_TOLERANCE }
+                } && colorDistance(a = color, b = actual[x, y]) > CHANNEL_TOLERANCE
         }
-    assertEquals(0, differing, "interior pixels differ: $body")
+    assertEquals(expected = 0, actual = differing, message = "interior pixels differ: $body")
 }
 
 private fun colorDistance(
     a: androidx.compose.ui.graphics.Color,
     b: androidx.compose.ui.graphics.Color,
-): Float = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue), abs(a.alpha - b.alpha))
+): Float =
+    maxOf(
+        a = abs(x = a.red - b.red),
+        abs(x = a.green - b.green),
+        abs(x = a.blue - b.blue),
+        abs(
+            x =
+                a.alpha - b.alpha,
+        ),
+    )
 
 /** Anti-aliasing and the 1% of `opacity=".99"` stay below this. */
 private const val CHANNEL_TOLERANCE = 8f / 255f
@@ -411,8 +491,8 @@ private const val PICTURE_HEIGHT = 200
 private fun picture(body: String): PixelMap =
     runBlocking {
         VektorRasterizer.rasterizeSvg(
-            """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">$body</svg>""",
-            PixelSize(PICTURE_WIDTH, PICTURE_HEIGHT),
+            xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">$body</svg>""",
+            size = PixelSize(width = PICTURE_WIDTH, height = PICTURE_HEIGHT),
         )
     }.bitmap.toRasterPixelMap()
 

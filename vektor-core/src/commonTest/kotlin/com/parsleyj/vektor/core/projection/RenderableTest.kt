@@ -19,9 +19,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class RenderableTest {
-    private val unitBox = Rect(0f, 0f, 1f, 1f)
-    private val emptyPath = PathData(persistentListOf())
-    private val blackFill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
+    private val unitBox = Rect(x = 0f, y = 0f, width = 1f, height = 1f)
+    private val emptyPath = PathData(commands = persistentListOf())
+    private val blackFill = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f))
 
     @Test
     fun `PathLike is a Renderable carrying nodeId and ctm at the interface level`() {
@@ -36,8 +36,8 @@ class RenderableTest {
                 stroke = null,
                 bounds = unitBox,
             )
-        assertEquals(id, r.nodeId)
-        assertEquals(Affine.identity(), r.ctm)
+        assertEquals(expected = id, actual = r.nodeId)
+        assertEquals(expected = Affine.identity(), actual = r.ctm)
     }
 
     @Test
@@ -59,8 +59,8 @@ class RenderableTest {
                 children = persistentListOf(leaf),
                 bounds = unitBox,
             )
-        assertEquals(1, c.children.size)
-        assertEquals(leaf, c.children[0])
+        assertEquals(expected = 1, actual = c.children.size)
+        assertEquals(expected = leaf, actual = c.children[0])
     }
 
     @Test
@@ -83,6 +83,6 @@ class RenderableTest {
                 is TextLike -> "T"
                 is SlotMarker -> "S"
             }
-        assertTrue(label == "P")
+        assertTrue(actual = label == "P")
     }
 }

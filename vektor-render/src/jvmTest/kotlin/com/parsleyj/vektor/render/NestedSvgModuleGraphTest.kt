@@ -21,41 +21,57 @@ class NestedSvgModuleGraphTest {
     fun `nested svg module binds one ResolveNestedSvg that reaches each call's own resolver and platform decoder`() =
         runTest {
             val rasterizer = VektorRasterizer()
-            val first = SentinelResolver("first")
-            val second = SentinelResolver("second")
+            val first = SentinelResolver(sentinel = "first")
+            val second = SentinelResolver(sentinel = "second")
             val firstPlatform = RecordingDecoder()
             val secondPlatform = RecordingDecoder()
             val firstResolve = ResolveNestedSvg()
             val secondResolve = ResolveNestedSvg()
-            val parser = VektorNestedSvgParser { text -> rasterizer.parser.parse(text).doc }
+            val parser = VektorNestedSvgParser { text -> rasterizer.parser.parse(xml = text).doc }
 
             assertNotNull(
-                secondResolve(
-                    NESTED.encodeToByteArray(),
-                    0,
-                    parser,
-                    nestedSvgRasterizer(rasterizer, secondPlatform, second, null, EmbeddedPictureCount()),
-                ),
+                actual =
+                    secondResolve(
+                        bytes = NESTED.encodeToByteArray(),
+                        depth = 0,
+                        parser = parser,
+                        rasterizer =
+                            nestedSvgRasterizer(
+                                rasterizer = rasterizer,
+                                platform = secondPlatform,
+                                resolver = second,
+                                fontResolver = null,
+                                pictures = EmbeddedPictureCount(),
+                            ),
+                    ),
             )
 
-            assertEquals(emptyList(), first.hrefs)
-            assertEquals(listOf("file:a.png"), second.hrefs)
-            assertEquals(emptyList(), firstPlatform.payloads)
-            assertEquals(listOf("second"), secondPlatform.payloads)
+            assertEquals(expected = emptyList(), actual = first.hrefs)
+            assertEquals(expected = listOf(element = "file:a.png"), actual = second.hrefs)
+            assertEquals(expected = emptyList(), actual = firstPlatform.payloads)
+            assertEquals(expected = listOf(element = "second"), actual = secondPlatform.payloads)
 
             assertNotNull(
-                firstResolve(
-                    NESTED.encodeToByteArray(),
-                    0,
-                    parser,
-                    nestedSvgRasterizer(rasterizer, firstPlatform, first, null, EmbeddedPictureCount()),
-                ),
+                actual =
+                    firstResolve(
+                        bytes = NESTED.encodeToByteArray(),
+                        depth = 0,
+                        parser = parser,
+                        rasterizer =
+                            nestedSvgRasterizer(
+                                rasterizer = rasterizer,
+                                platform = firstPlatform,
+                                resolver = first,
+                                fontResolver = null,
+                                pictures = EmbeddedPictureCount(),
+                            ),
+                    ),
             )
 
-            assertEquals(listOf("file:a.png"), first.hrefs)
-            assertEquals(listOf("file:a.png"), second.hrefs)
-            assertEquals(listOf("first"), firstPlatform.payloads)
-            assertEquals(listOf("second"), secondPlatform.payloads)
+            assertEquals(expected = listOf(element = "file:a.png"), actual = first.hrefs)
+            assertEquals(expected = listOf(element = "file:a.png"), actual = second.hrefs)
+            assertEquals(expected = listOf(element = "first"), actual = firstPlatform.payloads)
+            assertEquals(expected = listOf(element = "second"), actual = secondPlatform.payloads)
         }
 }
 

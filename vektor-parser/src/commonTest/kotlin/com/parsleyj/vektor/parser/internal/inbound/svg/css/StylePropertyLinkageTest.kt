@@ -34,22 +34,22 @@ class StylePropertyLinkageTest {
 
     @Test
     fun `readers share handler instances`() {
-        val otherReader = StyleAttributeReader(attribute = { "different" }, warn = { error(it) })
-        val fill = assertNotNull(reader.lookupStyleHandler("fill"))
-        assertSame(fill, otherReader.lookupStyleHandler("fill"))
+        val otherReader = StyleAttributeReader(attribute = { "different" }, warn = { error(message = it) })
+        val fill = assertNotNull(actual = reader.lookupStyleHandler(cssName = "fill"))
+        assertSame(expected = fill, actual = otherReader.lookupStyleHandler(cssName = "fill"))
     }
 
     @Test
     fun `every core table css name resolves to a parser style handler`() {
         assertEquals(
-            54,
-            Style.presentationPropertyNames.size,
-            "core table must be populated before this linkage check is meaningful",
+            expected = 54,
+            actual = Style.presentationPropertyNames.size,
+            message = "core table must be populated before this linkage check is meaningful",
         )
         for (cssName in Style.presentationPropertyNames) {
             assertNotNull(
-                reader.lookupStyleHandler(cssName),
-                "core row '$cssName' has no matching parser StyleDeclHandler",
+                actual = reader.lookupStyleHandler(cssName = cssName),
+                message = "core row '$cssName' has no matching parser StyleDeclHandler",
             )
         }
     }
@@ -57,14 +57,14 @@ class StylePropertyLinkageTest {
     @Test
     fun `every parser handler except the marker shorthand appears as a core table row`() {
         assertEquals(
-            54,
-            PARSER_HANDLER_CSS_NAMES_EXCLUDING_MARKER_SHORTHAND.size,
-            "the parser-handler reference list must include every presentation property",
+            expected = 54,
+            actual = PARSER_HANDLER_CSS_NAMES_EXCLUDING_MARKER_SHORTHAND.size,
+            message = "the parser-handler reference list must include every presentation property",
         )
         for (cssName in PARSER_HANDLER_CSS_NAMES_EXCLUDING_MARKER_SHORTHAND) {
             assertTrue(
-                cssName in Style.presentationPropertyNames,
-                "parser handler '$cssName' has no matching core table row",
+                actual = cssName in Style.presentationPropertyNames,
+                message = "parser handler '$cssName' has no matching core table row",
             )
         }
     }
@@ -72,8 +72,8 @@ class StylePropertyLinkageTest {
     @Test
     fun `the marker shorthand still resolves despite its exemption from the core table`() {
         assertNotNull(
-            reader.lookupStyleHandler("marker"),
-            "the marker shorthand handler must still be registered on the parser side",
+            actual = reader.lookupStyleHandler(cssName = "marker"),
+            message = "the marker shorthand handler must still be registered on the parser side",
         )
     }
 }

@@ -27,10 +27,10 @@ class FeMorphologyParseTest {
         runTest {
             val m =
                 parseSingleMorphology(
-                    """<svg><filter id="f"><feMorphology radius="5"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feMorphology radius="5"/></filter></svg>""",
                 )
-            assertCloseTo(5f, m.radiusX, message = "radiusX must be 5 for radius=\"5\"")
-            assertCloseTo(5f, m.radiusY, message = "radiusY must be 5 for radius=\"5\"")
+            assertCloseTo(expected = 5f, actual = m.radiusX, message = "radiusX must be 5 for radius=\"5\"")
+            assertCloseTo(expected = 5f, actual = m.radiusY, message = "radiusY must be 5 for radius=\"5\"")
         }
 
     // ---- Single-value radius sets both axes ----------------------------------
@@ -43,10 +43,10 @@ class FeMorphologyParseTest {
         runTest {
             val m =
                 parseSingleMorphology(
-                    """<svg><filter id="f"><feMorphology radius="10 1"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feMorphology radius="10 1"/></filter></svg>""",
                 )
-            assertCloseTo(10f, m.radiusX, message = "radiusX must be 10 for radius=\"10 1\"")
-            assertCloseTo(1f, m.radiusY, message = "radiusY must be 1 for radius=\"10 1\"")
+            assertCloseTo(expected = 10f, actual = m.radiusX, message = "radiusX must be 10 for radius=\"10 1\"")
+            assertCloseTo(expected = 1f, actual = m.radiusY, message = "radiusY must be 1 for radius=\"10 1\"")
         }
 
     // ---- Two-value radius sets axes independently ----------------------------
@@ -61,9 +61,9 @@ class FeMorphologyParseTest {
         runTest {
             val m =
                 parseSingleMorphology(
-                    """<svg><filter id="f"><feMorphology/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feMorphology/></filter></svg>""",
                 )
-            assertIs<MorphologyOperator.Erode>(m.operator)
+            assertIs<MorphologyOperator.Erode>(value = m.operator)
         }
 
     // ---- operator default erode -----------------------------------------------
@@ -76,9 +76,9 @@ class FeMorphologyParseTest {
         runTest {
             val m =
                 parseSingleMorphology(
-                    """<svg><filter id="f"><feMorphology operator="dilate"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feMorphology operator="dilate"/></filter></svg>""",
                 )
-            assertIs<MorphologyOperator.Dilate>(m.operator)
+            assertIs<MorphologyOperator.Dilate>(value = m.operator)
         }
 
     // ---- operator dilate ----------------------------------------------------
@@ -92,9 +92,9 @@ class FeMorphologyParseTest {
         runTest {
             val m =
                 parseSingleMorphology(
-                    """<svg><filter id="f"><feMorphology operator="bogus"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feMorphology operator="bogus"/></filter></svg>""",
                 )
-            assertIs<MorphologyOperator.Erode>(m.operator)
+            assertIs<MorphologyOperator.Erode>(value = m.operator)
         }
 
     // ---- unknown operator → erode -------------------------------------------
@@ -108,10 +108,10 @@ class FeMorphologyParseTest {
         runTest {
             val m =
                 parseSingleMorphology(
-                    """<svg><filter id="f"><feMorphology/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feMorphology/></filter></svg>""",
                 )
-            assertCloseTo(0f, m.radiusX, message = "absent radius must default to radiusX=0")
-            assertCloseTo(0f, m.radiusY, message = "absent radius must default to radiusY=0")
+            assertCloseTo(expected = 0f, actual = m.radiusX, message = "absent radius must default to radiusX=0")
+            assertCloseTo(expected = 0f, actual = m.radiusY, message = "absent radius must default to radiusY=0")
         }
 
     // ---- absent radius → 0 --------------------------------------------------
@@ -125,10 +125,10 @@ class FeMorphologyParseTest {
         runTest {
             val m =
                 parseSingleMorphology(
-                    """<svg><filter id="f"><feMorphology radius=""/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feMorphology radius=""/></filter></svg>""",
                 )
-            assertCloseTo(0f, m.radiusX, message = "empty radius must default to radiusX=0")
-            assertCloseTo(0f, m.radiusY, message = "empty radius must default to radiusY=0")
+            assertCloseTo(expected = 0f, actual = m.radiusX, message = "empty radius must default to radiusX=0")
+            assertCloseTo(expected = 0f, actual = m.radiusY, message = "empty radius must default to radiusY=0")
         }
 
     // ---- empty radius string → 0 --------------------------------------------
@@ -143,10 +143,18 @@ class FeMorphologyParseTest {
         runTest {
             val m =
                 parseSingleMorphology(
-                    """<svg><filter id="f"><feMorphology radius="-5"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feMorphology radius="-5"/></filter></svg>""",
                 )
-            assertCloseTo(-5f, m.radiusX, message = "negative radius must be preserved as radiusX=-5")
-            assertCloseTo(-5f, m.radiusY, message = "negative radius must be preserved as radiusY=-5")
+            assertCloseTo(
+                expected = -5f,
+                actual = m.radiusX,
+                message = "negative radius must be preserved as radiusX=-5",
+            )
+            assertCloseTo(
+                expected = -5f,
+                actual = m.radiusY,
+                message = "negative radius must be preserved as radiusY=-5",
+            )
         }
 
     // ---- negative radius is preserved raw -----------------------------------
@@ -164,22 +172,23 @@ class FeMorphologyParseTest {
         runTest {
             val m =
                 parseSingleMorphology(
-                    """<svg><filter id="f"><feMorphology radius="10 20 30"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feMorphology radius="10 20 30"/></filter></svg>""",
                 )
-            assertCloseTo(0f, m.radiusX, message = "3-value radius must disable (radiusX=0)")
-            assertCloseTo(0f, m.radiusY, message = "3-value radius must disable (radiusY=0)")
+            assertCloseTo(expected = 0f, actual = m.radiusX, message = "3-value radius must disable (radiusX=0)")
+            assertCloseTo(expected = 0f, actual = m.radiusY, message = "3-value radius must disable (radiusY=0)")
         }
 
     // ---- too many radius values → disable (0, 0) ----------------------------
 
     private suspend fun parseSingleMorphology(svg: String): FilterPrimitive.Morphology {
-        val result = VektorParser.parse(svg)
+        val result = VektorParser.parse(xml = svg)
         val filter =
             assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
+                value =
+                    result.doc.root.children
+                        .single(),
             )
-        return assertIs<FilterPrimitive.Morphology>(filter.primitives.single())
+        return assertIs<FilterPrimitive.Morphology>(value = filter.primitives.single())
     }
 }
 

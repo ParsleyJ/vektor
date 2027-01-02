@@ -21,76 +21,80 @@ class AcceptanceReportTest {
     fun `groups entries by feature and tallies pass over in-scope`() {
         val report =
             acceptanceReport(
-                mapOf(
-                    "shapes/circle/a.svg" to EntryPolicy.Pass(score = 95f),
-                    "shapes/rect/b.svg" to EntryPolicy.Pass(score = 90f),
-                    "shapes/ellipse/c.svg" to EntryPolicy.Fail(),
-                    "text/simple/d.svg" to EntryPolicy.Pass(score = 90f),
-                    "text/tspan/e.svg" to EntryPolicy.Skip,
-                ),
+                entries =
+                    mapOf(
+                        "shapes/circle/a.svg" to EntryPolicy.Pass(score = 95f),
+                        "shapes/rect/b.svg" to EntryPolicy.Pass(score = 90f),
+                        "shapes/ellipse/c.svg" to EntryPolicy.Fail(),
+                        "text/simple/d.svg" to EntryPolicy.Pass(score = 90f),
+                        "text/tspan/e.svg" to EntryPolicy.Skip,
+                    ),
             )
 
         val shapes = report.perFeature.single { it.feature == "shapes" }
-        assertEquals(2, shapes.passed, "shapes passed")
-        assertEquals(3, shapes.inScope, "shapes in-scope (2 pass + 1 fail)")
+        assertEquals(expected = 2, actual = shapes.passed, message = "shapes passed")
+        assertEquals(expected = 3, actual = shapes.inScope, message = "shapes in-scope (2 pass + 1 fail)")
 
         val text = report.perFeature.single { it.feature == "text" }
-        assertEquals(1, text.passed, "text passed")
-        assertEquals(1, text.inScope, "text in-scope (skip excluded)")
+        assertEquals(expected = 1, actual = text.passed, message = "text passed")
+        assertEquals(expected = 1, actual = text.inScope, message = "text in-scope (skip excluded)")
     }
 
     @Test
     fun `overall rate excludes skips and sums across features`() {
         val report =
             acceptanceReport(
-                mapOf(
-                    "shapes/a.svg" to EntryPolicy.Pass(score = 95f),
-                    "shapes/b.svg" to EntryPolicy.Fail(),
-                    "structure/c.svg" to EntryPolicy.Pass(score = 90f),
-                    "structure/d.svg" to EntryPolicy.Skip,
-                ),
+                entries =
+                    mapOf(
+                        "shapes/a.svg" to EntryPolicy.Pass(score = 95f),
+                        "shapes/b.svg" to EntryPolicy.Fail(),
+                        "structure/c.svg" to EntryPolicy.Pass(score = 90f),
+                        "structure/d.svg" to EntryPolicy.Skip,
+                    ),
             )
 
-        assertEquals(2, report.totalPassed)
-        assertEquals(3, report.totalInScope)
-        assertEquals(1, report.skipped)
-        assertEquals(2.0 / 3.0, report.overallRate, 1e-9)
+        assertEquals(expected = 2, actual = report.totalPassed)
+        assertEquals(expected = 3, actual = report.totalInScope)
+        assertEquals(expected = 1, actual = report.skipped)
+        assertEquals(expected = 2.0 / 3.0, actual = report.overallRate, absoluteTolerance = 1e-9)
     }
 
     @Test
     fun `features are sorted and empty input is an empty report`() {
-        val empty = acceptanceReport(emptyMap())
-        assertEquals(0, empty.totalInScope)
-        assertEquals(0.0, empty.overallRate, 1e-9)
+        val empty = acceptanceReport(entries = emptyMap())
+        assertEquals(expected = 0, actual = empty.totalInScope)
+        assertEquals(expected = 0.0, actual = empty.overallRate, absoluteTolerance = 1e-9)
 
         val report =
             acceptanceReport(
-                mapOf(
-                    "text/a.svg" to EntryPolicy.Pass(score = 90f),
-                    "shapes/b.svg" to EntryPolicy.Pass(score = 90f),
-                ),
+                entries =
+                    mapOf(
+                        "text/a.svg" to EntryPolicy.Pass(score = 90f),
+                        "shapes/b.svg" to EntryPolicy.Pass(score = 90f),
+                    ),
             )
-        assertEquals(listOf("shapes", "text"), report.perFeature.map { it.feature })
+        assertEquals(expected = listOf("shapes", "text"), actual = report.perFeature.map { it.feature })
     }
 
     @Test
     fun `html report names the surface, every feature, and the overall percentage`() {
         val report =
             acceptanceReport(
-                mapOf(
-                    "shapes/a.svg" to EntryPolicy.Pass(score = 95f),
-                    "shapes/b.svg" to EntryPolicy.Fail(),
-                ),
+                entries =
+                    mapOf(
+                        "shapes/a.svg" to EntryPolicy.Pass(score = 95f),
+                        "shapes/b.svg" to EntryPolicy.Fail(),
+                    ),
             )
         val html = report.toHtml(surface = "jvm")
 
-        assertTrue(html.contains("<html"), "is an HTML document")
-        assertTrue(html.contains("jvm"), "names the surface")
-        assertTrue(html.contains("shapes"), "lists the feature")
-        assertTrue(html.contains("50.0"), "shows the 50% rate")
+        assertTrue(actual = html.contains(other = "<html"), message = "is an HTML document")
+        assertTrue(actual = html.contains(other = "jvm"), message = "names the surface")
+        assertTrue(actual = html.contains(other = "shapes"), message = "lists the feature")
+        assertTrue(actual = html.contains(other = "50.0"), message = "shows the 50% rate")
         assertTrue(
-            html.contains("pending on-device", ignoreCase = true),
-            "marks android/ios/web as pending",
+            actual = html.contains(other = "pending on-device", ignoreCase = true),
+            message = "marks android/ios/web as pending",
         )
     }
 
@@ -101,21 +105,22 @@ class AcceptanceReportTest {
      */
     @Test
     fun `acceptance - JVM pass-rate clears 80 percent and report is written`() {
-        val manifest = loadManifest(Path.of("test-resources/expected.toml"))
-        val report = acceptanceReport(manifest.entries)
+        val manifest = loadManifest(path = Path.of("test-resources/expected.toml"))
+        val report = acceptanceReport(entries = manifest.entries)
 
         val outPath: Path = Path.of("build/reports/vektor/acceptance-report.html")
         Files.createDirectories(outPath.parent)
         Files.writeString(outPath, report.toHtml(surface = "jvm"))
 
         assertTrue(
-            report.totalInScope > 0,
-            "expected a populated manifest; got ${report.totalInScope} in-scope entries",
+            actual = report.totalInScope > 0,
+            message = "expected a populated manifest; got ${report.totalInScope} in-scope entries",
         )
         assertTrue(
-            report.overallRate >= 0.80,
-            "acceptance bar: in-scope pass-rate ${"%.1f".format(report.overallPercent)}% < 80% " +
-                "(${report.totalPassed}/${report.totalInScope}); report at $outPath",
+            actual = report.overallRate >= 0.80,
+            message =
+                "acceptance bar: in-scope pass-rate ${"%.1f".format(report.overallPercent)}% < 80% " +
+                    "(${report.totalPassed}/${report.totalInScope}); report at $outPath",
         )
     }
 }

@@ -20,7 +20,7 @@ public class EncodedImage internal constructor(
     /** A fresh copy of the encoded bytes. */
     public fun toByteArray(): ByteArray = data.copyOf()
 
-    override fun equals(other: Any?): Boolean = other is EncodedImage && data.contentEquals(other.data)
+    override fun equals(other: Any?): Boolean = other is EncodedImage && data.contentEquals(other = other.data)
 
     override fun hashCode(): Int = data.contentHashCode()
 

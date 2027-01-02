@@ -52,17 +52,17 @@ class VectorEffectParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" vector-effect="non-scaling-stroke"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" vector-effect="non-scaling-stroke"/></svg>""",
                 )
             val rect =
                 result.doc.root.children
                     .single() as?
                     com.parsleyj.vektor.core.model.SvgRect
-                    ?: fail("expected SvgRect")
+                    ?: fail(message = "expected SvgRect")
             assertEquals(
-                VectorEffect.NonScalingStroke,
-                rect.style.vectorEffect,
-                "vector-effect=non-scaling-stroke must parse to VectorEffect.NonScalingStroke",
+                expected = VectorEffect.NonScalingStroke,
+                actual = rect.style.vectorEffect,
+                message = "vector-effect=non-scaling-stroke must parse to VectorEffect.NonScalingStroke",
             )
         }
 
@@ -70,16 +70,16 @@ class VectorEffectParseTest {
     fun `vector-effect none parses to None`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><rect width="10" height="10" vector-effect="none"/></svg>""")
+                VektorParser.parse(xml = """<svg><rect width="10" height="10" vector-effect="none"/></svg>""")
             val rect =
                 result.doc.root.children
                     .single() as?
                     com.parsleyj.vektor.core.model.SvgRect
-                    ?: fail("expected SvgRect")
+                    ?: fail(message = "expected SvgRect")
             assertEquals(
-                VectorEffect.None,
-                rect.style.vectorEffect,
-                "vector-effect=none must parse to VectorEffect.None",
+                expected = VectorEffect.None,
+                actual = rect.style.vectorEffect,
+                message = "vector-effect=none must parse to VectorEffect.None",
             )
         }
 
@@ -88,16 +88,16 @@ class VectorEffectParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" vector-effect="non-rotation"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" vector-effect="non-rotation"/></svg>""",
                 )
             val rect =
                 result.doc.root.children
                     .single() as?
                     com.parsleyj.vektor.core.model.SvgRect
-                    ?: fail("expected SvgRect")
+                    ?: fail(message = "expected SvgRect")
             assertNull(
-                rect.style.vectorEffect,
-                "unsupported vector-effect keyword must leave the field null (unset)",
+                actual = rect.style.vectorEffect,
+                message = "unsupported vector-effect keyword must leave the field null (unset)",
             )
         }
 
@@ -115,26 +115,26 @@ class VectorEffectParseTest {
         runTest {
             val presentationResult =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" vector-effect="non-scaling-stroke"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" vector-effect="non-scaling-stroke"/></svg>""",
                 )
             val styleResult =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" style="vector-effect:non-scaling-stroke"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" style="vector-effect:non-scaling-stroke"/></svg>""",
                 )
             val presentationRect =
                 presentationResult.doc.root.children
                     .single() as?
                     com.parsleyj.vektor.core.model.SvgRect
-                    ?: fail("expected SvgRect for presentation-attribute doc")
+                    ?: fail(message = "expected SvgRect for presentation-attribute doc")
             val styleRect =
                 styleResult.doc.root.children
                     .single() as?
                     com.parsleyj.vektor.core.model.SvgRect
-                    ?: fail("expected SvgRect for style-attribute doc")
+                    ?: fail(message = "expected SvgRect for style-attribute doc")
             assertEquals(
-                presentationRect.style.vectorEffect,
-                styleRect.style.vectorEffect,
-                "vector-effect parsed via style= must equal the presentation-attribute form",
+                expected = presentationRect.style.vectorEffect,
+                actual = styleRect.style.vectorEffect,
+                message = "vector-effect parsed via style= must equal the presentation-attribute form",
             )
         }
 
@@ -155,19 +155,20 @@ class VectorEffectParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<g transform="scale(4)">""" +
-                        """<rect x="2" y="2" width="10" height="10" """ +
-                        """stroke="red" stroke-width="2" vector-effect="non-scaling-stroke"/>""" +
-                        """</g>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<g transform="scale(4)">""" +
+                            """<rect x="2" y="2" width="10" height="10" """ +
+                            """stroke="red" stroke-width="2" vector-effect="non-scaling-stroke"/>""" +
+                            """</g>""" +
+                            """</svg>""",
                 )
-            val leaf = extractScaledRectLeaf(VektorPipeline.renderTree(result.doc))
-            val stroke = leaf.stroke.let(::assertNotNull)
+            val leaf = extractScaledRectLeaf(tree = VektorPipeline.renderTree(document = result.doc))
+            val stroke = leaf.stroke.let(block = ::assertNotNull)
             assertEquals(
-                0.5f,
-                stroke.width,
-                "non-scaling-stroke under scale(4): projected width must be authored(2) / scale(4) = 0.5",
+                expected = 0.5f,
+                actual = stroke.width,
+                message = "non-scaling-stroke under scale(4): projected width must be authored(2) / scale(4) = 0.5",
             )
         }
 
@@ -189,19 +190,20 @@ class VectorEffectParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<g transform="scale(4)">""" +
-                        """<rect x="2" y="2" width="10" height="10" """ +
-                        """stroke="red" stroke-width="2" vector-effect="none"/>""" +
-                        """</g>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<g transform="scale(4)">""" +
+                            """<rect x="2" y="2" width="10" height="10" """ +
+                            """stroke="red" stroke-width="2" vector-effect="none"/>""" +
+                            """</g>""" +
+                            """</svg>""",
                 )
-            val leaf = extractScaledRectLeaf(VektorPipeline.renderTree(result.doc))
-            val stroke = leaf.stroke.let(::assertNotNull)
+            val leaf = extractScaledRectLeaf(tree = VektorPipeline.renderTree(document = result.doc))
+            val stroke = leaf.stroke.let(block = ::assertNotNull)
             assertEquals(
-                2f,
-                stroke.width,
-                "vector-effect=none under scale(4): projected width must stay at authored 2",
+                expected = 2f,
+                actual = stroke.width,
+                message = "vector-effect=none under scale(4): projected width must stay at authored 2",
             )
         }
 }
@@ -215,9 +217,9 @@ class VectorEffectParseTest {
  * svgRoot (Container) → gWrapper (Container) → leaf (PathLike).
  */
 private fun extractScaledRectLeaf(tree: List<Renderable>): PathLike {
-    val svgRoot = extractContainer(tree.single(), "svg root")
-    val gWrapper = extractContainer(svgRoot.children.single(), "g wrapper")
-    return extractPathLikeVe(gWrapper.children.single(), "rect leaf")
+    val svgRoot = extractContainer(node = tree.single(), label = "svg root")
+    val gWrapper = extractContainer(node = svgRoot.children.single(), label = "g wrapper")
+    return extractPathLikeVe(node = gWrapper.children.single(), label = "rect leaf")
 }
 
 private fun extractContainer(
@@ -231,7 +233,7 @@ private fun extractContainer(
         is ImageLike,
         is TextLike,
         is SlotMarker,
-        -> fail("expected Container for $label, got ${node::class.simpleName}")
+        -> fail(message = "expected Container for $label, got ${node::class.simpleName}")
     }
 
 private fun extractPathLikeVe(
@@ -245,5 +247,5 @@ private fun extractPathLikeVe(
         is ImageLike,
         is TextLike,
         is SlotMarker,
-        -> fail("expected PathLike for $label, got ${node::class.simpleName}")
+        -> fail(message = "expected PathLike for $label, got ${node::class.simpleName}")
     }

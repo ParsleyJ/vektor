@@ -31,21 +31,21 @@ class CatalogScrollRestorationTest {
             waitForIdle()
 
             // "Debug overlay" is the last row of the last group.
-            onNode(hasScrollAction()).performScrollToNode(hasText("Debug overlay"))
+            onNode(matcher = hasScrollAction()).performScrollToNode(matcher = hasText(text = "Debug overlay"))
             waitForIdle()
 
-            onNodeWithText("Debug overlay").performClick()
+            onNodeWithText(text = "Debug overlay").performClick()
             waitForIdle()
             // Detail screen is up (its top bar shows the title; the catalog
             // list is out of composition).
-            onNodeWithText("‹ Back").assertExists()
+            onNodeWithText(text = "‹ Back").assertExists()
 
-            onNodeWithText("‹ Back").performClick()
+            onNodeWithText(text = "‹ Back").performClick()
             waitForIdle()
 
             // Back on the catalog: the row we scrolled to must still be
             // visible instead of the list having snapped back to the top.
-            onNodeWithText("Debug overlay").assertExists()
-            onNodeWithText("Welcome").assertDoesNotExist()
+            onNodeWithText(text = "Debug overlay").assertExists()
+            onNodeWithText(text = "Welcome").assertDoesNotExist()
         }
 }

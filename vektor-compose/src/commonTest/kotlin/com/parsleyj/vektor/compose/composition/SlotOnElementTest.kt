@@ -40,19 +40,26 @@ class SlotOnElementTest {
     @Test
     fun top_of_group_paints_like_a_shape_in_its_place() =
         runComposeUiTest {
-            var body by mutableStateOf(ELEMENTS.values.first())
+            var body by mutableStateOf(value = ELEMENTS.values.first())
             setContent {
                 Row {
-                    Canvas100(document(body.replace(SLOT_MARK, ""))) {
-                        Slot("s", SlotPlacement.TopOfGroup("tile"), geometry = { SLOT_BOX }) { Fill(SlotBlue) }
+                    Canvas100(svg = document(body = body.replace(oldValue = SLOT_MARK, newValue = ""))) {
+                        Slot(
+                            key = "s",
+                            placement = SlotPlacement.TopOfGroup(id = "tile"),
+                            geometry = { SLOT_BOX },
+                        ) { Fill(color = SlotBlue) }
                     }
-                    TemplateCanvas(document(body.replace(SLOT_MARK, SLOT_SHAPE)), "reference")
+                    TemplateCanvas(
+                        svg = document(body = body.replace(oldValue = SLOT_MARK, newValue = SLOT_SHAPE)),
+                        tag = "reference",
+                    )
                 }
             }
             for (element in ELEMENTS) {
                 body = element.value
                 waitForIdle()
-                assertParity(pixels("c"), pixels("reference"), element.key)
+                assertParity(slotted = pixels(tag = "c"), reference = pixels(tag = "reference"), what = element.key)
             }
         }
 
@@ -60,11 +67,20 @@ class SlotOnElementTest {
     @Test
     fun two_slots_on_one_element_follow_order() =
         runComposeUiTest {
-            var topOrder by mutableStateOf(1)
+            var topOrder by mutableStateOf(value = 1)
             setContent {
-                Canvas100(document(ELEMENTS.getValue("masked rect").replace(SLOT_MARK, ""))) {
-                    Slot("top", SlotPlacement.TopOfGroup("tile"), geometry = { SLOT_BOX }, order = topOrder) { Fill(SlotBlue) }
-                    Slot("above", SlotPlacement.Above("tile"), geometry = { SLOT_BOX }) { Fill(Color.Yellow) }
+                Canvas100(
+                    svg =
+                        document(
+                            body = ELEMENTS.getValue(key = "masked rect").replace(oldValue = SLOT_MARK, newValue = ""),
+                        ),
+                ) {
+                    Slot(key = "top", placement = SlotPlacement.TopOfGroup(id = "tile"), geometry = {
+                        SLOT_BOX
+                    }, order = topOrder) { Fill(color = SlotBlue) }
+                    Slot(key = "above", placement = SlotPlacement.Above(id = "tile"), geometry = {
+                        SLOT_BOX
+                    }) { Fill(color = Color.Yellow) }
                 }
             }
             val expected = mapOf(1 to SlotBlue, 0 to Color.Yellow, -1 to Color.Yellow)
@@ -73,8 +89,22 @@ class SlotOnElementTest {
                 topOrder = entry.key
                 waitForIdle()
                 // The parent group is half opaque over white.
-                val blended = Color((color.red + 1f) / 2f, (color.green + 1f) / 2f, (color.blue + 1f) / 2f)
-                pixels("c").assertColorAt(30f, 30f, blended, TOLERANCE, "order $topOrder against 0")
+                val blended =
+                    Color(
+                        red = (color.red + 1f) / 2f,
+                        green = (color.green + 1f) / 2f,
+                        blue =
+                            (color.blue + 1f) / 2f,
+                    )
+                pixels(
+                    tag = "c",
+                ).assertColorAt(
+                    x = 30f,
+                    y = 30f,
+                    expected = blended,
+                    tolerance = TOLERANCE,
+                    what = "order $topOrder against 0",
+                )
             }
         }
 
@@ -87,25 +117,33 @@ class SlotOnElementTest {
         runComposeUiTest {
             val taps = mutableListOf<String>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         svg = TAPPED,
                         modifier = Modifier.fillMaxSize(),
-                        inputTargets = setOf("next"),
+                        inputTargets = setOf(element = "next"),
                         onInputTarget = { tap -> taps += tap.id },
                     ) {
-                        Slot("under", SlotPlacement.Element("under")) { Box(Modifier.fillMaxSize().clickable { taps += "under" }) }
-                        Slot("s", SlotPlacement.TopOfGroup("tile"), geometry = { SLOT_BOX }) {
-                            Box(Modifier.fillMaxSize().clickable { taps += "slot" })
+                        Slot(key = "under", placement = SlotPlacement.Element(id = "under")) {
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxSize().clickable {
+                                        taps +=
+                                            "under"
+                                    },
+                            )
+                        }
+                        Slot(key = "s", placement = SlotPlacement.TopOfGroup(id = "tile"), geometry = { SLOT_BOX }) {
+                            Box(modifier = Modifier.fillMaxSize().clickable { taps += "slot" })
                         }
                     }
                 }
             }
             waitForIdle()
-            tap(22f, 22f)
-            tap(55f, 55f)
-            tap(80f, 20f)
-            assertEquals(listOf("slot", "next", "under"), taps)
+            tap(x = 22f, y = 22f)
+            tap(x = 55f, y = 55f)
+            tap(x = 80f, y = 20f)
+            assertEquals(expected = listOf("slot", "next", "under"), actual = taps)
         }
 
     /**
@@ -117,25 +155,45 @@ class SlotOnElementTest {
     fun a_use_copy_has_no_slot_of_the_original() =
         runComposeUiTest {
             setContent {
-                Canvas100(DRAWN_TWICE) {
-                    Slot("group", SlotPlacement.TopOfGroup("group"), geometry = { SlotGeometry(Rect(0f, 0f, 10f, 10f)) }) { Fill(SlotBlue) }
-                    Slot("rect", SlotPlacement.TopOfGroup("rect"), geometry = { SlotGeometry(Rect(50f, 0f, 10f, 10f)) }) { Fill(SlotBlue) }
-                    Slot("group use", SlotPlacement.TopOfGroup("group-use"), geometry = { SlotGeometry(Rect(20f, 0f, 10f, 10f)) }) {
-                        Fill(SlotBlue)
+                Canvas100(svg = DRAWN_TWICE) {
+                    Slot(key = "group", placement = SlotPlacement.TopOfGroup(id = "group"), geometry = {
+                        SlotGeometry(box = Rect(x = 0f, y = 0f, width = 10f, height = 10f))
+                    }) { Fill(color = SlotBlue) }
+                    Slot(key = "rect", placement = SlotPlacement.TopOfGroup(id = "rect"), geometry = {
+                        SlotGeometry(box = Rect(x = 50f, y = 0f, width = 10f, height = 10f))
+                    }) { Fill(color = SlotBlue) }
+                    Slot(key = "group use", placement = SlotPlacement.TopOfGroup(id = "group-use"), geometry = {
+                        SlotGeometry(box = Rect(x = 20f, y = 0f, width = 10f, height = 10f))
+                    }) {
+                        Fill(color = SlotBlue)
                     }
-                    Slot("rect use", SlotPlacement.TopOfGroup("rect-use"), geometry = { SlotGeometry(Rect(70f, 50f, 10f, 10f)) }) {
-                        Fill(SlotBlue)
+                    Slot(key = "rect use", placement = SlotPlacement.TopOfGroup(id = "rect-use"), geometry = {
+                        SlotGeometry(box = Rect(x = 70f, y = 50f, width = 10f, height = 10f))
+                    }) {
+                        Fill(color = SlotBlue)
                     }
                 }
             }
             waitForIdle()
-            val px = pixels("c")
-            px.assertColorAt(5f, 5f, SlotBlue, TOLERANCE, "slot on the group")
-            px.assertColorAt(5f, 55f, Color.Red, TOLERANCE, "copy of the group")
-            px.assertColorAt(55f, 5f, SlotBlue, TOLERANCE, "slot on the rect")
-            px.assertColorAt(55f, 55f, Color.Red, TOLERANCE, "copy of the rect")
-            px.assertColorAt(25f, 55f, SlotBlue, TOLERANCE, "slot on the use of the group")
-            px.assertColorAt(75f, 55f, SlotBlue, TOLERANCE, "slot on the use of the rect")
+            val px = pixels(tag = "c")
+            px.assertColorAt(x = 5f, y = 5f, expected = SlotBlue, tolerance = TOLERANCE, what = "slot on the group")
+            px.assertColorAt(x = 5f, y = 55f, expected = Color.Red, tolerance = TOLERANCE, what = "copy of the group")
+            px.assertColorAt(x = 55f, y = 5f, expected = SlotBlue, tolerance = TOLERANCE, what = "slot on the rect")
+            px.assertColorAt(x = 55f, y = 55f, expected = Color.Red, tolerance = TOLERANCE, what = "copy of the rect")
+            px.assertColorAt(
+                x = 25f,
+                y = 55f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "slot on the use of the group",
+            )
+            px.assertColorAt(
+                x = 75f,
+                y = 55f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "slot on the use of the rect",
+            )
         }
 
     /** An id that exists but paints nothing and an id that does not exist each say so, once. */
@@ -144,22 +202,27 @@ class SlotOnElementTest {
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(svg = UNPAINTED, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
                         for (id in listOf("off", "defined", "nowhere")) {
-                            Slot(id, SlotPlacement.TopOfGroup(id), geometry = { SLOT_BOX }) { Fill(SlotBlue) }
+                            Slot(
+                                key = id,
+                                placement = SlotPlacement.TopOfGroup(id = id),
+                                geometry = { SLOT_BOX },
+                            ) { Fill(color = SlotBlue) }
                         }
                     }
                 }
             }
             waitForIdle()
             assertEquals(
-                listOf(
-                    "slot 'off' names element id 'off', which is not in the painted tree; it places nothing",
-                    "slot 'defined' names element id 'defined', which is not in the painted tree; it places nothing",
-                    "slot 'nowhere' names element id 'nowhere', which does not exist; it places nothing",
-                ),
-                issues.map { issue -> issue.message },
+                expected =
+                    listOf(
+                        "slot 'off' names element id 'off', which is not in the painted tree; it places nothing",
+                        "slot 'defined' names element id 'defined', which is not in the painted tree; it places nothing",
+                        "slot 'nowhere' names element id 'nowhere', which does not exist; it places nothing",
+                    ),
+                actual = issues.map { issue -> issue.message },
             )
         }
 
@@ -169,12 +232,16 @@ class SlotOnElementTest {
             val gate = CompletableDeferred<Unit>()
             val issues = mutableListOf<SvgIssue>()
             val ids = listOf("off", "zulu", "alpha", "november", "bravo", "mike", "charlie", "defined")
-            val svg = UNPAINTED.replace("</svg>", """<image href="waiting" width="1" height="1"/></svg>""")
+            val svg =
+                UNPAINTED.replace(
+                    oldValue = "</svg>",
+                    newValue = """<image href="waiting" width="1" height="1"/></svg>""",
+                )
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(
-                        svg,
-                        Modifier.fillMaxSize(),
+                        svg = svg,
+                        modifier = Modifier.fillMaxSize(),
                         assetResolver =
                             AssetResolver {
                                 gate.await()
@@ -183,16 +250,26 @@ class SlotOnElementTest {
                         onIssue = { issues += it },
                     ) {
                         for (id in ids) {
-                            Slot(id, SlotPlacement.TopOfGroup(id), geometry = { SLOT_BOX }) { Fill(SlotBlue) }
+                            Slot(
+                                key = id,
+                                placement = SlotPlacement.TopOfGroup(id = id),
+                                geometry = { SLOT_BOX },
+                            ) { Fill(color = SlotBlue) }
                         }
                     }
                 }
             }
             waitForIdle()
-            assertEquals(emptyList(), issues)
-            gate.complete(Unit)
+            assertEquals(expected = emptyList(), actual = issues)
+            gate.complete(value = Unit)
             waitForIdle()
-            assertEquals(ids, issues.mapNotNull { issue -> ids.firstOrNull { id -> issue.message.startsWith("slot '$id' ") } })
+            assertEquals(
+                expected = ids,
+                actual =
+                    issues.mapNotNull { issue ->
+                        ids.firstOrNull { id -> issue.message.startsWith(prefix = "slot '$id' ") }
+                    },
+            )
         }
 }
 
@@ -201,7 +278,7 @@ private const val TOLERANCE: Float = 3f / 255f
 /** Where the slot is expected in the paint order of an element of [ELEMENTS]. */
 private const val SLOT_MARK = "{slot}"
 private const val SLOT_SHAPE = """<rect x="20" y="20" width="40" height="40" fill="$SLOT_HEX"/>"""
-private val SLOT_BOX = SlotGeometry(Rect(20f, 20f, 40f, 40f))
+private val SLOT_BOX = SlotGeometry(box = Rect(x = 20f, y = 20f, width = 40f, height = 40f))
 
 private const val PNG =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC"
@@ -209,8 +286,10 @@ private const val PNG =
 /** Elements with the id `tile`, by name, each with [SLOT_MARK] where its slot is painted. */
 private val ELEMENTS: Map<String, String> =
     mapOf(
-        "rect" to """<rect id="tile" x="10" y="10" width="40" height="40" fill="#ff0000" stroke="#000000" stroke-width="4"/>{slot}""",
-        "masked rect" to """<rect id="tile" x="10" y="10" width="40" height="40" fill="#ff0000" mask="url(#fade)"/>{slot}""",
+        "rect" to
+            """<rect id="tile" x="10" y="10" width="40" height="40" fill="#ff0000" stroke="#000000" stroke-width="4"/>{slot}""",
+        "masked rect" to
+            """<rect id="tile" x="10" y="10" width="40" height="40" fill="#ff0000" mask="url(#fade)"/>{slot}""",
         "rect with every effect" to
             """<rect id="tile" x="10" y="10" width="40" height="40" fill="#ff0000" mask="url(#fade)" filter="url(#blur)"
                 clip-path="url(#left)" opacity="0.4" transform="rotate(10)" style="mix-blend-mode:multiply"/>{slot}""",
@@ -280,6 +359,15 @@ private fun ComposeUiTest.tap(
     x: Float,
     y: Float,
 ) {
-    onNodeWithTag("canvas").performTouchInput { click(Offset(width * x / 100f, height * y / 100f)) }
+    onNodeWithTag(testTag = "canvas").performTouchInput {
+        click(
+            position =
+                Offset(
+                    x = width * x / 100f,
+                    y =
+                        height * y / 100f,
+                ),
+        )
+    }
     waitForIdle()
 }

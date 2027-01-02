@@ -57,7 +57,7 @@ class LinkActivationDispatchTest {
         runComposeUiTest {
             val activations = mutableListOf<LinkActivation>()
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(
                         document = oneShapeDoc(),
                         modifier = Modifier.fillMaxSize(),
@@ -66,7 +66,10 @@ class LinkActivationDispatchTest {
                 }
             }
             waitForIdle()
-            assertTrue(activations.isEmpty(), "a document with no <a> must never invoke onLinkActivate")
+            assertTrue(
+                actual = activations.isEmpty(),
+                message = "a document with no <a> must never invoke onLinkActivate",
+            )
         }
 
     // 2 — CHARACTERIZATION: the default (null) onLinkActivate must remain
@@ -78,7 +81,7 @@ class LinkActivationDispatchTest {
     fun `the default null onLinkActivate mounts normally`() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(document = oneShapeDoc(), modifier = Modifier.fillMaxSize())
                 }
             }
@@ -99,25 +102,25 @@ class LinkActivationDispatchTest {
         runComposeUiTest {
             val activations = mutableListOf<LinkActivation>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
-                        document = anchoredRectDoc("https://example.com/target"),
+                        document = anchoredRectDoc(href = "https://example.com/target"),
                         modifier = Modifier.fillMaxSize(),
                         onLinkActivate = { activations += it },
                     )
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput {
-                click(Offset(width * 0.4f, height * 0.5f))
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                click(position = Offset(x = width * 0.4f, y = height * 0.5f))
             }
             waitForIdle()
             assertEquals(
-                1,
-                activations.size,
-                "tapping inside the container <a> region must invoke onLinkActivate exactly once; got $activations",
+                expected = 1,
+                actual = activations.size,
+                message = "tapping inside the container <a> region must invoke onLinkActivate exactly once; got $activations",
             )
-            assertEquals("https://example.com/target", activations.single().href)
+            assertEquals(expected = "https://example.com/target", actual = activations.single().href)
         }
 
     // 4 — an INLINE <a> inside <text> activates
@@ -132,25 +135,25 @@ class LinkActivationDispatchTest {
         runComposeUiTest {
             val activations = mutableListOf<LinkActivation>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
-                        document = inlineAnchoredTextDoc("https://example.com/inline-target"),
+                        document = inlineAnchoredTextDoc(href = "https://example.com/inline-target"),
                         modifier = Modifier.fillMaxSize(),
                         onLinkActivate = { activations += it },
                     )
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput {
-                click(Offset(width * 0.6f, height * 0.45f))
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                click(position = Offset(x = width * 0.6f, y = height * 0.45f))
             }
             waitForIdle()
             assertEquals(
-                1,
-                activations.size,
-                "tapping inside the inline <a>'s text region must invoke onLinkActivate exactly once; got $activations",
+                expected = 1,
+                actual = activations.size,
+                message = "tapping inside the inline <a>'s text region must invoke onLinkActivate exactly once; got $activations",
             )
-            assertEquals("https://example.com/inline-target", activations.single().href)
+            assertEquals(expected = "https://example.com/inline-target", actual = activations.single().href)
         }
 
     // 5 — guards over-eager dispatch: a tap far outside any anchor's
@@ -164,20 +167,23 @@ class LinkActivationDispatchTest {
         runComposeUiTest {
             val activations = mutableListOf<LinkActivation>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
-                        document = anchoredRectDoc("https://example.com/target"),
+                        document = anchoredRectDoc(href = "https://example.com/target"),
                         modifier = Modifier.fillMaxSize(),
                         onLinkActivate = { activations += it },
                     )
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput {
-                click(Offset(width * 0.05f, height * 0.05f))
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                click(position = Offset(x = width * 0.05f, y = height * 0.05f))
             }
             waitForIdle()
-            assertTrue(activations.isEmpty(), "tapping outside any anchor region must not invoke onLinkActivate; got $activations")
+            assertTrue(
+                actual = activations.isEmpty(),
+                message = "tapping outside any anchor region must not invoke onLinkActivate; got $activations",
+            )
         }
 
     // 6 — a text answers taps where its letters are, not in all of the
@@ -190,25 +196,28 @@ class LinkActivationDispatchTest {
         runComposeUiTest {
             val activations = mutableListOf<LinkActivation>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
-                        document = inlineAnchoredTextDoc("https://example.com/inline-target"),
+                        document = inlineAnchoredTextDoc(href = "https://example.com/inline-target"),
                         modifier = Modifier.fillMaxSize(),
                         onLinkActivate = { activations += it },
                     )
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput {
-                click(Offset(width * 0.3f, height * 0.45f))
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                click(position = Offset(x = width * 0.3f, y = height * 0.45f))
             }
             waitForIdle()
-            assertTrue(activations.isEmpty(), "the letters start to the right of this tap; got $activations")
+            assertTrue(
+                actual = activations.isEmpty(),
+                message = "the letters start to the right of this tap; got $activations",
+            )
         }
 
     private fun oneShapeDoc(): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 rect(x = 20f, y = 30f, width = 40f, height = 40f)
             }
         }
@@ -216,7 +225,7 @@ class LinkActivationDispatchTest {
     /** A container `<a href="[href]">` wrapping a rect at (20,30)-(60,70) in a 100×100 viewBox. */
     private fun anchoredRectDoc(href: String): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 g(href = href) {
                     rect(x = 20f, y = 30f, width = 40f, height = 40f)
                 }
@@ -228,9 +237,15 @@ class LinkActivationDispatchTest {
         val anchoredTspan =
             SvgTextRun.Tspan(
                 href = href,
-                runs = persistentListOf(SvgTextRun.Text("Link")),
+                runs = persistentListOf(SvgTextRun.Text(content = "Link")),
             )
         val text = Build.text(x = 50f, y = 50f, runs = persistentListOf(anchoredTspan))
-        return Build.document(Build.svg(viewBox = Rect(0f, 0f, 100f, 100f), children = persistentListOf(text)))
+        return Build.document(
+            root =
+                Build.svg(
+                    viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                    children = persistentListOf(text),
+                ),
+        )
     }
 }

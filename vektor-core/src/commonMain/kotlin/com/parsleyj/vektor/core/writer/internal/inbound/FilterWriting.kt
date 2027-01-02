@@ -11,37 +11,47 @@ internal fun filterElement(
     f: SvgFilter,
     scope: WriteScope,
 ): XmlNode.Element {
-    if (f.primitives.any(::hasOnlyPicture)) {
-        scope.unsupported(FILTER_ELEMENT, f.id, "has an <feImage> with a resolved asset and no href; it is written empty")
+    if (f.primitives.any(predicate = ::hasOnlyPicture)) {
+        scope.unsupported(
+            element = FILTER_ELEMENT,
+            id = f.id,
+            what = "has an <feImage> with a resolved asset and no href; it is written empty",
+        )
     }
-    if (f.primitives.any { p -> resultNames(p).any { it.isEmpty() || it != it.trim() } }) {
-        scope.unsupported(FILTER_ELEMENT, f.id, "has a result name that is empty or has spaces around it, which a reader takes away")
+    if (f.primitives.any { p -> resultNames(p = p).any { it.isEmpty() || it != it.trim() } }) {
+        scope.unsupported(
+            element = FILTER_ELEMENT,
+            id = f.id,
+            what = "has a result name that is empty or has spaces around it, which a reader takes away",
+        )
     }
     return element(
-        FILTER_ELEMENT,
-        f,
-        scope,
-        buildList {
-            attr("x", f.x?.let(::length))
-            attr("y", f.y?.let(::length))
-            attr("width", f.width?.let(::length))
-            attr("height", f.height?.let(::length))
-            when (f.filterUnits) {
-                FilterUnits.USER_SPACE_ON_USE -> attr("filterUnits", USER_SPACE)
-                FilterUnits.OBJECT_BOUNDING_BOX -> Unit
-            }
-            when (f.primitiveUnits) {
-                FilterUnits.USER_SPACE_ON_USE -> Unit
-                FilterUnits.OBJECT_BOUNDING_BOX -> attr("primitiveUnits", BOUNDING_BOX)
-            }
-            filterColorSpace(f.colorInterpolationOverride)
-        },
-        null,
-        f.primitives.map(::primitiveElement),
+        name = FILTER_ELEMENT,
+        node = f,
+        scope = scope,
+        attributes =
+            buildList {
+                attr(name = "x", value = f.x?.let(block = ::length))
+                attr(name = "y", value = f.y?.let(block = ::length))
+                attr(name = "width", value = f.width?.let(block = ::length))
+                attr(name = "height", value = f.height?.let(block = ::length))
+                when (f.filterUnits) {
+                    FilterUnits.USER_SPACE_ON_USE -> attr(name = "filterUnits", value = USER_SPACE)
+                    FilterUnits.OBJECT_BOUNDING_BOX -> Unit
+                }
+                when (f.primitiveUnits) {
+                    FilterUnits.USER_SPACE_ON_USE -> Unit
+                    FilterUnits.OBJECT_BOUNDING_BOX -> attr(name = "primitiveUnits", value = BOUNDING_BOX)
+                }
+                filterColorSpace(isLinear = f.colorInterpolationOverride)
+            },
+        style = null,
+        children = f.primitives.map(transform = ::primitiveElement),
     )
 }
 
-private fun hasOnlyPicture(p: FilterPrimitive): Boolean = p is FilterPrimitive.Image && p.href.isBlank() && p.image is ImageRef.Resolved
+private fun hasOnlyPicture(p: FilterPrimitive): Boolean =
+    p is FilterPrimitive.Image && p.href.isBlank() && p.image is ImageRef.Resolved
 
 /** The names of results that [p] reads and gives. */
 private fun resultNames(p: FilterPrimitive): List<String> {
@@ -49,11 +59,11 @@ private fun resultNames(p: FilterPrimitive): List<String> {
         when (p) {
             is FilterPrimitive.Merge -> p.nodeInputs
 
-            is FilterPrimitive.Blend -> listOf(p.input2)
+            is FilterPrimitive.Blend -> listOf(element = p.input2)
 
-            is FilterPrimitive.Composite -> listOf(p.input2)
+            is FilterPrimitive.Composite -> listOf(element = p.input2)
 
-            is FilterPrimitive.DisplacementMap -> listOf(p.input2)
+            is FilterPrimitive.DisplacementMap -> listOf(element = p.input2)
 
             is FilterPrimitive.GaussianBlur,
             is FilterPrimitive.DropShadow,
@@ -75,68 +85,103 @@ private fun resultNames(p: FilterPrimitive): List<String> {
 
 private fun primitiveElement(p: FilterPrimitive): XmlNode.Element =
     when (p) {
-        is FilterPrimitive.GaussianBlur -> element("feGaussianBlur", p, listOf(deviation(p.stdDeviation)))
+        is FilterPrimitive.GaussianBlur ->
+            element(
+                name = "feGaussianBlur",
+                primitive = p,
+                own = listOf(element = deviation(v = p.stdDeviation)),
+            )
 
-        is FilterPrimitive.DropShadow -> element("feDropShadow", p, shadowAttributes(p))
+        is FilterPrimitive.DropShadow -> element(name = "feDropShadow", primitive = p, own = shadowAttributes(p = p))
 
-        is FilterPrimitive.Flood -> element("feFlood", p, flood(p.floodColor, p.floodOpacity))
+        is FilterPrimitive.Flood ->
+            element(
+                name = "feFlood",
+                primitive = p,
+                own = flood(color = p.floodColor, opacity = p.floodOpacity),
+            )
 
-        is FilterPrimitive.ColorMatrix -> element("feColorMatrix", p, colorMatrixAttributes(p.type))
+        is FilterPrimitive.ColorMatrix ->
+            element(
+                name = "feColorMatrix",
+                primitive = p,
+                own = colorMatrixAttributes(type = p.type),
+            )
 
-        is FilterPrimitive.Offset -> element("feOffset", p, offsets(p.dx, p.dy))
+        is FilterPrimitive.Offset -> element(name = "feOffset", primitive = p, own = offsets(dx = p.dx, dy = p.dy))
 
-        is FilterPrimitive.Morphology -> element("feMorphology", p, morphologyAttributes(p))
+        is FilterPrimitive.Morphology ->
+            element(
+                name = "feMorphology",
+                primitive = p,
+                own = morphologyAttributes(p = p),
+            )
 
-        is FilterPrimitive.ConvolveMatrix -> element("feConvolveMatrix", p, convolutionAttributes(p))
+        is FilterPrimitive.ConvolveMatrix ->
+            element(
+                name = "feConvolveMatrix",
+                primitive = p,
+                own = convolutionAttributes(p = p),
+            )
 
-        is FilterPrimitive.Blend -> element("feBlend", p, blendAttributes(p))
+        is FilterPrimitive.Blend -> element(name = "feBlend", primitive = p, own = blendAttributes(p = p))
 
-        is FilterPrimitive.Composite -> element("feComposite", p, compositeAttributes(p))
+        is FilterPrimitive.Composite -> element(name = "feComposite", primitive = p, own = compositeAttributes(p = p))
 
-        is FilterPrimitive.DisplacementMap -> element("feDisplacementMap", p, displacementAttributes(p))
+        is FilterPrimitive.DisplacementMap ->
+            element(
+                name = "feDisplacementMap",
+                primitive = p,
+                own = displacementAttributes(p = p),
+            )
 
-        is FilterPrimitive.Tile -> element("feTile", p, emptyList())
+        is FilterPrimitive.Tile -> element(name = "feTile", primitive = p, own = emptyList())
 
-        is FilterPrimitive.Turbulence -> element("feTurbulence", p, turbulenceAttributes(p))
+        is FilterPrimitive.Turbulence ->
+            element(
+                name = "feTurbulence",
+                primitive = p,
+                own = turbulenceAttributes(p = p),
+            )
 
         is FilterPrimitive.Image,
         is FilterPrimitive.ComponentTransfer,
         is FilterPrimitive.Merge,
         is FilterPrimitive.DiffuseLighting,
         is FilterPrimitive.SpecularLighting,
-        -> compoundElement(p)
+        -> compoundElement(p = p)
     }
 
 /** The primitives that hold other elements or show one. */
 private fun compoundElement(p: FilterPrimitive): XmlNode.Element =
     when (p) {
         is FilterPrimitive.Image -> {
-            element("feImage", p, imageAttributes(p))
+            element(name = "feImage", primitive = p, own = imageAttributes(p = p))
         }
 
         is FilterPrimitive.ComponentTransfer -> {
-            element("feComponentTransfer", p, emptyList(), transferElements(p))
+            element(name = "feComponentTransfer", primitive = p, own = emptyList(), children = transferElements(p = p))
         }
 
         is FilterPrimitive.Merge -> {
-            element("feMerge", p, emptyList(), mergeNodes(p))
+            element(name = "feMerge", primitive = p, own = emptyList(), children = mergeNodes(p = p))
         }
 
         is FilterPrimitive.DiffuseLighting -> {
             element(
-                "feDiffuseLighting",
-                p,
-                diffuseAttributes(p),
-                listOfNotNull(p.light?.let(::lightElement)),
+                name = "feDiffuseLighting",
+                primitive = p,
+                own = diffuseAttributes(p = p),
+                children = listOfNotNull(element = p.light?.let(block = ::lightElement)),
             )
         }
 
         is FilterPrimitive.SpecularLighting -> {
             element(
-                "feSpecularLighting",
-                p,
-                specularAttributes(p),
-                listOfNotNull(p.light?.let(::lightElement)),
+                name = "feSpecularLighting",
+                primitive = p,
+                own = specularAttributes(p = p),
+                children = listOfNotNull(element = p.light?.let(block = ::lightElement)),
             )
         }
 
@@ -153,7 +198,7 @@ private fun compoundElement(p: FilterPrimitive): XmlNode.Element =
         is FilterPrimitive.Tile,
         is FilterPrimitive.Turbulence,
         -> {
-            error("not a compound primitive: ${p::class}")
+            error(message = "not a compound primitive: ${p::class}")
         }
     }
 
@@ -165,17 +210,18 @@ private fun element(
     children: List<XmlNode> = emptyList(),
 ): XmlNode.Element =
     XmlNode.Element(
-        name,
-        buildList {
-            val region = primitive.subregion
-            attr("x", region?.x?.let(::length))
-            attr("y", region?.y?.let(::length))
-            attr("width", region?.width?.let(::length))
-            attr("height", region?.height?.let(::length))
-            filterColorSpace(primitive.colorInterpolationLinear)
-            attr("in", primitive.input)
-            addAll(own)
-            attr("result", primitive.result)
-        },
-        children,
+        name = name,
+        attributes =
+            buildList {
+                val region = primitive.subregion
+                attr(name = "x", value = region?.x?.let(block = ::length))
+                attr(name = "y", value = region?.y?.let(block = ::length))
+                attr(name = "width", value = region?.width?.let(block = ::length))
+                attr(name = "height", value = region?.height?.let(block = ::length))
+                filterColorSpace(isLinear = primitive.colorInterpolationLinear)
+                attr(name = "in", value = primitive.input)
+                addAll(elements = own)
+                attr(name = "result", value = primitive.result)
+            },
+        children = children,
     )

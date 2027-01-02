@@ -40,7 +40,7 @@ import kotlin.test.fail
  * [com.parsleyj.vektor.core.projection.internal.domain.ProjectionScope.lower].
  */
 class ClipResolutionUnitTest {
-    private val bounds = Rect(0f, 0f, 10f, 10f)
+    private val bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f)
 
     // ---- None: the lenient corners ---------------------------------------------
 
@@ -49,25 +49,34 @@ class ClipResolutionUnitTest {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
         // No clip-path form means the lowering seam is never consulted, so the
         // default fail-on-invoke stub from projectionTestScope is sufficient.
-        val scope = projectionTestScope(doc)
-        val r = ClipProjection.project(scope, clipPath = null, targetBounds = bounds)
-        assertEquals(ClipResolution.None, r)
+        val scope = projectionTestScope(doc = doc)
+        val r = ClipProjection.project(scope = scope, clipPath = null, targetBounds = bounds)
+        assertEquals(expected = ClipResolution.None, actual = r)
     }
 
     @Test
     fun `a cyclic refId already in visited resolves to None`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val scope = projectionTestScope(doc, visited = setOf("c"))
-        val r = ClipProjection.project(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
-        assertEquals(ClipResolution.None, r, "a reference cycle is leniently ignored, not Hidden")
+        val scope = projectionTestScope(doc = doc, visited = setOf(element = "c"))
+        val r = ClipProjection.project(scope = scope, clipPath = ClipPathValue.Ref(id = "c"), targetBounds = bounds)
+        assertEquals(
+            expected = ClipResolution.None,
+            actual = r,
+            message = "a reference cycle is leniently ignored, not Hidden",
+        )
     }
 
     @Test
     fun `a missing refId resolves to None`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val scope = projectionTestScope(doc)
-        val r = ClipProjection.project(scope, clipPath = ClipPathValue.Ref("absent"), targetBounds = bounds)
-        assertEquals(ClipResolution.None, r)
+        val scope = projectionTestScope(doc = doc)
+        val r =
+            ClipProjection.project(
+                scope = scope,
+                clipPath = ClipPathValue.Ref(id = "absent"),
+                targetBounds = bounds,
+            )
+        assertEquals(expected = ClipResolution.None, actual = r)
     }
 
     @Test
@@ -79,9 +88,14 @@ class ClipResolutionUnitTest {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "notClip")
                 }
             }
-        val scope = projectionTestScope(doc)
-        val r = ClipProjection.project(scope, clipPath = ClipPathValue.Ref("notClip"), targetBounds = bounds)
-        assertEquals(ClipResolution.None, r)
+        val scope = projectionTestScope(doc = doc)
+        val r =
+            ClipProjection.project(
+                scope = scope,
+                clipPath = ClipPathValue.Ref(id = "notClip"),
+                targetBounds = bounds,
+            )
+        assertEquals(expected = ClipResolution.None, actual = r)
     }
 
     // ---- Hidden: empty clip region ---------------------------------------------
@@ -89,17 +103,17 @@ class ClipResolutionUnitTest {
     @Test
     fun `an empty clipPath resolves to Hidden`() {
         val doc = docWithClip(id = "c") { /* no children */ }
-        val scope = projectionTestScope(doc)
-        val r = ClipProjection.project(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
-        assertEquals(ClipResolution.Hidden, r, "an empty clip region renders nothing")
+        val scope = projectionTestScope(doc = doc)
+        val r = ClipProjection.project(scope = scope, clipPath = ClipPathValue.Ref(id = "c"), targetBounds = bounds)
+        assertEquals(expected = ClipResolution.Hidden, actual = r, message = "an empty clip region renders nothing")
     }
 
     @Test
     fun `a clipPath whose only child lowers to nothing resolves to Hidden`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val scope = projectionTestScope(doc, lower = clipSilhouetteLowering { _, _ -> null })
-        val r = ClipProjection.project(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
-        assertEquals(ClipResolution.Hidden, r)
+        val scope = projectionTestScope(doc = doc, lower = clipSilhouetteLowering { _, _ -> null })
+        val r = ClipProjection.project(scope = scope, clipPath = ClipPathValue.Ref(id = "c"), targetBounds = bounds)
+        assertEquals(expected = ClipResolution.Hidden, actual = r)
     }
 
     // ---- Clipped: harvested via the injected lowering --------------------------
@@ -107,22 +121,26 @@ class ClipResolutionUnitTest {
     @Test
     fun `a clipPath child lowered to a PathLike resolves to Clipped carrying its geometry`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val lowered = stubPathLike(square(2f))
-        val scope = projectionTestScope(doc, lower = clipSilhouetteLowering { _, _ -> lowered })
-        val r = ClipProjection.project(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
+        val lowered = stubPathLike(path = square(side = 2f))
+        val scope = projectionTestScope(doc = doc, lower = clipSilhouetteLowering { _, _ -> lowered })
+        val r = ClipProjection.project(scope = scope, clipPath = ClipPathValue.Ref(id = "c"), targetBounds = bounds)
         val def =
             when (r) {
-                ClipResolution.None -> fail("expected Clipped, got None")
-                ClipResolution.Hidden -> fail("expected Clipped, got Hidden")
-                is ClipResolution.Masked -> fail("expected Clipped, got Masked")
+                ClipResolution.None -> fail(message = "expected Clipped, got None")
+                ClipResolution.Hidden -> fail(message = "expected Clipped, got Hidden")
+                is ClipResolution.Masked -> fail(message = "expected Clipped, got Masked")
                 is ClipResolution.Clipped -> r.definition
             }
         val child = def.children.single()
-        assertEquals(lowered.path, child.path, "the clip geometry is the lowered child's path")
-        assertEquals(FillRule.NonZero, child.fillRule, "clip-rule defaults to nonzero")
+        assertEquals(
+            expected = lowered.path,
+            actual = child.path,
+            message = "the clip geometry is the lowered child's path",
+        )
+        assertEquals(expected = FillRule.NonZero, actual = child.fillRule, message = "clip-rule defaults to nonzero")
         // USER_SPACE_ON_USE + identity clipPath transform -> child ctm is the lowered ctm.
-        assertEquals(lowered.ctm, child.ctm)
-        assertNull(def.intersect, "no clip-path on the <clipPath> element -> no chained intersect")
+        assertEquals(expected = lowered.ctm, actual = child.ctm)
+        assertNull(actual = def.intersect, message = "no clip-path on the <clipPath> element -> no chained intersect")
     }
 
     @Test
@@ -133,24 +151,24 @@ class ClipResolutionUnitTest {
             }
         val scope =
             projectionTestScope(
-                doc,
+                doc = doc,
                 lower =
                     clipSilhouetteLowering {
                         _,
                         _,
                         ->
-                        stubPathLike(square(2f)).copy(fillRule = FillRule.EvenOdd)
+                        stubPathLike(path = square(side = 2f)).copy(fillRule = FillRule.EvenOdd)
                     },
             )
-        val r = ClipProjection.project(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
+        val r = ClipProjection.project(scope = scope, clipPath = ClipPathValue.Ref(id = "c"), targetBounds = bounds)
         val def =
             when (r) {
-                ClipResolution.None -> fail("expected Clipped, got None")
-                ClipResolution.Hidden -> fail("expected Clipped, got Hidden")
-                is ClipResolution.Masked -> fail("expected Clipped, got Masked")
+                ClipResolution.None -> fail(message = "expected Clipped, got None")
+                ClipResolution.Hidden -> fail(message = "expected Clipped, got Hidden")
+                is ClipResolution.Masked -> fail(message = "expected Clipped, got Masked")
                 is ClipResolution.Clipped -> r.definition
             }
-        assertEquals(FillRule.EvenOdd, def.children.single().fillRule)
+        assertEquals(expected = FillRule.EvenOdd, actual = def.children.single().fillRule)
     }
 
     @Test
@@ -159,16 +177,19 @@ class ClipResolutionUnitTest {
         val seenVisited = mutableListOf<Set<String>>()
         val scope =
             projectionTestScope(
-                doc,
+                doc = doc,
                 lower =
                     clipSilhouetteLowering { _, visited ->
                         seenVisited += visited
-                        stubPathLike(square(2f))
+                        stubPathLike(path = square(side = 2f))
                     },
             )
-        ClipProjection.project(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
-        assertEquals(1, seenVisited.size, "the single clip child is lowered exactly once")
-        assertTrue("c" in seenVisited.single(), "refId is added to visited before lowering children (cycle guard)")
+        ClipProjection.project(scope = scope, clipPath = ClipPathValue.Ref(id = "c"), targetBounds = bounds)
+        assertEquals(expected = 1, actual = seenVisited.size, message = "the single clip child is lowered exactly once")
+        assertTrue(
+            actual = "c" in seenVisited.single(),
+            message = "refId is added to visited before lowering children (cycle guard)",
+        )
     }
 }
 
@@ -184,13 +205,14 @@ private fun docWithClip(
 
 private fun square(side: Float): PathData =
     PathData(
-        persistentListOf(
-            PathCommand.MoveTo(0f, 0f),
-            PathCommand.LineTo(side, 0f),
-            PathCommand.LineTo(side, side),
-            PathCommand.LineTo(0f, side),
-            PathCommand.Close,
-        ),
+        commands =
+            persistentListOf(
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = side, y = 0f),
+                PathCommand.LineTo(x = side, y = side),
+                PathCommand.LineTo(x = 0f, y = side),
+                PathCommand.Close,
+            ),
     )
 
 private fun stubPathLike(path: PathData): PathLike =
@@ -201,5 +223,5 @@ private fun stubPathLike(path: PathData): PathLike =
         fill = ResolvedPaint.None,
         fillRule = FillRule.NonZero,
         stroke = null,
-        bounds = Rect(0f, 0f, 2f, 2f),
+        bounds = Rect(x = 0f, y = 0f, width = 2f, height = 2f),
     )

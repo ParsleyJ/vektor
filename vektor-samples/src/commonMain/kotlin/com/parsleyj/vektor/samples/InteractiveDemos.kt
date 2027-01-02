@@ -55,15 +55,15 @@ private const val SCALE_OPTION_VERTICAL_INSET_DP = 8
 @Composable
 internal fun ContentScaleDemo() {
     val doc = remember { buildInitialDocument().doc }
-    var contentScale by remember { mutableStateOf<ContentScale>(ContentScale.Fit) }
-    Column(verticalArrangement = Arrangement.spacedBy(DEMO_CONTROL_GAP_DP.dp)) {
+    var contentScale by remember { mutableStateOf<ContentScale>(value = ContentScale.Fit) }
+    Column(verticalArrangement = Arrangement.spacedBy(space = DEMO_CONTROL_GAP_DP.dp)) {
         ContentScaleSwitcher(selected = contentScale, onSelect = { contentScale = it })
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(INTERACTIVE_CANVAS_HEIGHT_DP.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.outline),
+                    .height(height = INTERACTIVE_CANVAS_HEIGHT_DP.dp)
+                    .border(width = 1.dp, color = MaterialTheme.colorScheme.outline),
             contentAlignment = Alignment.Center,
         ) {
             Vektor(
@@ -87,12 +87,12 @@ internal fun PainterApiDemo() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(PAINTER_CANVAS_HEIGHT_DP.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outline),
+                .height(height = PAINTER_CANVAS_HEIGHT_DP.dp)
+                .border(width = 1.dp, color = MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            painter = rememberSvgPainter(doc, contentScale = ContentScale.Fit),
+            painter = rememberSvgPainter(document = doc, contentScale = ContentScale.Fit),
             contentDescription = "VeKTor sample via SvgPainter",
             modifier = Modifier.fillMaxSize(),
         )
@@ -108,21 +108,21 @@ internal fun PainterApiDemo() {
 @Composable
 internal fun SlotDispatchDemo() {
     val doc = remember { buildInitialDocument().doc }
-    var slotClicks by remember { mutableStateOf(0) }
+    var slotClicks by remember { mutableStateOf(value = 0) }
     Column(
-        verticalArrangement = Arrangement.spacedBy(DEMO_CONTROL_GAP_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(space = DEMO_CONTROL_GAP_DP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(INTERACTIVE_CANVAS_HEIGHT_DP.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.outline),
+                    .height(height = INTERACTIVE_CANVAS_HEIGHT_DP.dp)
+                    .border(width = 1.dp, color = MaterialTheme.colorScheme.outline),
             contentAlignment = Alignment.Center,
         ) {
             Vektor(document = doc, modifier = Modifier.fillMaxSize()) {
-                Slot(key = SLOT_BUTTON_ID, placement = SlotPlacement.Element(SLOT_BUTTON_ID)) {
+                Slot(key = SLOT_BUTTON_ID, placement = SlotPlacement.Element(id = SLOT_BUTTON_ID)) {
                     SlotDemoButton(onClick = { slotClicks++ })
                 }
             }
@@ -143,18 +143,18 @@ internal fun SlotDispatchDemo() {
 @Composable
 internal fun ReactiveMutationDemo() {
     val initial = remember { buildInitialDocument() }
-    var doc by remember { mutableStateOf(initial.doc) }
+    var doc by remember { mutableStateOf(value = initial.doc) }
     val circleId = initial.circleId
     Column(
-        verticalArrangement = Arrangement.spacedBy(DEMO_CONTROL_GAP_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(space = DEMO_CONTROL_GAP_DP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(INTERACTIVE_CANVAS_HEIGHT_DP.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.outline),
+                    .height(height = INTERACTIVE_CANVAS_HEIGHT_DP.dp)
+                    .border(width = 1.dp, color = MaterialTheme.colorScheme.outline),
             contentAlignment = Alignment.Center,
         ) {
             Vektor(
@@ -164,8 +164,8 @@ internal fun ReactiveMutationDemo() {
         }
         Slider(
             modifier = Modifier.fillMaxWidth(),
-            value = doc.get(circleId, SvgCircle.R),
-            onValueChange = { newR -> doc = doc.set(circleId, SvgCircle.R, newR) },
+            value = doc.get(id = circleId, attr = SvgCircle.R),
+            onValueChange = { newR -> doc = doc.set(id = circleId, attr = SvgCircle.R, value = newR) },
             valueRange = MIN_R..MAX_R,
         )
         Text(text = "constant", style = MaterialTheme.typography.bodyMedium)
@@ -185,8 +185,8 @@ internal fun DebugOverlayDemo() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(DEBUG_CANVAS_HEIGHT_DP.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outline),
+                .height(height = DEBUG_CANVAS_HEIGHT_DP.dp)
+                .border(width = 1.dp, color = MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
         Vektor(
@@ -206,7 +206,7 @@ internal fun DebugOverlayDemo() {
 @Composable
 private fun SlotDemoButton(onClick: () -> Unit) {
     Button(onClick = onClick, modifier = Modifier.fillMaxSize()) {
-        Text("Slot!")
+        Text(text = "Slot!")
     }
 }
 
@@ -226,7 +226,7 @@ private fun ContentScaleSwitcher(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(SCALE_OPTION_GAP_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(space = SCALE_OPTION_GAP_DP.dp),
     ) {
         for (option in CONTENT_SCALE_OPTIONS) {
             val label = option.first
@@ -246,10 +246,10 @@ private fun ContentScaleSwitcher(
                 }
             Surface(
                 color = background,
-                shape = RoundedCornerShape(SCALE_OPTION_CORNER_RADIUS_DP.dp),
+                shape = RoundedCornerShape(size = SCALE_OPTION_CORNER_RADIUS_DP.dp),
                 modifier =
                     Modifier
-                        .weight(1f)
+                        .weight(weight = 1f)
                         .clickable { onSelect(scale) },
             ) {
                 Text(

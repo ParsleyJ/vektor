@@ -34,7 +34,7 @@ private const val CLOSE_COMMAND: String = "Z"
  */
 internal fun num(v: Float): String =
     if (v.isFinite()) {
-        v.toString().removeSuffix(WHOLE_NUMBER_SUFFIX)
+        v.toString().removeSuffix(suffix = WHOLE_NUMBER_SUFFIX)
     } else {
         NON_FINITE_MARK
     }
@@ -45,10 +45,10 @@ internal fun num(v: Float): String =
  */
 internal const val NON_FINITE_MARK: String = "\uFFFF"
 
-internal fun numList(values: List<Float>): String = values.joinToString(" ") { num(it) }
+internal fun numList(values: List<Float>): String = values.joinToString(separator = " ") { num(v = it) }
 
 internal fun length(l: Length): String =
-    num(l.value) +
+    num(v = l.value) +
         when (l.unit) {
             LengthUnit.USER -> ""
             LengthUnit.PX -> "px"
@@ -67,14 +67,14 @@ internal fun transform(a: Affine): String? =
     if (a == Affine.identity()) {
         null
     } else {
-        matrix(a)
+        matrix(a = a)
     }
 
-internal fun matrix(a: Affine): String = "$MATRIX_FUNCTION(${numList(listOf(a.a, a.b, a.c, a.d, a.e, a.f))})"
+internal fun matrix(a: Affine): String = "$MATRIX_FUNCTION(${numList(values = listOf(a.a, a.b, a.c, a.d, a.e, a.f))})"
 
-internal fun viewBox(r: Rect): String = numList(listOf(r.x, r.y, r.width, r.height))
+internal fun viewBox(r: Rect): String = numList(values = listOf(r.x, r.y, r.width, r.height))
 
-internal fun points(ps: List<Point>): String = ps.joinToString(" ") { "${num(it.x)},${num(it.y)}" }
+internal fun points(ps: List<Point>): String = ps.joinToString(separator = " ") { "${num(v = it.x)},${num(v = it.y)}" }
 
 /** The attribute value, or null for the default (`xMidYMid meet`), which is then omitted. */
 internal fun preserveAspectRatio(par: PreserveAspectRatio): String? {
@@ -102,13 +102,20 @@ internal fun preserveAspectRatio(par: PreserveAspectRatio): String? {
 
 internal fun pathData(d: PathData): String {
     val written =
-        d.commands.joinToString(" ") { c ->
+        d.commands.joinToString(separator = " ") { c ->
             when (c) {
-                is PathCommand.MoveTo -> "$MOVE_TO_COMMAND ${num(c.x)} ${num(c.y)}"
-                is PathCommand.LineTo -> "$LINE_TO_COMMAND ${num(c.x)} ${num(c.y)}"
-                is PathCommand.CubicTo -> "$CUBIC_TO_COMMAND ${numList(listOf(c.x1, c.y1, c.x2, c.y2, c.x, c.y))}"
-                is PathCommand.QuadTo -> "$QUAD_TO_COMMAND ${numList(listOf(c.x1, c.y1, c.x, c.y))}"
-                is PathCommand.ArcTo -> arc(c)
+                is PathCommand.MoveTo -> "$MOVE_TO_COMMAND ${num(v = c.x)} ${num(v = c.y)}"
+
+                is PathCommand.LineTo -> "$LINE_TO_COMMAND ${num(v = c.x)} ${num(v = c.y)}"
+
+                is PathCommand.CubicTo -> "$CUBIC_TO_COMMAND ${numList(
+                    values = listOf(c.x1, c.y1, c.x2, c.y2, c.x, c.y),
+                )}"
+
+                is PathCommand.QuadTo -> "$QUAD_TO_COMMAND ${numList(values = listOf(c.x1, c.y1, c.x, c.y))}"
+
+                is PathCommand.ArcTo -> arc(c = c)
+
                 is PathCommand.Close -> CLOSE_COMMAND
             }
         }
@@ -139,5 +146,7 @@ private fun arc(c: PathCommand.ArcTo): String {
         } else {
             ARC_FLAG_CLEAR
         }
-    return "$ARC_TO_COMMAND ${numList(listOf(c.rx, c.ry, degrees(c.xAxisRotation)))} $large $sweep ${num(c.x)} ${num(c.y)}"
+    return "$ARC_TO_COMMAND ${numList(
+        values = listOf(c.rx, c.ry, degrees(rad = c.xAxisRotation)),
+    )} $large $sweep ${num(v = c.x)} ${num(v = c.y)}"
 }

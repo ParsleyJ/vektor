@@ -44,7 +44,7 @@ internal class LetterPainter(
      * their colour can take it, also with lines of the same colour.
      */
     private val isGroup: Boolean =
-        node.opacity < 1f && node.runs.any { it.style.stroke != null || !hasOneColour(it.style) }
+        node.opacity < 1f && node.runs.any { it.style.stroke != null || !hasOneColour(style = it.style) }
 
     private val inkOpacity: Float =
         if (isGroup) {
@@ -54,15 +54,22 @@ internal class LetterPainter(
         }
 
     /** The box of the measured letters, which bounding-box units measure; the core only estimates it. */
-    private val box: Rect by lazy(LazyThreadSafetyMode.NONE) { lines.map { it.box }.reduce { all, one -> all.union(one) } }
+    private val box: Rect by lazy(mode = LazyThreadSafetyMode.NONE) {
+        lines.map { it.box }.reduce {
+            all,
+            one,
+            ->
+            all.union(other = one)
+        }
+    }
 
     /** Paint the lines in their order; in neighbours of one style, the outlines of a part come after all its fills. */
     internal fun paint(scope: DrawScope) {
         val visible = lines.filter { it.style.visible }
         if (isGroup) {
-            scope.inLayer(node.localBounds, node.opacity) { paintAll(visible) }
+            scope.inLayer(bounds = node.localBounds, opacity = node.opacity) { paintAll(letters = visible) }
         } else {
-            scope.paintAll(visible)
+            scope.paintAll(letters = visible)
         }
     }
 
@@ -75,7 +82,14 @@ internal class LetterPainter(
                 end++
             }
             for (part in TextPart.entries) {
-                paintOf(part, style)?.let { paintPart(letters.subList(start, end), part, it, style.paintOrder) }
+                paintOf(part = part, style = style)?.let {
+                    paintPart(
+                        letters = letters.subList(fromIndex = start, toIndex = end),
+                        part = part,
+                        paint = it,
+                        order = style.paintOrder,
+                    )
+                }
             }
             start = end
         }
@@ -89,8 +103,13 @@ internal class LetterPainter(
     ) {
         for (slot in order) {
             when (slot) {
-                PaintOrderSlot.FILL -> paintWith(letters, part, paint.fill, Fill)
-                PaintOrderSlot.STROKE -> paint.stroke?.let { paintWith(letters, part, it.paint, it.toComposeStroke()) }
+                PaintOrderSlot.FILL -> paintWith(letters = letters, part = part, paint = paint.fill, style = Fill)
+
+                PaintOrderSlot.STROKE ->
+                    paint.stroke?.let {
+                        paintWith(letters = letters, part = part, paint = it.paint, style = it.toComposeStroke())
+                    }
+
                 PaintOrderSlot.MARKERS -> Unit
             }
         }
@@ -109,19 +128,40 @@ internal class LetterPainter(
 
             is ResolvedPaint.Solid -> {
                 val color = paint.color
-                val ink = Ink(part, ComposeColor(color.r, color.g, color.b, color.a * inkOpacity), style)
-                letters.forEach { it.draw(this, ink) }
+                val ink =
+                    Ink(
+                        part = part,
+                        color =
+                            ComposeColor(
+                                red = color.r,
+                                green = color.g,
+                                blue = color.b,
+                                alpha =
+                                    color.a * inkOpacity,
+                            ),
+                        style = style,
+                    )
+                letters.forEach { it.draw(scope = this, ink = ink) }
             }
 
             is ResolvedPaint.Gradient,
             is ResolvedPaint.Pattern,
             -> {
                 // Not the whole text: each change of style takes a layer.
-                val area = letters.map { it.inkBox(style) }.reduce { all, one -> all.union(one) }.intersect(node.localBounds) ?: return
-                inLayer(area, opacity = 1f) {
-                    val ink = Ink(part, ComposeColor.Black, style)
-                    letters.forEach { it.draw(this, ink) }
-                    replaceInk(onLetters(paint), area)
+                val area =
+                    letters
+                        .map { it.inkBox(fillOrOutline = style) }
+                        .reduce {
+                            all,
+                            one,
+                            ->
+                            all.union(other = one)
+                        }.intersect(other = node.localBounds)
+                        ?: return
+                inLayer(bounds = area, opacity = 1f) {
+                    val ink = Ink(part = part, color = ComposeColor.Black, style = style)
+                    letters.forEach { it.draw(scope = this, ink = ink) }
+                    replaceInk(onLetters(paint = paint), area)
                 }
             }
         }
@@ -130,9 +170,9 @@ internal class LetterPainter(
     /** [paint] with its bounding-box units on the real [box] of the letters. */
     private fun onLetters(paint: ResolvedPaint): ResolvedPaint =
         when (paint) {
-            is ResolvedPaint.Linear -> movedToLetters(paint)?.let { paint.copy(transform = it) } ?: paint
+            is ResolvedPaint.Linear -> movedToLetters(paint = paint)?.let { paint.copy(transform = it) } ?: paint
 
-            is ResolvedPaint.Radial -> movedToLetters(paint)?.let { paint.copy(transform = it) } ?: paint
+            is ResolvedPaint.Radial -> movedToLetters(paint = paint)?.let { paint.copy(transform = it) } ?: paint
 
             ResolvedPaint.None,
             is ResolvedPaint.Solid,
@@ -141,7 +181,7 @@ internal class LetterPainter(
         }
 
     private fun movedToLetters(paint: ResolvedPaint.Gradient): Affine? =
-        paint.boundingBox?.let { boxToBox(it, box) }?.let { it * paint.transform }
+        paint.boundingBox?.let { boxToBox(from = it, to = box) }?.let { it * paint.transform }
 }
 
 /** The map from the box [from] to the box [to]; `null` when there is none. */
@@ -152,7 +192,8 @@ private fun boxToBox(
     val scaleX = to.width / from.width
     val scaleY = to.height / from.height
     return if (scaleX > 0f && scaleX.isFinite() && scaleY > 0f && scaleY.isFinite()) {
-        Affine.translate(to.x, to.y) * Affine.scale(scaleX, scaleY) * Affine.translate(-from.x, -from.y)
+        Affine.translate(tx = to.x, ty = to.y) * Affine.scale(sx = scaleX, sy = scaleY) *
+            Affine.translate(tx = -from.x, ty = -from.y)
     } else {
         null
     }
@@ -166,12 +207,13 @@ private fun paintOf(
     when (part) {
         TextPart.UNDERLINE -> style.textDecoration.underline
         TextPart.OVERLINE -> style.textDecoration.overline
-        TextPart.LETTERS -> TextLinePaint(style.fill, style.stroke)
+        TextPart.LETTERS -> TextLinePaint(fill = style.fill, stroke = style.stroke)
         TextPart.LINE_THROUGH -> style.textDecoration.lineThrough
     }
 
 private fun hasOneColour(style: ResolvedTextStyle): Boolean =
-    hasOneColour(style.fill) && style.textDecoration.paints.all { it == TextLinePaint(style.fill, style.stroke) }
+    hasOneColour(paint = style.fill) &&
+        style.textDecoration.paints.all { it == TextLinePaint(fill = style.fill, stroke = style.stroke) }
 
 private fun hasOneColour(paint: ResolvedPaint): Boolean =
     when (paint) {
@@ -189,9 +231,9 @@ private inline fun DrawScope.inLayer(
     opacity: Float,
     block: DrawScope.() -> Unit,
 ) {
-    clipRect(bounds.x, bounds.y, bounds.right, bounds.bottom) {
+    clipRect(left = bounds.x, top = bounds.y, right = bounds.right, bottom = bounds.bottom) {
         val canvas = drawContext.canvas
-        canvas.saveLayer(bounds.toComposeRect(), ComposePaint().apply { alpha = opacity })
+        canvas.saveLayer(bounds = bounds.toComposeRect(), paint = ComposePaint().apply { alpha = opacity })
         try {
             block()
         } finally {

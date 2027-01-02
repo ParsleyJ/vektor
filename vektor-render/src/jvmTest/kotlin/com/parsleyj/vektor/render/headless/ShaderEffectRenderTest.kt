@@ -1,7 +1,5 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -13,6 +11,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.ImageFormat
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.SvgIssue
@@ -21,6 +20,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.render.ShaderEffect
 import com.parsleyj.vektor.render.ShaderEffectEntry
 import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
@@ -33,7 +33,7 @@ class ShaderEffectRenderTest {
     fun `identity shader preserves resolution of standard filter`() =
         runBlocking {
             val stripes =
-                (0 until 24 step 2).joinToString("") { x ->
+                (0 until 24 step 2).joinToString(separator = "") { x ->
                     """<rect x="$x" width="1" height="24" fill="red"/>"""
                 }
             val prefix =
@@ -47,12 +47,36 @@ class ShaderEffectRenderTest {
             val combined = """$prefix<g filter="url(#f)" vk:effect="identity">$stripes</g></svg>"""
             val effects =
                 shaderEffectsOf(
-                    ShaderEffectEntry("identity", ShaderEffect("uniform shader content; half4 main(float2 p) { return content.eval(p); }")),
+                    ShaderEffectEntry(
+                        name = "identity",
+                        effect =
+                            ShaderEffect(
+                                program = "uniform shader content; half4 main(float2 p) { return content.eval(p); }",
+                            ),
+                    ),
                 )
-            val expected = VektorRasterizer.rasterizeSvg(filtered, PixelSize(480, 480)).bitmap.toRasterPixelMap()
-            val actual = VektorRasterizer.rasterizeSvg(combined, PixelSize(480, 480), effects = effects).bitmap.toRasterPixelMap()
+            val expected =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = filtered,
+                        size = PixelSize(width = 480, height = 480),
+                    ).bitmap
+                    .toRasterPixelMap()
+            val actual =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = combined,
+                        size = PixelSize(width = 480, height = 480),
+                        effects = effects,
+                    ).bitmap
+                    .toRasterPixelMap()
             for (x in 0 until 480) {
-                RenderTestSupport.assertChannelClose(expected[x, 240].alpha, actual[x, 240].alpha, eps = 0.03f, message = "at x=$x")
+                RenderTestSupport.assertChannelClose(
+                    expected = expected[x, 240].alpha,
+                    actual = actual[x, 240].alpha,
+                    eps = 0.03f,
+                    message = "at x=$x",
+                )
             }
         }
 
@@ -60,7 +84,7 @@ class ShaderEffectRenderTest {
     fun `identity shader preserves thin stripes at device resolution`() =
         runBlocking {
             val stripes =
-                (0 until 24 step 2).joinToString("") { x ->
+                (0 until 24 step 2).joinToString(separator = "") { x ->
                     """<rect x="$x" width="1" height="24" fill="red"/>"""
                 }
             val prefix = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 24 24">"""
@@ -69,16 +93,35 @@ class ShaderEffectRenderTest {
             val effects =
                 shaderEffectsOf(
                     ShaderEffectEntry(
-                        "identity",
-                        ShaderEffect(
-                            "uniform shader content; half4 main(float2 p) { return content.eval(p); }",
-                        ),
+                        name = "identity",
+                        effect =
+                            ShaderEffect(
+                                program = "uniform shader content; half4 main(float2 p) { return content.eval(p); }",
+                            ),
                     ),
                 )
-            val expected = VektorRasterizer.rasterizeSvg(plain, PixelSize(480, 480)).bitmap.toRasterPixelMap()
-            val actual = VektorRasterizer.rasterizeSvg(filtered, PixelSize(480, 480), effects = effects).bitmap.toRasterPixelMap()
+            val expected =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = plain,
+                        size = PixelSize(width = 480, height = 480),
+                    ).bitmap
+                    .toRasterPixelMap()
+            val actual =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = filtered,
+                        size = PixelSize(width = 480, height = 480),
+                        effects = effects,
+                    ).bitmap
+                    .toRasterPixelMap()
             for (x in 0 until 480) {
-                RenderTestSupport.assertChannelClose(expected[x, 240].alpha, actual[x, 240].alpha, eps = 0.03f, message = "at x=$x")
+                RenderTestSupport.assertChannelClose(
+                    expected = expected[x, 240].alpha,
+                    actual = actual[x, 240].alpha,
+                    eps = 0.03f,
+                    message = "at x=$x",
+                )
             }
         }
 
@@ -99,9 +142,16 @@ class ShaderEffectRenderTest {
                 </svg>
                 """.trimIndent()
             val program = "uniform shader content; half4 main(float2 p) { return half4(0, 0, 1, 1) * content.eval(p).a; }"
-            val effects = shaderEffectsOf(ShaderEffectEntry("blue", ShaderEffect(program)))
-            val pixel = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects).bitmap.toRasterPixelMap()[16, 16]
-            assertTrue(pixel.red > 0.9f && pixel.blue < 0.1f, "expected red fragment: $pixel")
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "blue", effect = ShaderEffect(program = program)))
+            val pixel =
+                VektorRasterizer
+                    .rasterizeSvg(
+                        xml = svg,
+                        size = PixelSize(width = 32, height = 32),
+                        effects = effects,
+                    ).bitmap
+                    .toRasterPixelMap()[16, 16]
+            assertTrue(actual = pixel.red > 0.9f && pixel.blue < 0.1f, message = "expected red fragment: $pixel")
         }
 
     @Test
@@ -112,12 +162,13 @@ class ShaderEffectRenderTest {
                 <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor"
                      viewBox="0 0 32 32"><g><rect width="32" height="32" vk:effect="pulse"/></g></svg>
                 """.trimIndent()
-            val tree = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(svg).doc).tree
-            val animated = shaderEffectsOf(ShaderEffectEntry("pulse", ShaderEffect("", animated = true)))
-            val static = shaderEffectsOf(ShaderEffectEntry("pulse", ShaderEffect("")))
-            assertTrue(animated.hasAnimatedEffect(tree))
-            assertTrue(!static.hasAnimatedEffect(tree))
-            assertTrue(!shaderEffectsOf().hasAnimatedEffect(tree))
+            val tree = VektorRasterizer.prepareSvgUnloaded(document = VektorParser.parse(xml = svg).doc).tree
+            val animated =
+                shaderEffectsOf(ShaderEffectEntry(name = "pulse", effect = ShaderEffect(program = "", animated = true)))
+            val static = shaderEffectsOf(ShaderEffectEntry(name = "pulse", effect = ShaderEffect(program = "")))
+            assertTrue(actual = animated.hasAnimatedEffect(tree = tree))
+            assertTrue(actual = !static.hasAnimatedEffect(tree = tree))
+            assertTrue(actual = !shaderEffectsOf().hasAnimatedEffect(tree = tree))
         }
 
     @Test
@@ -134,9 +185,15 @@ class ShaderEffectRenderTest {
                 uniform float vkTime;
                 half4 main(float2 p) { return half4(vkTime, 0, 0, content.eval(p).a); }
                 """.trimIndent()
-            val effects = shaderEffectsOf(ShaderEffectEntry("time", ShaderEffect(program)))
-            val result = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects, timeSeconds = 0.75f)
-            assertTrue(result.bitmap.toRasterPixelMap()[16, 16].red in 0.73f..0.77f)
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "time", effect = ShaderEffect(program = program)))
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = svg,
+                    size = PixelSize(width = 32, height = 32),
+                    effects = effects,
+                    timeSeconds = 0.75f,
+                )
+            assertTrue(actual = result.bitmap.toRasterPixelMap()[16, 16].red in 0.73f..0.77f)
         }
 
     @Test
@@ -153,14 +210,35 @@ class ShaderEffectRenderTest {
             half4 main(float2 p) { return half4(vkTime, 0, 0, content.eval(p).a); }
             """.trimIndent()
         var observed = -1f
-        val effects = shaderEffectsOf(ShaderEffectEntry("time", ShaderEffect(program) { observed = timeSeconds }))
-        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
-        val bitmap = ImageBitmap(32, 32)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(32f, 32f)) {
-            prepared.draw(this, Affine.identity(), textMeasurer = null, effects = effects, timeSeconds = 0.5f)
+        val effects =
+            shaderEffectsOf(
+                ShaderEffectEntry(
+                    name = "time",
+                    effect =
+                        ShaderEffect(program = program) {
+                            observed =
+                                timeSeconds
+                        },
+                ),
+            )
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = runBlocking { VektorParser.parse(xml = svg).doc })
+        val bitmap = ImageBitmap(width = 32, height = 32)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = 32f, height = 32f),
+        ) {
+            prepared.draw(
+                scope = this,
+                fit = Affine.identity(),
+                textMeasurer = null,
+                effects = effects,
+                timeSeconds = 0.5f,
+            )
         }
-        assertEquals(0.5f, observed)
-        assertTrue(bitmap.toPixelMap()[16, 16].red in 0.48f..0.52f)
+        assertEquals(expected = 0.5f, actual = observed)
+        assertTrue(actual = bitmap.toPixelMap()[16, 16].red in 0.48f..0.52f)
     }
 
     @Test
@@ -179,10 +257,15 @@ class ShaderEffectRenderTest {
                 uniform shader content;
                 half4 main(float2 p) { return content.eval(p) * 0; }
                 """.trimIndent()
-            val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
-            val result = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects)
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "hide", effect = ShaderEffect(program = program)))
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = svg,
+                    size = PixelSize(width = 32, height = 32),
+                    effects = effects,
+                )
             val pixel = result.bitmap.toRasterPixelMap()[16, 16]
-            assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
+            assertTrue(actual = pixel.red > 0.9f && pixel.alpha > 0.9f, message = "expected visible red, got $pixel")
         }
 
     @Test
@@ -203,11 +286,16 @@ class ShaderEffectRenderTest {
                 uniform shader content;
                 half4 main(float2 p) { return content.eval(p) * 0; }
                 """.trimIndent()
-            val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
-            val result = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects)
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "hide", effect = ShaderEffect(program = program)))
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = svg,
+                    size = PixelSize(width = 32, height = 32),
+                    effects = effects,
+                )
             val pixel = result.bitmap.toRasterPixelMap()[16, 16]
-            assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
-            assertTrue(result.issues.isEmpty(), "expected no shader issue, got ${result.issues}")
+            assertTrue(actual = pixel.red > 0.9f && pixel.alpha > 0.9f, message = "expected visible red, got $pixel")
+            assertTrue(actual = result.issues.isEmpty(), message = "expected no shader issue, got ${result.issues}")
         }
 
     @Test
@@ -228,10 +316,15 @@ class ShaderEffectRenderTest {
                 uniform shader content;
                 half4 main(float2 p) { return content.eval(p) * 0; }
                 """.trimIndent()
-            val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
-            val result = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects)
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "hide", effect = ShaderEffect(program = program)))
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = svg,
+                    size = PixelSize(width = 32, height = 32),
+                    effects = effects,
+                )
             val pixel = result.bitmap.toRasterPixelMap()[16, 16]
-            assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
+            assertTrue(actual = pixel.red > 0.9f && pixel.alpha > 0.9f, message = "expected visible red, got $pixel")
         }
 
     @Test
@@ -250,10 +343,15 @@ class ShaderEffectRenderTest {
                 uniform shader content;
                 half4 main(float2 p) { return content.eval(p) * 0; }
                 """.trimIndent()
-            val effects = shaderEffectsOf(ShaderEffectEntry("hide", ShaderEffect(program)))
-            val result = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects)
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "hide", effect = ShaderEffect(program = program)))
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = svg,
+                    size = PixelSize(width = 32, height = 32),
+                    effects = effects,
+                )
             val pixel = result.bitmap.toRasterPixelMap()[16, 16]
-            assertTrue(pixel.red > 0.9f && pixel.alpha > 0.9f, "expected visible red, got $pixel")
+            assertTrue(actual = pixel.red > 0.9f && pixel.alpha > 0.9f, message = "expected visible red, got $pixel")
         }
 
     @Test
@@ -274,10 +372,15 @@ class ShaderEffectRenderTest {
                     return half4(c.rgb * 0.5, c.a);
                 }
                 """.trimIndent()
-            val effects = shaderEffectsOf(ShaderEffectEntry("halve", ShaderEffect(program)))
-            val result = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects)
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "halve", effect = ShaderEffect(program = program)))
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = svg,
+                    size = PixelSize(width = 32, height = 32),
+                    effects = effects,
+                )
             val pixel = result.bitmap.toRasterPixelMap()[16, 16]
-            assertTrue(pixel.red in 0.23f..0.27f, "expected encoded midpoint halved, got $pixel")
+            assertTrue(actual = pixel.red in 0.23f..0.27f, message = "expected encoded midpoint halved, got $pixel")
         }
 
     @Test
@@ -293,15 +396,20 @@ class ShaderEffectRenderTest {
             uniform float vkPixelRatio;
             half4 main(float2 p) { return half4(vkPixelRatio / 2, 0, 0, content.eval(p).a); }
             """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("ratio", ShaderEffect(program)))
-        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
-        val bitmap = ImageBitmap(64, 32)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(64f, 32f)) {
-            prepared.draw(this, Affine.scale(4f, 1f), textMeasurer = null, effects = effects)
+        val effects = shaderEffectsOf(ShaderEffectEntry(name = "ratio", effect = ShaderEffect(program = program)))
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = runBlocking { VektorParser.parse(xml = svg).doc })
+        val bitmap = ImageBitmap(width = 64, height = 32)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = 64f, height = 32f),
+        ) {
+            prepared.draw(scope = this, fit = Affine.scale(sx = 4f, sy = 1f), textMeasurer = null, effects = effects)
         }
 
         val pixel = bitmap.toPixelMap()[16, 8]
-        assertTrue(pixel.red > 0.95f, "expected ratio 2, got $pixel")
+        assertTrue(actual = pixel.red > 0.95f, message = "expected ratio 2, got $pixel")
     }
 
     @Test
@@ -312,16 +420,27 @@ class ShaderEffectRenderTest {
                  viewBox="0 0 32 32"><rect width="32" height="32" fill="red" vk:effect="bad"/></svg>
             """.trimIndent()
         val program = "half4 main(float2 p) { return half4(0, 0, 1, 1); }"
-        val effects = shaderEffectsOf(ShaderEffectEntry("bad", ShaderEffect(program)))
-        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
-        val bitmap = ImageBitmap(32, 32)
+        val effects = shaderEffectsOf(ShaderEffectEntry(name = "bad", effect = ShaderEffect(program = program)))
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = runBlocking { VektorParser.parse(xml = svg).doc })
+        val bitmap = ImageBitmap(width = 32, height = 32)
         val issues = mutableListOf<SvgIssue>()
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(32f, 32f)) {
-            prepared.draw(this, Affine.identity(), textMeasurer = null, effects = effects, onIssue = issues::add)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = 32f, height = 32f),
+        ) {
+            prepared.draw(
+                scope = this,
+                fit = Affine.identity(),
+                textMeasurer = null,
+                effects = effects,
+                onIssue = issues::add,
+            )
         }
         val pixel = bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.red > 0.9f && pixel.blue < 0.1f, "expected red, got $pixel")
-        assertEquals(1, issues.size)
+        assertTrue(actual = pixel.red > 0.9f && pixel.blue < 0.1f, message = "expected red, got $pixel")
+        assertEquals(expected = 1, actual = issues.size)
     }
 
     @Test
@@ -340,17 +459,31 @@ class ShaderEffectRenderTest {
                     return half4(c.b, c.g, c.r, c.a);
                 }
                 """.trimIndent()
-            val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
-            val document = VektorParser.parse(svg).doc
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "swap", effect = ShaderEffect(program = program)))
+            val document = VektorParser.parse(xml = svg).doc
             val outputs =
                 listOf(
-                    VektorRasterizer.rasterizeToPng(document, PixelSize(32, 32), effects = effects),
-                    VektorRasterizer.rasterizeTo(document, PixelSize(32, 32), ImageFormat.PNG, effects = effects),
-                    VektorRasterizer.rasterizeSvgTo(svg, PixelSize(32, 32), ImageFormat.PNG, effects = effects),
+                    VektorRasterizer.rasterizeToPng(
+                        document = document,
+                        size = PixelSize(width = 32, height = 32),
+                        effects = effects,
+                    ),
+                    VektorRasterizer.rasterizeTo(
+                        document = document,
+                        size = PixelSize(width = 32, height = 32),
+                        format = ImageFormat.PNG,
+                        effects = effects,
+                    ),
+                    VektorRasterizer.rasterizeSvgTo(
+                        xml = svg,
+                        size = PixelSize(width = 32, height = 32),
+                        format = ImageFormat.PNG,
+                        effects = effects,
+                    ),
                 )
             for (output in outputs) {
                 val pixel = ImageIO.read(ByteArrayInputStream(output)).getRGB(16, 16)
-                assertEquals(0xff0000ff.toInt(), pixel)
+                assertEquals(expected = 0xff0000ff.toInt(), actual = pixel)
             }
         }
 
@@ -369,14 +502,29 @@ class ShaderEffectRenderTest {
             uniform shader content;
             half4 main(float2 p) { return content.eval(p); }
             """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("box", ShaderEffect(program) { observed = bounds }))
-        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
-        val bitmap = ImageBitmap(64, 64)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(64f, 64f)) {
-            prepared.draw(this, Affine.scale(2f, 2f), textMeasurer = null, effects = effects)
+        val effects =
+            shaderEffectsOf(
+                ShaderEffectEntry(
+                    name = "box",
+                    effect =
+                        ShaderEffect(program = program) {
+                            observed =
+                                bounds
+                        },
+                ),
+            )
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = runBlocking { VektorParser.parse(xml = svg).doc })
+        val bitmap = ImageBitmap(width = 64, height = 64)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = 64f, height = 64f),
+        ) {
+            prepared.draw(scope = this, fit = Affine.scale(sx = 2f, sy = 2f), textMeasurer = null, effects = effects)
         }
 
-        assertEquals(Rect(14f, 8f, 8f, 6f), observed)
+        assertEquals(expected = Rect(x = 14f, y = 8f, width = 8f, height = 6f), actual = observed)
     }
 
     @Test
@@ -395,10 +543,15 @@ class ShaderEffectRenderTest {
                     return half4(c.b, c.g, c.r, c.a);
                 }
                 """.trimIndent()
-            val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
-            val result = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects)
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "swap", effect = ShaderEffect(program = program)))
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = svg,
+                    size = PixelSize(width = 32, height = 32),
+                    effects = effects,
+                )
             val pixel = result.bitmap.toRasterPixelMap()[16, 16]
-            assertTrue(pixel.blue > 0.9f && pixel.red < 0.1f, "expected blue, got $pixel")
+            assertTrue(actual = pixel.blue > 0.9f && pixel.red < 0.1f, message = "expected blue, got $pixel")
         }
 
     @Test
@@ -422,11 +575,19 @@ class ShaderEffectRenderTest {
                     return half4(c.r, c.b, c.g, c.a);
                 }
                 """.trimIndent()
-            val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "swap", effect = ShaderEffect(program = program)))
 
-            val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(32, 32), effects = effects)
+            val result =
+                VektorRasterizer.rasterize(
+                    document = VektorParser.parse(xml = svg).doc,
+                    size = PixelSize(width = 32, height = 32),
+                    effects = effects,
+                )
             val pixel = result.bitmap.toRasterPixelMap()[16, 16]
-            assertTrue(pixel.blue > 0.9f && pixel.red < 0.1f && pixel.green < 0.1f, "expected blue, got $pixel")
+            assertTrue(
+                actual = pixel.blue > 0.9f && pixel.red < 0.1f && pixel.green < 0.1f,
+                message = "expected blue, got $pixel",
+            )
         }
 
     @Test
@@ -441,8 +602,12 @@ class ShaderEffectRenderTest {
                 </svg>
                 """.trimIndent()
 
-            val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(32, 32))
-            assertEquals(1, result.issues.count { it.message.contains("missing") })
+            val result =
+                VektorRasterizer.rasterize(
+                    document = VektorParser.parse(xml = svg).doc,
+                    size = PixelSize(width = 32, height = 32),
+                )
+            assertEquals(expected = 1, actual = result.issues.count { it.message.contains(other = "missing") })
         }
 
     @Test
@@ -463,11 +628,16 @@ class ShaderEffectRenderTest {
                     return half4(c.b, c.g, c.r, c.a);
                 }
                 """.trimIndent()
-            val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
+            val effects = shaderEffectsOf(ShaderEffectEntry(name = "swap", effect = ShaderEffect(program = program)))
 
-            val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(32, 32), effects = effects)
+            val result =
+                VektorRasterizer.rasterize(
+                    document = VektorParser.parse(xml = svg).doc,
+                    size = PixelSize(width = 32, height = 32),
+                    effects = effects,
+                )
             val pixel = result.bitmap.toRasterPixelMap()[16, 16]
-            assertTrue(pixel.blue > 0.9f && pixel.red < 0.1f, "expected blue, got $pixel")
+            assertTrue(actual = pixel.blue > 0.9f && pixel.red < 0.1f, message = "expected blue, got $pixel")
         }
 
     @Test
@@ -479,18 +649,32 @@ class ShaderEffectRenderTest {
               <rect width="32" height="32" fill="red" vk:effect="broken"/>
             </svg>
             """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("broken", ShaderEffect("not valid shader source")))
-        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
-        val bitmap = ImageBitmap(32, 32)
+        val effects =
+            shaderEffectsOf(
+                ShaderEffectEntry(name = "broken", effect = ShaderEffect(program = "not valid shader source")),
+            )
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = runBlocking { VektorParser.parse(xml = svg).doc })
+        val bitmap = ImageBitmap(width = 32, height = 32)
         val issues = mutableListOf<SvgIssue>()
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(32f, 32f)) {
-            prepared.draw(this, Affine.identity(), textMeasurer = null, effects = effects, onIssue = issues::add)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = 32f, height = 32f),
+        ) {
+            prepared.draw(
+                scope = this,
+                fit = Affine.identity(),
+                textMeasurer = null,
+                effects = effects,
+                onIssue = issues::add,
+            )
         }
 
         val pixel = bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.red > 0.9f && pixel.blue < 0.1f, "expected red, got $pixel")
-        assertEquals(1, issues.size)
-        assertTrue(issues.single().message.contains("error", ignoreCase = true))
+        assertTrue(actual = pixel.red > 0.9f && pixel.blue < 0.1f, message = "expected red, got $pixel")
+        assertEquals(expected = 1, actual = issues.size)
+        assertTrue(actual = issues.single().message.contains(other = "error", ignoreCase = true))
     }
 
     @Test
@@ -504,15 +688,20 @@ class ShaderEffectRenderTest {
                 </svg>
                 """.trimIndent()
 
-            val result = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(32, 32))
+            val result =
+                VektorRasterizer.rasterize(
+                    document = VektorParser.parse(xml = svg).doc,
+                    size = PixelSize(width = 32, height = 32),
+                )
             val pixel = result.bitmap.toRasterPixelMap()[16, 16]
-            assertTrue(pixel.red > 0.9f && pixel.blue < 0.1f, "expected red, got $pixel")
-            assertEquals(1, result.issues.size)
+            assertTrue(actual = pixel.red > 0.9f && pixel.blue < 0.1f, message = "expected red, got $pixel")
+            assertEquals(expected = 1, actual = result.issues.size)
             assertTrue(
-                result.issues
-                    .single()
-                    .message
-                    .contains("missing"),
+                actual =
+                    result.issues
+                        .single()
+                        .message
+                        .contains(other = "missing"),
             )
         }
 
@@ -533,17 +722,27 @@ class ShaderEffectRenderTest {
                 return half4(vkPixelRatio / 4, 0, 0, content.eval(p).a);
             }
             """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("ratio", ShaderEffect(program)))
-        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
-        val bitmap = ImageBitmap(64, 64)
-        CanvasDrawScope().draw(Density(2f), LayoutDirection.Ltr, Canvas(bitmap), Size(64f, 64f)) {
-            scale(2f, pivot = Offset.Zero) {
-                prepared.draw(this, Affine.scale(2f, 2f), textMeasurer = null, effects = effects)
+        val effects = shaderEffectsOf(ShaderEffectEntry(name = "ratio", effect = ShaderEffect(program = program)))
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = runBlocking { VektorParser.parse(xml = svg).doc })
+        val bitmap = ImageBitmap(width = 64, height = 64)
+        CanvasDrawScope().draw(
+            density = Density(density = 2f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = 64f, height = 64f),
+        ) {
+            scale(scale = 2f, pivot = Offset.Zero) {
+                prepared.draw(
+                    scope = this,
+                    fit = Affine.scale(sx = 2f, sy = 2f),
+                    textMeasurer = null,
+                    effects = effects,
+                )
             }
         }
 
         val pixel = bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.red > 0.95f, "expected ratio 4, got $pixel")
+        assertTrue(actual = pixel.red > 0.95f, message = "expected ratio 4, got $pixel")
     }
 
     @Test
@@ -564,20 +763,33 @@ class ShaderEffectRenderTest {
                 return half4(uv.x, uv.y, 0, content.eval(p).a);
             }
             """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("box", ShaderEffect(program)))
-        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
-        val bitmap = ImageBitmap(64, 64)
-        CanvasDrawScope().draw(Density(2f), LayoutDirection.Ltr, Canvas(bitmap), Size(64f, 64f)) {
-            scale(2f, pivot = Offset.Zero) {
-                prepared.draw(this, Affine.scale(2f, 2f), textMeasurer = null, effects = effects)
+        val effects = shaderEffectsOf(ShaderEffectEntry(name = "box", effect = ShaderEffect(program = program)))
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = runBlocking { VektorParser.parse(xml = svg).doc })
+        val bitmap = ImageBitmap(width = 64, height = 64)
+        CanvasDrawScope().draw(
+            density = Density(density = 2f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = 64f, height = 64f),
+        ) {
+            scale(scale = 2f, pivot = Offset.Zero) {
+                prepared.draw(
+                    scope = this,
+                    fit = Affine.scale(sx = 2f, sy = 2f),
+                    textMeasurer = null,
+                    effects = effects,
+                )
             }
         }
 
         val pixels = bitmap.toPixelMap()
         val topLeft = pixels[20, 20]
         val bottomRight = pixels[43, 43]
-        assertTrue(topLeft.red in 0.1f..0.2f && topLeft.green in 0.1f..0.2f, "near start: $topLeft")
-        assertTrue(bottomRight.red in 0.8f..0.9f && bottomRight.green in 0.8f..0.9f, "near end: $bottomRight")
+        assertTrue(actual = topLeft.red in 0.1f..0.2f && topLeft.green in 0.1f..0.2f, message = "near start: $topLeft")
+        assertTrue(
+            actual = bottomRight.red in 0.8f..0.9f && bottomRight.green in 0.8f..0.9f,
+            message = "near end: $bottomRight",
+        )
     }
 
     @Test
@@ -598,15 +810,32 @@ class ShaderEffectRenderTest {
                 return half4(c.r * amount, 0, c.r * (1 - amount), c.a);
             }
             """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("tint", ShaderEffect(program) { uniform("amount", 0.25f) }))
-        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
-        val bitmap = ImageBitmap(32, 32)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(32f, 32f)) {
-            prepared.draw(this, Affine.identity(), textMeasurer = null, effects = effects)
+        val effects =
+            shaderEffectsOf(
+                ShaderEffectEntry(
+                    name = "tint",
+                    effect =
+                        ShaderEffect(program = program) {
+                            uniform(name = "amount", value = 0.25f)
+                        },
+                ),
+            )
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = runBlocking { VektorParser.parse(xml = svg).doc })
+        val bitmap = ImageBitmap(width = 32, height = 32)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = 32f, height = 32f),
+        ) {
+            prepared.draw(scope = this, fit = Affine.identity(), textMeasurer = null, effects = effects)
         }
 
         val pixel = bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.red in 0.23f..0.27f && pixel.blue in 0.73f..0.77f, "expected purple, got $pixel")
+        assertTrue(
+            actual = pixel.red in 0.23f..0.27f && pixel.blue in 0.73f..0.77f,
+            message = "expected purple, got $pixel",
+        )
     }
 
     @Test
@@ -627,17 +856,22 @@ class ShaderEffectRenderTest {
                 return half4(b.rgb, 1 - b.a) * content.eval(p).a;
             }
             """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("backdrop", ShaderEffect(program)))
-        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
-        val bitmap = ImageBitmap(32, 32)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(32f, 32f)) {
-            prepared.draw(this, Affine.identity(), textMeasurer = null, effects = effects)
+        val effects = shaderEffectsOf(ShaderEffectEntry(name = "backdrop", effect = ShaderEffect(program = program)))
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = runBlocking { VektorParser.parse(xml = svg).doc })
+        val bitmap = ImageBitmap(width = 32, height = 32)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = 32f, height = 32f),
+        ) {
+            prepared.draw(scope = this, fit = Affine.identity(), textMeasurer = null, effects = effects)
         }
 
         val pixel = bitmap.toPixelMap()[16, 16]
         assertTrue(
-            pixel.red < 0.1f && pixel.green < 0.1f && pixel.blue < 0.1f && pixel.alpha > 0.9f,
-            "expected opaque black from transparent backdrop, got $pixel",
+            actual = pixel.red < 0.1f && pixel.green < 0.1f && pixel.blue < 0.1f && pixel.alpha > 0.9f,
+            message = "expected opaque black from transparent backdrop, got $pixel",
         )
     }
 
@@ -658,14 +892,19 @@ class ShaderEffectRenderTest {
                 return half4(c.b, c.g, c.r, c.a);
             }
             """.trimIndent()
-        val effects = shaderEffectsOf(ShaderEffectEntry("swap", ShaderEffect(program)))
-        val prepared = VektorRasterizer.prepareSvgUnloaded(runBlocking { VektorParser.parse(svg).doc })
-        val bitmap = ImageBitmap(32, 32)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(32f, 32f)) {
-            prepared.draw(this, Affine.identity(), textMeasurer = null, effects = effects)
+        val effects = shaderEffectsOf(ShaderEffectEntry(name = "swap", effect = ShaderEffect(program = program)))
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = runBlocking { VektorParser.parse(xml = svg).doc })
+        val bitmap = ImageBitmap(width = 32, height = 32)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = 32f, height = 32f),
+        ) {
+            prepared.draw(scope = this, fit = Affine.identity(), textMeasurer = null, effects = effects)
         }
 
         val pixel = bitmap.toPixelMap()[16, 16]
-        assertTrue(pixel.blue > 0.9f && pixel.red < 0.1f, "expected blue, got $pixel")
+        assertTrue(actual = pixel.blue > 0.9f && pixel.red < 0.1f, message = "expected blue, got $pixel")
     }
 }

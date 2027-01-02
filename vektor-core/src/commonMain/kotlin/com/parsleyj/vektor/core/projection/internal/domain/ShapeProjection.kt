@@ -70,8 +70,8 @@ internal object ShapeProjection {
         return pathLike(
             node = node,
             style = node.style,
-            path = ShapeGeometry.ellipsePath(node.cx, node.cy, node.r, node.r),
-            bounds = Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
+            path = ShapeGeometry.ellipsePath(cx = node.cx, cy = node.cy, rx = node.r, ry = node.r),
+            bounds = Rect(x = node.cx - node.r, y = node.cy - node.r, width = 2f * node.r, height = 2f * node.r),
             scope = scope,
         )
     }
@@ -106,19 +106,23 @@ internal object ShapeProjection {
                     null
                 }
             }
-        val rx = minOf(rxIn ?: ryIn ?: 0f, node.width / 2f)
-        val ry = minOf(ryIn ?: rxIn ?: 0f, node.height / 2f)
+        val rx = minOf(a = rxIn ?: ryIn ?: 0f, b = node.width / 2f)
+        val ry = minOf(a = ryIn ?: rxIn ?: 0f, b = node.height / 2f)
         val path =
             if (rx <= 0f || ry <= 0f) {
-                ShapeGeometry.sharpRectPath(node.x, node.y, node.width, node.height)
+                ShapeGeometry.sharpRectPath(x = node.x, y = node.y, w = node.width, h = node.height)
             } else {
-                ShapeGeometry.roundedRectPath(Rect(node.x, node.y, node.width, node.height), rx, ry)
+                ShapeGeometry.roundedRectPath(
+                    rect = Rect(x = node.x, y = node.y, width = node.width, height = node.height),
+                    rx = rx,
+                    ry = ry,
+                )
             }
         return pathLike(
             node = node,
             style = node.style,
             path = path,
-            bounds = Rect(node.x, node.y, node.width, node.height),
+            bounds = Rect(x = node.x, y = node.y, width = node.width, height = node.height),
             scope = scope,
         )
     }
@@ -136,16 +140,16 @@ internal object ShapeProjection {
         node: SvgEllipse,
         scope: ProjectionScope,
     ): ProjectedLeaf<PathLike>? {
-        val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry) ?: return null
-        val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx) ?: return null
+        val rx = ShapeGeometry.mirroredEllipseRadius(value = node.rx, fallback = node.ry) ?: return null
+        val ry = ShapeGeometry.mirroredEllipseRadius(value = node.ry, fallback = node.rx) ?: return null
         if (rx <= 0f || ry <= 0f) {
             return null
         }
         return pathLike(
             node = node,
             style = node.style,
-            path = ShapeGeometry.ellipsePath(node.cx, node.cy, rx, ry),
-            bounds = Rect(node.cx - rx, node.cy - ry, 2f * rx, 2f * ry),
+            path = ShapeGeometry.ellipsePath(cx = node.cx, cy = node.cy, rx = rx, ry = ry),
+            bounds = Rect(x = node.cx - rx, y = node.cy - ry, width = 2f * rx, height = 2f * ry),
             scope = scope,
         )
     }
@@ -164,17 +168,18 @@ internal object ShapeProjection {
             style = node.style,
             path =
                 PathData(
-                    persistentListOf(
-                        PathCommand.MoveTo(node.x1, node.y1),
-                        PathCommand.LineTo(node.x2, node.y2),
-                    ),
+                    commands =
+                        persistentListOf(
+                            PathCommand.MoveTo(x = node.x1, y = node.y1),
+                            PathCommand.LineTo(x = node.x2, y = node.y2),
+                        ),
                 ),
             bounds =
                 Rect(
-                    minOf(node.x1, node.x2),
-                    minOf(node.y1, node.y2),
-                    abs(node.x2 - node.x1),
-                    abs(node.y2 - node.y1),
+                    x = minOf(a = node.x1, b = node.x2),
+                    y = minOf(a = node.y1, b = node.y2),
+                    width = abs(x = node.x2 - node.x1),
+                    height = abs(x = node.y2 - node.y1),
                 ),
             scope = scope,
         )
@@ -189,7 +194,7 @@ internal object ShapeProjection {
         node: SvgPath,
         scope: ProjectionScope,
     ): ProjectedLeaf<PathLike>? {
-        val bounds = pathTightBounds(node.d) ?: return null
+        val bounds = pathTightBounds(data = node.d) ?: return null
         return pathLike(
             node = node,
             style = node.style,
@@ -215,20 +220,23 @@ internal object ShapeProjection {
         }
         val commands =
             buildList {
-                add(PathCommand.MoveTo(points[0].x, points[0].y))
+                add(element = PathCommand.MoveTo(x = points[0].x, y = points[0].y))
                 for (i in 1 until points.size) {
-                    add(PathCommand.LineTo(points[i].x, points[i].y))
+                    add(element = PathCommand.LineTo(x = points[i].x, y = points[i].y))
                 }
                 if (closed) {
-                    add(PathCommand.Close)
+                    add(element = PathCommand.Close)
                 }
             }
         // pointsGeometryBound is non-null here: points.size ≥ 2 ensures the list is non-empty.
-        val bounds = checkNotNull(pointsGeometryBound(points)) { "pointsGeometryBound returned null for non-empty list" }
+        val bounds =
+            checkNotNull(
+                value = pointsGeometryBound(points = points),
+            ) { "pointsGeometryBound returned null for non-empty list" }
         return pathLike(
             node = node,
             style = style,
-            path = PathData(commands.toPersistentList()),
+            path = PathData(commands = commands.toPersistentList()),
             bounds = bounds,
             scope = scope,
         )
@@ -274,41 +282,48 @@ internal object ShapeProjection {
         val resolved = style.resolved()
         val clip =
             ClipProjection.project(
-                scope,
-                style.clipPath,
-                bounds,
-                strokeWidth = effectiveStrokeWidth(style),
+                scope = scope,
+                clipPath = style.clipPath,
+                targetBounds = bounds,
+                strokeWidth = effectiveStrokeWidth(style = style),
                 fontSize = resolved.fontSize,
             )
         if (clip == ClipProjection.ClipResolution.Hidden) {
             return null
         }
-        val elementOpacity = shapeOpacity(resolved.opacity, scope.mode)
-        val fill = shapeFill(style, bounds, scope)
-        val stroke = shapeStroke(style, bounds, scope)
-        val fillPaints = hasFillPaint(fill)
-        val composite = elementOpacity < 1f && (style.filter != null || style.hasMarkers || (fillPaints && stroke != null))
+        val elementOpacity = shapeOpacity(opacity = resolved.opacity, mode = scope.mode)
+        val fill = shapeFill(style = style, bounds = bounds, scope = scope)
+        val stroke = shapeStroke(style = style, bounds = bounds, scope = scope)
+        val fillPaints = hasFillPaint(fill = fill)
+        val composite =
+            elementOpacity < 1f && (style.filter != null || style.hasMarkers || (fillPaints && stroke != null))
         val shape =
             PathLike(
                 nodeId = node.nodeId,
-                ctm = pivotedCtm(style, node.transform, scope.viewport),
+                ctm = pivotedCtm(style = style, nodeTransform = node.transform, viewport = scope.viewport),
                 path = path,
                 fill =
                     if (composite) {
                         fill
                     } else {
-                        PaintProjection.scaleAlpha(fill, elementOpacity)
+                        PaintProjection.scaleAlpha(paint = fill, factor = elementOpacity)
                     },
-                fillRule = shapeFillRule(resolved, scope.mode),
+                fillRule = shapeFillRule(style = resolved, mode = scope.mode),
                 stroke =
                     if (composite) {
                         stroke
                     } else {
-                        stroke?.let { PaintProjection.scaleAlpha(it, elementOpacity) }
+                        stroke?.let { PaintProjection.scaleAlpha(stroke = it, factor = elementOpacity) }
                     },
                 bounds =
                     if (stroke != null) {
-                        ShapeGeometry.strokeBounds(path, bounds, stroke.width, stroke.lineJoin, stroke.miterLimit)
+                        ShapeGeometry.strokeBounds(
+                            path = path,
+                            geometryBounds = bounds,
+                            width = stroke.width,
+                            lineJoin = stroke.lineJoin,
+                            miterLimit = stroke.miterLimit,
+                        )
                     } else {
                         bounds
                     },
@@ -323,7 +338,7 @@ internal object ShapeProjection {
                 paintOrder = resolved.paintOrder,
                 blendMode = resolved.mixBlendMode,
             )
-        return ProjectedLeaf(shape, clip.mask)
+        return ProjectedLeaf(node = shape, clipMask = clip.mask)
     }
 
     private fun hasFillPaint(fill: ResolvedPaint): Boolean =
@@ -366,7 +381,14 @@ private fun shapeFill(
     if (scope.mode == ProjectionMode.ClipSilhouette) {
         SILHOUETTE_FILL
     } else {
-        PaintProjection.projectFill(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.ctx.viewportLookup)
+        PaintProjection.projectFill(
+            style = style,
+            doc = scope.doc,
+            bounds = bounds,
+            onIssue = scope.onIssue,
+            visited = scope.visited,
+            viewportMemo = scope.ctx.viewportLookup,
+        )
     }
 
 private fun shapeStroke(
@@ -377,7 +399,15 @@ private fun shapeStroke(
     if (scope.mode == ProjectionMode.ClipSilhouette) {
         null
     } else {
-        PaintProjection.projectStroke(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.parentCtm, scope.ctx.viewportLookup)
+        PaintProjection.projectStroke(
+            style = style,
+            doc = scope.doc,
+            bounds = bounds,
+            onIssue = scope.onIssue,
+            visited = scope.visited,
+            parentCtm = scope.parentCtm,
+            viewportMemo = scope.ctx.viewportLookup,
+        )
     }
 
 /**
@@ -437,5 +467,5 @@ internal fun pointsGeometryBound(points: List<Point>): Rect? {
             maxY = p.y
         }
     }
-    return Rect(minX, minY, maxX - minX, maxY - minY)
+    return Rect(x = minX, y = minY, width = maxX - minX, height = maxY - minY)
 }

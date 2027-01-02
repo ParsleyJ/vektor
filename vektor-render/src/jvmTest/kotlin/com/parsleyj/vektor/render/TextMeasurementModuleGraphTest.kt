@@ -10,7 +10,7 @@ class TextMeasurementModuleGraphTest {
     fun `text measurements belong to their holder`() {
         val first = RenderTextMeasureCache()
         val second = RenderTextMeasureCache()
-        assertSame(first.measurer, first.measurer)
-        assertNotSame(first.measurer, second.measurer)
+        assertSame(expected = first.measurer, actual = first.measurer)
+        assertNotSame(illegal = first.measurer, actual = second.measurer)
     }
 }

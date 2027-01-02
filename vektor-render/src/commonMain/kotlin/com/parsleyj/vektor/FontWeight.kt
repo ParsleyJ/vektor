@@ -13,9 +13,9 @@ public value class FontWeight(
     /** Common weights. */
     public companion object {
         /** Normal weight (400). */
-        public val NORMAL: FontWeight = FontWeight(NORMAL_WEIGHT)
+        public val NORMAL: FontWeight = FontWeight(weight = NORMAL_WEIGHT)
 
         /** Bold weight (700). */
-        public val BOLD: FontWeight = FontWeight(BOLD_WEIGHT)
+        public val BOLD: FontWeight = FontWeight(weight = BOLD_WEIGHT)
     }
 }

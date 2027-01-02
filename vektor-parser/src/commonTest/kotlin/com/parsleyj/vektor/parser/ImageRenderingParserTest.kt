@@ -27,11 +27,11 @@ class ImageRenderingParserTest {
     @Test
     fun `auto optimizeQuality smooth and high-quality all coerce to Smooth`() {
         for (keyword in listOf("auto", "optimizeQuality", "smooth", "high-quality")) {
-            val result = parseSvgImageRendering(keyword)
+            val result = parseSvgImageRendering(raw = keyword)
             assertEquals(
-                ImageRendering.Smooth,
-                result,
-                "\"$keyword\" must coerce to ImageRendering.Smooth; got $result",
+                expected = ImageRendering.Smooth,
+                actual = result,
+                message = "\"$keyword\" must coerce to ImageRendering.Smooth; got $result",
             )
         }
     }
@@ -39,25 +39,31 @@ class ImageRenderingParserTest {
     @Test
     fun `optimizeSpeed crisp-edges and pixelated all coerce to Pixelated`() {
         for (keyword in listOf("optimizeSpeed", "crisp-edges", "pixelated")) {
-            val result = parseSvgImageRendering(keyword)
+            val result = parseSvgImageRendering(raw = keyword)
             assertEquals(
-                ImageRendering.Pixelated,
-                result,
-                "\"$keyword\" must coerce to ImageRendering.Pixelated; got $result",
+                expected = ImageRendering.Pixelated,
+                actual = result,
+                message = "\"$keyword\" must coerce to ImageRendering.Pixelated; got $result",
             )
         }
     }
 
     @Test
     fun `blank input coerces to null`() {
-        val result = parseSvgImageRendering("")
-        assertNull(result, "blank image-rendering must coerce to null (unset → inherits); got $result")
+        val result = parseSvgImageRendering(raw = "")
+        assertNull(
+            actual = result,
+            message = "blank image-rendering must coerce to null (unset → inherits); got $result",
+        )
     }
 
     @Test
     fun `unknown keyword coerces to null`() {
-        val result = parseSvgImageRendering("bogus-value")
-        assertNull(result, "an unknown image-rendering keyword must coerce to null (unset); got $result")
+        val result = parseSvgImageRendering(raw = "bogus-value")
+        assertNull(
+            actual = result,
+            message = "an unknown image-rendering keyword must coerce to null (unset); got $result",
+        )
     }
 
     // =========================================================================
@@ -69,19 +75,20 @@ class ImageRenderingParserTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><image href="data:x" width="10" height="10" image-rendering="optimizeSpeed"/></svg>""",
+                    xml = """<svg><image href="data:x" width="10" height="10" image-rendering="optimizeSpeed"/></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child image; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child image; issues: ${result.issues}",
             )
-            val style = assertIs<SvgImage>(result.doc.root.children[0]).style
+            val style = assertIs<SvgImage>(value = result.doc.root.children[0]).style
             assertEquals(
-                ImageRendering.Pixelated,
-                style.imageRendering,
-                "image-rendering=\"optimizeSpeed\" presentation attribute must coerce to Pixelated " +
-                    "and be wired onto SvgImage.style.imageRendering; got ${style.imageRendering}",
+                expected = ImageRendering.Pixelated,
+                actual = style.imageRendering,
+                message =
+                    "image-rendering=\"optimizeSpeed\" presentation attribute must coerce to Pixelated " +
+                        "and be wired onto SvgImage.style.imageRendering; got ${style.imageRendering}",
             )
         }
 
@@ -96,20 +103,22 @@ class ImageRenderingParserTest {
             // style="" declaration: image-rendering:pixelated (wins, per CSS cascade)
             val result =
                 VektorParser.parse(
-                    """<svg><image href="data:x" width="10" height="10" """ +
-                        """image-rendering="optimizeQuality" style="image-rendering:pixelated"/></svg>""",
+                    xml =
+                        """<svg><image href="data:x" width="10" height="10" """ +
+                            """image-rendering="optimizeQuality" style="image-rendering:pixelated"/></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child image; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child image; issues: ${result.issues}",
             )
-            val style = assertIs<SvgImage>(result.doc.root.children[0]).style
+            val style = assertIs<SvgImage>(value = result.doc.root.children[0]).style
             assertEquals(
-                ImageRendering.Pixelated,
-                style.imageRendering,
-                "style=\"image-rendering:pixelated\" must win over image-rendering=\"optimizeQuality\" " +
-                    "presentation attribute; got ${style.imageRendering}",
+                expected = ImageRendering.Pixelated,
+                actual = style.imageRendering,
+                message =
+                    "style=\"image-rendering:pixelated\" must win over image-rendering=\"optimizeQuality\" " +
+                        "presentation attribute; got ${style.imageRendering}",
             )
         }
 }

@@ -120,7 +120,17 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, style, transform, id, effect = effect)
+    ): SvgCircle =
+        SvgCircle(
+            nodeId = NodeId.mint(),
+            cx = cx,
+            cy = cy,
+            r = r,
+            style = style,
+            transform = transform,
+            id = id,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgRect] with a new [NodeId]. `null` corner radii
@@ -138,7 +148,20 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgRect = SvgRect(NodeId.mint(), x, y, width, height, rx, ry, style, transform, id, effect = effect)
+    ): SvgRect =
+        SvgRect(
+            nodeId = NodeId.mint(),
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            rx = rx,
+            ry = ry,
+            style = style,
+            transform = transform,
+            id = id,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgEllipse] with a new [NodeId]. A `null` radius means
@@ -153,7 +176,18 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgEllipse = SvgEllipse(NodeId.mint(), cx, cy, rx, ry, style, transform, id, effect = effect)
+    ): SvgEllipse =
+        SvgEllipse(
+            nodeId = NodeId.mint(),
+            cx = cx,
+            cy = cy,
+            rx = rx,
+            ry = ry,
+            style = style,
+            transform = transform,
+            id = id,
+            effect = effect,
+        )
 
     /** Mint a fresh [SvgLine] with a new [NodeId]. */
     @DslTwin public fun line(
@@ -165,7 +199,18 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgLine = SvgLine(NodeId.mint(), x1, y1, x2, y2, style, transform, id, effect = effect)
+    ): SvgLine =
+        SvgLine(
+            nodeId = NodeId.mint(),
+            x1 = x1,
+            y1 = y1,
+            x2 = x2,
+            y2 = y2,
+            style = style,
+            transform = transform,
+            id = id,
+            effect = effect,
+        )
 
     /** Mint a fresh [SvgPolygon] with a new [NodeId]. */
     @DslTwin public fun polygon(
@@ -174,7 +219,15 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgPolygon = SvgPolygon(NodeId.mint(), points, style, transform, id, effect = effect)
+    ): SvgPolygon =
+        SvgPolygon(
+            nodeId = NodeId.mint(),
+            points = points,
+            style = style,
+            transform = transform,
+            id = id,
+            effect = effect,
+        )
 
     /** Mint a fresh [SvgPolyline] with a new [NodeId]. */
     @DslTwin public fun polyline(
@@ -183,7 +236,15 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgPolyline = SvgPolyline(NodeId.mint(), points, style, transform, id, effect = effect)
+    ): SvgPolyline =
+        SvgPolyline(
+            nodeId = NodeId.mint(),
+            points = points,
+            style = style,
+            transform = transform,
+            id = id,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgPath] with a new [NodeId] from already-built
@@ -196,7 +257,7 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgPath = SvgPath(NodeId.mint(), d, style, transform, id, effect = effect)
+    ): SvgPath = SvgPath(nodeId = NodeId.mint(), d = d, style = style, transform = transform, id = id, effect = effect)
 
     /**
      * Mint a fresh [SvgPath] via the [PathScope] command DSL:
@@ -210,7 +271,7 @@ public object Build {
         block: context(PathScope) () -> Unit,
     ): SvgPath {
         val scope = PathScope()
-        with(scope) { block() }
+        with(receiver = scope) { block() }
         return path(
             d = scope.toPathData(),
             style = style,
@@ -236,7 +297,20 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgImage = SvgImage(NodeId.mint(), href, x, y, width, height, preserveAspectRatio, style, transform, id, effect = effect)
+    ): SvgImage =
+        SvgImage(
+            nodeId = NodeId.mint(),
+            href = href,
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            preserveAspectRatio = preserveAspectRatio,
+            style = style,
+            transform = transform,
+            id = id,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgText] with a new [NodeId] from already-built
@@ -261,20 +335,20 @@ public object Build {
         effect: String? = null,
     ): SvgText =
         SvgText(
-            NodeId.mint(),
-            x,
-            y,
-            runs,
-            style,
-            transform,
-            id,
-            xList,
-            yList,
-            dxList,
-            dyList,
-            rotate,
-            textLength,
-            lengthAdjust,
+            nodeId = NodeId.mint(),
+            x = x,
+            y = y,
+            runs = runs,
+            style = style,
+            transform = transform,
+            id = id,
+            xList = xList,
+            yList = yList,
+            dxList = dxList,
+            dyList = dyList,
+            rotate = rotate,
+            textLength = textLength,
+            lengthAdjust = lengthAdjust,
             effect = effect,
         )
 
@@ -295,7 +369,16 @@ public object Build {
         href: String? = null,
         effect: String? = null,
         enableBackground: EnableBackground? = null,
-    ): SvgG = SvgG(NodeId.mint(), children, style.withEnableBackground(enableBackground), transform, id, href, effect = effect)
+    ): SvgG =
+        SvgG(
+            nodeId = NodeId.mint(),
+            children = children,
+            style = style.withEnableBackground(enableBackground = enableBackground),
+            transform = transform,
+            id = id,
+            href = href,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgClipPath] with a new [NodeId] wrapping the given
@@ -309,7 +392,16 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         effect: String? = null,
-    ): SvgClipPath = SvgClipPath(NodeId.mint(), id, children, units, style, transform, effect = effect)
+    ): SvgClipPath =
+        SvgClipPath(
+            nodeId = NodeId.mint(),
+            id = id,
+            children = children,
+            clipPathUnits = units,
+            style = style,
+            transform = transform,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgMask] with a new [NodeId] wrapping the given
@@ -336,17 +428,17 @@ public object Build {
         effect: String? = null,
     ): SvgMask =
         SvgMask(
-            NodeId.mint(),
-            id,
-            children,
-            maskUnits,
-            maskContentUnits,
-            x,
-            y,
-            width,
-            height,
-            style,
-            transform,
+            nodeId = NodeId.mint(),
+            id = id,
+            children = children,
+            maskUnits = maskUnits,
+            maskContentUnits = maskContentUnits,
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            style = style,
+            transform = transform,
             effect = effect,
         )
 
@@ -364,12 +456,12 @@ public object Build {
     public fun marker(
         children: ImmutableList<SvgNode>,
         id: String? = null,
-        refX: Length = Length(0f, LengthUnit.USER),
-        refY: Length = Length(0f, LengthUnit.USER),
-        markerWidth: Length = Length(3f, LengthUnit.USER),
-        markerHeight: Length = Length(3f, LengthUnit.USER),
+        refX: Length = Length(value = 0f, unit = LengthUnit.USER),
+        refY: Length = Length(value = 0f, unit = LengthUnit.USER),
+        markerWidth: Length = Length(value = 3f, unit = LengthUnit.USER),
+        markerHeight: Length = Length(value = 3f, unit = LengthUnit.USER),
         markerUnits: MarkerUnits = MarkerUnits.STROKE_WIDTH,
-        orient: MarkerOrient = MarkerOrient.Angle(0f),
+        orient: MarkerOrient = MarkerOrient.Angle(degrees = 0f),
         viewBox: Rect? = null,
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
         style: Style = Style(),
@@ -377,19 +469,19 @@ public object Build {
         effect: String? = null,
     ): SvgMarker =
         SvgMarker(
-            NodeId.mint(),
-            id,
-            children,
-            refX,
-            refY,
-            markerWidth,
-            markerHeight,
-            markerUnits,
-            orient,
-            viewBox,
-            preserveAspectRatio,
-            style,
-            transform,
+            nodeId = NodeId.mint(),
+            id = id,
+            children = children,
+            refX = refX,
+            refY = refY,
+            markerWidth = markerWidth,
+            markerHeight = markerHeight,
+            markerUnits = markerUnits,
+            orient = orient,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
+            style = style,
+            transform = transform,
             effect = effect,
         )
 
@@ -423,17 +515,17 @@ public object Build {
         colorInterpolationLinear: Boolean? = null,
     ): SvgFilter =
         SvgFilter(
-            NodeId.mint(),
-            id,
-            primitives,
-            transform,
-            x,
-            y,
-            width,
-            height,
-            filterUnits,
-            primitiveUnits,
-            colorInterpolationLinear,
+            nodeId = NodeId.mint(),
+            id = id,
+            primitives = primitives,
+            transform = transform,
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            filterUnits = filterUnits,
+            primitiveUnits = primitiveUnits,
+            colorInterpolationOverride = colorInterpolationLinear,
         )
 
     /**
@@ -455,7 +547,14 @@ public object Build {
         solidColor: Color,
         solidOpacity: Float = 1f,
         transform: Affine = Affine.identity(),
-    ): SvgSolidColor = SvgSolidColor(NodeId.mint(), id, solidColor, solidOpacity, transform)
+    ): SvgSolidColor =
+        SvgSolidColor(
+            nodeId = NodeId.mint(),
+            id = id,
+            solidColor = solidColor,
+            solidOpacity = solidOpacity,
+            transform = transform,
+        )
 
     /**
      * Mint a fresh [SvgUse] with a new [NodeId]. [href] accepts both
@@ -472,7 +571,19 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgUse = SvgUse(NodeId.mint(), href.removePrefix(LOCAL_REF_PREFIX), x, y, width, height, style, transform, id, effect = effect)
+    ): SvgUse =
+        SvgUse(
+            nodeId = NodeId.mint(),
+            href = href.removePrefix(prefix = LOCAL_REF_PREFIX),
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            style = style,
+            transform = transform,
+            id = id,
+            effect = effect,
+        )
 
     /**
      * Mint a fresh [SvgSymbol] with a new [NodeId] wrapping the given
@@ -490,13 +601,13 @@ public object Build {
         enableBackground: EnableBackground? = null,
     ): SvgSymbol =
         SvgSymbol(
-            NodeId.mint(),
-            children,
-            viewBox,
-            preserveAspectRatio,
-            style.withEnableBackground(enableBackground),
-            transform,
-            id,
+            nodeId = NodeId.mint(),
+            children = children,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
+            style = style.withEnableBackground(enableBackground = enableBackground),
+            transform = transform,
+            id = id,
             effect = effect,
         )
 
@@ -518,7 +629,14 @@ public object Build {
         viewBox: Rect? = null,
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
         transform: Affine = Affine.identity(),
-    ): SvgView = SvgView(NodeId.mint(), id, viewBox, preserveAspectRatio, transform)
+    ): SvgView =
+        SvgView(
+            nodeId = NodeId.mint(),
+            id = id,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
+            transform = transform,
+        )
 
     /**
      * Mint a fresh [SvgLinearGradient] with a new [NodeId]. Unset
@@ -551,7 +669,7 @@ public object Build {
             gradientUnits = gradientUnits,
             gradientTransform = gradientTransform,
             spreadMethod = spreadMethod,
-            href = href?.removePrefix(LOCAL_REF_PREFIX),
+            href = href?.removePrefix(prefix = LOCAL_REF_PREFIX),
             stops = stops,
             color = color,
             colorInterpolation = colorInterpolation,
@@ -587,7 +705,7 @@ public object Build {
             gradientUnits = gradientUnits,
             gradientTransform = gradientTransform,
             spreadMethod = spreadMethod,
-            href = href?.removePrefix(LOCAL_REF_PREFIX),
+            href = href?.removePrefix(prefix = LOCAL_REF_PREFIX),
             stops = stops,
             color = color,
             colorInterpolation = colorInterpolation,
@@ -627,7 +745,7 @@ public object Build {
             patternUnits = patternUnits,
             patternContentUnits = patternContentUnits,
             patternTransform = patternTransform,
-            href = href?.removePrefix(LOCAL_REF_PREFIX),
+            href = href?.removePrefix(prefix = LOCAL_REF_PREFIX),
             transform = transform,
             style = style,
             viewBox = viewBox,
@@ -646,25 +764,33 @@ public object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
         effect: String? = null,
-    ): SvgDefs = SvgDefs(NodeId.mint(), children, style, transform, id, effect = effect)
+    ): SvgDefs =
+        SvgDefs(
+            nodeId = NodeId.mint(),
+            children = children,
+            style = style,
+            transform = transform,
+            id = id,
+            effect = effect,
+        )
 
     /** Mint a fresh [SvgTitle] with a new [NodeId]. */
     @DslTwin public fun title(
         text: String,
         id: String? = null,
-    ): SvgTitle = SvgTitle(NodeId.mint(), text, id = id)
+    ): SvgTitle = SvgTitle(nodeId = NodeId.mint(), text = text, id = id)
 
     /** Mint a fresh [SvgDesc] with a new [NodeId]. */
     @DslTwin public fun desc(
         text: String,
         id: String? = null,
-    ): SvgDesc = SvgDesc(NodeId.mint(), text, id = id)
+    ): SvgDesc = SvgDesc(nodeId = NodeId.mint(), text = text, id = id)
 
     /** Mint a fresh [SvgMetadata] with a new [NodeId]. */
     @DslTwin public fun metadata(
         rawXml: String,
         id: String? = null,
-    ): SvgMetadata = SvgMetadata(NodeId.mint(), rawXml, id = id)
+    ): SvgMetadata = SvgMetadata(nodeId = NodeId.mint(), rawXml = rawXml, id = id)
 
     /**
      * Mint a fresh [SvgSvg] with a new [NodeId] wrapping the given [children].
@@ -700,7 +826,7 @@ public object Build {
             viewBox = viewBox,
             children = children,
             preserveAspectRatio = preserveAspectRatio,
-            style = style.withEnableBackground(enableBackground),
+            style = style.withEnableBackground(enableBackground = enableBackground),
             transform = transform,
             id = id,
             width = width,
@@ -713,7 +839,7 @@ public object Build {
      * `SvgDocument.fromRoot(root)`, kept on [Build] for namespace
      * consistency.
      */
-    public fun document(root: SvgSvg): SvgDocument = SvgDocument.fromRoot(root)
+    public fun document(root: SvgSvg): SvgDocument = SvgDocument.fromRoot(root = root)
 
     /**
      * Build a document via a DSL block. The block must call exactly
@@ -729,12 +855,12 @@ public object Build {
      */
     public fun document(block: context(DocumentScope) () -> Unit): SvgDocument {
         val ds = DocumentScope()
-        with(ds) { block() }
+        with(receiver = ds) { block() }
         val root =
-            requireNotNull(ds.root) {
+            requireNotNull(value = ds.root) {
                 "Build.document { ... } block must declare a root <svg>"
             }
-        return SvgDocument.fromRoot(root)
+        return SvgDocument.fromRoot(root = root)
     }
 }
 

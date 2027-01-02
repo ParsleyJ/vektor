@@ -40,7 +40,10 @@ class SvgDocumentBoundsTest {
     @Test
     fun `intrinsicBounds - empty document returns Rect 0 0 0 0`() {
         val doc = SvgDocument.placeholder()
-        assertEquals(Rect(0f, 0f, 0f, 0f), VektorPipeline.intrinsicBounds(doc))
+        assertEquals(
+            expected = Rect(x = 0f, y = 0f, width = 0f, height = 0f),
+            actual = VektorPipeline.intrinsicBounds(document = doc),
+        )
     }
 
     // ---- one-shape doc, no stroke → tight shape box ----------------------------
@@ -56,7 +59,7 @@ class SvgDocumentBoundsTest {
     fun `intrinsicBounds - single no-stroke rect returns its exact geometry box`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                     rect(
                         x = 10f,
                         y = 20f,
@@ -67,12 +70,12 @@ class SvgDocumentBoundsTest {
                 }
             }
 
-        val bounds = VektorPipeline.intrinsicBounds(doc)
+        val bounds = VektorPipeline.intrinsicBounds(document = doc)
 
-        assertCloseTo(10f, bounds.x, epsilon = 1e-3f, message = "left")
-        assertCloseTo(20f, bounds.y, epsilon = 1e-3f, message = "top")
-        assertCloseTo(40f, bounds.right, epsilon = 1e-3f, message = "right")
-        assertCloseTo(60f, bounds.bottom, epsilon = 1e-3f, message = "bottom")
+        assertCloseTo(expected = 10f, actual = bounds.x, epsilon = 1e-3f, message = "left")
+        assertCloseTo(expected = 20f, actual = bounds.y, epsilon = 1e-3f, message = "top")
+        assertCloseTo(expected = 40f, actual = bounds.right, epsilon = 1e-3f, message = "right")
+        assertCloseTo(expected = 60f, actual = bounds.bottom, epsilon = 1e-3f, message = "bottom")
     }
 
     // ---- one-shape doc with stroke → outset by hw on all sides ------------------
@@ -97,7 +100,7 @@ class SvgDocumentBoundsTest {
     fun `intrinsicBounds - stroked rect bounds at least hw envelope`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                     rect(
                         x = 10f,
                         y = 20f,
@@ -105,7 +108,7 @@ class SvgDocumentBoundsTest {
                         height = 40f,
                         style =
                             Style(
-                                stroke = Paint.Solid(TestColors.BLACK),
+                                stroke = Paint.Solid(color = TestColors.BLACK),
                                 strokeWidth = 4f,
                                 // default lineJoin = Miter, miterLimit = 4 (SVG initial values)
                             ),
@@ -113,7 +116,7 @@ class SvgDocumentBoundsTest {
                 }
             }
 
-        val bounds = VektorPipeline.intrinsicBounds(doc)
+        val bounds = VektorPipeline.intrinsicBounds(document = doc)
         val hw = 2f // strokeWidth / 2
 
         // Each edge must be at least hw outset from the geometry (may be further
@@ -153,36 +156,49 @@ class SvgDocumentBoundsTest {
     fun `intrinsicBounds - two shapes returns union of their boxes`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                     rect(x = 0f, y = 0f, width = 10f, height = 10f)
                     rect(x = 20f, y = 0f, width = 10f, height = 10f)
                 }
             }
 
-        val bounds = VektorPipeline.intrinsicBounds(doc)
+        val bounds = VektorPipeline.intrinsicBounds(document = doc)
 
-        assertCloseTo(0f, bounds.x, epsilon = 1e-3f, message = "left (union)")
-        assertCloseTo(0f, bounds.y, epsilon = 1e-3f, message = "top (union)")
-        assertCloseTo(30f, bounds.right, epsilon = 1e-3f, message = "right (union)")
-        assertCloseTo(10f, bounds.bottom, epsilon = 1e-3f, message = "bottom (union)")
+        assertCloseTo(expected = 0f, actual = bounds.x, epsilon = 1e-3f, message = "left (union)")
+        assertCloseTo(expected = 0f, actual = bounds.y, epsilon = 1e-3f, message = "top (union)")
+        assertCloseTo(expected = 30f, actual = bounds.right, epsilon = 1e-3f, message = "right (union)")
+        assertCloseTo(expected = 10f, actual = bounds.bottom, epsilon = 1e-3f, message = "bottom (union)")
     }
 
     @Test
     fun `intrinsicBounds measures the geometry projected by the injected pipeline`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                     rect(x = 10f, y = 20f, width = 30f, height = 40f)
                 }
             }
         val geometry = BasicShapesProjectGeometry()
-        val shift = Affine.translate(40f, 60f)
+        val shift = Affine.translate(tx = 40f, ty = 60f)
         val shiftedGeometry =
             ProjectGeometry { document, viewport, onIssue ->
-                geometry(document, viewport, onIssue).map { it.withCtm(shift * it.ctm) }
+                geometry(
+                    doc = document,
+                    viewport = viewport,
+                    onIssue = onIssue,
+                ).map { it.withCtm(ctm = shift * it.ctm) }
             }
-        val pipeline = VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), shiftedGeometry, RootFitToCanvas())
+        val pipeline =
+            VektorPipeline(
+                expandUses = InliningExpandUses(),
+                cascadeStyle = InheritingCascadeStyle(),
+                projectGeometry = shiftedGeometry,
+                fitToCanvas = RootFitToCanvas(),
+            )
 
-        assertEquals(Rect(50f, 80f, 30f, 40f), pipeline.intrinsicBounds(doc))
+        assertEquals(
+            expected = Rect(x = 50f, y = 80f, width = 30f, height = 40f),
+            actual = pipeline.intrinsicBounds(document = doc),
+        )
     }
 }

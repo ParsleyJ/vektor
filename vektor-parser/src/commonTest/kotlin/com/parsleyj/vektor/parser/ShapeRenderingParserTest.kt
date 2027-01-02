@@ -27,11 +27,11 @@ class ShapeRenderingParserTest {
     @Test
     fun `auto and geometricPrecision coerce to GeometricPrecision`() {
         for (keyword in listOf("auto", "geometricPrecision")) {
-            val result = parseSvgShapeRendering(keyword)
+            val result = parseSvgShapeRendering(raw = keyword)
             assertEquals(
-                ShapeRendering.GeometricPrecision,
-                result,
-                "\"$keyword\" must coerce to ShapeRendering.GeometricPrecision; got $result",
+                expected = ShapeRendering.GeometricPrecision,
+                actual = result,
+                message = "\"$keyword\" must coerce to ShapeRendering.GeometricPrecision; got $result",
             )
         }
     }
@@ -39,25 +39,31 @@ class ShapeRenderingParserTest {
     @Test
     fun `optimizeSpeed and crispEdges coerce to CrispEdges`() {
         for (keyword in listOf("optimizeSpeed", "crispEdges")) {
-            val result = parseSvgShapeRendering(keyword)
+            val result = parseSvgShapeRendering(raw = keyword)
             assertEquals(
-                ShapeRendering.CrispEdges,
-                result,
-                "\"$keyword\" must coerce to ShapeRendering.CrispEdges; got $result",
+                expected = ShapeRendering.CrispEdges,
+                actual = result,
+                message = "\"$keyword\" must coerce to ShapeRendering.CrispEdges; got $result",
             )
         }
     }
 
     @Test
     fun `blank input coerces to null`() {
-        val result = parseSvgShapeRendering("")
-        assertNull(result, "blank shape-rendering must coerce to null (unset → inherits); got $result")
+        val result = parseSvgShapeRendering(raw = "")
+        assertNull(
+            actual = result,
+            message = "blank shape-rendering must coerce to null (unset → inherits); got $result",
+        )
     }
 
     @Test
     fun `unknown keyword coerces to null`() {
-        val result = parseSvgShapeRendering("bogus-value")
-        assertNull(result, "an unknown shape-rendering keyword must coerce to null (unset); got $result")
+        val result = parseSvgShapeRendering(raw = "bogus-value")
+        assertNull(
+            actual = result,
+            message = "an unknown shape-rendering keyword must coerce to null (unset); got $result",
+        )
     }
 
     // =========================================================================
@@ -69,19 +75,20 @@ class ShapeRenderingParserTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect x="0" y="0" width="10" height="10" shape-rendering="crispEdges"/></svg>""",
+                    xml = """<svg><rect x="0" y="0" width="10" height="10" shape-rendering="crispEdges"/></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child rect; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child rect; issues: ${result.issues}",
             )
-            val style = assertIs<SvgRect>(result.doc.root.children[0]).style
+            val style = assertIs<SvgRect>(value = result.doc.root.children[0]).style
             assertEquals(
-                ShapeRendering.CrispEdges,
-                style.shapeRendering,
-                "shape-rendering=\"crispEdges\" presentation attribute must coerce to CrispEdges " +
-                    "and be wired onto SvgRect.style.shapeRendering; got ${style.shapeRendering}",
+                expected = ShapeRendering.CrispEdges,
+                actual = style.shapeRendering,
+                message =
+                    "shape-rendering=\"crispEdges\" presentation attribute must coerce to CrispEdges " +
+                        "and be wired onto SvgRect.style.shapeRendering; got ${style.shapeRendering}",
             )
         }
 
@@ -96,20 +103,22 @@ class ShapeRenderingParserTest {
             // style="" declaration: shape-rendering:crispEdges (wins, per CSS cascade)
             val result =
                 VektorParser.parse(
-                    """<svg><rect x="0" y="0" width="10" height="10" """ +
-                        """shape-rendering="auto" style="shape-rendering:crispEdges"/></svg>""",
+                    xml =
+                        """<svg><rect x="0" y="0" width="10" height="10" """ +
+                            """shape-rendering="auto" style="shape-rendering:crispEdges"/></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child rect; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child rect; issues: ${result.issues}",
             )
-            val style = assertIs<SvgRect>(result.doc.root.children[0]).style
+            val style = assertIs<SvgRect>(value = result.doc.root.children[0]).style
             assertEquals(
-                ShapeRendering.CrispEdges,
-                style.shapeRendering,
-                "style=\"shape-rendering:crispEdges\" must win over shape-rendering=\"auto\" " +
-                    "presentation attribute; got ${style.shapeRendering}",
+                expected = ShapeRendering.CrispEdges,
+                actual = style.shapeRendering,
+                message =
+                    "style=\"shape-rendering:crispEdges\" must win over shape-rendering=\"auto\" " +
+                        "presentation attribute; got ${style.shapeRendering}",
             )
         }
 }

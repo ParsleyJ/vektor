@@ -46,85 +46,113 @@ internal class PreparedSvgReplacementTest {
     fun `a cancellable load of A switched to B never shows A under B`() =
         runComposeUiTest {
             val resolver = GatedResolver(isCancellable = true)
-            val document = mutableStateOf(DOCUMENT_A)
+            val document = mutableStateOf(value = DOCUMENT_A)
             val holder = StateHolder()
-            setContent { holder.state = producePreparedSvg(document.value, resolver, null, DEFAULT_MAX_CREATED_ELEMENTS, {}) }
+            setContent {
+                holder.state =
+                    producePreparedSvg(document = document.value, assetResolver = resolver, fontResolver = null, maxCreatedElements = DEFAULT_MAX_CREATED_ELEMENTS, onIssue = {
+                    })
+            }
             waitForIdle()
-            assertEquals("A unloaded", holder.label())
+            assertEquals(expected = "A unloaded", actual = holder.label())
 
             document.value = DOCUMENT_B
             waitForIdle()
-            assertEquals("B", holder.label())
+            assertEquals(expected = "B", actual = holder.label())
 
-            resolver.gate.complete(Unit)
+            resolver.gate.complete(value = Unit)
             waitForIdle()
-            assertEquals("B", holder.label())
-            assertEquals(listOf(GATED_HREF), resolver.calls)
-            assertEquals(0, resolver.returned, "the cancelled resolver call never returns")
+            assertEquals(expected = "B", actual = holder.label())
+            assertEquals(expected = listOf(element = GATED_HREF), actual = resolver.calls)
+            assertEquals(
+                expected = 0,
+                actual = resolver.returned,
+                message = "the cancelled resolver call never returns",
+            )
         }
 
     @Test
     fun `a cancellable load A to B to A loads A again and shows it once the gate opens`() =
         runComposeUiTest {
             val resolver = GatedResolver(isCancellable = true)
-            val document = mutableStateOf(DOCUMENT_A)
+            val document = mutableStateOf(value = DOCUMENT_A)
             val holder = StateHolder()
-            setContent { holder.state = producePreparedSvg(document.value, resolver, null, DEFAULT_MAX_CREATED_ELEMENTS, {}) }
+            setContent {
+                holder.state =
+                    producePreparedSvg(document = document.value, assetResolver = resolver, fontResolver = null, maxCreatedElements = DEFAULT_MAX_CREATED_ELEMENTS, onIssue = {
+                    })
+            }
             waitForIdle()
 
             document.value = DOCUMENT_B
             waitForIdle()
             document.value = DOCUMENT_A
             waitForIdle()
-            assertEquals("A unloaded", holder.label())
+            assertEquals(expected = "A unloaded", actual = holder.label())
 
-            resolver.gate.complete(Unit)
+            resolver.gate.complete(value = Unit)
             waitUntil { resolver.returned == 1 }
             waitForIdle()
-            assertEquals("A loaded", holder.label())
-            assertEquals(listOf(GATED_HREF, GATED_HREF), resolver.calls)
+            assertEquals(expected = "A loaded", actual = holder.label())
+            assertEquals(expected = listOf(GATED_HREF, GATED_HREF), actual = resolver.calls)
         }
 
     @Test
     fun `a non-cancellable load of A switched to B never shows A under B`() =
         runComposeUiTest {
             val resolver = GatedResolver(isCancellable = false)
-            val document = mutableStateOf(DOCUMENT_A)
+            val document = mutableStateOf(value = DOCUMENT_A)
             val holder = StateHolder()
-            setContent { holder.state = producePreparedSvg(document.value, resolver, null, DEFAULT_MAX_CREATED_ELEMENTS, {}) }
+            setContent {
+                holder.state =
+                    producePreparedSvg(document = document.value, assetResolver = resolver, fontResolver = null, maxCreatedElements = DEFAULT_MAX_CREATED_ELEMENTS, onIssue = {
+                    })
+            }
             waitForIdle()
 
             document.value = DOCUMENT_B
             waitForIdle()
-            assertEquals("B", holder.label())
+            assertEquals(expected = "B", actual = holder.label())
 
-            resolver.gate.complete(Unit)
+            resolver.gate.complete(value = Unit)
             waitUntil { resolver.returned == 1 }
             waitForIdle()
             // The resolver returns after its load was cancelled; loading stops
             // there, so A is never published while the key is B.
-            assertEquals("B", holder.label())
-            assertEquals(DOCUMENT_B, document.value)
-            assertEquals(listOf(GATED_HREF), resolver.calls)
+            assertEquals(expected = "B", actual = holder.label())
+            assertEquals(expected = DOCUMENT_B, actual = document.value)
+            assertEquals(expected = listOf(element = GATED_HREF), actual = resolver.calls)
         }
 
     @Test
     fun `a raised element limit draws the document again`() =
         runComposeUiTest {
-            val limit = mutableStateOf(1)
+            val limit = mutableStateOf(value = 1)
             val issues = mutableListOf<SvgIssue>()
             val holder = StateHolder()
             val resolver = DataUriAssetResolver()
-            setContent { holder.state = producePreparedSvg(COPIES, resolver, null, limit.value, issues::add) }
+            setContent {
+                holder.state =
+                    producePreparedSvg(
+                        document = COPIES,
+                        assetResolver = resolver,
+                        fontResolver = null,
+                        maxCreatedElements = limit.value,
+                        onIssue = issues::add,
+                    )
+            }
             waitForIdle()
-            assertEquals(2, holder.shapes())
-            assertTrue(issues.isNotEmpty() && issues.all { it.severity == Severity.Error }, "$issues")
+            assertEquals(expected = 2, actual = holder.shapes())
+            assertTrue(
+                actual = issues.isNotEmpty() && issues.all { it.severity == Severity.Error },
+                message = "$issues",
+            )
 
             issues.clear()
             limit.value = 2
             waitForIdle()
-            assertEquals(3, holder.shapes())
-            assertEquals(emptyList(), issues)
+            assertEquals(expected = 3, actual = holder.shapes())
+            assertEquals(expected = emptyList(), actual = issues)
         }
 
     @Test
@@ -136,13 +164,20 @@ internal class PreparedSvgReplacementTest {
             val issues = limits.map { mutableListOf<SvgIssue>() }
             setContent {
                 limits.forEachIndexed { index, limit ->
-                    holders[index].state = producePreparedSvg(COPIES_WITH_PICTURE, COPIES_RESOLVER, null, limit, issues[index]::add)
+                    holders[index].state =
+                        producePreparedSvg(
+                            document = COPIES_WITH_PICTURE,
+                            assetResolver = COPIES_RESOLVER,
+                            fontResolver = null,
+                            maxCreatedElements = limit,
+                            onIssue = issues[index]::add,
+                        )
                 }
             }
             waitForIdle()
 
-            assertEquals(listOf(1, 2, 3), holders.map { it.shapes() })
-            assertEquals(listOf(1, 1, 0), issues.map { it.size })
+            assertEquals(expected = listOf(1, 2, 3), actual = holders.map { it.shapes() })
+            assertEquals(expected = listOf(1, 1, 0), actual = issues.map { it.size })
         }
 
     @Test
@@ -150,12 +185,21 @@ internal class PreparedSvgReplacementTest {
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
             val holder = StateHolder()
-            val resolver = AssetResolver { DataUriAssetResolver().resolve(RED_PNG) }
-            setContent { holder.state = producePreparedSvg(COPIES_WITH_PICTURE, resolver, null, 1, issues::add) }
+            val resolver = AssetResolver { DataUriAssetResolver().resolve(href = RED_PNG) }
+            setContent {
+                holder.state =
+                    producePreparedSvg(
+                        document = COPIES_WITH_PICTURE,
+                        assetResolver = resolver,
+                        fontResolver = null,
+                        maxCreatedElements = 1,
+                        onIssue = issues::add,
+                    )
+            }
             waitForIdle()
 
-            assertEquals(2, holder.shapes())
-            assertEquals(1, issues.size)
+            assertEquals(expected = 2, actual = holder.shapes())
+            assertEquals(expected = 1, actual = issues.size)
         }
 }
 
@@ -163,11 +207,11 @@ internal class PreparedSvgReplacementTest {
 private class StateHolder {
     var state: State<PreparedDocument>? = null
 
-    fun label(): String = label(prepared())
+    fun label(): String = label(preparation = prepared())
 
-    fun shapes(): Int = shapes(prepared().prepared.tree)
+    fun shapes(): Int = shapes(tree = prepared().prepared.tree)
 
-    private fun prepared(): PreparedDocument = requireNotNull(state) { "content not composed" }.value
+    private fun prepared(): PreparedDocument = requireNotNull(value = state) { "content not composed" }.value
 }
 
 /**
@@ -187,16 +231,16 @@ private class GatedResolver(
         if (isCancellable) {
             gate.await()
         } else {
-            withContext(NonCancellable) { gate.await() }
+            withContext(context = NonCancellable) { gate.await() }
         }
         returned++
-        return DataUriAssetResolver().resolve(RED_PNG)
+        return DataUriAssetResolver().resolve(href = RED_PNG)
     }
 }
 
 private fun label(preparation: PreparedDocument): String =
     when (preparation.prepared.viewBox?.width) {
-        A_WIDTH -> "A " + imageState(preparation)
+        A_WIDTH -> "A " + imageState(preparation = preparation)
         B_WIDTH -> "B"
         else -> "unknown viewBox ${preparation.prepared.viewBox}"
     }
@@ -205,17 +249,17 @@ private fun imageState(preparation: PreparedDocument): String {
     if (!preparation.isLoaded) {
         return "unloaded"
     }
-    return when (images(preparation.prepared.tree).single().source) {
+    return when (images(nodes = preparation.prepared.tree).single().source) {
         is ImageRef.Resolved -> "loaded"
         is ImageRef.Unresolved -> "unresolved"
     }
 }
 
 private fun images(nodes: List<Renderable>): List<ImageLike> =
-    nodes.filterIsInstance<ImageLike>() + nodes.filterIsInstance<Container>().flatMap { images(it.children) }
+    nodes.filterIsInstance<ImageLike>() + nodes.filterIsInstance<Container>().flatMap { images(nodes = it.children) }
 
 private fun shapes(tree: List<Renderable>): Int =
-    tree.filterIsInstance<PathLike>().size + tree.filterIsInstance<Container>().sumOf { shapes(it.children) }
+    tree.filterIsInstance<PathLike>().size + tree.filterIsInstance<Container>().sumOf { shapes(tree = it.children) }
 
 private const val GATED_HREF = "gate://a"
 
@@ -229,14 +273,14 @@ private const val RED_PNG: String =
 
 private val DOCUMENT_A: SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, A_WIDTH, A_WIDTH)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = A_WIDTH, height = A_WIDTH)) {
             image(href = GATED_HREF, width = A_WIDTH, height = A_WIDTH)
         }
     }
 
 private val DOCUMENT_B: SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, B_WIDTH, B_WIDTH)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = B_WIDTH, height = B_WIDTH)) {
             rect(x = 0f, y = 0f, width = B_WIDTH, height = B_WIDTH)
         }
     }
@@ -252,17 +296,17 @@ private val COPIES_RESOLVER: AssetResolver =
 
 private val COPIES_WITH_PICTURE: SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, A_WIDTH, A_WIDTH)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = A_WIDTH, height = A_WIDTH)) {
             rect(x = 0f, y = 0f, width = A_WIDTH, height = A_WIDTH, id = "r")
             image(href = COPIES_HREF, width = A_WIDTH, height = A_WIDTH)
-            repeat(2) { use(href = "#r") }
+            repeat(times = 2) { use(href = "#r") }
         }
     }
 
 private val COPIES: SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, A_WIDTH, A_WIDTH)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = A_WIDTH, height = A_WIDTH)) {
             rect(x = 0f, y = 0f, width = A_WIDTH, height = A_WIDTH, id = "r")
-            repeat(2) { use(href = "#r") }
+            repeat(times = 2) { use(href = "#r") }
         }
     }

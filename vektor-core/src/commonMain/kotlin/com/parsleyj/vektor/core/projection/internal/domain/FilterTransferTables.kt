@@ -65,8 +65,8 @@ private val hueRotateC2 =
 internal fun colorMatrixFor(type: ColorMatrixType): ImmutableList<Float> =
     when (type) {
         is ColorMatrixType.Matrix -> type.values
-        is ColorMatrixType.Saturate -> saturateMatrix(type.s)
-        is ColorMatrixType.HueRotate -> hueRotateMatrix(type.degrees)
+        is ColorMatrixType.Saturate -> saturateMatrix(s = type.s)
+        is ColorMatrixType.HueRotate -> hueRotateMatrix(degrees = type.degrees)
         ColorMatrixType.LuminanceToAlpha -> luminanceToAlphaMatrix
     }
 
@@ -101,12 +101,12 @@ private fun saturateMatrix(s: Float): ImmutableList<Float> =
 private fun hueRotateMatrix(degrees: Float): ImmutableList<Float> {
     // Whole turns drop out first, so the product stays finite.
     val theta = degrees % 360f * PI.toFloat() / 180f
-    val c = cos(theta)
-    val s = sin(theta)
+    val c = cos(x = theta)
+    val s = sin(x = theta)
     // Build 3×3 RGB block: cell[row][col] = c0[col] + c·c1[row][col] + s·c2[row][col]
     val rgb =
-        Array(3) { row ->
-            FloatArray(3) { col -> hueRotateC0[col] + c * hueRotateC1[row][col] + s * hueRotateC2[row][col] }
+        Array(size = 3) { row ->
+            FloatArray(size = 3) { col -> hueRotateC0[col] + c * hueRotateC1[row][col] + s * hueRotateC2[row][col] }
         }
     return persistentListOf(
         // R row: Rr, Rg, Rb, Ra=0, Rbias=0
@@ -179,10 +179,19 @@ private val identityLut: ImmutableList<Int> = (0..255).toList().toPersistentList
 internal fun lutFor(fn: TransferFunction): ImmutableList<Int> =
     when (fn) {
         TransferFunction.Identity -> identityLut
+
         is TransferFunction.Linear -> buildLut { c -> fn.slope * c + fn.intercept }
-        is TransferFunction.Gamma -> buildLut { c -> fn.amplitude * c.pow(fn.exponent).coerceAtMost(Float.MAX_VALUE) + fn.offset }
-        is TransferFunction.Table -> buildLutTable(fn.values)
-        is TransferFunction.Discrete -> buildLutDiscrete(fn.values)
+
+        is TransferFunction.Gamma ->
+            buildLut { c ->
+                fn.amplitude *
+                    c.pow(x = fn.exponent).coerceAtMost(maximumValue = Float.MAX_VALUE) +
+                    fn.offset
+            }
+
+        is TransferFunction.Table -> buildLutTable(values = fn.values)
+
+        is TransferFunction.Discrete -> buildLutDiscrete(values = fn.values)
     }
 
 /**
@@ -193,7 +202,7 @@ private fun buildLut(compute: (Float) -> Float): ImmutableList<Int> =
     (0..255)
         .map { i ->
             val c = i / 255f
-            (compute(c).coerceIn(0f, 1f) * 255f).roundToInt()
+            (compute(c).coerceIn(minimumValue = 0f, maximumValue = 1f) * 255f).roundToInt()
         }.toPersistentList()
 
 /**
@@ -210,18 +219,18 @@ private fun buildLutTable(values: ImmutableList<Float>): ImmutableList<Int> {
         return identityLut
     }
     if (n == 1) {
-        val out = (values[0].coerceIn(0f, 1f) * 255f).roundToInt()
+        val out = (values[0].coerceIn(minimumValue = 0f, maximumValue = 1f) * 255f).roundToInt()
         return (0..255).map { out }.toPersistentList()
     }
     return (0..255)
         .map { i ->
             val c = i / 255f
             val kf = c * (n - 1)
-            val k = floor(kf).toInt().coerceIn(0, n - 2)
+            val k = floor(x = kf).toInt().coerceIn(minimumValue = 0, maximumValue = n - 2)
             val t = kf - k
             // In Double: the difference of two large values overflows a Float.
             val cPrime = values[k] + t * (values[k + 1].toDouble() - values[k])
-            (cPrime.coerceIn(0.0, 1.0) * 255).roundToInt()
+            (cPrime.coerceIn(minimumValue = 0.0, maximumValue = 1.0) * 255).roundToInt()
         }.toPersistentList()
 }
 
@@ -239,7 +248,7 @@ private fun buildLutDiscrete(values: ImmutableList<Float>): ImmutableList<Int> {
     return (0..255)
         .map { i ->
             val c = i / 255f
-            val k = floor(c * n).toInt().coerceIn(0, n - 1)
-            (values[k].coerceIn(0f, 1f) * 255f).roundToInt()
+            val k = floor(x = c * n).toInt().coerceIn(minimumValue = 0, maximumValue = n - 1)
+            (values[k].coerceIn(minimumValue = 0f, maximumValue = 1f) * 255f).roundToInt()
         }.toPersistentList()
 }

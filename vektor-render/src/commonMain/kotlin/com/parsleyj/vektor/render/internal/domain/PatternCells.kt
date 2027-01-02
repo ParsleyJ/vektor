@@ -64,21 +64,27 @@ internal fun largePatternCells(
     bounds: Rect,
     deviceTransform: Affine,
 ): PatternCells? {
-    val tile = patternTileGeometry(pattern.tileRect, pattern.transform, deviceTransform)
+    val tile =
+        patternTileGeometry(
+            tileRect = pattern.tileRect,
+            transform = pattern.transform,
+            deviceTransform = deviceTransform,
+        )
     if (!tile.isReduced) {
         return null
     }
     val shown =
         try {
-            val cellMatrix = tile.localMatrix * Affine.scale(tile.bitmapWidth.toFloat(), tile.bitmapHeight.toFloat())
-            cellMatrix.inverse().apply(bounds)
+            val cellMatrix =
+                tile.localMatrix * Affine.scale(sx = tile.bitmapWidth.toFloat(), sy = tile.bitmapHeight.toFloat())
+            cellMatrix.inverse().apply(r = bounds)
         } catch (_: ArithmeticException) {
             return null
         }
-    val left = floor(shown.x + CELL_NOISE)
-    val top = floor(shown.y + CELL_NOISE)
-    val right = max(left, ceil(shown.right - CELL_NOISE) - 1f)
-    val bottom = max(top, ceil(shown.bottom - CELL_NOISE) - 1f)
+    val left = floor(x = shown.x + CELL_NOISE)
+    val top = floor(x = shown.y + CELL_NOISE)
+    val right = max(a = left, b = ceil(x = shown.right - CELL_NOISE) - 1f)
+    val bottom = max(a = top, b = ceil(x = shown.bottom - CELL_NOISE) - 1f)
     if ((right > left && tile.bitmapWidth < MIN_OVERLAPPED_CELL_PX) ||
         (bottom > top && tile.bitmapHeight < MIN_OVERLAPPED_CELL_PX)
     ) {
@@ -89,7 +95,7 @@ internal fun largePatternCells(
     return if (isQuick) {
         PatternCells(
             bounds = bounds,
-            contentMatrix = tile.localMatrix * Affine.scale(tile.contentScaleX, tile.contentScaleY),
+            contentMatrix = tile.localMatrix * Affine.scale(sx = tile.contentScaleX, sy = tile.contentScaleY),
             tileWidth = tile.bitmapWidth / tile.contentScaleX,
             tileHeight = tile.bitmapHeight / tile.contentScaleY,
             columns = left.toInt()..right.toInt(),

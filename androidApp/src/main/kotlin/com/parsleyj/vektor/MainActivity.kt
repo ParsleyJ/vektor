@@ -11,7 +11,7 @@ import com.parsleyj.vektor.samples.App
 public class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
-        super.onCreate(savedInstanceState)
+        super.onCreate(savedInstanceState = savedInstanceState)
 
         setContent {
             App()

@@ -36,7 +36,10 @@ import com.parsleyj.vektor.core.projection.walk
  * carries a link, so nesting one anchor inside another (or inside plain
  * groups) is fully supported.
  */
-internal fun List<Renderable>.collectLinks(): List<LinkActivation> = collectLinkTargets().map { link -> link.activation }
+internal fun List<Renderable>.collectLinks(): List<LinkActivation> =
+    collectLinkTargets().map { link ->
+        link.activation
+    }
 
 /** One `<a>` region of [collectLinks] with the node it belongs to: the anchor container or the `<text>`. */
 internal data class LinkTarget(
@@ -45,21 +48,31 @@ internal data class LinkTarget(
 ) {
     /** The region a [LinkOverlayBox] catches taps on. */
     val region: TapRegion
-        get() = TapRegion(nodeId, activation.bounds, activation.ctm)
+        get() = TapRegion(nodeId = nodeId, bounds = activation.bounds, ctm = activation.ctm)
 }
 
 /** [collectLinks] with each region's node. */
 internal fun List<Renderable>.collectLinkTargets(): List<LinkTarget> {
     val out = ArrayList<LinkTarget>()
-    walk(Affine.identity()) { node, abs ->
+    walk(parentCtm = Affine.identity()) { node, abs ->
         when (node) {
             is Container -> {
-                node.href?.let { out += LinkTarget(node.nodeId, LinkActivation(it, node.bounds, abs)) }
+                node.href?.let {
+                    out +=
+                        LinkTarget(
+                            nodeId = node.nodeId,
+                            activation = LinkActivation(href = it, bounds = node.bounds, ctm = abs),
+                        )
+                }
             }
 
             is TextLike -> {
                 node.runs.mapNotNull { it.href }.distinct().forEach { href ->
-                    out += LinkTarget(node.nodeId, LinkActivation(href, node.localBounds, abs))
+                    out +=
+                        LinkTarget(
+                            nodeId = node.nodeId,
+                            activation = LinkActivation(href = href, bounds = node.localBounds, ctm = abs),
+                        )
                 }
             }
 
@@ -109,5 +122,5 @@ internal fun LinkOverlayBox(
     viewState: VektorViewState,
     onActivate: (LinkActivation) -> Unit,
 ) {
-    TemplateTapBox(link.region, viewState) { onActivate(link.activation) }
+    TemplateTapBox(region = link.region, viewState = viewState) { onActivate(link.activation) }
 }

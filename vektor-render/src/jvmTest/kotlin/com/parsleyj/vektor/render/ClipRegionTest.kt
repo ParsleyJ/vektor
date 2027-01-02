@@ -46,15 +46,16 @@ class ClipRegionTest {
     fun `single child under identity ctm yields its rect bounds`() {
         val def =
             ClipDefinition(
-                persistentListOf(
-                    rectChild(0f, 0f, 10f, 10f, Affine.identity()),
-                ),
+                children =
+                    persistentListOf(
+                        rectChild(x = 0f, y = 0f, width = 10f, height = 10f, ctm = Affine.identity()),
+                    ),
             )
 
-        val region = PathTranslator().buildClipRegion(def)
+        val region = PathTranslator().buildClipRegion(definition = def)
 
-        assertFalse(region.getBounds().isEmpty, "single-child region should be non-empty")
-        assertBounds(region, left = 0f, top = 0f, right = 10f, bottom = 10f)
+        assertFalse(actual = region.getBounds().isEmpty, message = "single-child region should be non-empty")
+        assertBounds(path = region, left = 0f, top = 0f, right = 10f, bottom = 10f)
     }
 
     @Test
@@ -62,16 +63,17 @@ class ClipRegionTest {
         // Two disjoint 10x10 squares: [0,10]x[0,10] and [20,30]x[0,10].
         val def =
             ClipDefinition(
-                persistentListOf(
-                    rectChild(0f, 0f, 10f, 10f, Affine.identity()),
-                    rectChild(20f, 0f, 10f, 10f, Affine.identity()),
-                ),
+                children =
+                    persistentListOf(
+                        rectChild(x = 0f, y = 0f, width = 10f, height = 10f, ctm = Affine.identity()),
+                        rectChild(x = 20f, y = 0f, width = 10f, height = 10f, ctm = Affine.identity()),
+                    ),
             )
 
-        val region = PathTranslator().buildClipRegion(def)
+        val region = PathTranslator().buildClipRegion(definition = def)
 
         // Union bounds span both squares.
-        assertBounds(region, left = 0f, top = 0f, right = 30f, bottom = 10f)
+        assertBounds(path = region, left = 0f, top = 0f, right = 30f, bottom = 10f)
     }
 
     @Test
@@ -80,26 +82,34 @@ class ClipRegionTest {
         // → overlap [10,20]x[10,20].
         val def =
             ClipDefinition(
-                persistentListOf(
-                    rectChild(
-                        0f,
-                        0f,
-                        20f,
-                        20f,
-                        Affine.identity(),
-                        intersect =
-                            ClipDefinition(
-                                persistentListOf(
-                                    rectChild(10f, 10f, 20f, 20f, Affine.identity()),
+                children =
+                    persistentListOf(
+                        rectChild(
+                            x = 0f,
+                            y = 0f,
+                            width = 20f,
+                            height = 20f,
+                            ctm = Affine.identity(),
+                            intersect =
+                                ClipDefinition(
+                                    children =
+                                        persistentListOf(
+                                            rectChild(
+                                                x = 10f,
+                                                y = 10f,
+                                                width = 20f,
+                                                height = 20f,
+                                                ctm = Affine.identity(),
+                                            ),
+                                        ),
                                 ),
-                            ),
+                        ),
                     ),
-                ),
             )
 
-        val region = PathTranslator().buildClipRegion(def)
+        val region = PathTranslator().buildClipRegion(definition = def)
 
-        assertBounds(region, left = 10f, top = 10f, right = 20f, bottom = 20f)
+        assertBounds(path = region, left = 10f, top = 10f, right = 20f, bottom = 20f)
     }
 
     @Test
@@ -111,26 +121,34 @@ class ClipRegionTest {
         // ctm-mapped child against the untransformed chain would be empty.
         val def =
             ClipDefinition(
-                persistentListOf(
-                    rectChild(
-                        0f,
-                        0f,
-                        20f,
-                        20f,
-                        Affine.translate(10f, 10f),
-                        intersect =
-                            ClipDefinition(
-                                persistentListOf(
-                                    rectChild(0f, 0f, 10f, 10f, Affine.identity()),
+                children =
+                    persistentListOf(
+                        rectChild(
+                            x = 0f,
+                            y = 0f,
+                            width = 20f,
+                            height = 20f,
+                            ctm = Affine.translate(tx = 10f, ty = 10f),
+                            intersect =
+                                ClipDefinition(
+                                    children =
+                                        persistentListOf(
+                                            rectChild(
+                                                x = 0f,
+                                                y = 0f,
+                                                width = 10f,
+                                                height = 10f,
+                                                ctm = Affine.identity(),
+                                            ),
+                                        ),
                                 ),
-                            ),
+                        ),
                     ),
-                ),
             )
 
-        val region = PathTranslator().buildClipRegion(def)
+        val region = PathTranslator().buildClipRegion(definition = def)
 
-        assertBounds(region, left = 10f, top = 10f, right = 20f, bottom = 20f)
+        assertBounds(path = region, left = 10f, top = 10f, right = 20f, bottom = 20f)
     }
 
     @Test
@@ -141,36 +159,38 @@ class ClipRegionTest {
             ClipDefinition(
                 children =
                     persistentListOf(
-                        rectChild(0f, 0f, 40f, 40f, Affine.identity()),
+                        rectChild(x = 0f, y = 0f, width = 40f, height = 40f, ctm = Affine.identity()),
                     ),
                 intersect =
                     ClipDefinition(
-                        persistentListOf(
-                            rectChild(0f, 10f, 40f, 10f, Affine.identity()),
-                        ),
+                        children =
+                            persistentListOf(
+                                rectChild(x = 0f, y = 10f, width = 40f, height = 10f, ctm = Affine.identity()),
+                            ),
                     ),
             )
 
-        val region = PathTranslator().buildClipRegion(def)
+        val region = PathTranslator().buildClipRegion(definition = def)
 
-        assertBounds(region, left = 0f, top = 10f, right = 40f, bottom = 20f)
+        assertBounds(path = region, left = 0f, top = 10f, right = 40f, bottom = 20f)
     }
 
     @Test
     fun `objectBoundingBox-style ctm is applied to each child`() {
         // Unit rect [0,1]x[0,1] under translate(16,16) * scale(32,32)
         // maps (0,0)->(16,16) and (1,1)->(48,48) → [16,48]x[16,48].
-        val ctm = Affine.translate(16f, 16f) * Affine.scale(32f, 32f)
+        val ctm = Affine.translate(tx = 16f, ty = 16f) * Affine.scale(sx = 32f, sy = 32f)
         val def =
             ClipDefinition(
-                persistentListOf(
-                    rectChild(0f, 0f, 1f, 1f, ctm),
-                ),
+                children =
+                    persistentListOf(
+                        rectChild(x = 0f, y = 0f, width = 1f, height = 1f, ctm = ctm),
+                    ),
             )
 
-        val region = PathTranslator().buildClipRegion(def)
+        val region = PathTranslator().buildClipRegion(definition = def)
 
-        assertBounds(region, left = 16f, top = 16f, right = 48f, bottom = 48f)
+        assertBounds(path = region, left = 16f, top = 16f, right = 48f, bottom = 48f)
     }
 
     @Test
@@ -181,58 +201,63 @@ class ClipRegionTest {
         // identical non-empty outer bounds.
         val nestedPath =
             PathData(
-                persistentListOf(
-                    PathCommand.MoveTo(0f, 0f),
-                    PathCommand.LineTo(40f, 0f),
-                    PathCommand.LineTo(40f, 40f),
-                    PathCommand.LineTo(0f, 40f),
-                    PathCommand.Close,
-                    PathCommand.MoveTo(10f, 10f),
-                    PathCommand.LineTo(30f, 10f),
-                    PathCommand.LineTo(30f, 30f),
-                    PathCommand.LineTo(10f, 30f),
-                    PathCommand.Close,
-                ),
+                commands =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 0f, y = 0f),
+                        PathCommand.LineTo(x = 40f, y = 0f),
+                        PathCommand.LineTo(x = 40f, y = 40f),
+                        PathCommand.LineTo(x = 0f, y = 40f),
+                        PathCommand.Close,
+                        PathCommand.MoveTo(x = 10f, y = 10f),
+                        PathCommand.LineTo(x = 30f, y = 10f),
+                        PathCommand.LineTo(x = 30f, y = 30f),
+                        PathCommand.LineTo(x = 10f, y = 30f),
+                        PathCommand.Close,
+                    ),
             )
 
         val evenOdd =
             PathTranslator().buildClipRegion(
-                ClipDefinition(
-                    persistentListOf(
-                        ClipChild(nestedPath, Affine.identity(), FillRule.EvenOdd),
+                definition =
+                    ClipDefinition(
+                        children =
+                            persistentListOf(
+                                ClipChild(path = nestedPath, ctm = Affine.identity(), fillRule = FillRule.EvenOdd),
+                            ),
                     ),
-                ),
             )
         val nonZero =
             PathTranslator().buildClipRegion(
-                ClipDefinition(
-                    persistentListOf(
-                        ClipChild(nestedPath, Affine.identity(), FillRule.NonZero),
+                definition =
+                    ClipDefinition(
+                        children =
+                            persistentListOf(
+                                ClipChild(path = nestedPath, ctm = Affine.identity(), fillRule = FillRule.NonZero),
+                            ),
                     ),
-                ),
             )
 
-        assertFalse(evenOdd.getBounds().isEmpty, "EvenOdd region should be non-empty")
-        assertFalse(nonZero.getBounds().isEmpty, "NonZero region should be non-empty")
+        assertFalse(actual = evenOdd.getBounds().isEmpty, message = "EvenOdd region should be non-empty")
+        assertFalse(actual = nonZero.getBounds().isEmpty, message = "NonZero region should be non-empty")
         // Outer bounds identical regardless of winding rule.
-        assertBounds(evenOdd, left = 0f, top = 0f, right = 40f, bottom = 40f)
-        assertBounds(nonZero, left = 0f, top = 0f, right = 40f, bottom = 40f)
+        assertBounds(path = evenOdd, left = 0f, top = 0f, right = 40f, bottom = 40f)
+        assertBounds(path = nonZero, left = 0f, top = 0f, right = 40f, bottom = 40f)
         assertEquals(
-            nonZero.getBounds(),
-            evenOdd.getBounds(),
-            "winding rule must not affect outer bounds",
+            expected = nonZero.getBounds(),
+            actual = evenOdd.getBounds(),
+            message = "winding rule must not affect outer bounds",
         )
     }
 
     @Test
     fun `empty children returns a non-null empty path`() {
-        val def = ClipDefinition(persistentListOf())
+        val def = ClipDefinition(children = persistentListOf())
 
-        val region = PathTranslator().buildClipRegion(def).let(::assertNotNull)
+        val region = PathTranslator().buildClipRegion(definition = def).let(block = ::assertNotNull)
 
         // An empty path clips everything; the function never throws on
         // empty children.
-        assertTrue(region.getBounds().isEmpty, "empty-children region should be an empty path")
+        assertTrue(actual = region.getBounds().isEmpty, message = "empty-children region should be an empty path")
     }
 }
 
@@ -247,12 +272,14 @@ private fun assertBounds(
 ) {
     val b = path.getBounds()
     assertTrue(
-        abs(b.left - left) <= BOUNDS_EPSILON &&
-            abs(b.top - top) <= BOUNDS_EPSILON &&
-            abs(b.right - right) <= BOUNDS_EPSILON &&
-            abs(b.bottom - bottom) <= BOUNDS_EPSILON,
-        "expected bounds ($left, $top, $right, $bottom) within $BOUNDS_EPSILON but got " +
-            "(${b.left}, ${b.top}, ${b.right}, ${b.bottom})",
+        actual =
+            abs(x = b.left - left) <= BOUNDS_EPSILON &&
+                abs(x = b.top - top) <= BOUNDS_EPSILON &&
+                abs(x = b.right - right) <= BOUNDS_EPSILON &&
+                abs(x = b.bottom - bottom) <= BOUNDS_EPSILON,
+        message =
+            "expected bounds ($left, $top, $right, $bottom) within $BOUNDS_EPSILON but got " +
+                "(${b.left}, ${b.top}, ${b.right}, ${b.bottom})",
     )
 }
 
@@ -264,7 +291,13 @@ private fun rectChild(
     ctm: Affine,
     fillRule: FillRule = FillRule.NonZero,
     intersect: ClipDefinition? = null,
-): ClipChild = ClipChild(rectPath(x, y, width, height), ctm, fillRule, intersect)
+): ClipChild =
+    ClipChild(
+        path = rectPath(x = x, y = y, width = width, height = height),
+        ctm = ctm,
+        fillRule = fillRule,
+        intersect = intersect,
+    )
 
 private fun rectPath(
     x: Float,
@@ -273,11 +306,12 @@ private fun rectPath(
     height: Float,
 ): PathData =
     PathData(
-        persistentListOf(
-            PathCommand.MoveTo(x, y),
-            PathCommand.LineTo(x + width, y),
-            PathCommand.LineTo(x + width, y + height),
-            PathCommand.LineTo(x, y + height),
-            PathCommand.Close,
-        ),
+        commands =
+            persistentListOf(
+                PathCommand.MoveTo(x = x, y = y),
+                PathCommand.LineTo(x = x + width, y = y),
+                PathCommand.LineTo(x = x + width, y = y + height),
+                PathCommand.LineTo(x = x, y = y + height),
+                PathCommand.Close,
+            ),
     )

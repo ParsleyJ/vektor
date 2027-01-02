@@ -45,8 +45,9 @@ public data class SvgWriteResult(
  * `data-*` attributes in document order.
  */
 public fun writeSvg(doc: SvgDocument): SvgWriteResult {
-    val reach = useReach(doc)
-    val scope = WriteScope(doc, reach.targets)
-    val svg = serialize(rootElement(alphaToOpacity(doc, reach), scope), scope)
-    return SvgWriteResult(svg, scope.issuesSnapshot())
+    val reach = useReach(doc = doc)
+    val scope = WriteScope(doc = doc, useTargets = reach.targets)
+    val svg =
+        serialize(root = rootElement(root = alphaToOpacity(doc = doc, reach = reach), scope = scope), scope = scope)
+    return SvgWriteResult(svg = svg, issues = scope.issuesSnapshot())
 }

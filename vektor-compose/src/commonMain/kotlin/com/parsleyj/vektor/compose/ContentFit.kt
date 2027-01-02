@@ -39,4 +39,11 @@ public fun documentToCanvas(
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,
     layoutDirection: LayoutDirection = LayoutDirection.Ltr,
-): Affine = composeContentFit(viewBox, canvasSize, contentScale, alignment, layoutDirection)
+): Affine =
+    composeContentFit(
+        viewBox = viewBox,
+        canvasSize = canvasSize,
+        contentScale = contentScale,
+        alignment = alignment,
+        layoutDirection = layoutDirection,
+    )

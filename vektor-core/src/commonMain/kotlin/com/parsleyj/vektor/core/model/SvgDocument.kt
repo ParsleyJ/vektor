@@ -53,7 +53,7 @@ public class SvgDocument internal constructor(
         get() = svgIdLazy.value
 
     /** The node carrying SVG id [svgId] under the same first-occurrence-wins rule as [elementsById]. */
-    internal fun nodeById(svgId: String): SvgNode? = elementsById[svgId]?.let { findById(it) }
+    internal fun nodeById(svgId: String): SvgNode? = elementsById[svgId]?.let { findById(id = it) }
 
     /**
      * Look up a node by its [NodeId]. O(depth-of-node) when present.
@@ -63,7 +63,7 @@ public class SvgDocument internal constructor(
         if (id == root.nodeId) {
             return root
         }
-        val chain = pathFromRoot(id) ?: return null
+        val chain = pathFromRoot(targetId = id) ?: return null
         // Walk root→target using childIndexOf at each step.
         var node: SvgNode = root
         for (i in chain.size - 2 downTo 0) {
@@ -86,7 +86,7 @@ public class SvgDocument internal constructor(
      * plus O(depth) node resolution; the lazy index is built on the
      * first call and cached per document instance.
      */
-    public fun getElementById(svgId: String): SvgNode? = nodeById(svgId)
+    public fun getElementById(svgId: String): SvgNode? = nodeById(svgId = svgId)
 
     /**
      * The `<clipPath>` carrying [svgId], or `null` when no node has that id
@@ -96,7 +96,7 @@ public class SvgDocument internal constructor(
      * O(depth) node resolution (shares the cached [getElementById] index).
      */
     internal fun clipPathById(svgId: String): SvgClipPath? =
-        when (val target = nodeById(svgId)) {
+        when (val target = nodeById(svgId = svgId)) {
             is SvgClipPath -> target
 
             // Every non-clipPath node (and a missing id) resolves to null.
@@ -138,7 +138,7 @@ public class SvgDocument internal constructor(
      * Mirrors [clipPathById].
      */
     internal fun maskById(svgId: String): SvgMask? =
-        when (val target = nodeById(svgId)) {
+        when (val target = nodeById(svgId = svgId)) {
             is SvgMask -> target
 
             // Every non-mask node (and a missing id) resolves to null.
@@ -178,7 +178,7 @@ public class SvgDocument internal constructor(
      * index caches for the document's lifetime). Mirrors [maskById] / [clipPathById].
      */
     internal fun markerById(svgId: String): SvgMarker? =
-        when (val target = nodeById(svgId)) {
+        when (val target = nodeById(svgId = svgId)) {
             is SvgMarker -> target
 
             // Every non-marker node (and a missing id) resolves to null.
@@ -215,7 +215,7 @@ public class SvgDocument internal constructor(
      * [clipPathById] / [gradientById].
      */
     internal fun filterById(svgId: String): SvgFilter? =
-        when (val target = nodeById(svgId)) {
+        when (val target = nodeById(svgId = svgId)) {
             is SvgFilter -> target
 
             // Every non-filter node (and a missing id) resolves to null.
@@ -250,7 +250,7 @@ public class SvgDocument internal constructor(
      * distinction.
      */
     internal fun gradientById(svgId: String): SvgGradient? =
-        when (val target = nodeById(svgId)) {
+        when (val target = nodeById(svgId = svgId)) {
             is SvgLinearGradient,
             is SvgRadialGradient,
             -> target
@@ -279,7 +279,7 @@ public class SvgDocument internal constructor(
      * node resolution.
      */
     internal fun patternById(svgId: String): SvgPattern? =
-        when (val target = nodeById(svgId)) {
+        when (val target = nodeById(svgId = svgId)) {
             is SvgPattern -> target
 
             // Every non-pattern node (and a missing id) resolves to null.
@@ -304,7 +304,7 @@ public class SvgDocument internal constructor(
      * [clipPathById] / [gradientById].
      */
     internal fun textById(svgId: String): SvgText? =
-        when (val target = nodeById(svgId)) {
+        when (val target = nodeById(svgId = svgId)) {
             is SvgText -> target
 
             // Every non-text node (and a missing id) resolves to null.
@@ -352,7 +352,7 @@ public class SvgDocument internal constructor(
      * non-path id resolves to `null` here.
      */
     internal fun pathById(svgId: String): SvgPath? =
-        when (val target = nodeById(svgId)) {
+        when (val target = nodeById(svgId = svgId)) {
             is SvgPath -> target
 
             // Every non-path node (and a missing id) resolves to null. SvgPath
@@ -386,7 +386,7 @@ public class SvgDocument internal constructor(
 
     /** Visit every node in document order (root, then children, depth-first). */
     public fun walk(visit: (SvgNode) -> Unit) {
-        walkNode(root, visit)
+        walkNode(node = root, visit = visit)
     }
 
     private fun walkNode(
@@ -396,7 +396,7 @@ public class SvgDocument internal constructor(
         visit(node)
         if (node is SvgContainer) {
             for (child in node.children) {
-                walkNode(child, visit)
+                walkNode(node = child, visit = visit)
             }
         }
     }
@@ -416,7 +416,7 @@ public class SvgDocument internal constructor(
                     viewBox = null,
                     children = persistentListOf(),
                 )
-            return fromRoot(root)
+            return fromRoot(root = root)
         }
 
         /**
@@ -429,12 +429,12 @@ public class SvgDocument internal constructor(
         ): SvgDocument {
             val parents = persistentMapOf<NodeId, NodeId>().builder()
             val indices = persistentMapOf<NodeId, Int>().builder()
-            val holdsPlacedNode = indexInto(root, parents, indices)
+            val holdsPlacedNode = indexInto(node = root, parents = parents, indices = indices)
             return SvgDocument(
                 root = root,
                 parentOf = parents.build(),
                 childIndexOf = indices.build(),
-                svgIdLazy = svgIds ?: lazy { svgIdIndexOf(root) },
+                svgIdLazy = svgIds ?: lazy { svgIdIndexOf(root = root) },
                 holdsNodeTwice = holdsPlacedNode || root.nodeId in parents,
             )
         }

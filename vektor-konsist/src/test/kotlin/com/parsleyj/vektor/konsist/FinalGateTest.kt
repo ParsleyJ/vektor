@@ -13,31 +13,34 @@ import kotlin.test.assertTrue
 public class FinalGateTest {
     @Test
     public fun `main code under internal lives in role packages`() {
-        val offenders = internalPackagesOutsideRoles(sources, libraryModules)
+        val offenders = internalPackagesOutsideRoles(sources = sources, libraryModules = libraryModules)
         assertTrue(
-            offenders.isEmpty(),
-            "${offenders.size} main-source packages under internal sit outside domain, inbound, outbound and di:\n" +
-                offenders.joinToString("\n"),
+            actual = offenders.isEmpty(),
+            message =
+                "${offenders.size} main-source packages under internal sit outside domain, inbound, outbound and di:\n" +
+                    offenders.joinToString(separator = "\n"),
         )
     }
 
     @Test
     public fun `internal declarations live in role packages`() {
-        val offenders = internalDeclarationsOutsideRoles(sources, libraryModules)
+        val offenders = internalDeclarationsOutsideRoles(sources = sources, libraryModules = libraryModules)
         assertTrue(
-            offenders.isEmpty(),
-            "${offenders.size} main-source internal declarations sit outside domain, inbound, outbound and di:\n" +
-                offenders.joinToString("\n"),
+            actual = offenders.isEmpty(),
+            message =
+                "${offenders.size} main-source internal declarations sit outside domain, inbound, outbound and di:\n" +
+                    offenders.joinToString(separator = "\n"),
         )
     }
 
     @Test
     public fun `every library module is scanned`() {
-        val offenders = unscannedLibraryModules(repository, scannedModules)
+        val offenders = unscannedLibraryModules(root = repository, scannedModules = scannedModules)
         assertTrue(
-            offenders.isEmpty(),
-            "${offenders.size} libraries with an API dump are missing from the scanned modules:\n" +
-                offenders.joinToString("\n"),
+            actual = offenders.isEmpty(),
+            message =
+                "${offenders.size} libraries with an API dump are missing from the scanned modules:\n" +
+                    offenders.joinToString(separator = "\n"),
         )
     }
 }

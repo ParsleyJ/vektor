@@ -32,43 +32,61 @@ class SvgMarkerParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """
-                    <svg>
-                      <marker id="m" refX="2" refY="3" markerWidth="6" markerHeight="4"
-                              orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10">
-                        <circle cx="0" cy="0" r="1"/>
-                      </marker>
-                    </svg>
-                    """.trimIndent(),
+                    xml =
+                        """
+                        <svg>
+                          <marker id="m" refX="2" refY="3" markerWidth="6" markerHeight="4"
+                                  orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10">
+                            <circle cx="0" cy="0" r="1"/>
+                          </marker>
+                        </svg>
+                        """.trimIndent(),
                 )
             val marker =
                 assertIs<SvgMarker>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the <marker>; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the <marker>; issues: ${result.issues}",
                 )
-            assertEquals("m", marker.id, "id must be 'm'")
+            assertEquals(expected = "m", actual = marker.id, message = "id must be 'm'")
             assertEquals(
-                MarkerUnits.USER_SPACE_ON_USE,
-                marker.markerUnits,
-                "markerUnits='userSpaceOnUse' must parse to USER_SPACE_ON_USE; got ${marker.markerUnits}",
+                expected = MarkerUnits.USER_SPACE_ON_USE,
+                actual = marker.markerUnits,
+                message = "markerUnits='userSpaceOnUse' must parse to USER_SPACE_ON_USE; got ${marker.markerUnits}",
             )
             assertIs<MarkerOrient.Auto>(
-                marker.orient,
-                "orient='auto' must parse to MarkerOrient.Auto; got ${marker.orient}",
+                value = marker.orient,
+                message = "orient='auto' must parse to MarkerOrient.Auto; got ${marker.orient}",
             )
-            val vb = marker.viewBox.let(::assertNotNull)
-            assertEquals(0f, vb.x, "viewBox x must be 0")
-            assertEquals(0f, vb.y, "viewBox y must be 0")
-            assertEquals(10f, vb.width, "viewBox width must be 10")
-            assertEquals(10f, vb.height, "viewBox height must be 10")
-            assertEquals(Length(2f, LengthUnit.USER), marker.refX, "refX must be 2 user units")
-            assertEquals(Length(3f, LengthUnit.USER), marker.refY, "refY must be 3 user units")
-            assertEquals(Length(6f, LengthUnit.USER), marker.markerWidth, "markerWidth must be 6")
-            assertEquals(Length(4f, LengthUnit.USER), marker.markerHeight, "markerHeight must be 4")
+            val vb = marker.viewBox.let(block = ::assertNotNull)
+            assertEquals(expected = 0f, actual = vb.x, message = "viewBox x must be 0")
+            assertEquals(expected = 0f, actual = vb.y, message = "viewBox y must be 0")
+            assertEquals(expected = 10f, actual = vb.width, message = "viewBox width must be 10")
+            assertEquals(expected = 10f, actual = vb.height, message = "viewBox height must be 10")
+            assertEquals(
+                expected = Length(value = 2f, unit = LengthUnit.USER),
+                actual = marker.refX,
+                message = "refX must be 2 user units",
+            )
+            assertEquals(
+                expected = Length(value = 3f, unit = LengthUnit.USER),
+                actual = marker.refY,
+                message = "refY must be 3 user units",
+            )
+            assertEquals(
+                expected = Length(value = 6f, unit = LengthUnit.USER),
+                actual = marker.markerWidth,
+                message = "markerWidth must be 6",
+            )
+            assertEquals(
+                expected = Length(value = 4f, unit = LengthUnit.USER),
+                actual = marker.markerHeight,
+                message = "markerHeight must be 4",
+            )
             assertIs<SvgCircle>(
-                marker.children.single(),
-                "child circle must survive into the marker's children",
+                value = marker.children.single(),
+                message = "child circle must survive into the marker's children",
             )
         }
 
@@ -80,21 +98,22 @@ class SvgMarkerParseTest {
     fun `orient as bare degree number parses to Angle`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><marker id="a" orient="45"/></svg>""")
+                VektorParser.parse(xml = """<svg><marker id="a" orient="45"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the <marker>; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the <marker>; issues: ${result.issues}",
                 )
             val angle =
                 assertIs<MarkerOrient.Angle>(
-                    marker.orient,
-                    "orient='45' must parse to MarkerOrient.Angle; got ${marker.orient}",
+                    value = marker.orient,
+                    message = "orient='45' must parse to MarkerOrient.Angle; got ${marker.orient}",
                 )
             assertEquals(
-                45f,
-                angle.degrees,
+                expected = 45f,
+                actual = angle.degrees,
                 absoluteTolerance = 0.01f,
                 message = "Angle must be 45 degrees; got ${angle.degrees}",
             )
@@ -104,16 +123,17 @@ class SvgMarkerParseTest {
     fun `orient auto-start-reverse parses to AutoStartReverse`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><marker id="b" orient="auto-start-reverse"/></svg>""")
+                VektorParser.parse(xml = """<svg><marker id="b" orient="auto-start-reverse"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the <marker>; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the <marker>; issues: ${result.issues}",
                 )
             assertIs<MarkerOrient.AutoStartReverse>(
-                marker.orient,
-                "orient='auto-start-reverse' must parse to MarkerOrient.AutoStartReverse; got ${marker.orient}",
+                value = marker.orient,
+                message = "orient='auto-start-reverse' must parse to MarkerOrient.AutoStartReverse; got ${marker.orient}",
             )
         }
 
@@ -125,17 +145,18 @@ class SvgMarkerParseTest {
     fun `markerUnits strokeWidth keyword parses to STROKE_WIDTH`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><marker id="c" markerUnits="strokeWidth"/></svg>""")
+                VektorParser.parse(xml = """<svg><marker id="c" markerUnits="strokeWidth"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the <marker>; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the <marker>; issues: ${result.issues}",
                 )
             assertEquals(
-                MarkerUnits.STROKE_WIDTH,
-                marker.markerUnits,
-                "markerUnits='strokeWidth' must parse to STROKE_WIDTH; got ${marker.markerUnits}",
+                expected = MarkerUnits.STROKE_WIDTH,
+                actual = marker.markerUnits,
+                message = "markerUnits='strokeWidth' must parse to STROKE_WIDTH; got ${marker.markerUnits}",
             )
         }
 
@@ -143,17 +164,18 @@ class SvgMarkerParseTest {
     fun `invalid markerUnits falls back to STROKE_WIDTH default`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><marker id="d" markerUnits="bogus"/></svg>""")
+                VektorParser.parse(xml = """<svg><marker id="d" markerUnits="bogus"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the <marker>; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the <marker>; issues: ${result.issues}",
                 )
             assertEquals(
-                MarkerUnits.STROKE_WIDTH,
-                marker.markerUnits,
-                "invalid markerUnits must fall back to STROKE_WIDTH; got ${marker.markerUnits}",
+                expected = MarkerUnits.STROKE_WIDTH,
+                actual = marker.markerUnits,
+                message = "invalid markerUnits must fall back to STROKE_WIDTH; got ${marker.markerUnits}",
             )
         }
 
@@ -168,50 +190,51 @@ class SvgMarkerParseTest {
     fun `marker with no attrs has all default values`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><marker id="e"/></svg>""")
+                VektorParser.parse(xml = """<svg><marker id="e"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the <marker>; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the <marker>; issues: ${result.issues}",
                 )
             assertEquals(
-                MarkerUnits.STROKE_WIDTH,
-                marker.markerUnits,
-                "default markerUnits must be STROKE_WIDTH; got ${marker.markerUnits}",
+                expected = MarkerUnits.STROKE_WIDTH,
+                actual = marker.markerUnits,
+                message = "default markerUnits must be STROKE_WIDTH; got ${marker.markerUnits}",
             )
             val angle =
                 assertIs<MarkerOrient.Angle>(
-                    marker.orient,
-                    "default orient must be MarkerOrient.Angle; got ${marker.orient}",
+                    value = marker.orient,
+                    message = "default orient must be MarkerOrient.Angle; got ${marker.orient}",
                 )
             assertEquals(
-                0f,
-                angle.degrees,
+                expected = 0f,
+                actual = angle.degrees,
                 absoluteTolerance = 0.001f,
                 message = "default orient degrees must be 0; got ${angle.degrees}",
             )
             assertEquals(
-                Length(3f, LengthUnit.USER),
-                marker.markerWidth,
-                "default markerWidth must be 3 USER; got ${marker.markerWidth}",
+                expected = Length(value = 3f, unit = LengthUnit.USER),
+                actual = marker.markerWidth,
+                message = "default markerWidth must be 3 USER; got ${marker.markerWidth}",
             )
             assertEquals(
-                Length(3f, LengthUnit.USER),
-                marker.markerHeight,
-                "default markerHeight must be 3 USER; got ${marker.markerHeight}",
+                expected = Length(value = 3f, unit = LengthUnit.USER),
+                actual = marker.markerHeight,
+                message = "default markerHeight must be 3 USER; got ${marker.markerHeight}",
             )
             assertEquals(
-                Length(0f, LengthUnit.USER),
-                marker.refX,
-                "default refX must be 0 USER; got ${marker.refX}",
+                expected = Length(value = 0f, unit = LengthUnit.USER),
+                actual = marker.refX,
+                message = "default refX must be 0 USER; got ${marker.refX}",
             )
             assertEquals(
-                Length(0f, LengthUnit.USER),
-                marker.refY,
-                "default refY must be 0 USER; got ${marker.refY}",
+                expected = Length(value = 0f, unit = LengthUnit.USER),
+                actual = marker.refY,
+                message = "default refY must be 0 USER; got ${marker.refY}",
             )
-            assertNull(marker.viewBox, "default viewBox must be null; got ${marker.viewBox}")
+            assertNull(actual = marker.viewBox, message = "default viewBox must be null; got ${marker.viewBox}")
         }
 
     // =========================================================================
@@ -222,21 +245,22 @@ class SvgMarkerParseTest {
     fun `markerWidth as percentage preserves PERCENT length unit`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><marker id="f" markerWidth="50%"/></svg>""")
+                VektorParser.parse(xml = """<svg><marker id="f" markerWidth="50%"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the <marker>; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the <marker>; issues: ${result.issues}",
                 )
             assertEquals(
-                LengthUnit.PERCENT,
-                marker.markerWidth.unit,
-                "markerWidth='50%' must carry LengthUnit.PERCENT; got ${marker.markerWidth}",
+                expected = LengthUnit.PERCENT,
+                actual = marker.markerWidth.unit,
+                message = "markerWidth='50%' must carry LengthUnit.PERCENT; got ${marker.markerWidth}",
             )
             assertEquals(
-                50f,
-                marker.markerWidth.value,
+                expected = 50f,
+                actual = marker.markerWidth.value,
                 absoluteTolerance = 0.001f,
                 message = "markerWidth percent value must be 50; got ${marker.markerWidth.value}",
             )

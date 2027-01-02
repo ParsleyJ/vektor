@@ -36,26 +36,31 @@ import kotlin.test.assertTrue
 class CustomFixtureSuiteTest {
     @Test
     fun `custom fixtures render within SSIM floor of resvg oracle`() {
-        val result = runSuite(CUSTOM_ROOT, CUSTOM_MANIFEST)
+        val result = runSuite(suiteRoot = CUSTOM_ROOT, manifest = CUSTOM_MANIFEST)
 
-        assertEquals(1, result.walked, "expected 1 custom fixture, found ${result.walked}")
-        assertEquals(1, result.asserted, "expected 1 assertion, ran ${result.asserted}")
-        assertTrue(result.passed, "custom fixture suite failed: ${result.failures}")
+        assertEquals(
+            expected = 1,
+            actual = result.walked,
+            message = "expected 1 custom fixture, found ${result.walked}",
+        )
+        assertEquals(expected = 1, actual = result.asserted, message = "expected 1 assertion, ran ${result.asserted}")
+        assertTrue(actual = result.passed, message = "custom fixture suite failed: ${result.failures}")
     }
 
     companion object {
         private val CUSTOM_ROOT: Path =
             Path.of("test-resources/custom-fixtures").also { root ->
-                require(root.exists()) {
+                require(value = root.exists()) {
                     "custom fixtures missing at $root (working dir = ${Path.of("").toAbsolutePath()})"
                 }
             }
 
         private val CUSTOM_MANIFEST =
             Manifest(
-                mapOf(
-                    "view/view-inert.svg" to EntryPolicy.Pass(score = 90f),
-                ),
+                entries =
+                    mapOf(
+                        pair = "view/view-inert.svg" to EntryPolicy.Pass(score = 90f),
+                    ),
             )
     }
 }

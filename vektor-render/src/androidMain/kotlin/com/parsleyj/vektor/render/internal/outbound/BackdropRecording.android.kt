@@ -44,7 +44,7 @@ private object AndroidBackdropRecorder : BackdropRecorder {
         ) {
             return null
         }
-        return recordHardwareBackdrop(outer, request, drawPrefix)
+        return recordHardwareBackdrop(outer = outer, request = request, drawPrefix = drawPrefix)
     }
 }
 
@@ -54,19 +54,24 @@ private fun recordHardwareBackdrop(
     request: BackdropRequest,
     drawPrefix: DrawScope.() -> Unit,
 ): BackdropBinding? {
-    val bounds = backdropPixelBounds(request.deviceBounds)
+    val bounds = backdropPixelBounds(bounds = request.deviceBounds)
     val originX = bounds.left
     val originY = bounds.top
     val width = bounds.width
     val height = bounds.height
     val prefix = RenderNode(PREFIX_NODE_NAME)
-    prefix.setPosition(0, 0, ceil(outer.size.width).toInt(), ceil(outer.size.height).toInt())
+    prefix.setPosition(0, 0, ceil(x = outer.size.width).toInt(), ceil(x = outer.size.height).toInt())
     val clipPrefixToBounds = false
     prefix.setClipToBounds(clipPrefixToBounds)
     val prefixCanvas = prefix.beginRecording()
     try {
         prefixCanvas.setMatrix(request.baseTransform.toAndroidMatrix())
-        CanvasDrawScope().draw(outer, outer.layoutDirection, Canvas(prefixCanvas), outer.size) {
+        CanvasDrawScope().draw(
+            density = outer,
+            layoutDirection = outer.layoutDirection,
+            canvas = Canvas(c = prefixCanvas),
+            size = outer.size,
+        ) {
             drawPrefix(this)
         }
     } finally {
@@ -76,7 +81,7 @@ private fun recordHardwareBackdrop(
     snapshot.setPosition(0, 0, width, height)
     val canvas = snapshot.beginRecording()
     try {
-        val deviceToBitmap = Affine.translate(-originX.toFloat(), -originY.toFloat())
+        val deviceToBitmap = Affine.translate(tx = -originX.toFloat(), ty = -originY.toFloat())
         canvas.setMatrix((deviceToBitmap * request.cropTransform).toAndroidMatrix())
         canvas.clipRect(request.crop.x, request.crop.y, request.crop.right, request.crop.bottom)
         canvas.setMatrix(deviceToBitmap.toAndroidMatrix())
@@ -84,13 +89,19 @@ private fun recordHardwareBackdrop(
     } finally {
         snapshot.endRecording()
     }
-    val bitmap = renderSnapshot(snapshot, width, height)
+    val bitmap = renderSnapshot(node = snapshot, width = width, height = height)
     if (bitmap == null) {
-        request.onIssue(SvgIssue(Severity.Warning, "backdrop snapshot failed; it reads transparent", null))
+        request.onIssue(
+            SvgIssue(
+                severity = Severity.Warning,
+                message = "backdrop snapshot failed; it reads transparent",
+                source = null,
+            ),
+        )
         return null
     }
-    val bitmapToReader = request.pictureToReader * Affine.translate(originX.toFloat(), originY.toFloat())
-    return BackdropBinding(bitmap, bitmapToReader)
+    val bitmapToReader = request.pictureToReader * Affine.translate(tx = originX.toFloat(), ty = originY.toFloat())
+    return BackdropBinding(bitmap = bitmap, bitmapToReader = bitmapToReader)
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -115,7 +126,7 @@ private fun renderSnapshot(
             if (!ready.await(SNAPSHOT_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 return null
             }
-            return snapshotBitmap(reader)
+            return snapshotBitmap(reader = reader)
         }
     } finally {
         renderer.destroy()

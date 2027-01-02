@@ -40,16 +40,26 @@ private const val TINT_SHADER: String =
 /** A registered shader takes its tint from draw-time state. */
 @Composable
 internal fun ShaderEffectDemo() {
-    val amount = remember { mutableFloatStateOf(0f) }
+    val amount = remember { mutableFloatStateOf(value = 0f) }
     val effects =
         remember {
             shaderEffectsOf(
-                ShaderEffectEntry(TINT_NAME, ShaderEffect(TINT_SHADER, animated = true) { uniform(AMOUNT_NAME, amount.floatValue) }),
+                ShaderEffectEntry(
+                    name = TINT_NAME,
+                    effect =
+                        ShaderEffect(program = TINT_SHADER, animated = true) {
+                            uniform(name = AMOUNT_NAME, value = amount.floatValue)
+                        },
+                ),
             )
         }
     Column {
-        Vektor(SHADER_DOCUMENT, modifier = Modifier.fillMaxWidth().height(SHADER_HEIGHT_DP.dp), effects = effects)
-        Text(TINT_LABEL)
+        Vektor(
+            svg = SHADER_DOCUMENT,
+            modifier = Modifier.fillMaxWidth().height(height = SHADER_HEIGHT_DP.dp),
+            effects = effects,
+        )
+        Text(text = TINT_LABEL)
         Slider(value = amount.floatValue, onValueChange = { amount.floatValue = it })
     }
 }

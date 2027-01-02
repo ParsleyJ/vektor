@@ -19,7 +19,7 @@ internal fun color(c: Color): String =
         }
 
         is Color.Resolved -> {
-            hexColor(c) ?: functionColor(c)
+            hexColor(c = c) ?: functionColor(c = c)
         }
     }
 
@@ -40,26 +40,28 @@ internal fun translucent(c: Color): Color.Resolved? =
     }
 
 /** [c] without its alpha. */
-internal fun opaque(c: Color): Color = translucent(c)?.copy(a = 1f) ?: c
+internal fun opaque(c: Color): Color = translucent(c = c)?.copy(a = 1f) ?: c
 
 private fun functionColor(c: Color.Resolved): String {
-    val rgb = "${num(c.r * BYTE_MAX)}, ${num(c.g * BYTE_MAX)}, ${num(c.b * BYTE_MAX)}"
+    val rgb = "${num(v = c.r * BYTE_MAX)}, ${num(v = c.g * BYTE_MAX)}, ${num(v = c.b * BYTE_MAX)}"
     return if (c.a == 1f) {
         "$RGB_FUNCTION_PREFIX$rgb)"
     } else {
-        "$RGBA_FUNCTION_PREFIX$rgb, ${num(c.a)})"
+        "$RGBA_FUNCTION_PREFIX$rgb, ${num(v = c.a)})"
     }
 }
 
 private fun hexColor(c: Color.Resolved): String? {
-    val bytes = listOf(c.r, c.g, c.b, c.a).map { exactByte(it) ?: return null }
+    val bytes = listOf(c.r, c.g, c.b, c.a).map { exactByte(channel = it) ?: return null }
     val hex =
         if (c.a == 1f) {
-            bytes.take(RGB_CHANNEL_COUNT)
+            bytes.take(n = RGB_CHANNEL_COUNT)
         } else {
             bytes
         }
-    return hex.joinToString("", prefix = HEX_COLOR_PREFIX) { it.toString(HEX_RADIX).padStart(2, '0') }
+    return hex.joinToString(separator = "", prefix = HEX_COLOR_PREFIX) {
+        it.toString(radix = HEX_RADIX).padStart(length = 2, padChar = '0')
+    }
 }
 
 private fun exactByte(channel: Float): Int? {

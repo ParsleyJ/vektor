@@ -47,11 +47,12 @@ import kotlin.test.fail
 class ComputeOverlayTest {
     // ---- shared fixture construction ----------------------------------------
 
-    private val emptyPath = PathData(persistentListOf())
+    private val emptyPath = PathData(commands = persistentListOf())
     private val anyFill: ResolvedPaint =
         ResolvedPaint.Solid(
-            com.parsleyj.vektor.core.paint.Color
-                .Resolved(0f, 0f, 0f, 1f),
+            color =
+                com.parsleyj.vektor.core.paint.Color
+                    .Resolved(r = 0f, g = 0f, b = 0f, a = 1f),
         )
 
     private val epsilon = 1e-4f
@@ -73,48 +74,80 @@ class ComputeOverlayTest {
     @Test
     fun `bounds true emits an OverlayItem for every node with rect at composed canvas position`() {
         val fixture = makeTree()
-        val items = computeOverlay(fixture.tree, DebugOverlay(bounds = true))
+        val items = computeOverlay(canvasTree = fixture.tree, overlay = DebugOverlay(bounds = true))
 
         // Should have 4 items: container + shapeA + shapeB + slotMarker
-        assertEquals(4, items.size, "expected one item per node in the tree; got ${items.size}")
+        assertEquals(
+            expected = 4,
+            actual = items.size,
+            message = "expected one item per node in the tree; got ${items.size}",
+        )
 
         // Find each item by expected rect.
         // shapeA: abs = translate(10,20)*identity = translate(10,20); apply(0,0,30,15) → (10,20,30,15)
-        val expectedShapeA = Rect(10f, 20f, 30f, 15f)
-        val itemA = items.firstOrNull { rectClose(it.rect, expectedShapeA) }
-        assertNotNull(itemA, "no OverlayItem near expected shapeA rect $expectedShapeA in $items")
+        val expectedShapeA = Rect(x = 10f, y = 20f, width = 30f, height = 15f)
+        val itemA = items.firstOrNull { rectClose(actual = it.rect, expected = expectedShapeA) }
+        assertNotNull(actual = itemA, message = "no OverlayItem near expected shapeA rect $expectedShapeA in $items")
             .let { a ->
-                assertEquals(OverlayKind.NodeBounds, a.kind, "shapeA must have kind NodeBounds")
+                assertEquals(
+                    expected = OverlayKind.NodeBounds,
+                    actual = a.kind,
+                    message = "shapeA must have kind NodeBounds",
+                )
             }
 
         // shapeB: abs = translate(10,20)*translate(5,5) = translate(15,25);
         //         apply(0,0,20,10) → (15,25,20,10)
         // This is the CTM-accumulation pin — ancestor translate(10,20) must be composed in.
-        val expectedShapeB = Rect(15f, 25f, 20f, 10f)
-        val itemB = items.firstOrNull { rectClose(it.rect, expectedShapeB) }
+        val expectedShapeB = Rect(x = 15f, y = 25f, width = 20f, height = 10f)
+        val itemB = items.firstOrNull { rectClose(actual = it.rect, expected = expectedShapeB) }
         assertNotNull(
-            itemB,
-            "no OverlayItem near expected shapeB rect $expectedShapeB in $items — " +
-                "this likely means ancestor CTM was not accumulated",
+            actual = itemB,
+            message =
+                "no OverlayItem near expected shapeB rect $expectedShapeB in $items — " +
+                    "this likely means ancestor CTM was not accumulated",
         ).let { b ->
-            assertEquals(OverlayKind.NodeBounds, b.kind, "shapeB must have kind NodeBounds")
+            assertEquals(
+                expected = OverlayKind.NodeBounds,
+                actual = b.kind,
+                message = "shapeB must have kind NodeBounds",
+            )
         }
 
         // slotMarker: abs = identity; apply(50,50,40,40) → (50,50,40,40)
         // When bounds=true, the slot also appears (kind=SlotRegion because it is a SlotMarker).
-        val expectedSlot = Rect(50f, 50f, 40f, 40f)
-        val itemSlot = items.firstOrNull { rectClose(it.rect, expectedSlot) }
-        assertNotNull(itemSlot, "no OverlayItem near expected slotMarker rect $expectedSlot in $items")
-            .let { s ->
-                assertEquals(OverlayKind.SlotRegion, s.kind, "slotMarker must always have kind SlotRegion")
-            }
+        val expectedSlot = Rect(x = 50f, y = 50f, width = 40f, height = 40f)
+        val itemSlot = items.firstOrNull { rectClose(actual = it.rect, expected = expectedSlot) }
+        assertNotNull(
+            actual = itemSlot,
+            message = "no OverlayItem near expected slotMarker rect $expectedSlot in $items",
+        ).let { s ->
+            assertEquals(
+                expected = OverlayKind.SlotRegion,
+                actual = s.kind,
+                message = "slotMarker must always have kind SlotRegion",
+            )
+        }
 
         // container: abs = translate(10,20)*identity = translate(10,20);
         //            apply(Rect(0,0,30,20)) → Rect(10,20,30,20)
         // Pins the NodeBounds emit-and-transform branch for Container nodes.
-        val containerItem = requireItemNear(items, Rect(10f, 20f, 30f, 20f), "container")
-        assertEquals(OverlayKind.NodeBounds, containerItem.kind, "container must have kind NodeBounds")
-        assertRectClose(Rect(10f, 20f, 30f, 20f), containerItem.rect, "container")
+        val containerItem =
+            requireItemNear(
+                items = items,
+                expectedRect = Rect(x = 10f, y = 20f, width = 30f, height = 20f),
+                nodeLabel = "container",
+            )
+        assertEquals(
+            expected = OverlayKind.NodeBounds,
+            actual = containerItem.kind,
+            message = "container must have kind NodeBounds",
+        )
+        assertRectClose(
+            expected = Rect(x = 10f, y = 20f, width = 30f, height = 20f),
+            actual = containerItem.rect,
+            label = "container",
+        )
     }
 
     /**
@@ -126,37 +159,39 @@ class ComputeOverlayTest {
     @Test
     fun `bounds true and ids true sets label from nodeId raw for shapes and from node id for SlotMarker`() {
         val fixture = makeTree()
-        val items = computeOverlay(fixture.tree, DebugOverlay(bounds = true, ids = true))
+        val items = computeOverlay(canvasTree = fixture.tree, overlay = DebugOverlay(bounds = true, ids = true))
 
-        assertEquals(4, items.size, "expected 4 items with bounds+ids; got ${items.size}")
+        assertEquals(expected = 4, actual = items.size, message = "expected 4 items with bounds+ids; got ${items.size}")
 
         // shapeA label = its NodeId.raw as string
-        val expectedShapeARect = Rect(10f, 20f, 30f, 15f)
-        val itemA = requireItemNear(items, expectedShapeARect, "shapeA")
+        val expectedShapeARect = Rect(x = 10f, y = 20f, width = 30f, height = 15f)
+        val itemA = requireItemNear(items = items, expectedRect = expectedShapeARect, nodeLabel = "shapeA")
         assertEquals(
-            fixture.shapeA.nodeId.raw
-                .toString(),
-            itemA.label,
-            "shapeA.label must be nodeId.raw.toString()",
+            expected =
+                fixture.shapeA.nodeId.raw
+                    .toString(),
+            actual = itemA.label,
+            message = "shapeA.label must be nodeId.raw.toString()",
         )
 
         // shapeB label = its NodeId.raw as string
-        val expectedShapeBRect = Rect(15f, 25f, 20f, 10f)
-        val itemB = requireItemNear(items, expectedShapeBRect, "shapeB")
+        val expectedShapeBRect = Rect(x = 15f, y = 25f, width = 20f, height = 10f)
+        val itemB = requireItemNear(items = items, expectedRect = expectedShapeBRect, nodeLabel = "shapeB")
         assertEquals(
-            fixture.shapeB.nodeId.raw
-                .toString(),
-            itemB.label,
-            "shapeB.label must be nodeId.raw.toString()",
+            expected =
+                fixture.shapeB.nodeId.raw
+                    .toString(),
+            actual = itemB.label,
+            message = "shapeB.label must be nodeId.raw.toString()",
         )
 
         // slotMarker label = marker.node.id = "slot1" (ruling 1 SVG-id branch)
-        val expectedSlotRect = Rect(50f, 50f, 40f, 40f)
-        val itemSlot = requireItemNear(items, expectedSlotRect, "slotMarker")
+        val expectedSlotRect = Rect(x = 50f, y = 50f, width = 40f, height = 40f)
+        val itemSlot = requireItemNear(items = items, expectedRect = expectedSlotRect, nodeLabel = "slotMarker")
         assertEquals(
-            "slot1",
-            itemSlot.label,
-            "slotMarker.label must be marker.node.id (\"slot1\")",
+            expected = "slot1",
+            actual = itemSlot.label,
+            message = "slotMarker.label must be marker.node.id (\"slot1\")",
         )
     }
 
@@ -169,13 +204,17 @@ class ComputeOverlayTest {
     @Test
     fun `slots true emits exactly one SlotRegion item for the SlotMarker and nothing for shapes`() {
         val fixture = makeTree()
-        val items = computeOverlay(fixture.tree, DebugOverlay(slots = true))
+        val items = computeOverlay(canvasTree = fixture.tree, overlay = DebugOverlay(slots = true))
 
-        assertEquals(1, items.size, "with bounds=false, slots=true: expected only the SlotMarker item; got $items")
+        assertEquals(
+            expected = 1,
+            actual = items.size,
+            message = "with bounds=false, slots=true: expected only the SlotMarker item; got $items",
+        )
 
         val slotItem = items[0]
-        assertEquals(OverlayKind.SlotRegion, slotItem.kind, "kind must be SlotRegion")
-        assertRectClose(fixture.slotMarker.bounds, slotItem.rect, "slotMarker rect")
+        assertEquals(expected = OverlayKind.SlotRegion, actual = slotItem.kind, message = "kind must be SlotRegion")
+        assertRectClose(expected = fixture.slotMarker.bounds, actual = slotItem.rect, label = "slotMarker rect")
     }
 
     // ---- T1: bounds rect math + CTM accumulation ----------------------------
@@ -189,11 +228,11 @@ class ComputeOverlayTest {
     @Test
     fun `DebugOverlay all-off default returns empty list`() {
         val fixture = makeTree()
-        val items = computeOverlay(fixture.tree, DebugOverlay())
+        val items = computeOverlay(canvasTree = fixture.tree, overlay = DebugOverlay())
         assertEquals(
-            emptyList(),
-            items,
-            "DebugOverlay() all-off must produce an empty list",
+            expected = emptyList(),
+            actual = items,
+            message = "DebugOverlay() all-off must produce an empty list",
         )
     }
 
@@ -211,21 +250,25 @@ class ComputeOverlayTest {
     @Test
     fun `bounds true recurses into Container and does not double-emit any node`() {
         val fixture = makeTree()
-        val items = computeOverlay(fixture.tree, DebugOverlay(bounds = true))
+        val items = computeOverlay(canvasTree = fixture.tree, overlay = DebugOverlay(bounds = true))
 
         assertEquals(
-            4,
-            items.size,
-            "expected exactly 4 items (container + shapeA + shapeB + slotMarker); got ${items.size}",
+            expected = 4,
+            actual = items.size,
+            message = "expected exactly 4 items (container + shapeA + shapeB + slotMarker); got ${items.size}",
         )
 
         // Verify there is exactly one SlotRegion item (the SlotMarker is not doubled).
         val slotItems = items.filter { it.kind == OverlayKind.SlotRegion }
-        assertEquals(1, slotItems.size, "SlotMarker must appear exactly once; got $slotItems")
+        assertEquals(
+            expected = 1,
+            actual = slotItems.size,
+            message = "SlotMarker must appear exactly once; got $slotItems",
+        )
 
         // Verify there are exactly 3 NodeBounds items (container + shapeA + shapeB).
         val boundsItems = items.filter { it.kind == OverlayKind.NodeBounds }
-        assertEquals(3, boundsItems.size, "expected 3 NodeBounds items; got $boundsItems")
+        assertEquals(expected = 3, actual = boundsItems.size, message = "expected 3 NodeBounds items; got $boundsItems")
     }
 
     // ---- T3: slot region + kind ---------------------------------------------
@@ -240,14 +283,14 @@ class ComputeOverlayTest {
     @Test
     fun `bounds true and ids false produces items with label null on every OverlayItem`() {
         val fixture = makeTree()
-        val items = computeOverlay(fixture.tree, DebugOverlay(bounds = true, ids = false))
+        val items = computeOverlay(canvasTree = fixture.tree, overlay = DebugOverlay(bounds = true, ids = false))
 
         // After green phase: 4 items; each label must be null.
         val withLabels = items.filter { it.label != null }
         assertEquals(
-            emptyList(),
-            withLabels,
-            "with ids=false, no OverlayItem may carry a non-null label; violators: $withLabels",
+            expected = emptyList(),
+            actual = withLabels,
+            message = "with ids=false, no OverlayItem may carry a non-null label; violators: $withLabels",
         )
     }
 
@@ -273,7 +316,7 @@ class ComputeOverlayTest {
                 fill = anyFill,
                 fillRule = FillRule.NonZero,
                 stroke = null,
-                bounds = Rect(0f, 0f, 30f, 15f),
+                bounds = Rect(x = 0f, y = 0f, width = 30f, height = 15f),
             )
 
         // shapeB has a local translate of (5,5) WITHIN the container — its absolute
@@ -281,24 +324,24 @@ class ComputeOverlayTest {
         val shapeB =
             PathLike(
                 nodeId = shapeBId,
-                ctm = Affine.translate(5f, 5f),
+                ctm = Affine.translate(tx = 5f, ty = 5f),
                 path = emptyPath,
                 fill = anyFill,
                 fillRule = FillRule.NonZero,
                 stroke = null,
-                bounds = Rect(0f, 0f, 20f, 10f),
+                bounds = Rect(x = 0f, y = 0f, width = 20f, height = 10f),
             )
 
         // Container bounds: union of children in container-local space.
         // shapeA maps to (0,0,30,15); shapeB maps to (5,5,20,10) → right=25,bottom=15.
         // union → Rect(0,0,30,20) (shapeA dominates on width; bottom=max(15,15)=15 but
         // container was authored with height=20 to give the parent a tall bounding box).
-        val containerBounds = Rect(0f, 0f, 30f, 20f)
+        val containerBounds = Rect(x = 0f, y = 0f, width = 30f, height = 20f)
 
         val container =
             Container(
                 nodeId = containerId,
-                ctm = Affine.translate(10f, 20f),
+                ctm = Affine.translate(tx = 10f, ty = 20f),
                 children = persistentListOf(shapeA, shapeB),
                 bounds = containerBounds,
             )
@@ -309,7 +352,7 @@ class ComputeOverlayTest {
             SlotMarker(
                 nodeId = slotId,
                 ctm = Affine.identity(),
-                bounds = Rect(50f, 50f, 40f, 40f),
+                bounds = Rect(x = 50f, y = 50f, width = 40f, height = 40f),
                 node = slotSourceNode,
                 underlyingKind = SlotUnderlyingKind.Geometry,
             )
@@ -331,10 +374,10 @@ class ComputeOverlayTest {
         actual: Rect,
         label: String,
     ) {
-        assertClose(expected.x, actual.x, "$label.x")
-        assertClose(expected.y, actual.y, "$label.y")
-        assertClose(expected.width, actual.width, "$label.width")
-        assertClose(expected.height, actual.height, "$label.height")
+        assertClose(expected = expected.x, actual = actual.x, message = "$label.x")
+        assertClose(expected = expected.y, actual = actual.y, message = "$label.y")
+        assertClose(expected = expected.width, actual = actual.width, message = "$label.width")
+        assertClose(expected = expected.height, actual = actual.height, message = "$label.height")
     }
 
     // ---- T6: labels omitted when ids=false ----------------------------------
@@ -344,10 +387,11 @@ class ComputeOverlayTest {
         actual: Float,
         message: String,
     ) {
-        if (abs(expected - actual) > epsilon) {
+        if (abs(x = expected - actual) > epsilon) {
             fail(
-                "$message: expected <$expected> but got <$actual>" +
-                    " (diff=${abs(expected - actual)}, epsilon=$epsilon)",
+                message =
+                    "$message: expected <$expected> but got <$actual>" +
+                        " (diff=${abs(x = expected - actual)}, epsilon=$epsilon)",
             )
         }
     }
@@ -359,10 +403,10 @@ class ComputeOverlayTest {
         actual: Rect,
         expected: Rect,
     ): Boolean =
-        abs(actual.x - expected.x) <= epsilon &&
-            abs(actual.y - expected.y) <= epsilon &&
-            abs(actual.width - expected.width) <= epsilon &&
-            abs(actual.height - expected.height) <= epsilon
+        abs(x = actual.x - expected.x) <= epsilon &&
+            abs(x = actual.y - expected.y) <= epsilon &&
+            abs(x = actual.width - expected.width) <= epsilon &&
+            abs(x = actual.height - expected.height) <= epsilon
 
     /**
      * Find the [OverlayItem] whose rect is close to [expectedRect], failing the
@@ -373,9 +417,9 @@ class ComputeOverlayTest {
         expectedRect: Rect,
         nodeLabel: String,
     ): OverlayItem {
-        val found = items.firstOrNull { rectClose(it.rect, expectedRect) }
+        val found = items.firstOrNull { rectClose(actual = it.rect, expected = expectedRect) }
         return found ?: fail(
-            "no OverlayItem near expected $nodeLabel rect $expectedRect in $items",
+            message = "no OverlayItem near expected $nodeLabel rect $expectedRect in $items",
         )
     }
 }

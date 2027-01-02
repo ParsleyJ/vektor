@@ -80,7 +80,7 @@ internal fun skiaImageFilterFor(
         is RenderEffectSpec.DropShadow -> {
             // Clamp sigma to a small positive value: Skia rejects σ ≤ 0 but
             // feDropShadow with stdDeviation=0 should still render an unblurred shadow.
-            val sigma = spec.radius.coerceAtLeast(MIN_SHADOW_SIGMA)
+            val sigma = spec.radius.coerceAtLeast(minimumValue = MIN_SHADOW_SIGMA)
             ImageFilter.makeDropShadow(
                 dx = spec.dx,
                 dy = spec.dy,
@@ -97,7 +97,7 @@ internal fun skiaImageFilterFor(
             // renderWithEffect), feFlood becomes a constant-colour shader node.
             // The primitive subregion (F3) bounds the flood; without one the
             // shader fills the whole layer clip (the filter region).
-            ImageFilter.makeShader(Shader.makeColor(spec.color.toArgb()), crop = crop)
+            ImageFilter.makeShader(shader = Shader.makeColor(color = spec.color.toArgb()), crop = crop)
         }
 
         is RenderEffectSpec.ColorMatrix -> {
@@ -105,9 +105,9 @@ internal fun skiaImageFilterFor(
             // org.jetbrains.skia.ColorMatrix has no vararg constructor; build
             // it from the FloatArray (its primary constructor), not via spread.
             ImageFilter.makeColorFilter(
-                ColorFilter.makeMatrix(ColorMatrix(spec.matrix.toFloatArray())),
-                input,
-                crop,
+                f = ColorFilter.makeMatrix(matrix = ColorMatrix(mat = spec.matrix.toFloatArray())),
+                input = input,
+                crop = crop,
             )
         }
 
@@ -115,20 +115,21 @@ internal fun skiaImageFilterFor(
             // Apply the four per-channel 256-entry LUTs as a Skia table color
             // filter. NOTE the makeTableARGB argument order is A, R, G, B.
             ImageFilter.makeColorFilter(
-                ColorFilter.makeTableARGB(
-                    spec.tableA.toByteLut(),
-                    spec.tableR.toByteLut(),
-                    spec.tableG.toByteLut(),
-                    spec.tableB.toByteLut(),
-                ),
-                input,
-                crop,
+                f =
+                    ColorFilter.makeTableARGB(
+                        a = spec.tableA.toByteLut(),
+                        r = spec.tableR.toByteLut(),
+                        g = spec.tableG.toByteLut(),
+                        b = spec.tableB.toByteLut(),
+                    ),
+                input = input,
+                crop = crop,
             )
         }
 
         is RenderEffectSpec.Offset -> {
             // Pure translation: shift the input by (dx, dy).
-            ImageFilter.makeOffset(spec.dx, spec.dy, input, crop)
+            ImageFilter.makeOffset(dx = spec.dx, dy = spec.dy, input = input, crop = crop)
         }
 
         is RenderEffectSpec.Morphology -> {
@@ -140,8 +141,21 @@ internal fun skiaImageFilterFor(
                 // Geometric erode/dilate by the kernel radius. Branch the
                 // operator exhaustively (no `else`).
                 when (spec.operator) {
-                    is MorphologyOperator.Erode -> ImageFilter.makeErode(spec.rx, spec.ry, input, crop)
-                    is MorphologyOperator.Dilate -> ImageFilter.makeDilate(spec.rx, spec.ry, input, crop)
+                    is MorphologyOperator.Erode ->
+                        ImageFilter.makeErode(
+                            rx = spec.rx,
+                            ry = spec.ry,
+                            input = input,
+                            crop = crop,
+                        )
+
+                    is MorphologyOperator.Dilate ->
+                        ImageFilter.makeDilate(
+                            rx = spec.rx,
+                            ry = spec.ry,
+                            input = input,
+                            crop = crop,
+                        )
                 }
             }
         }
@@ -182,8 +196,8 @@ internal fun skiaImageFilterFor(
             // feBlend: blend in (fg) over in2 (bg) with the CSS
             // blend mode. Skia's makeBlend draws fg onto bg with the mode.
             ImageFilter.makeBlend(
-                blendMode = skiaBlendModeFor(spec.mode),
-                bg = inputs.getOrNull(1),
+                blendMode = skiaBlendModeFor(mode = spec.mode),
+                bg = inputs.getOrNull(index = 1),
                 fg = input,
                 crop = crop,
             )
@@ -203,7 +217,7 @@ internal fun skiaImageFilterFor(
                         k3 = spec.k3,
                         k4 = spec.k4,
                         enforcePMColor = true,
-                        bg = inputs.getOrNull(1),
+                        bg = inputs.getOrNull(index = 1),
                         fg = input,
                         crop = crop,
                     )
@@ -216,8 +230,8 @@ internal fun skiaImageFilterFor(
                 CompositeOperator.Xor,
                 -> {
                     ImageFilter.makeBlend(
-                        blendMode = skiaPorterDuffFor(spec.operator),
-                        bg = inputs.getOrNull(1),
+                        blendMode = skiaPorterDuffFor(operator = spec.operator),
+                        bg = inputs.getOrNull(index = 1),
                         fg = input,
                         crop = crop,
                     )
@@ -229,17 +243,17 @@ internal fun skiaImageFilterFor(
             // feMerge: stack all inputs bottom-to-top with over.
             // Skia draws the array in order — first entry first — which is
             // exactly SVG's first-feMergeNode-at-the-bottom document order.
-            ImageFilter.makeMerge(inputs.toTypedArray(), crop)
+            ImageFilter.makeMerge(filters = inputs.toTypedArray(), crop = crop)
         }
 
         is RenderEffectSpec.DisplacementMap -> {
             // feDisplacementMap: displacement = in2 drives the
             // per-pixel offset of color = in.
             ImageFilter.makeDisplacementMap(
-                x = skiaColorChannelFor(spec.xChannelSelector),
-                y = skiaColorChannelFor(spec.yChannelSelector),
+                x = skiaColorChannelFor(channel = spec.xChannelSelector),
+                y = skiaColorChannelFor(channel = spec.yChannelSelector),
                 scale = spec.scale,
-                displacement = inputs.getOrNull(1),
+                displacement = inputs.getOrNull(index = 1),
                 color = input,
                 crop = crop,
             )
@@ -251,8 +265,8 @@ internal fun skiaImageFilterFor(
             val src = tileSrc ?: region
             val dst = subregion ?: region
             ImageFilter.makeTile(
-                src = SkiaRect.makeXYWH(src.x, src.y, src.width, src.height),
-                dst = SkiaRect.makeXYWH(dst.x, dst.y, dst.width, dst.height),
+                src = SkiaRect.makeXYWH(l = src.x, t = src.y, w = src.width, h = src.height),
+                dst = SkiaRect.makeXYWH(l = dst.x, t = dst.y, w = dst.width, h = dst.height),
                 input = input,
             )
         }
@@ -263,7 +277,7 @@ internal fun skiaImageFilterFor(
             val color = spec.lightingColor.toArgb()
             when (val light = spec.light) {
                 is LightSource.Distant -> {
-                    val direction = distantDirection(light)
+                    val direction = distantDirection(light = light)
                     val dx = direction.first
                     val dy = direction.second
                     val dz = direction.third
@@ -318,7 +332,7 @@ internal fun skiaImageFilterFor(
             val color = spec.lightingColor.toArgb()
             when (val light = spec.light) {
                 is LightSource.Distant -> {
-                    val direction = distantDirection(light)
+                    val direction = distantDirection(light = light)
                     val dx = direction.first
                     val dy = direction.second
                     val dz = direction.third
@@ -377,18 +391,33 @@ internal fun skiaImageFilterFor(
             val tile =
                 if (spec.stitchTiles) {
                     val r = subregion ?: region
-                    ISize.make(ceil(r.width).toInt().coerceAtLeast(1), ceil(r.height).toInt().coerceAtLeast(1))
+                    ISize.make(
+                        w = ceil(x = r.width).toInt().coerceAtLeast(minimumValue = 1),
+                        h = ceil(x = r.height).toInt().coerceAtLeast(minimumValue = 1),
+                    )
                 } else {
                     null
                 }
-            val tileSize = tile ?: ISize.make(0, 0)
+            val tileSize = tile ?: ISize.make(w = 0, h = 0)
             val shader =
                 if (spec.fractalNoise) {
-                    Shader.makeFractalNoise(spec.baseFrequencyX, spec.baseFrequencyY, spec.numOctaves, spec.seed, tileSize)
+                    Shader.makeFractalNoise(
+                        baseFrequencyX = spec.baseFrequencyX,
+                        baseFrequencyY = spec.baseFrequencyY,
+                        numOctaves = spec.numOctaves,
+                        seed = spec.seed,
+                        tileSize = tileSize,
+                    )
                 } else {
-                    Shader.makeTurbulence(spec.baseFrequencyX, spec.baseFrequencyY, spec.numOctaves, spec.seed, tileSize)
+                    Shader.makeTurbulence(
+                        baseFrequencyX = spec.baseFrequencyX,
+                        baseFrequencyY = spec.baseFrequencyY,
+                        numOctaves = spec.numOctaves,
+                        seed = spec.seed,
+                        tileSize = tileSize,
+                    )
                 }
-            ImageFilter.makeShader(shader, crop = crop ?: region.toIRect())
+            ImageFilter.makeShader(shader = shader, crop = crop ?: region.toIRect())
         }
 
         is RenderEffectSpec.ImageRaster -> {
@@ -399,24 +428,32 @@ internal fun skiaImageFilterFor(
             val bitmapKey = spec.image.key as? BitmapKey
             if (bitmapKey == null) {
                 // Foreign decoder key this renderer cannot draw: empty output.
-                ImageFilter.makeShader(Shader.makeColor(0), crop = crop ?: region.toIRect())
+                ImageFilter.makeShader(shader = Shader.makeColor(color = 0), crop = crop ?: region.toIRect())
             } else {
                 val bitmap = bitmapKey.bitmap
                 val dst = subregion ?: region
                 val original = bitmapKey.reducedFrom
                 val width = (original?.width ?: bitmap.width).toFloat()
                 val height = (original?.height ?: bitmap.height).toFloat()
-                val imageRect = Rect(0f, 0f, width, height)
+                val imageRect = Rect(x = 0f, y = 0f, width = width, height = height)
                 val fit =
-                    Affine.translate(dst.x, dst.y) *
-                        viewBoxFit(imageRect, Size(dst.width, dst.height), spec.fit)
-                val p0 = fit.apply(Point(0f, 0f))
-                val p1 = fit.apply(Point(imageRect.width, imageRect.height))
-                val imageFilter = bitmapKey.sampling.filter(localToDevice, SkiaRect.makeLTRB(p0.x, p0.y, p1.x, p1.y))
+                    Affine.translate(tx = dst.x, ty = dst.y) *
+                        viewBoxFit(
+                            viewBox = imageRect,
+                            canvas = Size(width = dst.width, height = dst.height),
+                            par = spec.fit,
+                        )
+                val p0 = fit.apply(p = Point(x = 0f, y = 0f))
+                val p1 = fit.apply(p = Point(x = imageRect.width, y = imageRect.height))
+                val imageFilter =
+                    bitmapKey.sampling.filter(
+                        localToDevice = localToDevice,
+                        dst = SkiaRect.makeLTRB(l = p0.x, t = p0.y, r = p1.x, b = p1.y),
+                    )
                 // Apply the authored subregion crop to either generator via
                 // an identity offset wrapper when one is authored.
                 if (crop != null) {
-                    ImageFilter.makeOffset(0f, 0f, imageFilter, crop)
+                    ImageFilter.makeOffset(dx = 0f, dy = 0f, input = imageFilter, crop = crop)
                 } else {
                     imageFilter
                 }
@@ -428,16 +465,16 @@ internal fun skiaImageFilterFor(
             // into an offscreen over the filter region — translated by the
             // authored subregion origin (SVG §15.18) — which then acts as a
             // generator image for the graph.
-            val rasterized = fragments.rasterize(spec.content, region, spec.dx, spec.dy)
+            val rasterized = fragments.rasterize(content = spec.content, region = region, dx = spec.dx, dy = spec.dy)
             if (rasterized == null) {
-                ImageFilter.makeShader(Shader.makeColor(0), crop = crop ?: region.toIRect())
+                ImageFilter.makeShader(shader = Shader.makeColor(color = 0), crop = crop ?: region.toIRect())
             } else {
-                rasterized.use { generatorOf(it, region, crop) }
+                rasterized.use { generatorOf(image = it, region = region, crop = crop) }
             }
         }
 
         is RenderEffectSpec.Shader -> {
-            error("Shader steps require the draw-time effect registry")
+            error(message = "Shader steps require the draw-time effect registry")
         }
     }
 }
@@ -451,12 +488,12 @@ private fun generatorOf(
     val imageFilter =
         ImageFilter.makeImage(
             image = image,
-            src = SkiaRect.makeXYWH(0f, 0f, image.width.toFloat(), image.height.toFloat()),
-            dst = SkiaRect.makeXYWH(region.x, region.y, region.width, region.height),
+            src = SkiaRect.makeXYWH(l = 0f, t = 0f, w = image.width.toFloat(), h = image.height.toFloat()),
+            dst = SkiaRect.makeXYWH(l = region.x, t = region.y, w = region.width, h = region.height),
             mode = SamplingMode.LINEAR,
         )
     return if (crop != null) {
-        imageFilter.use { ImageFilter.makeOffset(0f, 0f, it, crop) }
+        imageFilter.use { ImageFilter.makeOffset(dx = 0f, dy = 0f, input = it, crop = crop) }
     } else {
         imageFilter
     }
@@ -472,16 +509,16 @@ private const val SPOT_NO_CUTOFF_DEGREES = 90f
 private fun distantDirection(light: LightSource.Distant): Triple<Float, Float, Float> {
     val az = light.azimuth * (PI.toFloat() / HALF_TURN_DEGREES)
     val el = light.elevation * (PI.toFloat() / HALF_TURN_DEGREES)
-    return Triple(cos(az) * cos(el), sin(az) * cos(el), sin(el))
+    return Triple(first = cos(x = az) * cos(x = el), second = sin(x = az) * cos(x = el), third = sin(x = el))
 }
 
 /** Round a user-space rect outward to the integer crop rect Skia's factories take. */
 private fun Rect.toIRect(): IRect =
     IRect.makeLTRB(
-        kotlin.math.floor(x).toInt(),
-        kotlin.math.floor(y).toInt(),
-        kotlin.math.ceil(x + width).toInt(),
-        kotlin.math.ceil(y + height).toInt(),
+        l = kotlin.math.floor(x = x).toInt(),
+        t = kotlin.math.floor(x = y).toInt(),
+        r = kotlin.math.ceil(x = x + width).toInt(),
+        b = kotlin.math.ceil(x = y + height).toInt(),
     )
 
 /** Map the shared core [BlendMode] to Skia's blend-mode enum for feBlend. */
@@ -513,7 +550,7 @@ private fun skiaPorterDuffFor(operator: CompositeOperator): org.jetbrains.skia.B
         CompositeOperator.Out -> org.jetbrains.skia.BlendMode.SRC_OUT
         CompositeOperator.Atop -> org.jetbrains.skia.BlendMode.SRC_ATOP
         CompositeOperator.Xor -> org.jetbrains.skia.BlendMode.XOR
-        CompositeOperator.Arithmetic -> error("arithmetic lowers via makeArithmetic, not a blend mode")
+        CompositeOperator.Arithmetic -> error(message = "arithmetic lowers via makeArithmetic, not a blend mode")
     }
 
 /** Map a [DisplacementChannel] to Skia's [ColorChannel] (feDisplacementMap). */
@@ -531,4 +568,4 @@ private fun skiaColorChannelFor(channel: DisplacementChannel): ColorChannel =
  * LUT lives in core (value-comparable, platform-neutral); the `ByteArray` is a
  * Skia-only representation, so the conversion stays at this render boundary.
  */
-private fun List<Int>.toByteLut(): ByteArray = ByteArray(LUT_SIZE) { this[it].toByte() }
+private fun List<Int>.toByteLut(): ByteArray = ByteArray(size = LUT_SIZE) { this[it].toByte() }

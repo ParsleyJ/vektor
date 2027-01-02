@@ -13,7 +13,11 @@ class RenderModuleGraphTest {
     fun `render module provides everything VektorRasterizer needs`() =
         runTest {
             val rasterizer = VektorRasterizer()
-            val doc = rasterizer.parser.parse("<svg xmlns='http://www.w3.org/2000/svg'><rect width='1' height='1'/></svg>").doc
-            assertEquals(1, rasterizer.prepareSvgUnloaded(doc).tree.size)
+            val doc =
+                rasterizer.parser
+                    .parse(
+                        xml = "<svg xmlns='http://www.w3.org/2000/svg'><rect width='1' height='1'/></svg>",
+                    ).doc
+            assertEquals(expected = 1, actual = rasterizer.prepareSvgUnloaded(document = doc).tree.size)
         }
 }

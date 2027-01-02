@@ -35,17 +35,17 @@ internal fun parseSvgDashArray(
     sizes: FontSizes = FontSizes(),
 ): ImmutableList<Float>? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty() || trimmed.equals(NONE_KEYWORD, ignoreCase = true)) {
+    if (trimmed.isEmpty() || trimmed.equals(other = NONE_KEYWORD, ignoreCase = true)) {
         return persistentListOf()
     }
-    val tokens = trimmed.split(LIST_SEPARATORS).filter { it.isNotEmpty() }
+    val tokens = trimmed.split(regex = LIST_SEPARATORS).filter { it.isNotEmpty() }
     val result = mutableListOf<Float>()
     for (token in tokens) {
-        val v = parseLengthInUserUnits(token, sizes) ?: return null
+        val v = parseLengthInUserUnits(raw = token, sizes = sizes) ?: return null
         if (v < 0f) {
             return null
         }
-        result.add(v)
+        result.add(element = v)
     }
     return result.toPersistentList()
 }

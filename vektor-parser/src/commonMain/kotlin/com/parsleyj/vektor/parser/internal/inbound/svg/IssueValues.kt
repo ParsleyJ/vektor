@@ -12,7 +12,7 @@ private const val COMMENT_CLOSE = "*/"
 
 /** The start of a data URI: its scheme in any case, then its media type as group 1, empty when there is none. */
 private const val DATA_URI_PATTERN = """\bdata:\s*([a-z-]+/[a-z0-9.+_-]*)?"""
-private val DATA_URI: Regex = Regex(DATA_URI_PATTERN, RegexOption.IGNORE_CASE)
+private val DATA_URI: Regex = Regex(pattern = DATA_URI_PATTERN, option = RegexOption.IGNORE_CASE)
 
 /**
  * This text of the file as a message may quote it: whole up to 60 characters, else its start and its length.
@@ -21,15 +21,15 @@ private val DATA_URI: Regex = Regex(DATA_URI_PATTERN, RegexOption.IGNORE_CASE)
  * by a comment (`da/*…*/ta:`) is looked through, so that the payload never reaches a message.
  */
 internal fun String.issueValue(): String {
-    val head = take(HEAD_LIMIT)
-    val direct = DATA_URI.find(head)
+    val head = take(n = HEAD_LIMIT)
+    val direct = DATA_URI.find(input = head)
     val searched =
         if (direct == null) {
             head.withoutCssComments()
         } else {
             head
         }
-    val dataUri = direct ?: DATA_URI.find(searched)
+    val dataUri = direct ?: DATA_URI.find(input = searched)
     if (dataUri == null && length <= PREVIEW_LIMIT) {
         return this
     }
@@ -37,7 +37,8 @@ internal fun String.issueValue(): String {
         if (dataUri == null) {
             this
         } else {
-            searched.take(dataUri.range.first).trimStart() + DATA_SCHEME + dataUri.groupValues[1].ifEmpty { MISSING_TYPE }
+            searched.take(n = dataUri.range.first).trimStart() + DATA_SCHEME +
+                dataUri.groupValues[1].ifEmpty { MISSING_TYPE }
         }
     return "${preview.cut()} ($length $LENGTH_UNIT)"
 }
@@ -51,8 +52,8 @@ private fun String.withoutCssComments(): String {
     var copied = 0
     var pos = 0
     while (pos < length) {
-        if (startsWith(COMMENT_OPEN, pos)) {
-            val close = indexOf(COMMENT_CLOSE, pos + COMMENT_OPEN.length)
+        if (startsWith(prefix = COMMENT_OPEN, startIndex = pos)) {
+            val close = indexOf(string = COMMENT_CLOSE, startIndex = pos + COMMENT_OPEN.length)
             val after =
                 if (close < 0) {
                     length
@@ -73,8 +74,8 @@ private fun String.withoutCssComments(): String {
 private fun String.cut(): String =
     when {
         length <= PREVIEW_LIMIT -> this
-        this[PREVIEW_LIMIT - 1].isHighSurrogate() -> take(PREVIEW_LIMIT - 1) + '…'
-        else -> take(PREVIEW_LIMIT) + '…'
+        this[PREVIEW_LIMIT - 1].isHighSurrogate() -> take(n = PREVIEW_LIMIT - 1) + '…'
+        else -> take(n = PREVIEW_LIMIT) + '…'
     }
 
 /** An element name as a message may quote it. A `data:` in it is a namespace prefix, so only its length counts. */
@@ -93,7 +94,7 @@ internal fun String.elementFeature(): String = ELEMENT_FEATURE_PREFIX + cut()
 private const val AFTER_DATA_URI = "(text after a data URI)"
 
 /** Whether a data URI can start in this style text: a plain search, because it runs over every good style too. */
-internal fun String.holdsDataUri(): Boolean = contains(DATA_SCHEME, ignoreCase = true)
+internal fun String.holdsDataUri(): Boolean = contains(other = DATA_SCHEME, ignoreCase = true)
 
 /** [issueValue] of a [piece] of a style text, or nothing of it when it [followsDataUri] and so can be payload. */
 internal fun issueFragment(

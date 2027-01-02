@@ -46,8 +46,8 @@ class TextPathFlatteningTest {
     @Test
     fun `pathById returns the SvgPath for a known id`() {
         val doc = buildDocWithPath(id = "p")
-        val found = doc.pathById("p")
-        assertNotNull(found, "pathById must return the SvgPath for a known id; got null")
+        val found = doc.pathById(svgId = "p")
+        assertNotNull(actual = found, message = "pathById must return the SvgPath for a known id; got null")
     }
 
     // -------------------------------------------------------------------------
@@ -60,7 +60,7 @@ class TextPathFlatteningTest {
     @Test
     fun `pathById returns null for an unknown id`() {
         val doc = buildDocWithPath(id = "p")
-        assertNull(doc.pathById("missing"), "pathById must return null for an unknown id")
+        assertNull(actual = doc.pathById(svgId = "missing"), message = "pathById must return null for an unknown id")
     }
 
     // -------------------------------------------------------------------------
@@ -75,12 +75,16 @@ class TextPathFlatteningTest {
     fun `pathById returns null for a non-path id`() {
         val doc =
             Build.document(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 60f),
-                    children = persistentListOf(Build.rect(0f, 0f, 10f, 10f, id = "r")),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, id = "r")),
+                    ),
             )
-        assertNull(doc.pathById("r"), "pathById must return null when the id refers to a non-path element")
+        assertNull(
+            actual = doc.pathById(svgId = "r"),
+            message = "pathById must return null when the id refers to a non-path element",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -100,23 +104,28 @@ class TextPathFlatteningTest {
         val svgPath = Build.path(d = pathData, id = "p")
         val doc =
             Build.document(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 60f),
-                    children =
-                        persistentListOf(
-                            svgPath,
-                            Build.text(runs = persistentListOf(textPathRun("p", "abc"))),
-                        ),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children =
+                            persistentListOf(
+                                svgPath,
+                                Build.text(runs = persistentListOf(textPathRun(href = "p", content = "abc"))),
+                            ),
+                    ),
             )
 
-        val runs = persistentListOf(textPathRun("p", "abc"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
+        val runs = persistentListOf(textPathRun(href = "p", content = "abc"))
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
 
-        assertEquals(1, out.size, "expected one resolved run; got $out")
+        assertEquals(expected = 1, actual = out.size, message = "expected one resolved run; got $out")
         val placement =
-            out.single().textPath.let(::assertNotNull)
-        assertEquals(pathData, placement.path, "TextPathPlacement.path must equal the referenced path's PathData")
+            out.single().textPath.let(block = ::assertNotNull)
+        assertEquals(
+            expected = pathData,
+            actual = placement.path,
+            message = "TextPathPlacement.path must equal the referenced path's PathData",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -129,15 +138,26 @@ class TextPathFlatteningTest {
      */
     @Test
     fun `flattenRuns carries startOffset into TextPathPlacement`() {
-        val offset = Length(25f, LengthUnit.USER)
+        val offset = Length(value = 25f, unit = LengthUnit.USER)
         val doc = buildDocWithPath(id = "p")
-        val runs = persistentListOf(SvgTextRun.TextPath(href = "p", startOffset = offset, runs = persistentListOf(SvgTextRun.Text("x"))))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
+        val runs =
+            persistentListOf(
+                SvgTextRun.TextPath(
+                    href = "p",
+                    startOffset = offset,
+                    runs = persistentListOf(SvgTextRun.Text(content = "x")),
+                ),
+            )
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
 
-        assertEquals(1, out.size, "expected one resolved run; got $out")
+        assertEquals(expected = 1, actual = out.size, message = "expected one resolved run; got $out")
         val placement =
-            out.single().textPath.let(::assertNotNull)
-        assertEquals(offset, placement.startOffset, "TextPathPlacement.startOffset must equal the model run's startOffset")
+            out.single().textPath.let(block = ::assertNotNull)
+        assertEquals(
+            expected = offset,
+            actual = placement.startOffset,
+            message = "TextPathPlacement.startOffset must equal the model run's startOffset",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -151,16 +171,27 @@ class TextPathFlatteningTest {
      */
     @Test
     fun `flattenRuns carries PERCENT startOffset into TextPathPlacement`() {
-        val offset = Length(50f, LengthUnit.PERCENT)
+        val offset = Length(value = 50f, unit = LengthUnit.PERCENT)
         val doc = buildDocWithPath(id = "p")
-        val runs = persistentListOf(SvgTextRun.TextPath(href = "p", startOffset = offset, runs = persistentListOf(SvgTextRun.Text("x"))))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
+        val runs =
+            persistentListOf(
+                SvgTextRun.TextPath(
+                    href = "p",
+                    startOffset = offset,
+                    runs = persistentListOf(SvgTextRun.Text(content = "x")),
+                ),
+            )
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
 
-        assertEquals(1, out.size, "expected one resolved run; got $out")
+        assertEquals(expected = 1, actual = out.size, message = "expected one resolved run; got $out")
         val placement =
-            out.single().textPath.let(::assertNotNull)
-        assertEquals(LengthUnit.PERCENT, placement.startOffset.unit, "PERCENT startOffset must survive into TextPathPlacement")
-        assertEquals(50f, placement.startOffset.value, "startOffset value must be 50")
+            out.single().textPath.let(block = ::assertNotNull)
+        assertEquals(
+            expected = LengthUnit.PERCENT,
+            actual = placement.startOffset.unit,
+            message = "PERCENT startOffset must survive into TextPathPlacement",
+        )
+        assertEquals(expected = 50f, actual = placement.startOffset.value, message = "startOffset value must be 50")
     }
 
     // -------------------------------------------------------------------------
@@ -173,54 +204,99 @@ class TextPathFlatteningTest {
      */
     @Test
     fun `flattenRuns captures the referenced paths transform in pathTransform`() {
-        val shift = Affine.translate(10f, 20f)
+        val shift = Affine.translate(tx = 10f, ty = 20f)
         val svgPath = Build.path(d = straightLine(), transform = shift, id = "shifted")
         val doc =
             Build.document(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 60f),
-                    children = persistentListOf(svgPath),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children = persistentListOf(svgPath),
+                    ),
             )
-        val runs = persistentListOf(SvgTextRun.TextPath(href = "shifted", runs = persistentListOf(SvgTextRun.Text("x"))))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
+        val runs =
+            persistentListOf(
+                SvgTextRun.TextPath(href = "shifted", runs = persistentListOf(SvgTextRun.Text(content = "x"))),
+            )
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
 
-        assertEquals(1, out.size, "expected one resolved run; got $out")
+        assertEquals(expected = 1, actual = out.size, message = "expected one resolved run; got $out")
         val placement =
-            out.single().textPath.let(::assertNotNull)
-        assertEquals(shift, placement.pathTransform, "pathTransform must equal the referenced path's transform")
+            out.single().textPath.let(block = ::assertNotNull)
+        assertEquals(
+            expected = shift,
+            actual = placement.pathTransform,
+            message = "pathTransform must equal the referenced path's transform",
+        )
     }
 
     @Test
     fun `the transform of the referenced path turns about its transform-origin`() {
-        val origin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Len(Length(20f, LengthUnit.USER)))
+        val origin =
+            TransformOrigin(
+                x = OriginComponent.Percent(fraction = 0.5f),
+                y = OriginComponent.Len(length = Length(value = 20f, unit = LengthUnit.USER)),
+            )
         val path =
             Build.path(
                 d = straightLine(),
-                transform = Affine.scale(3f, 3f),
+                transform = Affine.scale(sx = 3f, sy = 3f),
                 id = "p",
                 style = Style(transformOrigin = origin),
             )
-        val doc = Build.document(Build.svg(viewBox = Rect(0f, 0f, 200f, 60f), children = persistentListOf(path)))
+        val doc =
+            Build.document(
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children = persistentListOf(path),
+                    ),
+            )
         val placement =
             TextFlattening
-                .flatten(persistentListOf(textPathRun("p", "x")), Style.INITIAL, doc, NoopIssueSink)
-                .single()
+                .flatten(
+                    runs = persistentListOf(textPathRun(href = "p", content = "x")),
+                    rootStyle = Style.INITIAL,
+                    doc = doc,
+                    onIssue = NoopIssueSink,
+                ).single()
                 .textPath
-                .let(::assertNotNull)
+                .let(block = ::assertNotNull)
 
-        assertEquals(Affine(3f, 0f, 0f, 3f, -200f, -40f), placement.pathTransform)
+        assertEquals(
+            expected = Affine(a = 3f, b = 0f, c = 0f, d = 3f, e = -200f, f = -40f),
+            actual = placement.pathTransform,
+        )
     }
 
     @Test
     fun `a space beside a textPath is on the line or left out`() {
-        val space = SvgTextRun.Text(" ")
-        val path = textPathRun("p", "on")
-        val text = Build.text(runs = persistentListOf(SvgTextRun.Text("a"), space, path, space, path, space, SvgTextRun.Text("b")))
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(Build.path(d = straightLine(), id = "p"), text)))
+        val space = SvgTextRun.Text(content = " ")
+        val path = textPathRun(href = "p", content = "on")
+        val text =
+            Build.text(
+                runs =
+                    persistentListOf(
+                        SvgTextRun.Text(content = "a"),
+                        space,
+                        path,
+                        space,
+                        path,
+                        space,
+                        SvgTextRun.Text(content = "b"),
+                    ),
+            )
+        val doc =
+            Build.document(
+                root =
+                    Build.svg(
+                        viewBox = null,
+                        children = persistentListOf(Build.path(d = straightLine(), id = "p"), text),
+                    ),
+            )
 
-        val flattened = TextFlattening.flatten(text, doc, NoopIssueSink)
-        assertEquals(listOf("a", "on", "on", " ", "b"), flattened.runs.map { it.content })
+        val flattened = TextFlattening.flatten(text = text, doc = doc, onIssue = NoopIssueSink)
+        assertEquals(expected = listOf("a", "on", "on", " ", "b"), actual = flattened.runs.map { it.content })
     }
 
     // -------------------------------------------------------------------------
@@ -239,13 +315,17 @@ class TextPathFlatteningTest {
         val doc = buildDocWithPath(id = "p")
         val runs =
             persistentListOf(
-                SvgTextRun.TextPath(href = "nope", runs = persistentListOf(SvgTextRun.Text("fallback"))),
+                SvgTextRun.TextPath(href = "nope", runs = persistentListOf(SvgTextRun.Text(content = "fallback"))),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
 
-        assertEquals(1, out.size, "expected one run even with missing ref; got $out")
-        assertNull(out.single().textPath, "run for missing-ref textPath must have textPath == null")
-        assertEquals("fallback", out.single().content, "child text content must still be emitted")
+        assertEquals(expected = 1, actual = out.size, message = "expected one run even with missing ref; got $out")
+        assertNull(actual = out.single().textPath, message = "run for missing-ref textPath must have textPath == null")
+        assertEquals(
+            expected = "fallback",
+            actual = out.single().content,
+            message = "child text content must still be emitted",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -263,29 +343,30 @@ class TextPathFlatteningTest {
         val svgPath = Build.path(d = pathData, id = "p")
         val doc =
             Build.document(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 60f),
-                    children = persistentListOf(svgPath),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children = persistentListOf(svgPath),
+                    ),
             )
         val childRuns =
             persistentListOf<SvgTextRun>(
-                SvgTextRun.Text("hello"),
-                SvgTextRun.Tspan(runs = persistentListOf(SvgTextRun.Text("world"))),
+                SvgTextRun.Text(content = "hello"),
+                SvgTextRun.Tspan(runs = persistentListOf(SvgTextRun.Text(content = "world"))),
             )
         val runs = persistentListOf(SvgTextRun.TextPath(href = "p", runs = childRuns))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
 
-        assertEquals(2, out.size, "expected two resolved runs; got $out")
+        assertEquals(expected = 2, actual = out.size, message = "expected two resolved runs; got $out")
         val placements = out.map { it.textPath }
         placements.forEachIndexed { idx, placement ->
-            assertNotNull(placement, "run[$idx].textPath must be non-null; got $out")
+            assertNotNull(actual = placement, message = "run[$idx].textPath must be non-null; got $out")
         }
         // Both runs reference the same path geometry.
         assertEquals(
-            placements[0]?.path,
-            placements[1]?.path,
-            "both runs must carry the same TextPathPlacement.path",
+            expected = placements[0]?.path,
+            actual = placements[1]?.path,
+            message = "both runs must carry the same TextPathPlacement.path",
         )
     }
 
@@ -311,29 +392,34 @@ class TextPathFlatteningTest {
                     persistentListOf(
                         SvgTextRun.TextPath(
                             href = "p",
-                            runs = persistentListOf(SvgTextRun.Text("inside")),
+                            runs = persistentListOf(SvgTextRun.Text(content = "inside")),
                         ),
                     ),
             )
         // A <path> must exist so the doc is well-formed.
         val doc =
             Build.document(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 60f),
-                    children = persistentListOf(Build.path(d = straightLine(), id = "p"), textWithPath),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children = persistentListOf(Build.path(d = straightLine(), id = "p"), textWithPath),
+                    ),
             )
 
         // Flatten a Tref pointing to "t" — extractTextContent is exercised
         // transitively by the Tref arm.
         val runs = persistentListOf(SvgTextRun.Tref(href = "t"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
 
-        assertEquals(1, out.size, "tref resolving to a text-with-textPath must emit one run; got $out")
         assertEquals(
-            "inside",
-            out.single().content,
-            "extracted content must include the TextPath child text",
+            expected = 1,
+            actual = out.size,
+            message = "tref resolving to a text-with-textPath must emit one run; got $out",
+        )
+        assertEquals(
+            expected = "inside",
+            actual = out.single().content,
+            message = "extracted content must include the TextPath child text",
         )
     }
 }
@@ -348,10 +434,11 @@ class TextPathFlatteningTest {
  */
 private fun buildDocWithPath(id: String): SvgDocument =
     Build.document(
-        Build.svg(
-            viewBox = Rect(0f, 0f, 200f, 60f),
-            children = persistentListOf(Build.path(d = straightLine(), id = id)),
-        ),
+        root =
+            Build.svg(
+                viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                children = persistentListOf(Build.path(d = straightLine(), id = id)),
+            ),
     )
 
 /** A simple horizontal line path — 100 user units, sufficient for any offset test. */
@@ -359,8 +446,8 @@ private fun straightLine(): PathData =
     Build
         .path(
             block = {
-                moveTo(0f, 20f)
-                lineTo(100f, 20f)
+                moveTo(x = 0f, y = 20f)
+                lineTo(x = 100f, y = 20f)
                 close()
             },
         ).d
@@ -375,6 +462,6 @@ private fun textPathRun(
 ): SvgTextRun.TextPath =
     SvgTextRun.TextPath(
         href = href,
-        startOffset = Length(0f, LengthUnit.USER),
-        runs = persistentListOf(SvgTextRun.Text(content)),
+        startOffset = Length(value = 0f, unit = LengthUnit.USER),
+        runs = persistentListOf(SvgTextRun.Text(content = content)),
     )

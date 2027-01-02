@@ -28,23 +28,33 @@ class MarkerOrientTest {
     @Test
     fun `orientAngleDegrees fixed angle 30 at START returns 30`() {
         // Explicit angle always wins; the vertex tangents and placement are irrelevant.
-        val v = MarkerVertex(point = Point(0f, 0f), inDir = Point(0f, 0f), outDir = Point(1f, 0f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.START, MarkerOrient.Angle(30f))
-        assertAngleCloseTo(30f, angle, "fixed Angle(30) at START")
+        val v =
+            MarkerVertex(point = Point(x = 0f, y = 0f), inDir = Point(x = 0f, y = 0f), outDir = Point(x = 1f, y = 0f))
+        val angle =
+            orientAngleDegrees(
+                vertex = v,
+                placement = MarkerPlacement.START,
+                orient = MarkerOrient.Angle(degrees = 30f),
+            )
+        assertAngleCloseTo(expected = 30f, actual = angle, label = "fixed Angle(30) at START")
     }
 
     @Test
     fun `orientAngleDegrees fixed angle 0 at MID returns 0`() {
-        val v = MarkerVertex(point = Point(5f, 5f), inDir = Point(1f, 0f), outDir = Point(0f, 1f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.MID, MarkerOrient.Angle(0f))
-        assertAngleCloseTo(0f, angle, "fixed Angle(0) at MID")
+        val v =
+            MarkerVertex(point = Point(x = 5f, y = 5f), inDir = Point(x = 1f, y = 0f), outDir = Point(x = 0f, y = 1f))
+        val angle =
+            orientAngleDegrees(vertex = v, placement = MarkerPlacement.MID, orient = MarkerOrient.Angle(degrees = 0f))
+        assertAngleCloseTo(expected = 0f, actual = angle, label = "fixed Angle(0) at MID")
     }
 
     @Test
     fun `orientAngleDegrees fixed angle 270 at END returns 270`() {
-        val v = MarkerVertex(point = Point(10f, 0f), inDir = Point(1f, 0f), outDir = Point(0f, 0f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.END, MarkerOrient.Angle(270f))
-        assertAngleCloseTo(270f, angle, "fixed Angle(270) at END")
+        val v =
+            MarkerVertex(point = Point(x = 10f, y = 0f), inDir = Point(x = 1f, y = 0f), outDir = Point(x = 0f, y = 0f))
+        val angle =
+            orientAngleDegrees(vertex = v, placement = MarkerPlacement.END, orient = MarkerOrient.Angle(degrees = 270f))
+        assertAngleCloseTo(expected = 270f, actual = angle, label = "fixed Angle(270) at END")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -53,24 +63,27 @@ class MarkerOrientTest {
 
     @Test
     fun `orientAngleDegrees Auto START outDir pointing right gives 0 degrees`() {
-        val v = MarkerVertex(point = Point(0f, 0f), inDir = Point(0f, 0f), outDir = Point(1f, 0f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.START, MarkerOrient.Auto)
-        assertAngleCloseTo(0f, angle, "Auto START right (1,0) → 0°")
+        val v =
+            MarkerVertex(point = Point(x = 0f, y = 0f), inDir = Point(x = 0f, y = 0f), outDir = Point(x = 1f, y = 0f))
+        val angle = orientAngleDegrees(vertex = v, placement = MarkerPlacement.START, orient = MarkerOrient.Auto)
+        assertAngleCloseTo(expected = 0f, actual = angle, label = "Auto START right (1,0) → 0°")
     }
 
     /** @covers SVG11.11.6.4.04 */
     @Test
     fun `orientAngleDegrees Auto START outDir pointing down gives 90 degrees`() {
-        val v = MarkerVertex(point = Point(0f, 0f), inDir = Point(0f, 0f), outDir = Point(0f, 1f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.START, MarkerOrient.Auto)
-        assertAngleCloseTo(90f, angle, "Auto START down (0,1) → 90°")
+        val v =
+            MarkerVertex(point = Point(x = 0f, y = 0f), inDir = Point(x = 0f, y = 0f), outDir = Point(x = 0f, y = 1f))
+        val angle = orientAngleDegrees(vertex = v, placement = MarkerPlacement.START, orient = MarkerOrient.Auto)
+        assertAngleCloseTo(expected = 90f, actual = angle, label = "Auto START down (0,1) → 90°")
     }
 
     @Test
     fun `orientAngleDegrees Auto START outDir pointing left gives 180 degrees`() {
-        val v = MarkerVertex(point = Point(0f, 0f), inDir = Point(0f, 0f), outDir = Point(-1f, 0f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.START, MarkerOrient.Auto)
-        assertAngleCloseTo(180f, angle, "Auto START left (-1,0) → 180°")
+        val v =
+            MarkerVertex(point = Point(x = 0f, y = 0f), inDir = Point(x = 0f, y = 0f), outDir = Point(x = -1f, y = 0f))
+        val angle = orientAngleDegrees(vertex = v, placement = MarkerPlacement.START, orient = MarkerOrient.Auto)
+        assertAngleCloseTo(expected = 180f, actual = angle, label = "Auto START left (-1,0) → 180°")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -80,16 +93,18 @@ class MarkerOrientTest {
     /** @covers SVG11.11.6.4.03 */
     @Test
     fun `orientAngleDegrees Auto END inDir pointing down gives 90 degrees`() {
-        val v = MarkerVertex(point = Point(10f, 10f), inDir = Point(0f, 1f), outDir = Point(0f, 0f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.END, MarkerOrient.Auto)
-        assertAngleCloseTo(90f, angle, "Auto END down (0,1) → 90°")
+        val v =
+            MarkerVertex(point = Point(x = 10f, y = 10f), inDir = Point(x = 0f, y = 1f), outDir = Point(x = 0f, y = 0f))
+        val angle = orientAngleDegrees(vertex = v, placement = MarkerPlacement.END, orient = MarkerOrient.Auto)
+        assertAngleCloseTo(expected = 90f, actual = angle, label = "Auto END down (0,1) → 90°")
     }
 
     @Test
     fun `orientAngleDegrees Auto END inDir pointing right gives 0 degrees`() {
-        val v = MarkerVertex(point = Point(10f, 0f), inDir = Point(1f, 0f), outDir = Point(0f, 0f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.END, MarkerOrient.Auto)
-        assertAngleCloseTo(0f, angle, "Auto END right (1,0) → 0°")
+        val v =
+            MarkerVertex(point = Point(x = 10f, y = 0f), inDir = Point(x = 1f, y = 0f), outDir = Point(x = 0f, y = 0f))
+        val angle = orientAngleDegrees(vertex = v, placement = MarkerPlacement.END, orient = MarkerOrient.Auto)
+        assertAngleCloseTo(expected = 0f, actual = angle, label = "Auto END right (1,0) → 0°")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -103,17 +118,19 @@ class MarkerOrientTest {
     @Test
     fun `orientAngleDegrees Auto MID right-angle join gives 45 degree bisector`() {
         // inDir from the right (1,0), outDir downward (0,1): bisector is 45°.
-        val v = MarkerVertex(point = Point(10f, 0f), inDir = Point(1f, 0f), outDir = Point(0f, 1f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.MID, MarkerOrient.Auto)
-        assertAngleCloseTo(45f, angle, "Auto MID bisector of right + down → 45°")
+        val v =
+            MarkerVertex(point = Point(x = 10f, y = 0f), inDir = Point(x = 1f, y = 0f), outDir = Point(x = 0f, y = 1f))
+        val angle = orientAngleDegrees(vertex = v, placement = MarkerPlacement.MID, orient = MarkerOrient.Auto)
+        assertAngleCloseTo(expected = 45f, actual = angle, label = "Auto MID bisector of right + down → 45°")
     }
 
     @Test
     fun `orientAngleDegrees Auto MID collinear join gives straight-through angle`() {
         // Both tangents point right (1,0); bisector is also right → 0°.
-        val v = MarkerVertex(point = Point(5f, 0f), inDir = Point(1f, 0f), outDir = Point(1f, 0f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.MID, MarkerOrient.Auto)
-        assertAngleCloseTo(0f, angle, "Auto MID collinear join → 0°")
+        val v =
+            MarkerVertex(point = Point(x = 5f, y = 0f), inDir = Point(x = 1f, y = 0f), outDir = Point(x = 1f, y = 0f))
+        val angle = orientAngleDegrees(vertex = v, placement = MarkerPlacement.MID, orient = MarkerOrient.Auto)
+        assertAngleCloseTo(expected = 0f, actual = angle, label = "Auto MID collinear join → 0°")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -127,25 +144,39 @@ class MarkerOrientTest {
 
     @Test
     fun `orientAngleDegrees AutoStartReverse at START adds 180 to Auto angle`() {
-        val v = MarkerVertex(point = Point(0f, 0f), inDir = Point(0f, 0f), outDir = Point(1f, 0f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.START, MarkerOrient.AutoStartReverse)
-        assertAngleCloseTo(180f, angle, "AutoStartReverse START right (1,0) → 180°")
+        val v =
+            MarkerVertex(point = Point(x = 0f, y = 0f), inDir = Point(x = 0f, y = 0f), outDir = Point(x = 1f, y = 0f))
+        val angle =
+            orientAngleDegrees(vertex = v, placement = MarkerPlacement.START, orient = MarkerOrient.AutoStartReverse)
+        assertAngleCloseTo(expected = 180f, actual = angle, label = "AutoStartReverse START right (1,0) → 180°")
     }
 
     @Test
     fun `orientAngleDegrees AutoStartReverse at END is identical to Auto`() {
         // AutoStartReverse does NOT flip at END; it is only applied at START.
-        val v = MarkerVertex(point = Point(10f, 0f), inDir = Point(1f, 0f), outDir = Point(0f, 0f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.END, MarkerOrient.AutoStartReverse)
-        assertAngleCloseTo(0f, angle, "AutoStartReverse END right inDir (1,0) → 0° (same as Auto)")
+        val v =
+            MarkerVertex(point = Point(x = 10f, y = 0f), inDir = Point(x = 1f, y = 0f), outDir = Point(x = 0f, y = 0f))
+        val angle =
+            orientAngleDegrees(vertex = v, placement = MarkerPlacement.END, orient = MarkerOrient.AutoStartReverse)
+        assertAngleCloseTo(
+            expected = 0f,
+            actual = angle,
+            label = "AutoStartReverse END right inDir (1,0) → 0° (same as Auto)",
+        )
     }
 
     @Test
     fun `orientAngleDegrees AutoStartReverse at MID is identical to Auto`() {
         // AutoStartReverse does NOT flip at MID either.
-        val v = MarkerVertex(point = Point(5f, 0f), inDir = Point(1f, 0f), outDir = Point(0f, 1f))
-        val angle = orientAngleDegrees(v, MarkerPlacement.MID, MarkerOrient.AutoStartReverse)
-        assertAngleCloseTo(45f, angle, "AutoStartReverse MID right+down bisector → 45° (same as Auto)")
+        val v =
+            MarkerVertex(point = Point(x = 5f, y = 0f), inDir = Point(x = 1f, y = 0f), outDir = Point(x = 0f, y = 1f))
+        val angle =
+            orientAngleDegrees(vertex = v, placement = MarkerPlacement.MID, orient = MarkerOrient.AutoStartReverse)
+        assertAngleCloseTo(
+            expected = 45f,
+            actual = angle,
+            label = "AutoStartReverse MID right+down bisector → 45° (same as Auto)",
+        )
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -159,28 +190,34 @@ class MarkerOrientTest {
     @Test
     fun `orientAngleDegrees Auto degenerate vertex returns 0 degrees`() {
         // Both in/out zero: atan2(0,0) would be undefined; SVG says 0° in this case.
-        val v = MarkerVertex(point = Point(5f, 5f), inDir = Point(0f, 0f), outDir = Point(0f, 0f))
+        val v =
+            MarkerVertex(point = Point(x = 5f, y = 5f), inDir = Point(x = 0f, y = 0f), outDir = Point(x = 0f, y = 0f))
         for (placement in MarkerPlacement.entries) {
-            val angle = orientAngleDegrees(v, placement, MarkerOrient.Auto)
-            assertAngleCloseTo(0f, angle, "Auto degenerate at $placement → 0°")
+            val angle = orientAngleDegrees(vertex = v, placement = placement, orient = MarkerOrient.Auto)
+            assertAngleCloseTo(expected = 0f, actual = angle, label = "Auto degenerate at $placement → 0°")
         }
     }
 
     @Test
     fun `orientAngleDegrees Auto degenerate vertex is not NaN`() {
-        val v = MarkerVertex(point = Point(5f, 5f), inDir = Point(0f, 0f), outDir = Point(0f, 0f))
+        val v =
+            MarkerVertex(point = Point(x = 5f, y = 5f), inDir = Point(x = 0f, y = 0f), outDir = Point(x = 0f, y = 0f))
         for (placement in MarkerPlacement.entries) {
-            val angle = orientAngleDegrees(v, placement, MarkerOrient.Auto)
-            assertFalse(angle.isNaN(), "Auto degenerate at $placement must not return NaN")
+            val angle = orientAngleDegrees(vertex = v, placement = placement, orient = MarkerOrient.Auto)
+            assertFalse(actual = angle.isNaN(), message = "Auto degenerate at $placement must not return NaN")
         }
     }
 
     @Test
     fun `orientAngleDegrees AutoStartReverse degenerate vertex is not NaN`() {
-        val v = MarkerVertex(point = Point(5f, 5f), inDir = Point(0f, 0f), outDir = Point(0f, 0f))
+        val v =
+            MarkerVertex(point = Point(x = 5f, y = 5f), inDir = Point(x = 0f, y = 0f), outDir = Point(x = 0f, y = 0f))
         for (placement in MarkerPlacement.entries) {
-            val angle = orientAngleDegrees(v, placement, MarkerOrient.AutoStartReverse)
-            assertFalse(angle.isNaN(), "AutoStartReverse degenerate at $placement must not return NaN")
+            val angle = orientAngleDegrees(vertex = v, placement = placement, orient = MarkerOrient.AutoStartReverse)
+            assertFalse(
+                actual = angle.isNaN(),
+                message = "AutoStartReverse degenerate at $placement must not return NaN",
+            )
         }
     }
 }
@@ -208,9 +245,19 @@ private fun assertAngleCloseTo(
     actual: Float,
     label: String,
 ) {
-    val nExpected = normalizeAngle(expected)
-    val nActual = normalizeAngle(actual)
+    val nExpected = normalizeAngle(degrees = expected)
+    val nActual = normalizeAngle(degrees = actual)
     // Angular wrap-around: check within the period (handles 359° vs 0°).
-    val diff = kotlin.math.min(kotlin.math.abs(nExpected - nActual), 360f - kotlin.math.abs(nExpected - nActual))
-    assertCloseTo(0f, diff, epsilon = ANGLE_EPSILON, message = "$label expected ≈$nExpected° got ≈$nActual°")
+    val diff =
+        kotlin.math.min(
+            a = kotlin.math.abs(x = nExpected - nActual),
+            b =
+                360f - kotlin.math.abs(x = nExpected - nActual),
+        )
+    assertCloseTo(
+        expected = 0f,
+        actual = diff,
+        epsilon = ANGLE_EPSILON,
+        message = "$label expected ≈$nExpected° got ≈$nActual°",
+    )
 }

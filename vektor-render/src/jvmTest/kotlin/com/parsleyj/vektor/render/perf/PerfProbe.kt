@@ -1,7 +1,5 @@
 package com.parsleyj.vektor.render.perf
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.render.drawTree
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -9,12 +7,14 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.render.drawTree
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import kotlinx.coroutines.runBlocking
 import kotlin.system.measureNanoTime
@@ -44,37 +44,57 @@ class PerfProbe {
             return
         }
 
-        val svg = buildSyntheticSvg(NODE_COUNT)
-        val doc = runBlocking { VektorParser.parse(svg).doc }
+        val svg = buildSyntheticSvg(nodeCount = NODE_COUNT)
+        val doc = runBlocking { VektorParser.parse(xml = svg).doc }
 
-        val fit = squareFit(doc, RENDER_PX)
+        val fit = squareFit(document = doc, side = RENDER_PX)
         val measurer = platformTextMeasurer()
-        val bitmap = ImageBitmap(RENDER_PX, RENDER_PX)
-        val canvas = Canvas(bitmap)
-        val drawSize = Size(RENDER_PX.toFloat(), RENDER_PX.toFloat())
+        val bitmap = ImageBitmap(width = RENDER_PX, height = RENDER_PX)
+        val canvas = Canvas(image = bitmap)
+        val drawSize = Size(width = RENDER_PX.toFloat(), height = RENDER_PX.toFloat())
 
-        val tree = VektorPipeline.renderTree(doc)
-        val canvasTree = VektorPipeline.toCanvas(tree, fit)
+        val tree = VektorPipeline.renderTree(document = doc)
+        val canvasTree = VektorPipeline.toCanvas(tree = tree, fit = fit)
 
-        val renderTreeMs = timeMillis { VektorPipeline.renderTree(doc) }
-        val toCanvasMs = timeMillis { VektorPipeline.toCanvas(tree, fit) }
+        val renderTreeMs = timeMillis { VektorPipeline.renderTree(document = doc) }
+        val toCanvasMs = timeMillis { VektorPipeline.toCanvas(tree = tree, fit = fit) }
         // Isolate VektorRasterizer.draw inside one persistent draw scope so the figure
         // reflects per-frame draw cost, not per-iteration CanvasDrawScope setup.
         val drawMs = ArrayList<Double>(DRAW_ITERS)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, drawSize) {
-            repeat(DRAW_WARMUP) { drawTree(this, canvasTree, measurer) }
-            repeat(DRAW_ITERS) {
-                drawMs.add(measureNanoTime { drawTree(this, canvasTree, measurer) } / 1_000_000.0)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = canvas,
+            size = drawSize,
+        ) {
+            repeat(times = DRAW_WARMUP) { drawTree(scope = this, tree = canvasTree, textMeasurer = measurer) }
+            repeat(times = DRAW_ITERS) {
+                drawMs.add(
+                    measureNanoTime {
+                        drawTree(
+                            scope = this,
+                            tree = canvasTree,
+                            textMeasurer = measurer,
+                        )
+                    } / 1_000_000.0,
+                )
             }
         }
         val rasterizeMs =
-            timeMillis(iterations = 50, warmup = 10) { runBlocking { VektorRasterizer.rasterize(doc, PixelSize(RENDER_PX, RENDER_PX)) } }
+            timeMillis(iterations = 50, warmup = 10) {
+                runBlocking {
+                    VektorRasterizer.rasterize(
+                        document = doc,
+                        size = PixelSize(width = RENDER_PX, height = RENDER_PX),
+                    )
+                }
+            }
 
-        printStat("renderTree", renderTreeMs)
-        printStat("toCanvas", toCanvasMs)
-        printStat("draw", drawMs)
-        printStat("rasterize", rasterizeMs)
-        println("PERF heap retainedKb=${"%.1f".format(retainedHeapKb(svg))}")
+        printStat(name = "renderTree", samples = renderTreeMs)
+        printStat(name = "toCanvas", samples = toCanvasMs)
+        printStat(name = "draw", samples = drawMs)
+        printStat(name = "rasterize", samples = rasterizeMs)
+        println(message = "PERF heap retainedKb=${"%.1f".format(retainedHeapKb(svg = svg))}")
     }
 
     private companion object {
@@ -90,8 +110,12 @@ private fun squareFit(
     document: SvgDocument,
     side: Int,
 ): Affine {
-    val viewBox = requireNotNull(document.root.viewBox) { "the synthetic document declares a viewBox" }
-    return viewBoxFit(viewBox, CoreSize(side.toFloat(), side.toFloat()), document.root.preserveAspectRatio)
+    val viewBox = requireNotNull(value = document.root.viewBox) { "the synthetic document declares a viewBox" }
+    return viewBoxFit(
+        viewBox = viewBox,
+        canvas = CoreSize(width = side.toFloat(), height = side.toFloat()),
+        par = document.root.preserveAspectRatio,
+    )
 }
 
 /** Build a synthetic SVG with [nodeCount] mixed shapes to exercise the pipeline. */
@@ -119,9 +143,9 @@ private fun timeMillis(
     warmup: Int = 20,
     block: () -> Unit,
 ): List<Double> {
-    repeat(warmup) { block() }
+    repeat(times = warmup) { block() }
     val out = ArrayList<Double>(iterations)
-    repeat(iterations) {
+    repeat(times = iterations) {
         out.add(measureNanoTime { block() } / 1_000_000.0)
     }
     return out
@@ -141,18 +165,22 @@ private fun retainedHeapKb(
     System.gc()
     val before = rt.totalMemory() - rt.freeMemory()
     val held = ArrayList<Any>(copies)
-    repeat(copies) { held.add(runBlocking { VektorParser.parse(svg).doc }) }
+    repeat(times = copies) { held.add(runBlocking { VektorParser.parse(xml = svg).doc }) }
     System.gc()
     System.gc()
     val after = rt.totalMemory() - rt.freeMemory()
     // Touch `held` after the second measurement so it can't be collected early.
-    check(held.size == copies)
-    return ((after - before).coerceAtLeast(0L) / 1024.0) / copies
+    check(value = held.size == copies)
+    return ((after - before).coerceAtLeast(minimumValue = 0L) / 1024.0) / copies
 }
 
 private fun printStat(
     name: String,
     samples: List<Double>,
 ) {
-    println("PERF $name median=${"%.3f".format(median(samples))}ms p95=${"%.3f".format(percentile(samples, 95.0))}ms")
+    println(
+        message = "PERF $name median=${"%.3f".format(
+            median(samples = samples),
+        )}ms p95=${"%.3f".format(percentile(samples = samples, p = 95.0))}ms",
+    )
 }

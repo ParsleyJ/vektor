@@ -18,11 +18,11 @@ internal fun pinch(
     a: Point,
     b: Point,
 ): PanZoomState {
-    val pivot = midpoint(prevA, prevB)
-    val zoomed = state.zoomAround(pivot, pinchFactor(prevA, prevB, a, b))
-    val newMidpoint = remapPoint(midpoint(a, b), state.viewBox, zoomed.viewBox)
-    val delta = Point(newMidpoint.x - pivot.x, newMidpoint.y - pivot.y)
-    return zoomed.moveView(panView(zoomed.viewBox, delta))
+    val pivot = midpoint(a = prevA, b = prevB)
+    val zoomed = state.zoomAround(pivot = pivot, factor = pinchFactor(prevA = prevA, prevB = prevB, a = a, b = b))
+    val newMidpoint = remapPoint(point = midpoint(a = a, b = b), from = state.viewBox, to = zoomed.viewBox)
+    val delta = Point(x = newMidpoint.x - pivot.x, y = newMidpoint.y - pivot.y)
+    return zoomed.moveView(view = panView(view = zoomed.viewBox, delta = delta))
 }
 
 /** Ratio of the distance between [a] and [b] to the distance between [prevA] and [prevB]. */
@@ -32,18 +32,18 @@ internal fun pinchFactor(
     a: Point,
     b: Point,
 ): Float {
-    val before = distance(prevA, prevB)
+    val before = distance(a = prevA, b = prevB)
     if (before < DEGENERATE_PINCH_DISTANCE) {
         return 1f
     }
-    return distance(a, b) / before
+    return distance(a = a, b = b) / before
 }
 
 /** The point halfway between [a] and [b]. */
 internal fun midpoint(
     a: Point,
     b: Point,
-): Point = Point((a.x + b.x) / 2f, (a.y + b.y) / 2f)
+): Point = Point(x = (a.x + b.x) / 2f, y = (a.y + b.y) / 2f)
 
 /** Straight-line distance between [a] and [b]. */
 internal fun distance(
@@ -52,5 +52,5 @@ internal fun distance(
 ): Float {
     val dx = a.x - b.x
     val dy = a.y - b.y
-    return sqrt(dx * dx + dy * dy)
+    return sqrt(x = dx * dx + dy * dy)
 }

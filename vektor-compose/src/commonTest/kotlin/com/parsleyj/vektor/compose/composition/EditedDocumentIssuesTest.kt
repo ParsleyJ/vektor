@@ -31,61 +31,88 @@ internal class EditedDocumentIssuesTest {
     @Test
     fun `an edit gives only the issues that the document did not have before`() =
         runComposeUiTest {
-            val document = parse(LOST)
-            val moved = listOf(10f, 20f, 30f).runningFold(document) { last, x -> last.set("box", SvgRect.X, x) }
-            val broken = moved.last().set("box", Attributes.Style, Style(fill = Paint.Ref("gone", fallback = null)))
+            val document = parse(body = LOST)
+            val moved =
+                listOf(
+                    10f,
+                    20f,
+                    30f,
+                ).runningFold(initial = document) { last, x -> last.set(svgId = "box", attr = SvgRect.X, value = x) }
+            val broken =
+                moved.last().set(
+                    svgId = "box",
+                    attr = Attributes.Style,
+                    value = Style(fill = Paint.Ref(id = "gone", fallback = null)),
+                )
 
-            assertEquals(listOf(LOST_WARNING, GONE_WARNING), messagesOver(moved + broken))
+            assertEquals(
+                expected = listOf(LOST_WARNING, GONE_WARNING),
+                actual = messagesOver(versions = moved + broken),
+            )
         }
 
     @Test
     fun `an issue that an edit removed and another brings back is given again`() =
         runComposeUiTest {
-            val document = parse(LOST)
-            val mended = document.set("lost", Attributes.Style, Style())
+            val document = parse(body = LOST)
+            val mended = document.set(svgId = "lost", attr = Attributes.Style, value = Style())
 
-            assertEquals(listOf(LOST_WARNING, LOST_WARNING), messagesOver(listOf(document, mended, document)))
+            assertEquals(
+                expected = listOf(LOST_WARNING, LOST_WARNING),
+                actual = messagesOver(versions = listOf(document, mended, document)),
+            )
         }
 
     @Test
     fun `another document gives all its issues`() =
         runComposeUiTest {
-            assertEquals(listOf(LOST_WARNING, LOST_WARNING), messagesOver(listOf(parse(LOST), parse(LOST))))
+            assertEquals(
+                expected = listOf(LOST_WARNING, LOST_WARNING),
+                actual = messagesOver(versions = listOf(parse(body = LOST), parse(body = LOST))),
+            )
         }
 
     @Test
     fun `a font that is not found is given once while the document is edited`() =
         runComposeUiTest {
-            val document = parse("""<text y="20" font-family="Nowhere">a</text>""")
-            val moved = listOf(10f, 20f).runningFold(document) { last, x -> last.set("box", SvgRect.X, x) }
-            val versions = moved + parse("""<text y="20" font-family="Nowhere">b</text>""")
+            val document = parse(body = """<text y="20" font-family="Nowhere">a</text>""")
+            val moved =
+                listOf(
+                    10f,
+                    20f,
+                ).runningFold(initial = document) { last, x -> last.set(svgId = "box", attr = SvgRect.X, value = x) }
+            val versions = moved + parse(body = """<text y="20" font-family="Nowhere">b</text>""")
             val issues = mutableListOf<SvgIssue>()
-            var shown by mutableStateOf(versions.first())
+            var shown by mutableStateOf(value = versions.first())
             setContent {
-                Vektor(shown, Modifier.size(100.dp), fontResolver = NO_FONTS, onIssue = { issues += it })
-                rememberSvgPainter(shown, fontResolver = NO_FONTS, onIssue = { issues += it })
+                Vektor(document = shown, modifier = Modifier.size(size = 100.dp), fontResolver = NO_FONTS, onIssue = {
+                    issues +=
+                        it
+                })
+                rememberSvgPainter(document = shown, fontResolver = NO_FONTS, onIssue = { issues += it })
             }
-            showAll(versions) { shown = it }
+            showAll(versions = versions) { shown = it }
 
             // Each of the two gives it for the first document and for the other one.
-            assertEquals(4, issues.count { "Nowhere" in it.message })
+            assertEquals(expected = 4, actual = issues.count { "Nowhere" in it.message })
         }
 
     @Test
     fun `a document whose only shape is edited gives its issue once`() =
         runComposeUiTest {
-            val document = parseWhole("""<rect id="box" width="9" height="9" fill="url(#none)"/>""")
+            val document = parseWhole(body = """<rect id="box" width="9" height="9" fill="url(#none)"/>""")
 
-            assertEquals(listOf(LOST_WARNING), messagesOver(document.moved()))
+            assertEquals(expected = listOf(element = LOST_WARNING), actual = messagesOver(versions = document.moved()))
         }
 
     @Test
     fun `a picture that is not found is given once while the document is edited`() =
         runComposeUiTest {
-            val messages = messagesOver(parse("""<image href="gone" width="9" height="9"/>""").moved())
+            val messages =
+                messagesOver(versions = parse(body = """<image href="gone" width="9" height="9"/>""").moved())
 
-            assertEquals(2, messages.size, messages.toString())
-            assertEquals(messages.distinct(), messages)
+            assertEquals(expected = 2, actual = messages.size, message = messages.toString())
+            assertEquals(expected = messages.distinct(), actual = messages)
         }
 
     @Test
@@ -101,29 +128,59 @@ internal class EditedDocumentIssuesTest {
                         null
                     }
                 }
-            val messages = messagesOver(parse(pictures).moved(), resolver) { slow.complete(null) }
+            val messages =
+                messagesOver(
+                    versions = parse(body = pictures).moved(),
+                    assetResolver = resolver,
+                ) { slow.complete(value = null) }
 
-            assertEquals(1, messages.count { "'gone' did not resolve" in it }, messages.toString())
-            assertEquals(1, messages.count { "'slow' did not resolve" in it }, messages.toString())
+            assertEquals(
+                expected = 1,
+                actual = messages.count { "'gone' did not resolve" in it },
+                message = messages.toString(),
+            )
+            assertEquals(
+                expected = 1,
+                actual = messages.count { "'slow' did not resolve" in it },
+                message = messages.toString(),
+            )
         }
 
     @Test
     fun `another resolver gives what it does not find`() =
         runComposeUiTest {
-            val document = parse("""<image href="gone" width="9" height="9"/>""")
+            val document = parse(body = """<image href="gone" width="9" height="9"/>""")
             val issues = mutableListOf<SvgIssue>()
-            var resolver by mutableStateOf(AssetResolver { null })
-            setContent { Vektor(document, Modifier.size(100.dp), assetResolver = resolver, onIssue = { issues += it }) }
+            var resolver by mutableStateOf(value = AssetResolver { null })
+            setContent {
+                Vektor(
+                    document = document,
+                    modifier =
+                        Modifier.size(
+                            size = 100.dp,
+                        ),
+                    assetResolver = resolver,
+                    onIssue = {
+                        issues +=
+                            it
+                    },
+                )
+            }
             waitForIdle()
             resolver = AssetResolver { null }
             waitForIdle()
 
-            assertEquals(2, issues.count { "did not resolve" in it.message })
+            assertEquals(expected = 2, actual = issues.count { "did not resolve" in it.message })
         }
 }
 
 /** This document and three edits of its box. */
-private fun SvgDocument.moved(): List<SvgDocument> = listOf(10f, 20f, 30f).runningFold(this) { last, x -> last.set("box", SvgRect.X, x) }
+private fun SvgDocument.moved(): List<SvgDocument> =
+    listOf(
+        10f,
+        20f,
+        30f,
+    ).runningFold(initial = this) { last, x -> last.set(svgId = "box", attr = SvgRect.X, value = x) }
 
 /** The issues that one `Vektor` gives while it shows [versions] one after the other, and after [end]. */
 @OptIn(ExperimentalTestApi::class)
@@ -133,9 +190,14 @@ private fun ComposeUiTest.messagesOver(
     end: () -> Unit = {},
 ): List<String> {
     val issues = mutableListOf<SvgIssue>()
-    var document by mutableStateOf(versions.first())
-    setContent { Vektor(document, Modifier.size(100.dp), assetResolver = assetResolver, onIssue = { issues += it }) }
-    showAll(versions) { document = it }
+    var document by mutableStateOf(value = versions.first())
+    setContent {
+        Vektor(document = document, modifier = Modifier.size(size = 100.dp), assetResolver = assetResolver, onIssue = {
+            issues +=
+                it
+        })
+    }
+    showAll(versions = versions) { document = it }
     end()
     waitForIdle()
     return issues.map { it.message }
@@ -152,10 +214,11 @@ private fun ComposeUiTest.showAll(
     }
 }
 
-private suspend fun parse(body: String): SvgDocument = parseWhole("""<rect id="box" width="9" height="9"/>$body""")
+private suspend fun parse(body: String): SvgDocument =
+    parseWhole(body = """<rect id="box" width="9" height="9"/>$body""")
 
 private suspend fun parseWhole(body: String): SvgDocument =
-    VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>""").doc
+    VektorParser.parse(xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>""").doc
 
 private val NO_FONTS = FontResolver { _, _, _ -> null }
 

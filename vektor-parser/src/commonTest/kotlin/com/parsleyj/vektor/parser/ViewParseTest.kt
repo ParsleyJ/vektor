@@ -41,28 +41,30 @@ class ViewParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<defs>""" +
-                        """<view id="v" viewBox="0 0 50 50" preserveAspectRatio="xMidYMid meet"/>""" +
-                        """</defs>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<defs>""" +
+                            """<view id="v" viewBox="0 0 50 50" preserveAspectRatio="xMidYMid meet"/>""" +
+                            """</defs>""" +
+                            """</svg>""",
                 )
             val defs =
                 assertIs<SvgDefs>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val view = assertIs<SvgView>(defs.children.single())
-            assertEquals("v", view.id, "id must be parsed")
-            val viewBox = view.viewBox.let(::assertNotNull)
-            assertEquals(0f, viewBox.x, "viewBox x must be 0")
-            assertEquals(0f, viewBox.y, "viewBox y must be 0")
-            assertEquals(50f, viewBox.width, "viewBox width must be 50")
-            assertEquals(50f, viewBox.height, "viewBox height must be 50")
+            val view = assertIs<SvgView>(value = defs.children.single())
+            assertEquals(expected = "v", actual = view.id, message = "id must be parsed")
+            val viewBox = view.viewBox.let(block = ::assertNotNull)
+            assertEquals(expected = 0f, actual = viewBox.x, message = "viewBox x must be 0")
+            assertEquals(expected = 0f, actual = viewBox.y, message = "viewBox y must be 0")
+            assertEquals(expected = 50f, actual = viewBox.width, message = "viewBox width must be 50")
+            assertEquals(expected = 50f, actual = viewBox.height, message = "viewBox height must be 50")
             assertEquals(
-                ParAlignment.XMID_YMID,
-                view.preserveAspectRatio.align,
-                "preserveAspectRatio align must be xMidYMid",
+                expected = ParAlignment.XMID_YMID,
+                actual = view.preserveAspectRatio.align,
+                message = "preserveAspectRatio align must be xMidYMid",
             )
         }
 
@@ -75,17 +77,17 @@ class ViewParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><view id="zoom" viewBox="10 20 100 80"/></svg>""",
+                    xml = """<svg><view id="zoom" viewBox="10 20 100 80"/></svg>""",
                 )
             val view =
-                result.doc.getElementById("zoom") as?
+                result.doc.getElementById(svgId = "zoom") as?
                     SvgView
-                    ?: fail("getElementById(zoom) must return an SvgView")
-            val viewBox = view.viewBox.let(::assertNotNull)
-            assertEquals(10f, viewBox.x, "viewBox x must be 10")
-            assertEquals(20f, viewBox.y, "viewBox y must be 20")
-            assertEquals(100f, viewBox.width, "viewBox width must be 100")
-            assertEquals(80f, viewBox.height, "viewBox height must be 80")
+                    ?: fail(message = "getElementById(zoom) must return an SvgView")
+            val viewBox = view.viewBox.let(block = ::assertNotNull)
+            assertEquals(expected = 10f, actual = viewBox.x, message = "viewBox x must be 10")
+            assertEquals(expected = 20f, actual = viewBox.y, message = "viewBox y must be 20")
+            assertEquals(expected = 100f, actual = viewBox.width, message = "viewBox width must be 100")
+            assertEquals(expected = 80f, actual = viewBox.height, message = "viewBox height must be 80")
         }
 
     // -------------------------------------------------------------------------
@@ -106,39 +108,41 @@ class ViewParseTest {
         runTest {
             val withView =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<view id="v" viewBox="0 0 50 50"/>""" +
-                        """<circle cx="50" cy="50" r="10" fill="red"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<view id="v" viewBox="0 0 50 50"/>""" +
+                            """<circle cx="50" cy="50" r="10" fill="red"/>""" +
+                            """</svg>""",
                 )
             val withoutView =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<circle cx="50" cy="50" r="10" fill="red"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<circle cx="50" cy="50" r="10" fill="red"/>""" +
+                            """</svg>""",
                 )
-            val withViewTree = VektorPipeline.renderTree(withView.doc)
-            val withoutViewTree = VektorPipeline.renderTree(withoutView.doc)
+            val withViewTree = VektorPipeline.renderTree(document = withView.doc)
+            val withoutViewTree = VektorPipeline.renderTree(document = withoutView.doc)
             assertEquals(
-                1,
-                withViewTree.size,
-                "document with <view> must produce same tree size as without",
+                expected = 1,
+                actual = withViewTree.size,
+                message = "document with <view> must produce same tree size as without",
             )
             assertEquals(
-                1,
-                withoutViewTree.size,
-                "baseline document must produce one root container",
+                expected = 1,
+                actual = withoutViewTree.size,
+                message = "baseline document must produce one root container",
             )
             val withViewRoot =
                 withViewTree.single() as? com.parsleyj.vektor.core.projection.Container
-                    ?: fail("expected a Container root")
+                    ?: fail(message = "expected a Container root")
             val withoutViewRoot =
                 withoutViewTree.single() as? com.parsleyj.vektor.core.projection.Container
-                    ?: fail("expected a Container root (baseline)")
+                    ?: fail(message = "expected a Container root (baseline)")
             assertEquals(
-                withoutViewRoot.children.size,
-                withViewRoot.children.size,
-                "the projected child count must be identical: <view> must project to nothing",
+                expected = withoutViewRoot.children.size,
+                actual = withViewRoot.children.size,
+                message = "the projected child count must be identical: <view> must project to nothing",
             )
         }
 }

@@ -30,8 +30,16 @@ class TextParseTest {
             )) {
                 val raw = case.first
                 val declared = case.second
-                val doc = VektorParser.parse("""<svg font-family="monospace"><text font-family="$raw">Hi</text></svg>""").doc
-                assertEquals(declared, assertIs<SvgText>(doc.root.children.single()).style.fontFamily, raw)
+                val doc =
+                    VektorParser
+                        .parse(
+                            xml = """<svg font-family="monospace"><text font-family="$raw">Hi</text></svg>""",
+                        ).doc
+                assertEquals(
+                    expected = declared,
+                    actual = assertIs<SvgText>(value = doc.root.children.single()).style.fontFamily,
+                    message = raw,
+                )
             }
         }
 
@@ -41,22 +49,23 @@ class TextParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="10" y="20" font-family="Arial, sans-serif" font-size="24"
+                    xml = """<svg><text x="10" y="20" font-family="Arial, sans-serif" font-size="24"
                font-weight="bold" font-style="italic" text-anchor="middle">Hi</text></svg>""",
                 )
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(10f, t.x)
-            assertEquals(20f, t.y)
-            assertEquals("Arial, sans-serif", t.style.fontFamily, "declared list kept")
-            assertEquals(24f, t.style.fontSize)
-            assertEquals(700, t.style.fontWeight)
-            assertEquals(FontStyle.ITALIC, t.style.fontStyle)
-            assertEquals(TextAnchor.MIDDLE, t.style.textAnchor)
-            assertEquals("Hi", assertIs<SvgTextRun.Text>(t.runs.single()).content)
+            assertEquals(expected = 10f, actual = t.x)
+            assertEquals(expected = 20f, actual = t.y)
+            assertEquals(expected = "Arial, sans-serif", actual = t.style.fontFamily, message = "declared list kept")
+            assertEquals(expected = 24f, actual = t.style.fontSize)
+            assertEquals(expected = 700, actual = t.style.fontWeight)
+            assertEquals(expected = FontStyle.ITALIC, actual = t.style.fontStyle)
+            assertEquals(expected = TextAnchor.MIDDLE, actual = t.style.textAnchor)
+            assertEquals(expected = "Hi", actual = assertIs<SvgTextRun.Text>(value = t.runs.single()).content)
         }
 
     @Test
@@ -64,36 +73,38 @@ class TextParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0">a<tspan dx="2" dy="3" fill="green">b<tspan x="50">c</tspan></tspan>d</text></svg>""",
+                    xml = """<svg><text x="0" y="0">a<tspan dx="2" dy="3" fill="green">b<tspan x="50">c</tspan></tspan>d</text></svg>""",
                 )
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(3, t.runs.size)
-            assertEquals("a", assertIs<SvgTextRun.Text>(t.runs[0]).content)
-            val span = assertIs<SvgTextRun.Tspan>(t.runs[1])
-            assertEquals(2f, span.dx)
-            assertEquals(3f, span.dy)
-            assertNull(span.x)
-            assertEquals("b", assertIs<SvgTextRun.Text>(span.runs[0]).content)
-            val inner = assertIs<SvgTextRun.Tspan>(span.runs[1])
-            assertEquals(50f, inner.x.let { checkNotNull(it) })
-            assertEquals("d", assertIs<SvgTextRun.Text>(t.runs[2]).content)
+            assertEquals(expected = 3, actual = t.runs.size)
+            assertEquals(expected = "a", actual = assertIs<SvgTextRun.Text>(value = t.runs[0]).content)
+            val span = assertIs<SvgTextRun.Tspan>(value = t.runs[1])
+            assertEquals(expected = 2f, actual = span.dx)
+            assertEquals(expected = 3f, actual = span.dy)
+            assertNull(actual = span.x)
+            assertEquals(expected = "b", actual = assertIs<SvgTextRun.Text>(value = span.runs[0]).content)
+            val inner = assertIs<SvgTextRun.Tspan>(value = span.runs[1])
+            assertEquals(expected = 50f, actual = inner.x.let { checkNotNull(value = it) })
+            assertEquals(expected = "d", actual = assertIs<SvgTextRun.Text>(value = t.runs[2]).content)
         }
 
     @Test
     fun `coordinate lists keep the first value`() =
         runTest {
-            val result = VektorParser.parse("""<svg><text x="10 20 30" y="5,6">abc</text></svg>""")
+            val result = VektorParser.parse(xml = """<svg><text x="10 20 30" y="5,6">abc</text></svg>""")
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(10f, t.x)
-            assertEquals(5f, t.y)
+            assertEquals(expected = 10f, actual = t.x)
+            assertEquals(expected = 5f, actual = t.y)
         }
 
     @Test
@@ -101,40 +112,53 @@ class TextParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    "<svg><text x=\"0\" y=\"0\">\n   Hello\n   <tspan>world</tspan>\n</text></svg>",
+                    xml = "<svg><text x=\"0\" y=\"0\">\n   Hello\n   <tspan>world</tspan>\n</text></svg>",
                 )
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(2, t.runs.size, "the trailing whitespace-only run is dropped")
+            assertEquals(expected = 2, actual = t.runs.size, message = "the trailing whitespace-only run is dropped")
             // Leading whitespace of the element trims; the internal run of
             // spaces (newline + indentation) folds to one separator space.
-            assertEquals("Hello ", assertIs<SvgTextRun.Text>(t.runs[0]).content)
+            assertEquals(expected = "Hello ", actual = assertIs<SvgTextRun.Text>(value = t.runs[0]).content)
             assertEquals(
-                "world",
-                assertIs<SvgTextRun.Text>(assertIs<SvgTextRun.Tspan>(t.runs[1]).runs.single()).content,
+                expected = "world",
+                actual =
+                    assertIs<SvgTextRun.Text>(
+                        value = assertIs<SvgTextRun.Tspan>(value = t.runs[1]).runs.single(),
+                    ).content,
             )
         }
 
     @Test
     fun `font-size keywords and units resolve to user units`() =
         runTest {
-            val result = VektorParser.parse("""<svg><text x="0" y="0" font-size="12pt">a</text></svg>""")
+            val result = VektorParser.parse(xml = """<svg><text x="0" y="0" font-size="12pt">a</text></svg>""")
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(16f, t.style.fontSize.let { checkNotNull(it) }, absoluteTolerance = 1e-3f)
+            assertEquals(
+                expected = 16f,
+                actual = t.style.fontSize.let { checkNotNull(value = it) },
+                absoluteTolerance = 1e-3f,
+            )
         }
 
     @Test
     fun `white space collapses across the runs as in one string`() =
         runTest {
             for (case in COLLAPSED) {
-                assertEquals(case.value, outline(textOf(case.key).runs), case.key)
+                assertEquals(
+                    expected = case.value,
+                    actual = outline(runs = textOf(body = case.key).runs),
+                    message = case.key,
+                )
             }
         }
 
@@ -142,18 +166,22 @@ class TextParseTest {
     fun `xml space preserve keeps each space of its own character data`() =
         runTest {
             for (case in PRESERVED) {
-                assertEquals(case.value, outline(textIn(case.key).runs), case.key)
+                assertEquals(
+                    expected = case.value,
+                    actual = outline(runs = textIn(document = case.key).runs),
+                    message = case.key,
+                )
             }
         }
 
     @Test
     fun `a text reads back the same after writing`() =
         runTest {
-            for (document in COLLAPSED.keys.map(::documentWith) + PRESERVED.keys) {
-                val first = VektorParser.parse(document).doc
-                val again = VektorParser.parse(writeSvg(first).svg).doc
+            for (document in COLLAPSED.keys.map(transform = ::documentWith) + PRESERVED.keys) {
+                val first = VektorParser.parse(xml = document).doc
+                val again = VektorParser.parse(xml = writeSvg(doc = first).svg).doc
 
-                assertEquals(first.structure(), again.structure(), document)
+                assertEquals(expected = first.structure(), actual = again.structure(), message = document)
             }
         }
 
@@ -162,16 +190,27 @@ class TextParseTest {
         runTest {
             val messages =
                 mapOf(
-                    "abc" to listOf("could not parse rotate=\"abc\"; using the first 0 value(s)"),
-                    "10 abc 20" to listOf("could not parse rotate=\"10 abc 20\"; using the first 1 value(s)"),
+                    "abc" to listOf(element = "could not parse rotate=\"abc\"; using the first 0 value(s)"),
+                    "10 abc 20" to listOf(element = "could not parse rotate=\"10 abc 20\"; using the first 1 value(s)"),
                     "10 20" to emptyList(),
                 )
             for (case in messages) {
-                val onText = VektorParser.parse("""<svg><text rotate="${case.key}">ab</text></svg>""")
-                val onTspan = VektorParser.parse("""<svg><text><tspan rotate="${case.key}">ab</tspan></text></svg>""")
+                val onText = VektorParser.parse(xml = """<svg><text rotate="${case.key}">ab</text></svg>""")
+                val onTspan =
+                    VektorParser.parse(
+                        xml = """<svg><text><tspan rotate="${case.key}">ab</tspan></text></svg>""",
+                    )
 
-                assertEquals(case.value, onText.issues.map { it.message }, "text ${case.key}")
-                assertEquals(case.value, onTspan.issues.map { it.message }, "tspan ${case.key}")
+                assertEquals(
+                    expected = case.value,
+                    actual = onText.issues.map { it.message },
+                    message = "text ${case.key}",
+                )
+                assertEquals(
+                    expected = case.value,
+                    actual = onTspan.issues.map { it.message },
+                    message = "tspan ${case.key}",
+                )
             }
         }
 
@@ -180,11 +219,11 @@ class TextParseTest {
         runTest {
             val text =
                 VektorParser
-                    .parse("""<svg><text rotate="10 abc 20">ab</text></svg>""")
+                    .parse(xml = """<svg><text rotate="10 abc 20">ab</text></svg>""")
                     .doc.root.children
                     .single()
 
-            assertEquals(listOf(10f), assertIs<SvgText>(text).rotate)
+            assertEquals(expected = listOf(element = 10f), actual = assertIs<SvgText>(value = text).rotate)
         }
 }
 
@@ -224,7 +263,8 @@ private val PRESERVED: Map<String, String> =
         """<svg><text>x<tspan xml:space="preserve">  ab  </tspan>y</text></svg>""" to "x[  ab  ]y",
         """<svg><text>x <tspan xml:space="preserve">  ab  </tspan> y </text></svg>""" to "x [  ab  ] y",
         """<svg><text xml:space="preserve"><tspan xml:space="default">  ab  </tspan>y</text></svg>""" to "[ab ]y",
-        """<svg><text xml:space="preserve">x  <tspan xml:space="default">  a  b  </tspan>  y</text></svg>""" to "x  [ a b ]  y",
+        """<svg><text xml:space="preserve">x  <tspan xml:space="default">  a  b  </tspan>  y</text></svg>""" to
+            "x  [ a b ]  y",
         "<svg><text xml:space=\"preserve\"> a\n\tb </text></svg>" to " a  b ",
         """<svg xml:space="preserve"><g><text> <a href="#x"> a</a> </text></g></svg>""" to " < a> ",
         """<svg xml:space="preserve"><g xml:space="default"><text> a  b </text></g></svg>""" to "a b",
@@ -235,16 +275,16 @@ private val PRESERVED: Map<String, String> =
 private fun documentWith(body: String): String =
     """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><text>$body</text></svg>"""
 
-private suspend fun textOf(body: String): SvgText = textIn(documentWith(body))
+private suspend fun textOf(body: String): SvgText = textIn(document = documentWith(body = body))
 
 private suspend fun textIn(document: String): SvgText {
     val nodes = mutableListOf<SvgNode>()
-    VektorParser.parse(document).doc.walk { nodes += it }
+    VektorParser.parse(xml = document).doc.walk { nodes += it }
     return nodes.filterIsInstance<SvgText>().single()
 }
 
 private fun outline(runs: List<SvgTextRun>): String =
-    runs.joinToString("") { run ->
+    runs.joinToString(separator = "") { run ->
         when (run) {
             is SvgTextRun.Text -> {
                 run.content
@@ -252,9 +292,9 @@ private fun outline(runs: List<SvgTextRun>): String =
 
             is SvgTextRun.Tspan -> {
                 if (run.href == null) {
-                    "[${outline(run.runs)}]"
+                    "[${outline(runs = run.runs)}]"
                 } else {
-                    "<${outline(run.runs)}>"
+                    "<${outline(runs = run.runs)}>"
                 }
             }
 
@@ -263,7 +303,7 @@ private fun outline(runs: List<SvgTextRun>): String =
             }
 
             is SvgTextRun.TextPath -> {
-                "(${outline(run.runs)})"
+                "(${outline(runs = run.runs)})"
             }
         }
     }

@@ -49,25 +49,28 @@ internal fun patternTileGeometry(
     deviceTransform: Affine,
     canvasTransform: Affine = deviceTransform,
 ): PatternTileGeometry {
-    val width = tileRect.width * hypot(transform.a, transform.b)
-    val height = tileRect.height * hypot(transform.c, transform.d)
+    val width = tileRect.width * hypot(x = transform.a, y = transform.b)
+    val height = tileRect.height * hypot(x = transform.c, y = transform.d)
     val deviceTile = deviceTransform * transform
-    val deviceWidth = tileRect.width * hypot(deviceTile.a, deviceTile.b)
-    val deviceHeight = tileRect.height * hypot(deviceTile.c, deviceTile.d)
+    val deviceWidth = tileRect.width * hypot(x = deviceTile.a, y = deviceTile.b)
+    val deviceHeight = tileRect.height * hypot(x = deviceTile.c, y = deviceTile.d)
     // One more pixel for Float noise would blur a tile that needs no smoothing.
-    var bitmapWidth = ceil(deviceWidth - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
-    var bitmapHeight = ceil(deviceHeight - PIXEL_NOISE).toInt().coerceIn(1, MAX_TILE_PX)
+    var bitmapWidth = ceil(x = deviceWidth - PIXEL_NOISE).toInt().coerceIn(minimumValue = 1, maximumValue = MAX_TILE_PX)
+    var bitmapHeight =
+        ceil(
+            x = deviceHeight - PIXEL_NOISE,
+        ).toInt().coerceIn(minimumValue = 1, maximumValue = MAX_TILE_PX)
     val exceedsArea = bitmapWidth * bitmapHeight > EFFECT_LAYER_MAX_PIXELS
     val isReduced = deviceWidth > MAX_TILE_PX || deviceHeight > MAX_TILE_PX || exceedsArea
     if (exceedsArea) {
-        val evenWidth = sqrt(EFFECT_LAYER_MAX_PIXELS.toDouble() * deviceWidth / deviceHeight).toInt()
-        bitmapWidth = evenWidth.coerceIn(MIN_REDUCED_TILE_PX, MAX_TILE_PX)
+        val evenWidth = sqrt(x = EFFECT_LAYER_MAX_PIXELS.toDouble() * deviceWidth / deviceHeight).toInt()
+        bitmapWidth = evenWidth.coerceIn(minimumValue = MIN_REDUCED_TILE_PX, maximumValue = MAX_TILE_PX)
         bitmapHeight = EFFECT_LAYER_MAX_PIXELS / bitmapWidth
     }
     val localMatrix =
         transform *
-            Affine.translate(tileRect.x, tileRect.y) *
-            Affine.scale(tileRect.width / bitmapWidth, tileRect.height / bitmapHeight)
+            Affine.translate(tx = tileRect.x, ty = tileRect.y) *
+            Affine.scale(sx = tileRect.width / bitmapWidth, sy = tileRect.height / bitmapHeight)
     return PatternTileGeometry(
         bitmapWidth = bitmapWidth,
         bitmapHeight = bitmapHeight,
@@ -75,8 +78,8 @@ internal fun patternTileGeometry(
         contentScaleY = bitmapHeight / height,
         localMatrix = localMatrix,
         isOnWholePixels =
-            (deviceTransform * localMatrix).isWholePixelMap(bitmapWidth, bitmapHeight) &&
-                (canvasTransform * localMatrix).hasPixelAlignedPlacement(bitmapWidth, bitmapHeight),
+            (deviceTransform * localMatrix).isWholePixelMap(width = bitmapWidth, height = bitmapHeight) &&
+                (canvasTransform * localMatrix).hasPixelAlignedPlacement(width = bitmapWidth, height = bitmapHeight),
         isReduced = isReduced,
     )
 }
@@ -86,12 +89,19 @@ private fun Affine.hasPixelAlignedPlacement(
     width: Int,
     height: Int,
 ): Boolean {
-    val xScale = hypot(a, b)
-    val yScale = hypot(c, d)
+    val xScale = hypot(x = a, y = b)
+    val yScale = hypot(x = c, y = d)
     if (xScale == 0f || yScale == 0f) {
         return false
     }
-    return Affine(a / xScale, b / xScale, c / yScale, d / yScale, e, f).isWholePixelMap(width, height)
+    return Affine(
+        a = a / xScale,
+        b = b / xScale,
+        c = c / yScale,
+        d = d / yScale,
+        e = e,
+        f = f,
+    ).isWholePixelMap(width = width, height = height)
 }
 
 /**
@@ -103,8 +113,8 @@ private fun Affine.isWholePixelMap(
     width: Int,
     height: Int,
 ): Boolean {
-    val offset = abs(e - round(e)) + abs(f - round(f))
-    val upright = (abs(abs(a) - 1f) + abs(b)) * width + (abs(c) + abs(abs(d) - 1f)) * height
-    val turned = (abs(a) + abs(abs(b) - 1f)) * width + (abs(abs(c) - 1f) + abs(d)) * height
-    return offset + min(upright, turned) <= PIXEL_NOISE
+    val offset = abs(x = e - round(x = e)) + abs(x = f - round(x = f))
+    val upright = (abs(x = abs(x = a) - 1f) + abs(x = b)) * width + (abs(x = c) + abs(x = abs(x = d) - 1f)) * height
+    val turned = (abs(x = a) + abs(x = abs(x = b) - 1f)) * width + (abs(x = abs(x = c) - 1f) + abs(x = d)) * height
+    return offset + min(a = upright, b = turned) <= PIXEL_NOISE
 }

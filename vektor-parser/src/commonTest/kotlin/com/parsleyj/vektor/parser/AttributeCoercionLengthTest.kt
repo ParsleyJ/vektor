@@ -33,48 +33,48 @@ class AttributeCoercionLengthTest {
 
     @Test
     fun `percent suffix parses to a PERCENT length`() {
-        assertEquals(Length(10f, LengthUnit.PERCENT), parseSvgLength("10%"))
+        assertEquals(expected = Length(value = 10f, unit = LengthUnit.PERCENT), actual = parseSvgLength(raw = "10%"))
     }
 
     /** @covers SVG11.7.10.01 */
     @Test
     fun `px suffix parses to a PX length`() {
-        assertEquals(Length(20f, LengthUnit.PX), parseSvgLength("20px"))
+        assertEquals(expected = Length(value = 20f, unit = LengthUnit.PX), actual = parseSvgLength(raw = "20px"))
     }
 
     @Test
     fun `pt suffix parses to a PT length`() {
-        assertEquals(Length(12f, LengthUnit.PT), parseSvgLength("12pt"))
+        assertEquals(expected = Length(value = 12f, unit = LengthUnit.PT), actual = parseSvgLength(raw = "12pt"))
     }
 
     @Test
     fun `pc suffix parses to a PC length`() {
-        assertEquals(Length(3f, LengthUnit.PC), parseSvgLength("3pc"))
+        assertEquals(expected = Length(value = 3f, unit = LengthUnit.PC), actual = parseSvgLength(raw = "3pc"))
     }
 
     @Test
     fun `mm suffix parses to an MM length`() {
-        assertEquals(Length(5f, LengthUnit.MM), parseSvgLength("5mm"))
+        assertEquals(expected = Length(value = 5f, unit = LengthUnit.MM), actual = parseSvgLength(raw = "5mm"))
     }
 
     @Test
     fun `cm suffix parses to a CM length`() {
-        assertEquals(Length(2f, LengthUnit.CM), parseSvgLength("2cm"))
+        assertEquals(expected = Length(value = 2f, unit = LengthUnit.CM), actual = parseSvgLength(raw = "2cm"))
     }
 
     @Test
     fun `in suffix parses to an IN length`() {
-        assertEquals(Length(1f, LengthUnit.IN), parseSvgLength("1in"))
+        assertEquals(expected = Length(value = 1f, unit = LengthUnit.IN), actual = parseSvgLength(raw = "1in"))
     }
 
     @Test
     fun `em suffix parses to an EM length`() {
-        assertEquals(Length(4f, LengthUnit.EM), parseSvgLength("4em"))
+        assertEquals(expected = Length(value = 4f, unit = LengthUnit.EM), actual = parseSvgLength(raw = "4em"))
     }
 
     @Test
     fun `ex suffix parses to an EX length`() {
-        assertEquals(Length(6f, LengthUnit.EX), parseSvgLength("6ex"))
+        assertEquals(expected = Length(value = 6f, unit = LengthUnit.EX), actual = parseSvgLength(raw = "6ex"))
     }
 
     // =========================================================================
@@ -84,17 +84,17 @@ class AttributeCoercionLengthTest {
     /** @covers SVG11.7.10.02 */
     @Test
     fun `bare number with no suffix is a USER length`() {
-        assertEquals(Length(42f, LengthUnit.USER), parseSvgLength("42"))
+        assertEquals(expected = Length(value = 42f, unit = LengthUnit.USER), actual = parseSvgLength(raw = "42"))
     }
 
     @Test
     fun `bare zero is a USER length`() {
-        assertEquals(Length(0f, LengthUnit.USER), parseSvgLength("0"))
+        assertEquals(expected = Length(value = 0f, unit = LengthUnit.USER), actual = parseSvgLength(raw = "0"))
     }
 
     @Test
     fun `negative decimal bare number is a USER length`() {
-        assertEquals(Length(-1.5f, LengthUnit.USER), parseSvgLength("-1.5"))
+        assertEquals(expected = Length(value = -1.5f, unit = LengthUnit.USER), actual = parseSvgLength(raw = "-1.5"))
     }
 
     // =========================================================================
@@ -103,17 +103,17 @@ class AttributeCoercionLengthTest {
 
     @Test
     fun `negative value with a unit suffix is preserved`() {
-        assertEquals(Length(-3.5f, LengthUnit.PX), parseSvgLength("-3.5px"))
+        assertEquals(expected = Length(value = -3.5f, unit = LengthUnit.PX), actual = parseSvgLength(raw = "-3.5px"))
     }
 
     @Test
     fun `whitespace between the number and the unit is not a length`() {
-        assertNull(parseSvgLength("8 pt"))
+        assertNull(actual = parseSvgLength(raw = "8 pt"))
     }
 
     @Test
     fun `surrounding whitespace is trimmed before matching`() {
-        assertEquals(Length(7f, LengthUnit.CM), parseSvgLength("  7cm  "))
+        assertEquals(expected = Length(value = 7f, unit = LengthUnit.CM), actual = parseSvgLength(raw = "  7cm  "))
     }
 
     // =========================================================================
@@ -126,13 +126,13 @@ class AttributeCoercionLengthTest {
         // leaves "5m", which is not a number -> null. This pins that the
         // loop commits to the first endsWith match (does not fall through
         // to the bare-number branch) and that order is load-bearing.
-        assertNull(parseSvgLength("5min"))
+        assertNull(actual = parseSvgLength(raw = "5min"))
     }
 
     @Test
     fun `a unit-only string with no numeric body returns null`() {
         // "px" endsWith "px" -> dropLast leaves "" -> not a number -> null.
-        assertNull(parseSvgLength("px"))
+        assertNull(actual = parseSvgLength(raw = "px"))
     }
 
     // =========================================================================
@@ -141,23 +141,23 @@ class AttributeCoercionLengthTest {
 
     @Test
     fun `empty string returns null`() {
-        assertNull(parseSvgLength(""))
+        assertNull(actual = parseSvgLength(raw = ""))
     }
 
     @Test
     fun `blank whitespace-only string returns null`() {
-        assertNull(parseSvgLength("   "))
+        assertNull(actual = parseSvgLength(raw = "   "))
     }
 
     @Test
     fun `non-numeric garbage with no known suffix returns null`() {
-        assertNull(parseSvgLength("abc"))
+        assertNull(actual = parseSvgLength(raw = "abc"))
     }
 
     @Test
     fun `an unknown unit suffix returns null`() {
         // "10vh" matches no table suffix; "10vh" is not a bare number -> null.
-        assertNull(parseSvgLength("10vh"))
+        assertNull(actual = parseSvgLength(raw = "10vh"))
     }
 
     // =========================================================================
@@ -167,8 +167,8 @@ class AttributeCoercionLengthTest {
 
     @Test
     fun `parsed length exposes the authored value and unit`() {
-        val length = parseSvgLength("15.5mm").let(::assertNotNull)
-        assertEquals(15.5f, length.value)
-        assertEquals(LengthUnit.MM, length.unit)
+        val length = parseSvgLength(raw = "15.5mm").let(block = ::assertNotNull)
+        assertEquals(expected = 15.5f, actual = length.value)
+        assertEquals(expected = LengthUnit.MM, actual = length.unit)
     }
 }

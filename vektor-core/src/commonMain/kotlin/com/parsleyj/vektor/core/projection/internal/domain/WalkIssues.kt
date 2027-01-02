@@ -29,28 +29,28 @@ internal class WalkIssues(
     internal val partCount: Int get() = parts.size
 
     override fun report(issue: SvgIssue) {
-        report(WalkIssue(issue))
+        report(issue = WalkIssue(issue = issue))
     }
 
     internal fun report(issue: WalkIssue) {
         reported += issue
-        if (issue.about == null || nodesReported.add(issue.about)) {
-            target.report(issue.issue)
+        if (issue.about == null || nodesReported.add(element = issue.about)) {
+            target.report(issue = issue.issue)
         }
     }
 
     /** The issues that came after the first [count]. */
-    internal fun after(count: Int): List<WalkIssue> = reported.drop(count)
+    internal fun after(count: Int): List<WalkIssue> = reported.drop(n = count)
 
     /** The parts that came after the first [count]. */
-    internal fun partsAfter(count: Int): List<KeptPart> = parts.drop(count)
+    internal fun partsAfter(count: Int): List<KeptPart> = parts.drop(n = count)
 
     /** Remember [part] in the place of those inside it, all that came after the first [count]. */
     internal fun stored(
         part: KeptPart,
         count: Int,
     ) {
-        parts.subList(count, parts.size).clear()
+        parts.subList(fromIndex = count, toIndex = parts.size).clear()
         parts += part
     }
 }

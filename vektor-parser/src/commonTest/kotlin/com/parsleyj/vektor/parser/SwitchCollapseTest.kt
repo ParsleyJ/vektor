@@ -38,24 +38,25 @@ class SwitchCollapseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<switch fill="green" transform="scale(2)">""" +
-                        """<rect x="0" y="0" width="10" height="10"/>""" +
-                        """<rect x="20" y="0" width="10" height="10"/>""" +
-                        """</switch>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<switch fill="green" transform="scale(2)">""" +
+                            """<rect x="0" y="0" width="10" height="10"/>""" +
+                            """<rect x="20" y="0" width="10" height="10"/>""" +
+                            """</switch>""" +
+                            """</svg>""",
                 )
             val switchGroup =
-                result.doc.root.children.single().let(::assertNotNull).let {
-                    assertIs<SvgG>(it, "switch must lower to SvgG")
+                result.doc.root.children.single().let(block = ::assertNotNull).let {
+                    assertIs<SvgG>(value = it, message = "switch must lower to SvgG")
                 }
             // First-match: with two unconditional children, only the first survives.
             assertEquals(
-                1,
-                switchGroup.children.size,
-                "switch keeps only the first matching child; got ${switchGroup.children.size}",
+                expected = 1,
+                actual = switchGroup.children.size,
+                message = "switch keeps only the first matching child; got ${switchGroup.children.size}",
             )
-            assertIs<SvgRect>(switchGroup.children.single(), "survivor must be SvgRect")
+            assertIs<SvgRect>(value = switchGroup.children.single(), message = "survivor must be SvgRect")
         }
 
     /**
@@ -69,29 +70,31 @@ class SwitchCollapseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<switch>""" +
-                        """<rect x="0" y="0" width="10" height="10" """ +
-                        """requiredFeatures="http://www.w3.org/TR/SVG11/feature#Structure"/>""" +
-                        """<rect x="0" y="0" width="10" height="10" systemLanguage="en-US"/>""" +
-                        """<rect x="0" y="0" width="10" height="10" """ +
-                        """requiredExtensions="http://example.com/ext"/>""" +
-                        """</switch>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<switch>""" +
+                            """<rect x="0" y="0" width="10" height="10" """ +
+                            """requiredFeatures="http://www.w3.org/TR/SVG11/feature#Structure"/>""" +
+                            """<rect x="0" y="0" width="10" height="10" systemLanguage="en-US"/>""" +
+                            """<rect x="0" y="0" width="10" height="10" """ +
+                            """requiredExtensions="http://example.com/ext"/>""" +
+                            """</switch>""" +
+                            """</svg>""",
                 )
-            assertTrue(result.issues.isEmpty(), "No parse errors expected; got ${result.issues}")
+            assertTrue(actual = result.issues.isEmpty(), message = "No parse errors expected; got ${result.issues}")
             val switchGroup =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
-                    "switch lowers to SvgG",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "switch lowers to SvgG",
                 )
             assertEquals(
-                1,
-                switchGroup.children.size,
-                "first-match: the supported requiredFeatures child is selected.",
+                expected = 1,
+                actual = switchGroup.children.size,
+                message = "first-match: the supported requiredFeatures child is selected.",
             )
-            assertIs<SvgRect>(switchGroup.children.single(), "survivor is the requiredFeatures rect")
+            assertIs<SvgRect>(value = switchGroup.children.single(), message = "survivor is the requiredFeatures rect")
         }
 
     // -------------------------------------------------------------------------
@@ -109,29 +112,36 @@ class SwitchCollapseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<switch>""" +
-                        """<rect id="bad" x="0" y="0" width="5" height="5" """ +
-                        """requiredExtensions="http://example.com/ext"/>""" +
-                        """<rect id="good" x="10" y="0" width="10" height="10"/>""" +
-                        """</switch>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<switch>""" +
+                            """<rect id="bad" x="0" y="0" width="5" height="5" """ +
+                            """requiredExtensions="http://example.com/ext"/>""" +
+                            """<rect id="good" x="10" y="0" width="10" height="10"/>""" +
+                            """</switch>""" +
+                            """</svg>""",
                 )
             val switchGroup =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
-                    "switch lowers to SvgG",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "switch lowers to SvgG",
                 )
             assertEquals(
-                1,
-                switchGroup.children.size,
-                "Only the fallback (second) child must survive after switch collapse; " +
-                    "got ${switchGroup.children.size} children. " +
-                    "RED: prune is inert so both survive at scaffold.",
+                expected = 1,
+                actual = switchGroup.children.size,
+                message =
+                    "Only the fallback (second) child must survive after switch collapse; " +
+                        "got ${switchGroup.children.size} children. " +
+                        "RED: prune is inert so both survive at scaffold.",
             )
-            val survivor = assertIs<SvgRect>(switchGroup.children.single())
-            assertEquals("good", survivor.id, "The surviving child must be the fallback rect (id='good').")
+            val survivor = assertIs<SvgRect>(value = switchGroup.children.single())
+            assertEquals(
+                expected = "good",
+                actual = survivor.id,
+                message = "The surviving child must be the fallback rect (id='good').",
+            )
         }
 
     /**
@@ -143,28 +153,35 @@ class SwitchCollapseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<switch>""" +
-                        """<rect id="first" x="0" y="0" width="5" height="5" """ +
-                        """requiredFeatures="http://www.w3.org/TR/SVG11/feature#Structure"/>""" +
-                        """<rect id="fallback" x="10" y="0" width="10" height="10"/>""" +
-                        """</switch>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<switch>""" +
+                            """<rect id="first" x="0" y="0" width="5" height="5" """ +
+                            """requiredFeatures="http://www.w3.org/TR/SVG11/feature#Structure"/>""" +
+                            """<rect id="fallback" x="10" y="0" width="10" height="10"/>""" +
+                            """</switch>""" +
+                            """</svg>""",
                 )
             val switchGroup =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
-                    "switch lowers to SvgG",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "switch lowers to SvgG",
                 )
             assertEquals(
-                1,
-                switchGroup.children.size,
-                "Only the first child (supported feature) must survive; " +
-                    "got ${switchGroup.children.size}. RED: prune is inert.",
+                expected = 1,
+                actual = switchGroup.children.size,
+                message =
+                    "Only the first child (supported feature) must survive; " +
+                        "got ${switchGroup.children.size}. RED: prune is inert.",
             )
-            val survivor = assertIs<SvgRect>(switchGroup.children.single())
-            assertEquals("first", survivor.id, "The surviving child must be the one with the supported feature.")
+            val survivor = assertIs<SvgRect>(value = switchGroup.children.single())
+            assertEquals(
+                expected = "first",
+                actual = survivor.id,
+                message = "The surviving child must be the one with the supported feature.",
+            )
         }
 
     /**
@@ -176,28 +193,35 @@ class SwitchCollapseTest {
         runTest {
             val result =
                 parseWith(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<switch>""" +
-                        """<rect id="icelandic" x="0" y="0" width="5" height="5" systemLanguage="is"/>""" +
-                        """<rect id="fallback" x="10" y="0" width="10" height="10"/>""" +
-                        """</switch>""" +
-                        """</svg>""",
-                    systemLanguages = listOf("en"),
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<switch>""" +
+                            """<rect id="icelandic" x="0" y="0" width="5" height="5" systemLanguage="is"/>""" +
+                            """<rect id="fallback" x="10" y="0" width="10" height="10"/>""" +
+                            """</switch>""" +
+                            """</svg>""",
+                    systemLanguages = listOf(element = "en"),
                 )
             val switchGroup =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
-                    "switch lowers to SvgG",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "switch lowers to SvgG",
                 )
             assertEquals(
-                1,
-                switchGroup.children.size,
-                "systemLanguage='is' must fail vs. config 'en'; fallback survives. " +
-                    "RED: prune is inert.",
+                expected = 1,
+                actual = switchGroup.children.size,
+                message =
+                    "systemLanguage='is' must fail vs. config 'en'; fallback survives. " +
+                        "RED: prune is inert.",
             )
-            val survivor = assertIs<SvgRect>(switchGroup.children.single())
-            assertEquals("fallback", survivor.id, "The surviving child must be the plain fallback.")
+            val survivor = assertIs<SvgRect>(value = switchGroup.children.single())
+            assertEquals(
+                expected = "fallback",
+                actual = survivor.id,
+                message = "The surviving child must be the plain fallback.",
+            )
         }
 
     /**
@@ -208,14 +232,15 @@ class SwitchCollapseTest {
         runTest {
             val result =
                 parseWith(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<switch>""" +
-                        """<rect id="ext" x="0" y="0" width="5" height="5" """ +
-                        """requiredExtensions="http://example.com/ext"/>""" +
-                        """<rect id="lang" x="0" y="0" width="5" height="5" systemLanguage="is"/>""" +
-                        """</switch>""" +
-                        """</svg>""",
-                    systemLanguages = listOf("en"),
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<switch>""" +
+                            """<rect id="ext" x="0" y="0" width="5" height="5" """ +
+                            """requiredExtensions="http://example.com/ext"/>""" +
+                            """<rect id="lang" x="0" y="0" width="5" height="5" systemLanguage="is"/>""" +
+                            """</switch>""" +
+                            """</svg>""",
+                    systemLanguages = listOf(element = "en"),
                 )
             // The switch group itself may still exist as an empty SvgG, OR the group is
             // fully removed from root.children. Either way no renderable children remain.
@@ -228,10 +253,11 @@ class SwitchCollapseTest {
                     g?.children?.size ?: rootChildren.size
                 }
             assertEquals(
-                0,
-                totalChildren,
-                "When no child passes, the switch group must have 0 surviving children. " +
-                    "RED: prune is inert so at least one child survives at scaffold.",
+                expected = 0,
+                actual = totalChildren,
+                message =
+                    "When no child passes, the switch group must have 0 surviving children. " +
+                        "RED: prune is inert so at least one child survives at scaffold.",
             )
         }
 
@@ -249,36 +275,39 @@ class SwitchCollapseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<switch>""" +
-                        """<rect id="hidden" x="0" y="0" width="5" height="5" style="display:none"/>""" +
-                        """<rect id="visible" x="10" y="0" width="10" height="10"/>""" +
-                        """</switch>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<switch>""" +
+                            """<rect id="hidden" x="0" y="0" width="5" height="5" style="display:none"/>""" +
+                            """<rect id="visible" x="10" y="0" width="10" height="10"/>""" +
+                            """</switch>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
             val switchGroup =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
-                    "switch lowers to SvgG",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "switch lowers to SvgG",
                 )
             assertEquals(
-                1,
-                switchGroup.children.size,
-                "Switch must keep exactly the first child (display:none) because " +
-                    "conditional prune ignores display. RED: prune is inert so both survive.",
+                expected = 1,
+                actual = switchGroup.children.size,
+                message =
+                    "Switch must keep exactly the first child (display:none) because " +
+                        "conditional prune ignores display. RED: prune is inert so both survive.",
             )
-            val survivor = assertIs<SvgRect>(switchGroup.children.single())
+            val survivor = assertIs<SvgRect>(value = switchGroup.children.single())
             assertEquals(
-                "hidden",
-                survivor.id,
-                "The surviving child must be the display:none first child, NOT the second.",
+                expected = "hidden",
+                actual = survivor.id,
+                message = "The surviving child must be the display:none first child, NOT the second.",
             )
             assertEquals(
-                Display.None,
-                survivor.style.display,
-                "The first child must carry display:none.",
+                expected = Display.None,
+                actual = survivor.style.display,
+                message = "The first child must carry display:none.",
             )
         }
 
@@ -291,27 +320,30 @@ class SwitchCollapseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<switch fill="green" transform="scale(2)">""" +
-                        """<rect id="ext-fail" x="0" y="0" width="5" height="5" """ +
-                        """requiredExtensions="http://example.com/ext"/>""" +
-                        """<rect id="fallback" x="10" y="0" width="10" height="10"/>""" +
-                        """</switch>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<switch fill="green" transform="scale(2)">""" +
+                            """<rect id="ext-fail" x="0" y="0" width="5" height="5" """ +
+                            """requiredExtensions="http://example.com/ext"/>""" +
+                            """<rect id="fallback" x="10" y="0" width="10" height="10"/>""" +
+                            """</switch>""" +
+                            """</svg>""",
                 )
             val switchGroup =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
-                    "switch lowers to SvgG",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "switch lowers to SvgG",
                 )
             assertEquals(
-                1,
-                switchGroup.children.size,
-                "Only the fallback child must survive the switch collapse. " +
-                    "RED: prune is inert so both survive at scaffold.",
+                expected = 1,
+                actual = switchGroup.children.size,
+                message =
+                    "Only the fallback child must survive the switch collapse. " +
+                        "RED: prune is inert so both survive at scaffold.",
             )
-            assertEquals("fallback", (switchGroup.children.single() as SvgRect).id)
+            assertEquals(expected = "fallback", actual = (switchGroup.children.single() as SvgRect).id)
         }
 
     /**
@@ -331,33 +363,43 @@ class SwitchCollapseTest {
                     """</svg>"""
 
             // With systemLanguages=["ru"], the first child must win.
-            val ruResult = VektorParser.parse(xml, systemLanguages = listOf("ru"))
+            val ruResult = VektorParser.parse(xml = xml, systemLanguages = listOf(element = "ru"))
             val ruGroup =
                 assertIs<SvgG>(
-                    ruResult.doc.root.children
-                        .single(),
-                    "switch lowers to SvgG",
+                    value =
+                        ruResult.doc.root.children
+                            .single(),
+                    message = "switch lowers to SvgG",
                 )
-            assertEquals(1, ruGroup.children.size, "Exactly one child must survive for ru config.")
             assertEquals(
-                "ru-child",
-                assertIs<SvgRect>(ruGroup.children.single()).id,
-                "The ru child must be selected when systemLanguages=[\"ru\"].",
+                expected = 1,
+                actual = ruGroup.children.size,
+                message = "Exactly one child must survive for ru config.",
+            )
+            assertEquals(
+                expected = "ru-child",
+                actual = assertIs<SvgRect>(value = ruGroup.children.single()).id,
+                message = "The ru child must be selected when systemLanguages=[\"ru\"].",
             )
 
             // With the default (systemLanguages=["en"]), the fallback must win.
-            val enResult = VektorParser.parse(xml)
+            val enResult = VektorParser.parse(xml = xml)
             val enGroup =
                 assertIs<SvgG>(
-                    enResult.doc.root.children
-                        .single(),
-                    "switch lowers to SvgG",
+                    value =
+                        enResult.doc.root.children
+                            .single(),
+                    message = "switch lowers to SvgG",
                 )
-            assertEquals(1, enGroup.children.size, "Exactly one child must survive for default en config.")
             assertEquals(
-                "fallback",
-                assertIs<SvgRect>(enGroup.children.single()).id,
-                "The fallback must be selected when systemLanguages defaults to [\"en\"].",
+                expected = 1,
+                actual = enGroup.children.size,
+                message = "Exactly one child must survive for default en config.",
+            )
+            assertEquals(
+                expected = "fallback",
+                actual = assertIs<SvgRect>(value = enGroup.children.single()).id,
+                message = "The fallback must be selected when systemLanguages defaults to [\"en\"].",
             )
         }
 }

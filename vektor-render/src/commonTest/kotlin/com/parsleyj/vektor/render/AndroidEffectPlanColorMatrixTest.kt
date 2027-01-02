@@ -28,19 +28,19 @@ class AndroidEffectPlanColorMatrixTest {
 
     @Test
     fun `color matrix effect plans to a color matrix render node when hardware accelerated`() {
-        val spec = colorMatrixSpec(CHANNEL_SWAP_R_TO_G)
+        val spec = colorMatrixSpec(matrix = CHANNEL_SWAP_R_TO_G)
         val plan =
             planAndroidEffect(
                 effect = spec,
-                bounds = Rect(0f, 0f, 16f, 4f),
+                bounds = Rect(x = 0f, y = 0f, width = 16f, height = 4f),
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
         // A ColorMatrix effect routes to AndroidEffectPlan.ColorMatrix regardless of
         // hw acceleration or API level — no blur radii, no RenderNode/Fallback split.
         assertIs<AndroidEffectPlan.ColorMatrix>(
-            plan,
-            "ColorMatrix effect with hw=true/api=31 must plan to AndroidEffectPlan.ColorMatrix",
+            value = plan,
+            message = "ColorMatrix effect with hw=true/api=31 must plan to AndroidEffectPlan.ColorMatrix",
         )
     }
 
@@ -49,39 +49,39 @@ class AndroidEffectPlanColorMatrixTest {
         // "offscreen fallback" for ColorMatrix means AndroidEffectPlan.ColorMatrix (not
         // OffscreenFallback) — there's no software-path vs RenderNode split for colour
         // matrix transforms; the plan is always ColorMatrix regardless of hw/api.
-        val spec = colorMatrixSpec(CHANNEL_SWAP_R_TO_G)
+        val spec = colorMatrixSpec(matrix = CHANNEL_SWAP_R_TO_G)
         val plan =
             planAndroidEffect(
                 effect = spec,
-                bounds = Rect(0f, 0f, 16f, 4f),
+                bounds = Rect(x = 0f, y = 0f, width = 16f, height = 4f),
                 hardwareAccelerated = false,
                 apiLevel = 24,
             )
         assertIs<AndroidEffectPlan.ColorMatrix>(
-            plan,
-            "ColorMatrix effect with hw=false/api=24 must also plan to AndroidEffectPlan.ColorMatrix",
+            value = plan,
+            message = "ColorMatrix effect with hw=false/api=24 must also plan to AndroidEffectPlan.ColorMatrix",
         )
     }
 
     @Test
     fun `color matrix plan matrix is forwarded from the spec`() {
-        val spec = colorMatrixSpec(CHANNEL_SWAP_R_TO_G)
+        val spec = colorMatrixSpec(matrix = CHANNEL_SWAP_R_TO_G)
         val plan =
             planAndroidEffect(
                 effect = spec,
-                bounds = Rect(0f, 0f, 16f, 4f),
+                bounds = Rect(x = 0f, y = 0f, width = 16f, height = 4f),
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
-        val cmPlan = assertIs<AndroidEffectPlan.ColorMatrix>(plan)
+        val cmPlan = assertIs<AndroidEffectPlan.ColorMatrix>(value = plan)
         // The 20 coefficients must be forwarded verbatim — no additional processing.
         val expected = CHANNEL_SWAP_R_TO_G
         expected.forEachIndexed { i, v ->
             val actual = cmPlan.matrix[i]
-            val diff = kotlin.math.abs(v - actual)
+            val diff = kotlin.math.abs(x = v - actual)
             kotlin.test.assertTrue(
-                diff <= 0.0001f,
-                "plan.matrix[$i]: expected $v got $actual (diff=$diff)",
+                actual = diff <= 0.0001f,
+                message = "plan.matrix[$i]: expected $v got $actual (diff=$diff)",
             )
         }
     }

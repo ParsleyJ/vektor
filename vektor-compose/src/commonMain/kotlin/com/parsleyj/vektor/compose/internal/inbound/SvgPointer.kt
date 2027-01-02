@@ -60,16 +60,17 @@ internal fun rememberSvgPointerModifier(
 ): Modifier {
     val scene =
         rememberUpdatedState(
-            PointerScene(
-                tree = tree,
-                viewBox = viewBox,
-                contentScale = contentScale,
-                alignment = alignment,
-                layoutDirection = LocalLayoutDirection.current,
-                viewState = viewState,
-            ),
+            newValue =
+                PointerScene(
+                    tree = tree,
+                    viewBox = viewBox,
+                    contentScale = contentScale,
+                    alignment = alignment,
+                    layoutDirection = LocalLayoutDirection.current,
+                    viewState = viewState,
+                ),
         )
-    return Modifier.svgPointerInput(scene, emit)
+    return Modifier.svgPointerInput(scene = scene, emit = emit)
 }
 
 /**
@@ -85,12 +86,18 @@ internal fun Modifier.svgPointerInput(
     scene: State<PointerScene>,
     emit: (SvgPointerEvent) -> Unit,
 ): Modifier =
-    pointerInput(scene, emit) {
+    pointerInput(key1 = scene, key2 = emit) {
         val capture = PointerCapture()
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent()
-                dispatchPointerEvent(event, this@pointerInput.size, scene.value, capture, emit)
+                dispatchPointerEvent(
+                    event = event,
+                    canvasSize = this@pointerInput.size,
+                    scene = scene.value,
+                    capture = capture,
+                    emit = emit,
+                )
             }
         }
     }
@@ -120,7 +127,7 @@ private fun dispatchPointerEvent(
     if (canvasSize.width <= 0 || canvasSize.height <= 0) {
         return
     }
-    val canvas = Size(canvasSize.width.toFloat(), canvasSize.height.toFloat())
+    val canvas = Size(width = canvasSize.width.toFloat(), height = canvasSize.height.toFloat())
     val fit =
         scene.viewState.viewTransform *
             composeContentFit(
@@ -130,12 +137,12 @@ private fun dispatchPointerEvent(
                 alignment = scene.alignment,
                 layoutDirection = scene.layoutDirection,
             )
-    val viewBox = scene.viewBox ?: Rect(0f, 0f, canvas.width, canvas.height)
+    val viewBox = scene.viewBox ?: Rect(x = 0f, y = 0f, width = canvas.width, height = canvas.height)
     val frame =
         PointerFrame(fit = fit, viewBox = viewBox, tree = scene.tree, shift = event.keyboardModifiers.isShiftPressed)
     val scroll = event.type == PointerEventType.Scroll
     for (change in event.changes) {
-        dispatchChange(change, scroll, frame, capture, emit)
+        dispatchChange(change = change, scroll = scroll, frame = frame, capture = capture, emit = emit)
     }
 }
 
@@ -149,29 +156,63 @@ private fun dispatchChange(
     capture: PointerCapture,
     emit: (SvgPointerEvent) -> Unit,
 ) {
-    val position = pointerToDocument(Point(change.position.x, change.position.y), frame.fit) ?: return
+    val position =
+        pointerToDocument(pixel = Point(x = change.position.x, y = change.position.y), fit = frame.fit) ?: return
     val pointerId = change.id.value
-    val hitAtPointer: () -> NodeId? = { frame.tree.hitTest(position) }
+    val hitAtPointer: () -> NodeId? = { frame.tree.hitTest(point = position) }
     if (scroll) {
         val delta = change.scrollDelta
         val hit = hitAtPointer()
-        emit(svgPointerEvent(SvgPointerKind.Scroll, pointerId, position, hit, frame, Point(delta.x, delta.y)))
-        if (consumesPointerChange(SvgPointerKind.Scroll, hit, change.pressed)) {
+        emit(
+            svgPointerEvent(
+                kind = SvgPointerKind.Scroll,
+                pointerId = pointerId,
+                position = position,
+                hit = hit,
+                frame = frame,
+                scrollDelta = Point(x = delta.x, y = delta.y),
+            ),
+        )
+        if (consumesPointerChange(kind = SvgPointerKind.Scroll, node = hit, pressed = change.pressed)) {
             change.consume()
         }
     } else if (change.changedToDownIgnoreConsumed()) {
-        emit(svgPointerEvent(SvgPointerKind.Down, pointerId, position, capture.onDown(pointerId, hitAtPointer()), frame))
+        emit(
+            svgPointerEvent(
+                kind = SvgPointerKind.Down,
+                pointerId = pointerId,
+                position = position,
+                hit = capture.onDown(pointerId = pointerId, hit = hitAtPointer()),
+                frame = frame,
+            ),
+        )
     } else if (change.changedToUpIgnoreConsumed()) {
-        emit(svgPointerEvent(SvgPointerKind.Up, pointerId, position, capture.onUp(pointerId, hitAtPointer), frame))
+        emit(
+            svgPointerEvent(
+                kind = SvgPointerKind.Up,
+                pointerId = pointerId,
+                position = position,
+                hit = capture.onUp(pointerId = pointerId, hitAtPointer = hitAtPointer),
+                frame = frame,
+            ),
+        )
     } else if (change.positionChangedIgnoreConsumed()) {
         val hit =
             if (change.pressed) {
-                capture.onMove(pointerId, hitAtPointer)
+                capture.onMove(pointerId = pointerId, hitAtPointer = hitAtPointer)
             } else {
-                capture.onHover(pointerId, hitAtPointer)
+                capture.onHover(pointerId = pointerId, hitAtPointer = hitAtPointer)
             }
-        emit(svgPointerEvent(SvgPointerKind.Move, pointerId, position, hit, frame))
-        if (consumesPointerChange(SvgPointerKind.Move, hit, change.pressed)) {
+        emit(
+            svgPointerEvent(
+                kind = SvgPointerKind.Move,
+                pointerId = pointerId,
+                position = position,
+                hit = hit,
+                frame = frame,
+            ),
+        )
+        if (consumesPointerChange(kind = SvgPointerKind.Move, node = hit, pressed = change.pressed)) {
             change.consume()
         }
     }
@@ -196,7 +237,7 @@ private fun svgPointerEvent(
     position: Point,
     hit: NodeId?,
     frame: PointerFrame,
-    scrollDelta: Point = Point(0f, 0f),
+    scrollDelta: Point = Point(x = 0f, y = 0f),
 ): SvgPointerEvent =
     SvgPointerEvent(
         kind = kind,

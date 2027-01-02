@@ -14,9 +14,9 @@ private const val PLACED = "{PLACED}"
 private const val SHAPE = """<rect id="shape" width="16" height="16" $PLACED/>"""
 private const val PLAIN_SHAPE = """<rect id="shape" width="16" height="16"/>"""
 
-private val ROOT = Size(256f, 128f)
-private val NESTED = Size(64f, 32f)
-private val SYMBOL = Size(32f, 48f)
+private val ROOT = Size(width = 256f, height = 128f)
+private val NESTED = Size(width = 64f, height = 32f)
+private val SYMBOL = Size(width = 32f, height = 48f)
 
 /** A document whose one origin in percent measures [viewport], a size measured in a browser. */
 private data class Place(
@@ -35,21 +35,26 @@ class TransformOriginViewportTest {
         runTest {
             val wrong =
                 (PLACES + DEFINITIONS_THAT_ARE_NOT_WRITTEN).filter { place ->
-                    val expected = place.at("""transform="${halfAround(place.viewport)}"""")
-                    place.at("""transform="scale(.5)" transform-origin="50% 25%"""").drawing() != expected.drawing()
+                    val expected = place.at(attributes = """transform="${halfAround(viewport = place.viewport)}"""")
+                    place.at(attributes = """transform="scale(.5)" transform-origin="50% 25%"""").drawing() !=
+                        expected.drawing()
                 }
-            assertEquals(emptyList(), wrong.map { it.name })
+            assertEquals(expected = emptyList(), actual = wrong.map { it.name })
         }
 
     @Test
     fun `a document with an origin in percent draws the same when it is written and read again`() =
         runTest {
             for (place in PLACES) {
-                val original = place.at("""transform="scale(.5)" transform-origin="50% 25%"""")
-                val written = writeSvg(original).svg
-                val reparsed = VektorParser.parse(written).doc
-                assertEquals(original.drawing(), reparsed.drawing(), "${place.name}\n$written")
-                assertEquals(written, writeSvg(reparsed).svg, place.name)
+                val original = place.at(attributes = """transform="scale(.5)" transform-origin="50% 25%"""")
+                val written = writeSvg(doc = original).svg
+                val reparsed = VektorParser.parse(xml = written).doc
+                assertEquals(
+                    expected = original.drawing(),
+                    actual = reparsed.drawing(),
+                    message = "${place.name}\n$written",
+                )
+                assertEquals(expected = written, actual = writeSvg(doc = reparsed).svg, message = place.name)
             }
         }
 
@@ -57,11 +62,15 @@ class TransformOriginViewportTest {
     fun `an origin in user units starts at 0 also with another start of the viewBox or without one`() =
         runTest {
             for (root in listOf("""viewBox="-40 60 256 128"""", "")) {
-                val place = Place(root, "<svg $root>$SHAPE</svg>", ROOT)
-                val expected = place.at("""transform="matrix(.5 0 0 .5 4 8)"""")
-                val original = place.at("""transform="scale(.5)" transform-origin="8px 16"""")
-                assertEquals(expected.drawing(), original.drawing(), root)
-                assertEquals(writeSvg(expected).svg, writeSvg(original).svg, root)
+                val place = Place(name = root, svg = "<svg $root>$SHAPE</svg>", viewport = ROOT)
+                val expected = place.at(attributes = """transform="matrix(.5 0 0 .5 4 8)"""")
+                val original = place.at(attributes = """transform="scale(.5)" transform-origin="8px 16"""")
+                assertEquals(expected = expected.drawing(), actual = original.drawing(), message = root)
+                assertEquals(
+                    expected = writeSvg(doc = expected).svg,
+                    actual = writeSvg(doc = original).svg,
+                    message = root,
+                )
             }
         }
 
@@ -78,81 +87,178 @@ class TransformOriginViewportTest {
                     """<defs>$PLAIN_SHAPE</defs><g font-size="40"><use href="#shape" $PLACED/></g>""" to 40f,
                     """<defs><rect id="shape" width="16" height="16" font-size="20"/></defs>
                         <use href="#shape" font-size="40" $PLACED/>""" to 40f,
-                    """<defs>${SHAPE.replace("<rect", "<rect font-size=\"20\"")}</defs><use href="#shape" font-size="40"/>""" to 20f,
+                    """<defs>${SHAPE.replace(
+                        oldValue = "<rect",
+                        newValue = "<rect font-size=\"20\"",
+                    )}</defs><use href="#shape" font-size="40"/>""" to
+                        20f,
                     """<defs>$SHAPE<use id="copy" href="#shape"/></defs><use href="#copy" font-size="40"/>""" to 40f,
-                    """<defs>$PLAIN_SHAPE<use id="copy" href="#shape" $PLACED/></defs><use href="#copy" font-size="40"/>""" to 40f,
+                    """<defs>$PLAIN_SHAPE<use id="copy" href="#shape" $PLACED/></defs><use href="#copy" font-size="40"/>""" to
+                        40f,
                     """<pattern id="tile" width="99" height="99" patternUnits="userSpaceOnUse"><g font-size="40">$SHAPE</g></pattern>
                         <rect width="99" height="99" fill="url(#tile)"/>""" to 40f,
                 )
             val wrong =
                 documents.filter { document ->
-                    val place = Place("font size", inRoot(document.key), ROOT)
-                    val expected = place.at("""transform="${halfAround(Size(2f * document.value, 2f * document.value))}"""").drawing()
+                    val place = Place(name = "font size", svg = inRoot(content = document.key), viewport = ROOT)
+                    val expected =
+                        place
+                            .at(
+                                attributes = """transform="${halfAround(
+                                    viewport =
+                                        Size(
+                                            width =
+                                                2f * document.value,
+                                            height = 2f * document.value,
+                                        ),
+                                )}"""",
+                            ).drawing()
                     listOf("1em .5em", "2ex 1ex").any {
-                        place.at("""transform="scale(.5)" transform-origin="$it"""").drawing() != expected
+                        place.at(attributes = """transform="scale(.5)" transform-origin="$it"""").drawing() != expected
                     }
                 }
-            assertEquals(emptyList(), wrong.keys.toList())
+            assertEquals(expected = emptyList(), actual = wrong.keys.toList())
         }
 }
 
 /** `scale(.5)` around the point at 50% and 25% of [viewport]. */
 private fun halfAround(viewport: Size): String = "matrix(.5 0 0 .5 ${viewport.width / 4f} ${viewport.height / 8f})"
 
-private suspend fun Place.at(attributes: String): SvgDocument = VektorParser.parse(svg.replace(PLACED, attributes)).doc
+private suspend fun Place.at(attributes: String): SvgDocument =
+    VektorParser.parse(xml = svg.replace(oldValue = PLACED, newValue = attributes)).doc
 
 private fun inRoot(content: String): String = """<svg viewBox="0 0 256 128">$content</svg>"""
 
-private fun nested(content: String): String = """<svg x="3" width="128" height="128" viewBox="0 0 64 32">$content</svg>"""
+private fun nested(content: String): String =
+    """<svg x="3" width="128" height="128" viewBox="0 0 64 32">$content</svg>"""
 
 private const val MASK = """<mask id="mask" maskUnits="userSpaceOnUse" x="0" y="0" width="99" height="99">$SHAPE</mask>"""
 private const val MASKED = """<rect width="99" height="99" mask="url(#mask)"/>"""
 
 private val PLACES: List<Place> =
     listOf(
-        Place("root", inRoot(SHAPE), ROOT),
-        Place("root with another start", """<svg viewBox="-40 60 256 128">$SHAPE</svg>""", ROOT),
-        Place("root without a viewBox", """<svg width="256" height="128">$SHAPE</svg>""", ROOT),
-        Place("nested", inRoot(nested(SHAPE)), NESTED),
-        Place("group in nested", inRoot(nested("""<g $PLACED>$PLAIN_SHAPE</g>""")), NESTED),
-        Place("text in nested", inRoot(nested("""<text $PLACED>a</text>""")), NESTED),
-        Place("nested with another start", inRoot("""<svg width="9" height="9" viewBox="7 5 64 32">$SHAPE</svg>"""), NESTED),
-        Place("nested without a viewBox", inRoot("""<svg width="64" height="32">$SHAPE</svg>"""), NESTED),
-        Place("nested without a size", inRoot("""<svg>$SHAPE</svg>"""), ROOT),
-        Place("the nested svg itself", inRoot("""<svg width="64" height="32" $PLACED>$PLAIN_SHAPE</svg>"""), ROOT),
-        Place("use in nested", inRoot("""<defs>$PLAIN_SHAPE</defs>${nested("""<use href="#shape" $PLACED/>""")}"""), NESTED),
-        Place("shape of a use in nested", inRoot("""<defs>$SHAPE</defs>${nested("""<use href="#shape"/>""")}"""), NESTED),
-        Place("shape from nested", inRoot("""${nested("<defs>$SHAPE</defs>")}<use href="#shape"/>"""), ROOT),
-        Place("copied group with nested", inRoot("""<defs><g id="g">${nested(SHAPE)}</g></defs><use href="#g"/>"""), NESTED),
-        Place("symbol with a viewBox", symbol("""viewBox="0 0 32 48"""", """width="99" height="99""""), SYMBOL),
-        Place("symbol with a size", symbol("", """width="32" height="48""""), SYMBOL),
-        Place("symbol with a width", symbol("", """width="32""""), Size(SYMBOL.width, ROOT.height)),
-        Place("symbol", symbol("", ""), ROOT),
-        Place("use in symbol", inRoot("""<defs>$PLAIN_SHAPE</defs>$USE_IN_SYMBOL<use href="#s"/>"""), SYMBOL),
+        Place(name = "root", svg = inRoot(content = SHAPE), viewport = ROOT),
         Place(
-            "symbol in nested",
-            inRoot("""<symbol id="s" overflow="visible">$SHAPE</symbol>${nested("""<use href="#s"/>""")}"""),
-            NESTED,
+            name = "root with another start",
+            svg = """<svg viewBox="-40 60 256 128">$SHAPE</svg>""",
+            viewport = ROOT,
         ),
-        Place("mask in nested", inRoot(nested(MASK) + MASKED), NESTED),
-        Place("mask in symbol", inRoot("""<symbol id="s" viewBox="0 0 32 48">$MASK$MASKED</symbol><use href="#s"/>"""), ROOT),
+        Place(name = "root without a viewBox", svg = """<svg width="256" height="128">$SHAPE</svg>""", viewport = ROOT),
+        Place(name = "nested", svg = inRoot(content = nested(content = SHAPE)), viewport = NESTED),
         Place(
-            "clip path in nested",
-            inRoot("""${nested("""<clipPath id="clip">$SHAPE</clipPath>""")}<rect width="99" height="99" clip-path="url(#clip)"/>"""),
-            NESTED,
+            name = "group in nested",
+            svg = inRoot(content = nested(content = """<g $PLACED>$PLAIN_SHAPE</g>""")),
+            viewport = NESTED,
         ),
         Place(
-            "use in a clip path",
-            inRoot(
-                """<defs>$PLAIN_SHAPE</defs><clipPath id="clip"><use href="#shape" $PLACED/></clipPath>
+            name = "text in nested",
+            svg = inRoot(content = nested(content = """<text $PLACED>a</text>""")),
+            viewport = NESTED,
+        ),
+        Place(
+            name = "nested with another start",
+            svg = inRoot(content = """<svg width="9" height="9" viewBox="7 5 64 32">$SHAPE</svg>"""),
+            viewport = NESTED,
+        ),
+        Place(
+            name = "nested without a viewBox",
+            svg = inRoot(content = """<svg width="64" height="32">$SHAPE</svg>"""),
+            viewport = NESTED,
+        ),
+        Place(name = "nested without a size", svg = inRoot(content = """<svg>$SHAPE</svg>"""), viewport = ROOT),
+        Place(
+            name = "the nested svg itself",
+            svg = inRoot(content = """<svg width="64" height="32" $PLACED>$PLAIN_SHAPE</svg>"""),
+            viewport = ROOT,
+        ),
+        Place(
+            name = "use in nested",
+            svg =
+                inRoot(
+                    content = """<defs>$PLAIN_SHAPE</defs>${nested(content = """<use href="#shape" $PLACED/>""")}""",
+                ),
+            viewport = NESTED,
+        ),
+        Place(
+            name = "shape of a use in nested",
+            svg = inRoot(content = """<defs>$SHAPE</defs>${nested(content = """<use href="#shape"/>""")}"""),
+            viewport = NESTED,
+        ),
+        Place(
+            name = "shape from nested",
+            svg = inRoot(content = """${nested(content = "<defs>$SHAPE</defs>")}<use href="#shape"/>"""),
+            viewport = ROOT,
+        ),
+        Place(
+            name = "copied group with nested",
+            svg = inRoot(content = """<defs><g id="g">${nested(content = SHAPE)}</g></defs><use href="#g"/>"""),
+            viewport = NESTED,
+        ),
+        Place(
+            name = "symbol with a viewBox",
+            svg = symbol(attributes = """viewBox="0 0 32 48"""", size = """width="99" height="99""""),
+            viewport = SYMBOL,
+        ),
+        Place(
+            name = "symbol with a size",
+            svg = symbol(attributes = "", size = """width="32" height="48""""),
+            viewport = SYMBOL,
+        ),
+        Place(
+            name = "symbol with a width",
+            svg = symbol(attributes = "", size = """width="32""""),
+            viewport = Size(width = SYMBOL.width, height = ROOT.height),
+        ),
+        Place(name = "symbol", svg = symbol(attributes = "", size = ""), viewport = ROOT),
+        Place(
+            name = "use in symbol",
+            svg = inRoot(content = """<defs>$PLAIN_SHAPE</defs>$USE_IN_SYMBOL<use href="#s"/>"""),
+            viewport = SYMBOL,
+        ),
+        Place(
+            name = "symbol in nested",
+            svg =
+                inRoot(
+                    content = """<symbol id="s" overflow="visible">$SHAPE</symbol>${nested(
+                        content = """<use href="#s"/>""",
+                    )}""",
+                ),
+            viewport = NESTED,
+        ),
+        Place(name = "mask in nested", svg = inRoot(content = nested(content = MASK) + MASKED), viewport = NESTED),
+        Place(
+            name = "mask in symbol",
+            svg = inRoot(content = """<symbol id="s" viewBox="0 0 32 48">$MASK$MASKED</symbol><use href="#s"/>"""),
+            viewport = ROOT,
+        ),
+        Place(
+            name = "clip path in nested",
+            svg =
+                inRoot(
+                    content = """${nested(
+                        content = """<clipPath id="clip">$SHAPE</clipPath>""",
+                    )}<rect width="99" height="99" clip-path="url(#clip)"/>""",
+                ),
+            viewport = NESTED,
+        ),
+        Place(
+            name = "use in a clip path",
+            svg =
+                inRoot(
+                    content = """<defs>$PLAIN_SHAPE</defs><clipPath id="clip"><use href="#shape" $PLACED/></clipPath>
                     <rect width="99" height="99" clip-path="url(#clip)"/>""",
-            ),
-            ROOT,
+                ),
+            viewport = ROOT,
         ),
         Place(
-            "path of a text in nested",
-            inRoot("""${nested("""<path id="line" d="M0 0H50" $PLACED/>""")}<text><textPath href="#line">a</textPath></text>"""),
-            NESTED,
+            name = "path of a text in nested",
+            svg =
+                inRoot(
+                    content = """${nested(
+                        content = """<path id="line" d="M0 0H50" $PLACED/>""",
+                    )}<text><textPath href="#line">a</textPath></text>""",
+                ),
+            viewport = NESTED,
         ),
     )
 
@@ -161,44 +267,63 @@ private const val USE_IN_SYMBOL = """<symbol id="s" viewBox="0 0 32 48"><use hre
 private fun symbol(
     attributes: String,
     size: String,
-): String = inRoot("""<symbol id="s" $attributes>$SHAPE</symbol><use href="#s" $size/>""")
+): String = inRoot(content = """<symbol id="s" $attributes>$SHAPE</symbol><use href="#s" $size/>""")
 
 private val DEFINITIONS_THAT_ARE_NOT_WRITTEN: List<Place> =
     listOf(
         Place(
-            "pattern in nested",
-            tiled(nested("""<pattern id="tile" width="99" height="99" patternUnits="userSpaceOnUse">$SHAPE</pattern>""")),
-            NESTED,
+            name = "pattern in nested",
+            svg =
+                tiled(
+                    definition =
+                        nested(
+                            content = """<pattern id="tile" width="99" height="99" patternUnits="userSpaceOnUse">$SHAPE</pattern>""",
+                        ),
+                ),
+            viewport = NESTED,
         ),
         Place(
-            "nested in a pattern",
-            tiled("""<pattern id="tile" width="99" height="99" patternUnits="userSpaceOnUse">${nested(SHAPE)}</pattern>"""),
-            NESTED,
+            name = "nested in a pattern",
+            svg =
+                tiled(
+                    definition = """<pattern id="tile" width="99" height="99" patternUnits="userSpaceOnUse">${nested(
+                        content = SHAPE,
+                    )}</pattern>""",
+                ),
+            viewport = NESTED,
         ),
         Place(
-            "use in a pattern",
-            tiled(
-                """<defs>$PLAIN_SHAPE</defs>
+            name = "use in a pattern",
+            svg =
+                tiled(
+                    definition = """<defs>$PLAIN_SHAPE</defs>
                     <pattern id="tile" width="99" height="99" patternUnits="userSpaceOnUse"><use href="#shape" $PLACED/></pattern>""",
-            ),
-            ROOT,
+                ),
+            viewport = ROOT,
         ),
         Place(
-            "marker in nested",
-            inRoot(
-                nested("""<marker id="dot" viewBox="0 0 9 9" markerWidth="9" markerHeight="9">$SHAPE</marker>""") +
-                    """<path d="M9 9H50" marker-start="url(#dot)"/>""",
-            ),
-            NESTED,
+            name = "marker in nested",
+            svg =
+                inRoot(
+                    content =
+                        nested(
+                            content = """<marker id="dot" viewBox="0 0 9 9" markerWidth="9" markerHeight="9">$SHAPE</marker>""",
+                        ) +
+                            """<path d="M9 9H50" marker-start="url(#dot)"/>""",
+                ),
+            viewport = NESTED,
         ),
         Place(
-            "filter image from nested",
-            inRoot(
-                nested("<defs>$SHAPE</defs>") +
-                    """<filter id="image"><feImage href="#shape"/></filter><rect width="99" height="99" filter="url(#image)"/>""",
-            ),
-            NESTED,
+            name = "filter image from nested",
+            svg =
+                inRoot(
+                    content =
+                        nested(content = "<defs>$SHAPE</defs>") +
+                            """<filter id="image"><feImage href="#shape"/></filter><rect width="99" height="99" filter="url(#image)"/>""",
+                ),
+            viewport = NESTED,
         ),
     )
 
-private fun tiled(definition: String): String = inRoot("""$definition<rect width="99" height="99" fill="url(#tile)"/>""")
+private fun tiled(definition: String): String =
+    inRoot(content = """$definition<rect width="99" height="99" fill="url(#tile)"/>""")

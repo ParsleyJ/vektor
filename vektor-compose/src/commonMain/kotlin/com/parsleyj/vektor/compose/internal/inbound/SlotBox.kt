@@ -61,14 +61,15 @@ internal fun SlotBox(
         modifier =
             Modifier
                 .sharedSlotInput()
-                .layoutId(entry)
-                .drawWithContent { recordInto(entry) }
-                .then(modifier),
+                .layoutId(layoutId = entry)
+                .drawWithContent { recordInto(entry = entry) }
+                .then(other = modifier),
         propagateMinConstraints = true,
     ) {
         val viewConfiguration = LocalViewConfiguration.current
-        val slotViewConfiguration = remember(viewConfiguration) { SlotViewConfiguration(viewConfiguration) }
-        CompositionLocalProvider(LocalViewConfiguration provides slotViewConfiguration) {
+        val slotViewConfiguration =
+            remember(key1 = viewConfiguration) { SlotViewConfiguration(delegate = viewConfiguration) }
+        CompositionLocalProvider(value = LocalViewConfiguration provides slotViewConfiguration) {
             content()
         }
     }
@@ -94,7 +95,7 @@ private fun ContentDrawScope.recordInto(entry: SlotEntry) {
  * computed it.
  */
 internal fun GraphicsLayerScope.applyPlacement(placement: OverlayPlacement) {
-    transformOrigin = TransformOrigin(0f, 0f)
+    transformOrigin = TransformOrigin(pivotFractionX = 0f, pivotFractionY = 0f)
     translationX = placement.translationX
     translationY = placement.translationY
     scaleX = placement.scaleX

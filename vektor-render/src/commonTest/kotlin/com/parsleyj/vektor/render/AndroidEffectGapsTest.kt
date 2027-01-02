@@ -42,26 +42,69 @@ import kotlin.test.assertTrue
 class AndroidEffectGapsTest {
     @Test
     fun `the final node reads SourceAlpha directly or through nodes that are switched off`() {
-        val direct = FilterNodeSpec(RenderEffectSpec.Blur(4f), persistentListOf(FilterInputSpec.SourceAlpha))
-        val switchedOff = FilterNodeSpec(RenderEffectSpec.Blur(0f), persistentListOf(FilterInputSpec.SourceAlpha))
-        val next = FilterNodeSpec(RenderEffectSpec.Blur(4f), persistentListOf(FilterInputSpec.Node(0)))
-        val leftOut = FilterNodeSpec(RenderEffectSpec.Offset(4f, 0f), persistentListOf(FilterInputSpec.SourceAlpha))
+        val direct =
+            FilterNodeSpec(
+                op = RenderEffectSpec.Blur(radius = 4f),
+                inputs = persistentListOf(FilterInputSpec.SourceAlpha),
+            )
+        val switchedOff =
+            FilterNodeSpec(
+                op = RenderEffectSpec.Blur(radius = 0f),
+                inputs = persistentListOf(FilterInputSpec.SourceAlpha),
+            )
+        val next =
+            FilterNodeSpec(
+                op = RenderEffectSpec.Blur(radius = 4f),
+                inputs = persistentListOf(FilterInputSpec.Node(index = 0)),
+            )
+        val leftOut =
+            FilterNodeSpec(
+                op = RenderEffectSpec.Offset(dx = 4f, dy = 0f),
+                inputs = persistentListOf(FilterInputSpec.SourceAlpha),
+            )
 
-        assertTrue(finalNodeReadsSourceAlpha(FilterGraphSpec(persistentListOf(direct))))
-        assertTrue(finalNodeReadsSourceAlpha(FilterGraphSpec(persistentListOf(switchedOff, next))))
-        assertFalse(finalNodeReadsSourceAlpha(FilterGraphSpec(persistentListOf(direct, next))), "the first blur is left out")
-        assertFalse(finalNodeReadsSourceAlpha(FilterGraphSpec(persistentListOf(leftOut))), "drawn unfiltered")
-        assertFalse(finalNodeReadsSourceAlpha(graphOf(RenderEffectSpec.Blur(4f))))
+        assertTrue(actual = finalNodeReadsSourceAlpha(effect = FilterGraphSpec(nodes = persistentListOf(direct))))
+        assertTrue(
+            actual = finalNodeReadsSourceAlpha(effect = FilterGraphSpec(nodes = persistentListOf(switchedOff, next))),
+        )
+        assertFalse(
+            actual = finalNodeReadsSourceAlpha(effect = FilterGraphSpec(nodes = persistentListOf(direct, next))),
+            message = "the first blur is left out",
+        )
+        assertFalse(
+            actual = finalNodeReadsSourceAlpha(effect = FilterGraphSpec(nodes = persistentListOf(leftOut))),
+            message = "drawn unfiltered",
+        )
+        assertFalse(actual = finalNodeReadsSourceAlpha(effect = graphOf(RenderEffectSpec.Blur(radius = 4f))))
     }
 
     @Test
     fun `a filter with very many nodes that are switched off does not run out of stack`() {
-        val off = RenderEffectSpec.Blur(0f)
-        val first = FilterNodeSpec(off, persistentListOf(FilterInputSpec.SourceAlpha))
-        val nodes = List(100_000) { FilterNodeSpec(off, persistentListOf(FilterInputSpec.Node(it))) }
-        val last = FilterNodeSpec(RenderEffectSpec.Blur(4f), persistentListOf(FilterInputSpec.Node(nodes.size)))
+        val off = RenderEffectSpec.Blur(radius = 0f)
+        val first = FilterNodeSpec(op = off, inputs = persistentListOf(FilterInputSpec.SourceAlpha))
+        val nodes =
+            List(
+                size = 100_000,
+            ) { FilterNodeSpec(op = off, inputs = persistentListOf(FilterInputSpec.Node(index = it))) }
+        val last =
+            FilterNodeSpec(
+                op = RenderEffectSpec.Blur(radius = 4f),
+                inputs = persistentListOf(FilterInputSpec.Node(index = nodes.size)),
+            )
 
-        assertTrue(finalNodeReadsSourceAlpha(FilterGraphSpec((listOf(first) + nodes + last).toPersistentList())))
+        assertTrue(
+            actual =
+                finalNodeReadsSourceAlpha(
+                    effect =
+                        FilterGraphSpec(
+                            nodes =
+                                (
+                                    listOf(element = first) + nodes +
+                                        last
+                                ).toPersistentList(),
+                        ),
+                ),
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -70,19 +113,26 @@ class AndroidEffectGapsTest {
 
     @Test
     fun `T1a a lone blur is applied on every API level and reports nothing`() {
-        val dropped = androidDroppedFilterPrimitives(graphOf(RenderEffectSpec.Blur(4f)))
-        assertEquals(emptyList(), dropped, "feGaussianBlur has a real Android path on both tiers")
+        val dropped = androidDroppedFilterPrimitives(effect = graphOf(RenderEffectSpec.Blur(radius = 4f)))
+        assertEquals(
+            expected = emptyList(),
+            actual = dropped,
+            message = "feGaussianBlur has a real Android path on both tiers",
+        )
     }
 
     @Test
     fun `T1b a lone feFlood is applied and reports nothing`() {
-        val flood = RenderEffectSpec.Flood(Color.Resolved(1f, 0f, 0f, 1f))
-        assertEquals(emptyList(), androidDroppedFilterPrimitives(graphOf(flood)))
+        val flood = RenderEffectSpec.Flood(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f))
+        assertEquals(expected = emptyList(), actual = androidDroppedFilterPrimitives(effect = graphOf(flood)))
     }
 
     @Test
     fun `T1c feColorMatrix is drawn`() {
-        assertEquals(emptyList(), androidDroppedFilterPrimitives(graphOf(colorMatrixSpec())))
+        assertEquals(
+            expected = emptyList(),
+            actual = androidDroppedFilterPrimitives(effect = graphOf(colorMatrixSpec())),
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -92,44 +142,47 @@ class AndroidEffectGapsTest {
     @Test
     fun `T2a feOffset and feComponentTransfer and feConvolveMatrix stubs are reported`() {
         assertEquals(
-            listOf("feOffset"),
-            androidDroppedFilterPrimitives(graphOf(RenderEffectSpec.Offset(3f, 4f))),
+            expected = listOf(element = "feOffset"),
+            actual = androidDroppedFilterPrimitives(effect = graphOf(RenderEffectSpec.Offset(dx = 3f, dy = 4f))),
         )
         assertEquals(
-            listOf("feComponentTransfer"),
-            androidDroppedFilterPrimitives(graphOf(componentTransferSpec())),
+            expected = listOf(element = "feComponentTransfer"),
+            actual = androidDroppedFilterPrimitives(effect = graphOf(componentTransferSpec())),
         )
         assertEquals(
-            listOf("feConvolveMatrix"),
-            androidDroppedFilterPrimitives(graphOf(convolveSpec(disabled = false))),
+            expected = listOf(element = "feConvolveMatrix"),
+            actual = androidDroppedFilterPrimitives(effect = graphOf(convolveSpec(disabled = false))),
         )
     }
 
     @Test
     fun `T2b feMorphology is reported only for positive radii`() {
-        val positive = RenderEffectSpec.Morphology(MorphologyOperator.Dilate, rx = 2f, ry = 2f)
-        val disabledByRadius = RenderEffectSpec.Morphology(MorphologyOperator.Dilate, rx = 0f, ry = 2f)
-        assertEquals(listOf("feMorphology"), androidDroppedFilterPrimitives(graphOf(positive)))
+        val positive = RenderEffectSpec.Morphology(operator = MorphologyOperator.Dilate, rx = 2f, ry = 2f)
+        val disabledByRadius = RenderEffectSpec.Morphology(operator = MorphologyOperator.Dilate, rx = 0f, ry = 2f)
         assertEquals(
-            emptyList(),
-            androidDroppedFilterPrimitives(graphOf(disabledByRadius)),
-            "radius ≤ 0 is SVG's own disable-as-pass-through, identical on both platforms",
+            expected = listOf(element = "feMorphology"),
+            actual = androidDroppedFilterPrimitives(effect = graphOf(positive)),
+        )
+        assertEquals(
+            expected = emptyList(),
+            actual = androidDroppedFilterPrimitives(effect = graphOf(disabledByRadius)),
+            message = "radius ≤ 0 is SVG's own disable-as-pass-through, identical on both platforms",
         )
     }
 
     @Test
     fun `T2c the AndroidEffectPlan Unsupported family is reported by name`() {
         assertEquals(
-            listOf("feTurbulence"),
-            androidDroppedFilterPrimitives(graphOf(turbulenceSpec())),
+            expected = listOf(element = "feTurbulence"),
+            actual = androidDroppedFilterPrimitives(effect = graphOf(turbulenceSpec())),
         )
         assertEquals(
-            listOf("feTile"),
-            androidDroppedFilterPrimitives(graphOf(RenderEffectSpec.Tile)),
+            expected = listOf(element = "feTile"),
+            actual = androidDroppedFilterPrimitives(effect = graphOf(RenderEffectSpec.Tile)),
         )
         assertEquals(
-            listOf("feMerge"),
-            androidDroppedFilterPrimitives(graphOf(RenderEffectSpec.Merge)),
+            expected = listOf(element = "feMerge"),
+            actual = androidDroppedFilterPrimitives(effect = graphOf(RenderEffectSpec.Merge)),
         )
     }
 
@@ -139,21 +192,21 @@ class AndroidEffectGapsTest {
 
     @Test
     fun `T3a non-final nodes are reported even when the final node is real`() {
-        val graph = graphOf(RenderEffectSpec.Offset(1f, 1f), RenderEffectSpec.Blur(3f))
+        val graph = graphOf(RenderEffectSpec.Offset(dx = 1f, dy = 1f), RenderEffectSpec.Blur(radius = 3f))
         assertEquals(
-            listOf("feOffset"),
-            androidDroppedFilterPrimitives(graph),
-            "only the last node survives the Android collapse",
+            expected = listOf(element = "feOffset"),
+            actual = androidDroppedFilterPrimitives(effect = graph),
+            message = "only the last node survives the Android collapse",
         )
     }
 
     @Test
     fun `T3b a spec-disabled non-final node is not reported`() {
-        val graph = graphOf(RenderEffectSpec.Blur(0f), RenderEffectSpec.Blur(3f))
+        val graph = graphOf(RenderEffectSpec.Blur(radius = 0f), RenderEffectSpec.Blur(radius = 3f))
         assertEquals(
-            emptyList(),
-            androidDroppedFilterPrimitives(graph),
-            "σ ≤ 0 passes its input through per spec — dropping it loses nothing",
+            expected = emptyList(),
+            actual = androidDroppedFilterPrimitives(effect = graph),
+            message = "σ ≤ 0 passes its input through per spec — dropping it loses nothing",
         )
     }
 
@@ -161,14 +214,14 @@ class AndroidEffectGapsTest {
     fun `T3c names are distinct and kept in graph order`() {
         val graph =
             graphOf(
-                RenderEffectSpec.Offset(1f, 1f),
+                RenderEffectSpec.Offset(dx = 1f, dy = 1f),
                 turbulenceSpec(),
-                RenderEffectSpec.Offset(2f, 2f),
+                RenderEffectSpec.Offset(dx = 2f, dy = 2f),
                 componentTransferSpec(),
             )
         assertEquals(
-            listOf("feOffset", "feTurbulence", "feComponentTransfer"),
-            androidDroppedFilterPrimitives(graph),
+            expected = listOf("feOffset", "feTurbulence", "feComponentTransfer"),
+            actual = androidDroppedFilterPrimitives(effect = graph),
         )
     }
 
@@ -180,9 +233,9 @@ class AndroidEffectGapsTest {
     fun `T4a a disabled feConvolveMatrix anywhere suppresses the element on both platforms`() {
         val graph = graphOf(turbulenceSpec(), convolveSpec(disabled = true))
         assertEquals(
-            emptyList(),
-            androidDroppedFilterPrimitives(graph),
-            "the whole element is transparent on Skiko too — the platforms agree",
+            expected = emptyList(),
+            actual = androidDroppedFilterPrimitives(effect = graph),
+            message = "the whole element is transparent on Skiko too — the platforms agree",
         )
     }
 
@@ -195,21 +248,21 @@ class AndroidEffectGapsTest {
         val leaf = container(effect = graphOf(turbulenceSpec()))
         val masked =
             container(
-                effect = graphOf(RenderEffectSpec.Offset(1f, 1f)),
+                effect = graphOf(RenderEffectSpec.Offset(dx = 1f, dy = 1f)),
                 mask = maskOf(container(effect = graphOf(componentTransferSpec()))),
             )
         val duplicate = container(effect = graphOf(turbulenceSpec()))
-        val tree = listOf(container(children = listOf(leaf, masked, duplicate)))
+        val tree = listOf(element = container(children = listOf(leaf, masked, duplicate)))
         assertEquals(
-            listOf("feTurbulence", "feOffset", "feComponentTransfer"),
-            collectAndroidDroppedFilterPrimitives(tree),
+            expected = listOf("feTurbulence", "feOffset", "feComponentTransfer"),
+            actual = collectAndroidDroppedFilterPrimitives(tree = tree),
         )
     }
 
     @Test
     fun `T5b an unfiltered tree collects nothing`() {
-        val tree = listOf(container(children = listOf(container())))
-        assertEquals(emptyList(), collectAndroidDroppedFilterPrimitives(tree))
+        val tree = listOf(element = container(children = listOf(element = container())))
+        assertEquals(expected = emptyList(), actual = collectAndroidDroppedFilterPrimitives(tree = tree))
     }
 
     // -------------------------------------------------------------------------
@@ -220,17 +273,21 @@ class AndroidEffectGapsTest {
     fun `T6a a dropped primitive surfaces one Warning naming it`() {
         val issues = mutableListOf<SvgIssue>()
         reportAndroidDroppedFilterPrimitives(
-            tree = listOf(container(effect = graphOf(turbulenceSpec()))),
+            tree = listOf(element = container(effect = graphOf(turbulenceSpec()))),
             onIssue = issues::add,
         )
-        assertEquals(1, issues.size, "one issue per dropped primitive per document")
+        assertEquals(expected = 1, actual = issues.size, message = "one issue per dropped primitive per document")
         val issue = issues.first()
-        assertEquals(Severity.Warning, issue.severity, "degradation is recoverable — the element still draws")
-        assertTrue(
-            issue.message.contains("feTurbulence"),
-            "the issue must name the primitive; was: ${issue.message}",
+        assertEquals(
+            expected = Severity.Warning,
+            actual = issue.severity,
+            message = "degradation is recoverable — the element still draws",
         )
-        assertEquals(null, issue.source, "runtime issues carry no XML source position")
+        assertTrue(
+            actual = issue.message.contains(other = "feTurbulence"),
+            message = "the issue must name the primitive; was: ${issue.message}",
+        )
+        assertEquals(expected = null, actual = issue.source, message = "runtime issues carry no XML source position")
     }
 
     @Test
@@ -239,22 +296,22 @@ class AndroidEffectGapsTest {
         reportAndroidDroppedFilterPrimitives(
             tree =
                 listOf(
-                    container(effect = graphOf(RenderEffectSpec.Offset(1f, 1f))),
-                    container(effect = graphOf(RenderEffectSpec.Offset(9f, 9f))),
+                    container(effect = graphOf(RenderEffectSpec.Offset(dx = 1f, dy = 1f))),
+                    container(effect = graphOf(RenderEffectSpec.Offset(dx = 9f, dy = 9f))),
                 ),
             onIssue = issues::add,
         )
-        assertEquals(listOf(androidDroppedPrimitiveIssue("feOffset")), issues)
+        assertEquals(expected = listOf(element = androidDroppedPrimitiveIssue(name = "feOffset")), actual = issues)
     }
 
     @Test
     fun `T6c a fully supported document reports nothing`() {
         val issues = mutableListOf<SvgIssue>()
         reportAndroidDroppedFilterPrimitives(
-            tree = listOf(container(effect = graphOf(RenderEffectSpec.Blur(2f)))),
+            tree = listOf(element = container(effect = graphOf(RenderEffectSpec.Blur(radius = 2f)))),
             onIssue = issues::add,
         )
-        assertEquals(emptyList(), issues)
+        assertEquals(expected = emptyList(), actual = issues)
     }
 
     // -------------------------------------------------------------------------
@@ -264,39 +321,54 @@ class AndroidEffectGapsTest {
 
     @Test
     fun `T7a an effect-only graph strips to zero nodes and reports nothing`() {
-        val graph = graphOf(RenderEffectSpec.Shader("tint"))
-        assertEquals(emptyList(), graph.withoutShaderSteps().nodes, "the only node is a trailing shader step")
+        val graph = graphOf(RenderEffectSpec.Shader(effect = "tint"))
         assertEquals(
-            emptyList(),
-            androidDroppedFilterPrimitives(graph),
-            "the stripped graph triages as Unfiltered, so no nodes.last() reader is ever reached",
+            expected = emptyList(),
+            actual = graph.withoutShaderSteps().nodes,
+            message = "the only node is a trailing shader step",
+        )
+        assertEquals(
+            expected = emptyList(),
+            actual = androidDroppedFilterPrimitives(effect = graph),
+            message = "the stripped graph triages as Unfiltered, so no nodes.last() reader is ever reached",
         )
     }
 
     @Test
     fun `T7b a filter followed by a shader step reports exactly what the filter alone reports`() {
-        val filterOnly = graphOf(RenderEffectSpec.Offset(1f, 1f), RenderEffectSpec.Blur(3f))
+        val filterOnly = graphOf(RenderEffectSpec.Offset(dx = 1f, dy = 1f), RenderEffectSpec.Blur(radius = 3f))
         val withStep =
-            graphOf(RenderEffectSpec.Offset(1f, 1f), RenderEffectSpec.Blur(3f), RenderEffectSpec.Shader("tint"))
-        assertEquals(listOf("feOffset"), androidDroppedFilterPrimitives(filterOnly))
+            graphOf(
+                RenderEffectSpec.Offset(dx = 1f, dy = 1f),
+                RenderEffectSpec.Blur(radius = 3f),
+                RenderEffectSpec.Shader(effect = "tint"),
+            )
         assertEquals(
-            androidDroppedFilterPrimitives(filterOnly),
-            androidDroppedFilterPrimitives(withStep),
-            "the step is stripped before planning: the filter keeps its route and its report",
+            expected = listOf(element = "feOffset"),
+            actual = androidDroppedFilterPrimitives(effect = filterOnly),
+        )
+        assertEquals(
+            expected = androidDroppedFilterPrimitives(effect = filterOnly),
+            actual = androidDroppedFilterPrimitives(effect = withStep),
+            message = "the step is stripped before planning: the filter keeps its route and its report",
         )
     }
 
     @Test
     fun `T7c only trailing shader steps are stripped`() {
-        val middle = graphOf(RenderEffectSpec.Shader("a"), RenderEffectSpec.Blur(3f))
+        val middle = graphOf(RenderEffectSpec.Shader(effect = "a"), RenderEffectSpec.Blur(radius = 3f))
         assertEquals(
-            2,
-            middle.withoutShaderSteps().nodes.size,
-            "a middle step stays: dropping it would renumber the Node indices later nodes reference",
+            expected = 2,
+            actual = middle.withoutShaderSteps().nodes.size,
+            message = "a middle step stays: dropping it would renumber the Node indices later nodes reference",
         )
         val trailing =
-            graphOf(RenderEffectSpec.Blur(3f), RenderEffectSpec.Shader("a"), RenderEffectSpec.Shader("b"))
-        assertEquals(1, trailing.withoutShaderSteps().nodes.size, "all trailing steps go")
+            graphOf(
+                RenderEffectSpec.Blur(radius = 3f),
+                RenderEffectSpec.Shader(effect = "a"),
+                RenderEffectSpec.Shader(effect = "b"),
+            )
+        assertEquals(expected = 1, actual = trailing.withoutShaderSteps().nodes.size, message = "all trailing steps go")
     }
 }
 
@@ -312,7 +384,7 @@ private fun graphOf(vararg ops: RenderEffectSpec): FilterGraphSpec =
                         if (index == 0) {
                             FilterInputSpec.SourceGraphic
                         } else {
-                            FilterInputSpec.Node(index - 1)
+                            FilterInputSpec.Node(index = index - 1)
                         }
                     FilterNodeSpec(op = op, inputs = persistentListOf(input))
                 }.toPersistentList(),
@@ -328,7 +400,7 @@ private fun container(
         nodeId = NodeId.mint(),
         ctm = Affine.identity(),
         children = children.toPersistentList(),
-        bounds = Rect(0f, 0f, 10f, 10f),
+        bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
         effect = effect,
         mask = mask,
     )
@@ -337,7 +409,7 @@ private fun container(
 private fun maskOf(vararg content: Renderable): MaskSpec =
     MaskSpec(
         content = content.toList().toPersistentList(),
-        region = Rect(0f, 0f, 10f, 10f),
+        region = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
         maskType = MaskType.LUMINANCE,
     )
 
@@ -372,7 +444,7 @@ private fun colorMatrixSpec(): RenderEffectSpec.ColorMatrix =
 /** An identity `feComponentTransfer` payload (four 256-entry ramps). */
 private fun componentTransferSpec(): RenderEffectSpec.ComponentTransfer {
     val ramp = (0..255).toPersistentList()
-    return RenderEffectSpec.ComponentTransfer(ramp, ramp, ramp, ramp)
+    return RenderEffectSpec.ComponentTransfer(tableR = ramp, tableG = ramp, tableB = ramp, tableA = ramp)
 }
 
 /** A 1×1 `feConvolveMatrix` payload, in-error when [disabled]. */

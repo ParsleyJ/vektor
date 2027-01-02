@@ -65,7 +65,7 @@ class RememberSvgIssuesTest {
                 val document =
                     remember {
                         Build.document {
-                            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                                 image(
                                     href = "test://unresolved",
                                     x = 0f,
@@ -77,7 +77,7 @@ class RememberSvgIssuesTest {
                             }
                         }
                     }
-                val resolver = remember { GatedNullResolverForIssueTest(gate) }
+                val resolver = remember { GatedNullResolverForIssueTest(gate = gate) }
                 val issues = rememberSvgIssues()
                 // Capture so assertions below can read issues.issues without
                 // a recomposition scope.
@@ -85,7 +85,7 @@ class RememberSvgIssuesTest {
 
                 Vektor(
                     document = document,
-                    modifier = Modifier.size(100.dp),
+                    modifier = Modifier.size(size = 100.dp),
                     assetResolver = resolver,
                     onIssue = issues::report,
                 )
@@ -94,21 +94,23 @@ class RememberSvgIssuesTest {
             // The load is launched and blocked on the gate.
             // Let the initial composition settle, then release the gate.
             waitForIdle()
-            gate.complete(Unit)
+            gate.complete(value = Unit)
 
             // Poll for the Warning to land in the handle — do NOT call
             // waitForIdle() here (the Skiko never-idle wedge; see class KDoc).
-            val handle = requireNotNull(capturedHandle) { "capturedHandle was not set by setContent" }
+            val handle = requireNotNull(value = capturedHandle) { "capturedHandle was not set by setContent" }
             waitUntil(timeoutMillis = 10_000) {
                 handle.issues.any { "did not resolve" in it.message }
             }
 
             assertTrue(
-                handle.issues.any {
-                    it.severity == Severity.Warning && "did not resolve" in it.message
-                },
-                "rememberSvgIssues handle must contain the 'did not resolve' Warning " +
-                    "after the unresolved load; got issues=${handle.issues}",
+                actual =
+                    handle.issues.any {
+                        it.severity == Severity.Warning && "did not resolve" in it.message
+                    },
+                message =
+                    "rememberSvgIssues handle must contain the 'did not resolve' Warning " +
+                        "after the unresolved load; got issues=${handle.issues}",
             )
         }
 }

@@ -25,10 +25,10 @@ internal fun parsePath(
     val d = ctx.readPathDataAttr()
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     val node = Build.path(d = d, style = common.style, transform = common.transform, id = common.id)
-    ctx.record(node.nodeId, name, common)
+    ctx.record(nodeId = node.nodeId, tag = name, common = common)
     return node
 }
 
@@ -36,15 +36,15 @@ internal fun parseCircle(
     ctx: ParseContext,
     name: String,
 ): SvgCircle {
-    val cx = ctx.readCoordAttr("cx", ViewportAxis.HORIZONTAL) ?: 0f
-    val cy = ctx.readCoordAttr("cy", ViewportAxis.VERTICAL) ?: 0f
-    val r = ctx.readCoordAttr("r", ViewportAxis.DIAGONAL) ?: 0f
+    val cx = ctx.readCoordAttr(name = "cx", axis = ViewportAxis.HORIZONTAL) ?: 0f
+    val cy = ctx.readCoordAttr(name = "cy", axis = ViewportAxis.VERTICAL) ?: 0f
+    val r = ctx.readCoordAttr(name = "r", axis = ViewportAxis.DIAGONAL) ?: 0f
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     val node = Build.circle(cx = cx, cy = cy, r = r, style = common.style, transform = common.transform, id = common.id)
-    ctx.record(node.nodeId, name, common)
+    ctx.record(nodeId = node.nodeId, tag = name, common = common)
     return node
 }
 
@@ -52,17 +52,17 @@ internal fun parseRect(
     ctx: ParseContext,
     name: String,
 ): SvgRect {
-    val x = ctx.readCoordAttr("x", ViewportAxis.HORIZONTAL) ?: 0f
-    val y = ctx.readCoordAttr("y", ViewportAxis.VERTICAL) ?: 0f
-    val width = ctx.readCoordAttr("width", ViewportAxis.HORIZONTAL) ?: 0f
-    val height = ctx.readCoordAttr("height", ViewportAxis.VERTICAL) ?: 0f
-    ctx.warnIfNegative("width", width)
-    ctx.warnIfNegative("height", height)
-    val rx = ctx.readCoordAttr("rx", ViewportAxis.HORIZONTAL)
-    val ry = ctx.readCoordAttr("ry", ViewportAxis.VERTICAL)
+    val x = ctx.readCoordAttr(name = "x", axis = ViewportAxis.HORIZONTAL) ?: 0f
+    val y = ctx.readCoordAttr(name = "y", axis = ViewportAxis.VERTICAL) ?: 0f
+    val width = ctx.readCoordAttr(name = "width", axis = ViewportAxis.HORIZONTAL) ?: 0f
+    val height = ctx.readCoordAttr(name = "height", axis = ViewportAxis.VERTICAL) ?: 0f
+    ctx.warnIfNegative(name = "width", value = width)
+    ctx.warnIfNegative(name = "height", value = height)
+    val rx = ctx.readCoordAttr(name = "rx", axis = ViewportAxis.HORIZONTAL)
+    val ry = ctx.readCoordAttr(name = "ry", axis = ViewportAxis.VERTICAL)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     val node =
         Build.rect(
@@ -76,7 +76,7 @@ internal fun parseRect(
             transform = common.transform,
             id = common.id,
         )
-    ctx.record(node.nodeId, name, common)
+    ctx.record(nodeId = node.nodeId, tag = name, common = common)
     return node
 }
 
@@ -84,18 +84,18 @@ internal fun parseEllipse(
     ctx: ParseContext,
     name: String,
 ): SvgEllipse {
-    val cx = ctx.readCoordAttr("cx", ViewportAxis.HORIZONTAL) ?: 0f
-    val cy = ctx.readCoordAttr("cy", ViewportAxis.VERTICAL) ?: 0f
+    val cx = ctx.readCoordAttr(name = "cx", axis = ViewportAxis.HORIZONTAL) ?: 0f
+    val cy = ctx.readCoordAttr(name = "cy", axis = ViewportAxis.VERTICAL) ?: 0f
     // An absent rx/ry stays null = auto: the radius mirrors the other axis at
     // projection time (SVG2 §10.4). Only an explicitly-present negative radius
     // is an authoring error worth warning about — the auto default is legitimate.
-    val rx = ctx.readCoordAttr("rx", ViewportAxis.HORIZONTAL)
-    val ry = ctx.readCoordAttr("ry", ViewportAxis.VERTICAL)
-    rx?.let { ctx.warnIfNegative("rx", it) }
-    ry?.let { ctx.warnIfNegative("ry", it) }
+    val rx = ctx.readCoordAttr(name = "rx", axis = ViewportAxis.HORIZONTAL)
+    val ry = ctx.readCoordAttr(name = "ry", axis = ViewportAxis.VERTICAL)
+    rx?.let { ctx.warnIfNegative(name = "rx", value = it) }
+    ry?.let { ctx.warnIfNegative(name = "ry", value = it) }
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     val node =
         Build.ellipse(
@@ -107,7 +107,7 @@ internal fun parseEllipse(
             transform = common.transform,
             id = common.id,
         )
-    ctx.record(node.nodeId, name, common)
+    ctx.record(nodeId = node.nodeId, tag = name, common = common)
     return node
 }
 
@@ -115,13 +115,13 @@ internal fun parseLine(
     ctx: ParseContext,
     name: String,
 ): SvgLine {
-    val x1 = ctx.readCoordAttr("x1", ViewportAxis.HORIZONTAL) ?: 0f
-    val y1 = ctx.readCoordAttr("y1", ViewportAxis.VERTICAL) ?: 0f
-    val x2 = ctx.readCoordAttr("x2", ViewportAxis.HORIZONTAL) ?: 0f
-    val y2 = ctx.readCoordAttr("y2", ViewportAxis.VERTICAL) ?: 0f
+    val x1 = ctx.readCoordAttr(name = "x1", axis = ViewportAxis.HORIZONTAL) ?: 0f
+    val y1 = ctx.readCoordAttr(name = "y1", axis = ViewportAxis.VERTICAL) ?: 0f
+    val x2 = ctx.readCoordAttr(name = "x2", axis = ViewportAxis.HORIZONTAL) ?: 0f
+    val y2 = ctx.readCoordAttr(name = "y2", axis = ViewportAxis.VERTICAL) ?: 0f
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     val node =
         Build.line(
@@ -133,7 +133,7 @@ internal fun parseLine(
             transform = common.transform,
             id = common.id,
         )
-    ctx.record(node.nodeId, name, common)
+    ctx.record(nodeId = node.nodeId, tag = name, common = common)
     return node
 }
 
@@ -141,10 +141,10 @@ internal fun parsePolygon(
     ctx: ParseContext,
     name: String,
 ): SvgPolygon {
-    val points = readPointsAttr(ctx)
+    val points = readPointsAttr(ctx = ctx)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     val node =
         Build.polygon(
@@ -153,7 +153,7 @@ internal fun parsePolygon(
             transform = common.transform,
             id = common.id,
         )
-    ctx.record(node.nodeId, name, common)
+    ctx.record(nodeId = node.nodeId, tag = name, common = common)
     return node
 }
 
@@ -161,10 +161,10 @@ internal fun parsePolyline(
     ctx: ParseContext,
     name: String,
 ): SvgPolyline {
-    val points = readPointsAttr(ctx)
+    val points = readPointsAttr(ctx = ctx)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     val node =
         Build.polyline(
@@ -173,17 +173,17 @@ internal fun parsePolyline(
             transform = common.transform,
             id = common.id,
         )
-    ctx.record(node.nodeId, name, common)
+    ctx.record(nodeId = node.nodeId, tag = name, common = common)
     return node
 }
 
 private fun readPointsAttr(ctx: ParseContext): List<Point> {
-    val raw = ctx.pull.attribute("points") ?: return emptyList()
-    val parsed = parseSvgPoints(raw)
+    val raw = ctx.pull.attribute(name = "points") ?: return emptyList()
+    val parsed = parseSvgPoints(raw = raw)
     if (!parsed.complete) {
         ctx.recordIssue(
-            Severity.Warning,
-            "malformed points list; rendering the first ${parsed.points.size} point(s)",
+            severity = Severity.Warning,
+            message = "malformed points list; rendering the first ${parsed.points.size} point(s)",
             source = ctx.currentLoc(),
         )
     }

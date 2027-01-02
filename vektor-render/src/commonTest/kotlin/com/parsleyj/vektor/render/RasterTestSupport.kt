@@ -14,14 +14,20 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.RasterImageImpl
-import com.parsleyj.vektor.render.internal.outbound.encodeImage
 import com.parsleyj.vektor.render.internal.outbound.composeBitmap
+import com.parsleyj.vektor.render.internal.outbound.encodeImage
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 
 /** A Compose [PixelMap] view of this raster, for pixel assertions in tests. */
 internal fun RasterImage.toRasterPixelMap(): PixelMap {
     val pixels = readPixels()
-    return PixelMap(pixels.toIntArray(), pixels.size.width, pixels.size.height, 0, pixels.size.width)
+    return PixelMap(
+        buffer = pixels.toIntArray(),
+        width = pixels.size.width,
+        height = pixels.size.height,
+        bufferOffset = 0,
+        stride = pixels.size.width,
+    )
 }
 
 /** A Compose [PixelMap] view of an [ImageBitmap], matching [toRasterPixelMap] for raster assertions. */
@@ -36,7 +42,7 @@ internal val RasterImage.height: Int get() = size.height
 
 internal fun RasterImage.readPixels(buffer: IntArray) {
     val pixels = readPixels().toIntArray()
-    pixels.copyInto(buffer, endIndex = minOf(buffer.size, pixels.size))
+    pixels.copyInto(destination = buffer, endIndex = minOf(a = buffer.size, b = pixels.size))
 }
 
 internal fun RasterImage.toComposeBitmap(): ImageBitmap = (this as RasterImageImpl).composeBitmap
@@ -55,16 +61,16 @@ internal fun drawTree(
     timeSeconds: Float = 0f,
 ) {
     VektorRasterizer.Default.treeRenderer.draw(
-        scope,
-        tree,
-        textMeasurer,
-        fontResolver,
-        slotPainter,
-        initialAmbientScale,
-        effects,
-        onIssue,
-        canvasToDocument,
-        timeSeconds,
+        scope = scope,
+        tree = tree,
+        textMeasurer = textMeasurer,
+        fontResolver = fontResolver,
+        slotPainter = slotPainter,
+        initialAmbientScale = initialAmbientScale,
+        effects = effects,
+        onIssue = onIssue,
+        canvasToDocument = canvasToDocument,
+        timeSeconds = timeSeconds,
     )
 }
 
@@ -72,4 +78,4 @@ internal fun drawTree(
 internal fun ImageBitmap.encode(
     format: ImageFormat,
     quality: Int = MAX_QUALITY,
-): ByteArray = encodeImage(this, format, quality)
+): ByteArray = encodeImage(bitmap = this, format = format, quality = quality)

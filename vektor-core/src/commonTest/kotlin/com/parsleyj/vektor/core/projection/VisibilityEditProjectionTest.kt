@@ -27,56 +27,86 @@ class VisibilityEditProjectionTest {
     @Test
     fun `showing a hidden group makes its children visible`() {
         val edit = groupVisibilityEdit(from = Visibility.Hidden, to = Visibility.Visible)
-        val projection = assertIncrementalEdit(edit, ROOT_GROUP_AND_TWO_CHILDREN, listOf(SIBLING_ID))
-        assertEditedLeafVisible(edit, projection, isVisible = true)
-        assertGroupBoundsKeepHiddenRect(edit, projection)
+        val projection =
+            assertIncrementalEdit(
+                edit = edit,
+                spineDepth = ROOT_GROUP_AND_TWO_CHILDREN,
+                reusedIds = listOf(element = SIBLING_ID),
+            )
+        assertEditedLeafVisible(edit = edit, projection = projection, isVisible = true)
+        assertGroupBoundsKeepHiddenRect(edit = edit, projection = projection)
     }
 
     @Test
     fun `hiding a visible group hides its children but keeps them in the bbox`() {
         val edit = groupVisibilityEdit(from = Visibility.Visible, to = Visibility.Hidden)
-        val projection = assertIncrementalEdit(edit, ROOT_GROUP_AND_TWO_CHILDREN, listOf(SIBLING_ID))
-        assertEditedLeafVisible(edit, projection, isVisible = false)
-        assertGroupBoundsKeepHiddenRect(edit, projection)
+        val projection =
+            assertIncrementalEdit(
+                edit = edit,
+                spineDepth = ROOT_GROUP_AND_TWO_CHILDREN,
+                reusedIds = listOf(element = SIBLING_ID),
+            )
+        assertEditedLeafVisible(edit = edit, projection = projection, isVisible = false)
+        assertGroupBoundsKeepHiddenRect(edit = edit, projection = projection)
     }
 
     @Test
     fun `showing a hidden leaf re-projects only that leaf`() {
         val edit = leafVisibilityEdit(from = Visibility.Hidden, to = Visibility.Visible)
-        val projection = assertIncrementalEdit(edit, ROOT_GROUP_AND_LEAF, listOf(INNER_ID, SIBLING_ID))
-        assertEditedLeafVisible(edit, projection, isVisible = true)
-        assertGroupBoundsKeepHiddenRect(edit, projection)
+        val projection =
+            assertIncrementalEdit(
+                edit = edit,
+                spineDepth = ROOT_GROUP_AND_LEAF,
+                reusedIds = listOf(INNER_ID, SIBLING_ID),
+            )
+        assertEditedLeafVisible(edit = edit, projection = projection, isVisible = true)
+        assertGroupBoundsKeepHiddenRect(edit = edit, projection = projection)
     }
 
     @Test
     fun `hiding a visible leaf keeps it in the group bbox`() {
         val edit = leafVisibilityEdit(from = Visibility.Visible, to = Visibility.Hidden)
-        val projection = assertIncrementalEdit(edit, ROOT_GROUP_AND_LEAF, listOf(INNER_ID, SIBLING_ID))
-        assertEditedLeafVisible(edit, projection, isVisible = false)
-        assertGroupBoundsKeepHiddenRect(edit, projection)
+        val projection =
+            assertIncrementalEdit(
+                edit = edit,
+                spineDepth = ROOT_GROUP_AND_LEAF,
+                reusedIds = listOf(INNER_ID, SIBLING_ID),
+            )
+        assertEditedLeafVisible(edit = edit, projection = projection, isVisible = false)
+        assertGroupBoundsKeepHiddenRect(edit = edit, projection = projection)
     }
 
     @Test
     fun `display none to inline on a group brings the group back`() {
         val edit = groupDisplayEdit(from = Display.None, to = Display.Inline)
-        val projection = assertIncrementalEdit(edit, ROOT_GROUP_AND_TWO_CHILDREN, listOf(SIBLING_ID))
-        val group = edit.nodeId(GROUP_ID)
-        assertNull(projection.before(group), "a display:none group is pruned")
-        assertNotNull(projection.after(group), "a display:inline group projects")
+        val projection =
+            assertIncrementalEdit(
+                edit = edit,
+                spineDepth = ROOT_GROUP_AND_TWO_CHILDREN,
+                reusedIds = listOf(element = SIBLING_ID),
+            )
+        val group = edit.nodeId(svgId = GROUP_ID)
+        assertNull(actual = projection.before(nodeId = group), message = "a display:none group is pruned")
+        assertNotNull(actual = projection.after(nodeId = group), message = "a display:inline group projects")
     }
 
     @Test
     fun `display inline to none on a group prunes the group`() {
         val edit = groupDisplayEdit(from = Display.Inline, to = Display.None)
-        val projection = assertIncrementalEdit(edit, ROOT_GROUP_AND_TWO_CHILDREN, listOf(SIBLING_ID))
-        val group = edit.nodeId(GROUP_ID)
-        assertNotNull(projection.before(group), "a display:inline group projects")
-        assertNull(projection.after(group), "a display:none group is pruned")
+        val projection =
+            assertIncrementalEdit(
+                edit = edit,
+                spineDepth = ROOT_GROUP_AND_TWO_CHILDREN,
+                reusedIds = listOf(element = SIBLING_ID),
+            )
+        val group = edit.nodeId(svgId = GROUP_ID)
+        assertNotNull(actual = projection.before(nodeId = group), message = "a display:inline group projects")
+        assertNull(actual = projection.after(nodeId = group), message = "a display:none group is pruned")
     }
 }
 
 /** Bounds of the group: the 100×100 [EDITED_ID] rect contains the small [INNER_ID] circle. */
-private val groupBounds: Rect = Rect(0f, 0f, 100f, 100f)
+private val groupBounds: Rect = Rect(x = 0f, y = 0f, width = 100f, height = 100f)
 
 /** The visibility and display edits of this file, for the pipeline parity probe. */
 internal fun visibilityEdits(): List<ProjectionEdit> =
@@ -94,7 +124,7 @@ private fun groupVisibilityEdit(
     to: Visibility,
 ): ProjectionEdit {
     val doc = groupedDoc(groupStyle = Style(visibility = from), editedStyle = Style())
-    return ProjectionEdit(doc, doc.restyle(GROUP_ID) { it.copy(visibility = to) })
+    return ProjectionEdit(before = doc, after = doc.restyle(svgId = GROUP_ID) { it.copy(visibility = to) })
 }
 
 private fun leafVisibilityEdit(
@@ -102,7 +132,7 @@ private fun leafVisibilityEdit(
     to: Visibility,
 ): ProjectionEdit {
     val doc = groupedDoc(groupStyle = Style(), editedStyle = Style(visibility = from))
-    return ProjectionEdit(doc, doc.restyle(EDITED_ID) { it.copy(visibility = to) })
+    return ProjectionEdit(before = doc, after = doc.restyle(svgId = EDITED_ID) { it.copy(visibility = to) })
 }
 
 private fun groupDisplayEdit(
@@ -110,7 +140,7 @@ private fun groupDisplayEdit(
     to: Display,
 ): ProjectionEdit {
     val doc = groupedDoc(groupStyle = Style(display = from), editedStyle = Style())
-    return ProjectionEdit(doc, doc.restyle(GROUP_ID) { it.copy(display = to) })
+    return ProjectionEdit(before = doc, after = doc.restyle(svgId = GROUP_ID) { it.copy(display = to) })
 }
 
 /** A group holding the large [EDITED_ID] rect and the small [INNER_ID] circle, plus a root-level [SIBLING_ID]. */
@@ -118,7 +148,7 @@ private fun groupedDoc(
     groupStyle: Style,
     editedStyle: Style,
 ): SvgDocument =
-    svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+    svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
         g(style = groupStyle, id = GROUP_ID) {
             rect(x = 0f, y = 0f, width = 100f, height = 100f, style = editedStyle, id = EDITED_ID)
             circle(cx = 10f, cy = 10f, r = 5f, id = INNER_ID)
@@ -133,19 +163,27 @@ private fun assertEditedLeafVisible(
 ) {
     val leaf =
         projection
-            .after(edit.nodeId(EDITED_ID))
-            .let { assertNotNull(it, "visibility never prunes the edited rect") }
-            .let(::asPathLike)
-    assertEquals(isVisible, leaf.visible, "the edited rect's visible flag after the edit")
+            .after(nodeId = edit.nodeId(svgId = EDITED_ID))
+            .let { assertNotNull(actual = it, message = "visibility never prunes the edited rect") }
+            .let(block = ::asPathLike)
+    assertEquals(expected = isVisible, actual = leaf.visible, message = "the edited rect's visible flag after the edit")
 }
 
 private fun assertGroupBoundsKeepHiddenRect(
     edit: ProjectionEdit,
     projection: EditedProjection,
 ) {
-    val group = edit.nodeId(GROUP_ID)
-    for (tree in listOf(projection.before(group), projection.after(group))) {
-        val container = tree.let { assertNotNull(it, "visibility never prunes the group") }.let(::asContainer)
-        assertEquals(groupBounds, container.bounds, "the group bbox must keep the rect whether it is hidden or not")
+    val group = edit.nodeId(svgId = GROUP_ID)
+    for (tree in listOf(projection.before(nodeId = group), projection.after(nodeId = group))) {
+        val container =
+            tree
+                .let {
+                    assertNotNull(actual = it, message = "visibility never prunes the group")
+                }.let(block = ::asContainer)
+        assertEquals(
+            expected = groupBounds,
+            actual = container.bounds,
+            message = "the group bbox must keep the rect whether it is hidden or not",
+        )
     }
 }

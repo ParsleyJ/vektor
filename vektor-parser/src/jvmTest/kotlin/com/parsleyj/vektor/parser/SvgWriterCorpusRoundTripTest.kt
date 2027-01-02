@@ -21,7 +21,7 @@ class SvgWriterCorpusRoundTripTest {
     @Test
     fun `resvg suite files the writer supports round-trip`() {
         val suite = File("../vektor-render/test-resources/resvg-suite/tests")
-        assertTrue(suite.isDirectory, "missing ${suite.absolutePath}")
+        assertTrue(actual = suite.isDirectory, message = "missing ${suite.absolutePath}")
         val files =
             suite
                 .walkTopDown()
@@ -32,22 +32,28 @@ class SvgWriterCorpusRoundTripTest {
         var equal = 0
         runBlocking {
             for (file in files) {
-                val first = runCatching { VektorParser.parse(file.readText()).doc }.getOrNull() ?: continue
-                val written = writeSvg(first)
+                val first = runCatching { VektorParser.parse(xml = file.readText()).doc }.getOrNull() ?: continue
+                val written = writeSvg(doc = first)
                 if (written.issues.isNotEmpty()) {
                     continue
                 }
-                val second = VektorParser.parse(written.svg).doc
+                val second = VektorParser.parse(xml = written.svg).doc
                 val isEqual = first.structure() == second.structure()
                 if (isEqual) {
                     equal++
                 }
-                if ((!isEqual && first.drawing() != second.drawing()) || writeSvg(second) != written) {
+                if ((!isEqual && first.drawing() != second.drawing()) || writeSvg(doc = second) != written) {
                     failures += file.path
                 }
             }
         }
-        assertTrue(failures.isEmpty(), "${failures.size} files changed on round trip:\n${failures.joinToString("\n")}")
-        assertTrue(equal >= ROUND_TRIP_FLOOR, "only $equal of ${files.size} files gave an equal document")
+        assertTrue(
+            actual = failures.isEmpty(),
+            message = "${failures.size} files changed on round trip:\n${failures.joinToString(separator = "\n")}",
+        )
+        assertTrue(
+            actual = equal >= ROUND_TRIP_FLOOR,
+            message = "only $equal of ${files.size} files gave an equal document",
+        )
     }
 }

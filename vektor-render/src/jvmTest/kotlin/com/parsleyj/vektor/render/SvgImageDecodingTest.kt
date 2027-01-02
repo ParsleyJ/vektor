@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -36,16 +36,30 @@ class SvgImageDecodingTest {
         val issues = mutableListOf<Any>()
         val bitmap =
             runBlocking {
-                VektorRasterizer.rasterize(VektorParser.parse(outer).doc, PixelSize(40, 40), onIssue = { issues += it }).bitmap
+                VektorRasterizer
+                    .rasterize(
+                        document =
+                            VektorParser
+                                .parse(
+                                    xml = outer,
+                                ).doc,
+                        size = PixelSize(width = 40, height = 40),
+                        onIssue = {
+                            issues +=
+                                it
+                        },
+                    ).bitmap
             }
-        val px = IntArray(bitmap.width * bitmap.height)
-        bitmap.readPixels(px)
+        val px = IntArray(size = bitmap.width * bitmap.height)
+        bitmap.readPixels(buffer = px)
         val centre = px[20 * bitmap.width + 20]
         val g = (centre shr 8) and 0xFF
         val r = (centre shr 16) and 0xFF
         assertTrue(
-            g > 200 && r < 60,
-            "the embedded SVG's lime rect must paint the image slot; got argb=${centre.toUInt().toString(16)}; issues=$issues",
+            actual = g > 200 && r < 60,
+            message = "the embedded SVG's lime rect must paint the image slot; got argb=${centre.toUInt().toString(
+                radix = 16,
+            )}; issues=$issues",
         )
     }
 
@@ -59,13 +73,13 @@ class SvgImageDecodingTest {
             runBlocking {
                 VektorRasterizer
                     .rasterize(
-                        VektorParser.parse(outer).doc,
-                        PixelSize(40, 40),
+                        document = VektorParser.parse(xml = outer).doc,
+                        size = PixelSize(width = 40, height = 40),
                         assetResolver = AssetResolver { picture.encodeToByteArray() },
                     ).bitmap
             }
 
-        assertEquals(Color.Green, bitmap.toPixelMap()[37, 20])
+        assertEquals(expected = Color.Green, actual = bitmap.toPixelMap()[37, 20])
     }
 
     @Test
@@ -95,17 +109,27 @@ class SvgImageDecodingTest {
             runBlocking {
                 VektorRasterizer
                     .rasterize(
-                        VektorParser.parse(outer).doc,
-                        PixelSize(40, 40),
-                        assetResolver = DataUriAssetResolver().chain(resolver),
+                        document = VektorParser.parse(xml = outer).doc,
+                        size = PixelSize(width = 40, height = 40),
+                        assetResolver = DataUriAssetResolver().chain(other = resolver),
                     ).bitmap
             }
-        val px = IntArray(bitmap.width * bitmap.height)
-        bitmap.readPixels(px)
+        val px = IntArray(size = bitmap.width * bitmap.height)
+        bitmap.readPixels(buffer = px)
         val centre = px[20 * bitmap.width + 20]
         val alpha = (centre ushr 24) and 0xFF
-        assertEquals(List(5) { "self.svg" }, reads, "one read in the outer load and one in each of the four levels")
-        assertTrue(alpha == 0, "the recursive chain must bottom out blank; got argb=${centre.toUInt().toString(16)}")
+        assertEquals(
+            expected =
+                List(size = 5) {
+                    "self.svg"
+                },
+            actual = reads,
+            message = "one read in the outer load and one in each of the four levels",
+        )
+        assertTrue(
+            actual = alpha == 0,
+            message = "the recursive chain must bottom out blank; got argb=${centre.toUInt().toString(radix = 16)}",
+        )
     }
 
     @Test
@@ -127,19 +151,24 @@ class SvgImageDecodingTest {
                     if (href == "inner.svg") {
                         inner.encodeToByteArray()
                     } else {
-                        error("offline")
+                        error(message = "offline")
                     }
                 }
             val issues = mutableListOf<SvgIssue>()
-            VektorRasterizer.prepareSvg(VektorParser.parse(outer).doc, resolver, issues::add)
-            assertEquals(listOf("inner.svg", "broken.png"), reads)
-            assertEquals(
-                listOf(
-                    "image href 'broken.png' did not resolve (offline); leaving unresolved",
-                    "feImage href 'broken.png' did not resolve (offline); primitive disabled",
-                ),
-                issues.map { it.message },
+            VektorRasterizer.prepareSvg(
+                document = VektorParser.parse(xml = outer).doc,
+                resolver = resolver,
+                onIssue = issues::add,
             )
-            assertEquals(listOf(Severity.Warning, Severity.Warning), issues.map { it.severity })
+            assertEquals(expected = listOf("inner.svg", "broken.png"), actual = reads)
+            assertEquals(
+                expected =
+                    listOf(
+                        "image href 'broken.png' did not resolve (offline); leaving unresolved",
+                        "feImage href 'broken.png' did not resolve (offline); primitive disabled",
+                    ),
+                actual = issues.map { it.message },
+            )
+            assertEquals(expected = listOf(Severity.Warning, Severity.Warning), actual = issues.map { it.severity })
         }
 }

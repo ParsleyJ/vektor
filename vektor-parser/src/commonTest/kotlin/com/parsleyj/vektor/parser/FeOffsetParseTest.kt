@@ -27,10 +27,10 @@ class FeOffsetParseTest {
         runTest {
             val offset =
                 parseSingleOffset(
-                    """<svg><filter id="f"><feOffset dx="20" dy="40"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feOffset dx="20" dy="40"/></filter></svg>""",
                 )
-            assertFloatEquals(20f, offset.dx, message = "dx must be 20")
-            assertFloatEquals(40f, offset.dy, message = "dy must be 40")
+            assertFloatEquals(expected = 20f, actual = offset.dx, message = "dx must be 20")
+            assertFloatEquals(expected = 40f, actual = offset.dy, message = "dy must be 40")
         }
 
     // ---- dx and dy present -----------------------------------------------
@@ -46,10 +46,10 @@ class FeOffsetParseTest {
         runTest {
             val offset =
                 parseSingleOffset(
-                    """<svg><filter id="f"><feOffset/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feOffset/></filter></svg>""",
                 )
-            assertFloatEquals(0f, offset.dx, message = "absent dx must default to 0")
-            assertFloatEquals(0f, offset.dy, message = "absent dy must default to 0")
+            assertFloatEquals(expected = 0f, actual = offset.dx, message = "absent dx must default to 0")
+            assertFloatEquals(expected = 0f, actual = offset.dy, message = "absent dy must default to 0")
         }
 
     /**
@@ -60,10 +60,10 @@ class FeOffsetParseTest {
         runTest {
             val offset =
                 parseSingleOffset(
-                    """<svg><filter id="f"><feOffset dx="-15" dy="-25"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feOffset dx="-15" dy="-25"/></filter></svg>""",
                 )
-            assertFloatEquals(-15f, offset.dx, message = "dx must be -15")
-            assertFloatEquals(-25f, offset.dy, message = "dy must be -25")
+            assertFloatEquals(expected = -15f, actual = offset.dx, message = "dx must be -15")
+            assertFloatEquals(expected = -25f, actual = offset.dy, message = "dy must be -25")
         }
 
     /**
@@ -74,11 +74,11 @@ class FeOffsetParseTest {
         runTest {
             val offset =
                 parseSingleOffset(
-                    """<svg><filter id="f"><feOffset dx="2.5"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feOffset dx="2.5"/></filter></svg>""",
                 )
-            assertFloatEquals(2.5f, offset.dx, message = "dx must be 2.5")
+            assertFloatEquals(expected = 2.5f, actual = offset.dx, message = "dx must be 2.5")
             // dy absent → defaults to 0.
-            assertFloatEquals(0f, offset.dy, message = "absent dy must default to 0")
+            assertFloatEquals(expected = 0f, actual = offset.dy, message = "absent dy must default to 0")
         }
 
     /**
@@ -90,27 +90,28 @@ class FeOffsetParseTest {
         runTest {
             val offsetDxOnly =
                 parseSingleOffset(
-                    """<svg><filter id="f"><feOffset dx="30"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feOffset dx="30"/></filter></svg>""",
                 )
-            assertFloatEquals(30f, offsetDxOnly.dx, message = "dx must be 30")
-            assertFloatEquals(0f, offsetDxOnly.dy, message = "absent dy must default to 0")
+            assertFloatEquals(expected = 30f, actual = offsetDxOnly.dx, message = "dx must be 30")
+            assertFloatEquals(expected = 0f, actual = offsetDxOnly.dy, message = "absent dy must default to 0")
 
             val offsetDyOnly =
                 parseSingleOffset(
-                    """<svg><filter id="f"><feOffset dy="50"/></filter></svg>""",
+                    svg = """<svg><filter id="f"><feOffset dy="50"/></filter></svg>""",
                 )
-            assertFloatEquals(0f, offsetDyOnly.dx, message = "absent dx must default to 0")
-            assertFloatEquals(50f, offsetDyOnly.dy, message = "dy must be 50")
+            assertFloatEquals(expected = 0f, actual = offsetDyOnly.dx, message = "absent dx must default to 0")
+            assertFloatEquals(expected = 50f, actual = offsetDyOnly.dy, message = "dy must be 50")
         }
 
     private suspend fun parseSingleOffset(svg: String): FilterPrimitive.Offset {
-        val result = VektorParser.parse(svg)
+        val result = VektorParser.parse(xml = svg)
         val filter =
             assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
+                value =
+                    result.doc.root.children
+                        .single(),
             )
-        return assertIs<FilterPrimitive.Offset>(filter.primitives.single())
+        return assertIs<FilterPrimitive.Offset>(value = filter.primitives.single())
     }
 }
 
@@ -124,10 +125,11 @@ private fun assertFloatEquals(
     eps: Float = 0.0001f,
     message: String? = null,
 ) {
-    val diff = abs(expected - actual)
+    val diff = abs(x = expected - actual)
     assertTrue(
-        diff <= eps,
-        (message?.let { "$it: " } ?: "") +
-            "expected $actual ≈ $expected (tolerance $eps, diff=$diff)",
+        actual = diff <= eps,
+        message =
+            (message?.let { "$it: " } ?: "") +
+                "expected $actual ≈ $expected (tolerance $eps, diff=$diff)",
     )
 }

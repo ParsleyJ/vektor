@@ -29,8 +29,12 @@ class TemporaryBitmapsTest {
         runTest {
             DRAWINGS.forEach { drawing ->
                 val name = drawing.key
-                val prepared = prepare(drawing.value)
-                assertEquals(emptyMap(), leftBehind { pixelsOf(prepared) }, name)
+                val prepared = prepare(body = drawing.value)
+                assertEquals(
+                    expected = emptyMap(),
+                    actual = leftBehind { pixelsOf(prepared = prepared) },
+                    message = name,
+                )
             }
         }
 
@@ -39,10 +43,10 @@ class TemporaryBitmapsTest {
         runTest {
             DRAWINGS.forEach { drawing ->
                 val name = drawing.key
-                val prepared = prepare(drawing.value)
-                val direct = pixelsOf(prepared)
-                assertTrue(direct.any { it != 0.toByte() }, "$name draws something")
-                assertContentEquals(direct, recordedPixelsOf(prepared), name)
+                val prepared = prepare(body = drawing.value)
+                val direct = pixelsOf(prepared = prepared)
+                assertTrue(actual = direct.any { it != 0.toByte() }, message = "$name draws something")
+                assertContentEquals(expected = direct, actual = recordedPixelsOf(prepared = prepared), message = name)
             }
         }
 }
@@ -56,12 +60,14 @@ private const val RECTANGLE = """<rect width="60" height="60""""
 /** Filters with a fragment as the picture: alone, cut to a subregion, and inside a graph with shared and disabled nodes. */
 private val DRAWINGS: Map<String, String> =
     mapOf(
-        "pattern" to """<pattern id="p" width="7" height="7" patternUnits="userSpaceOnUse">$SQUARE</pattern>$RECTANGLE fill="url(#p)"/>""",
+        "pattern" to
+            """<pattern id="p" width="7" height="7" patternUnits="userSpaceOnUse">$SQUARE</pattern>$RECTANGLE fill="url(#p)"/>""",
         "nested pattern" to
             """<pattern id="q" width="3" height="3" patternUnits="userSpaceOnUse"><circle r="2" fill="#07c"/></pattern>""" +
             """<pattern id="p" width="9.5" height="9.5" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="url(#q)"/>""" +
             """</pattern>$RECTANGLE stroke="url(#p)" stroke-width="30" fill="none"/>""",
-        "fragment" to """<defs>$SQUARE</defs><filter id="f"><feImage href="#r"/></filter>$RECTANGLE filter="url(#f)"/>""",
+        "fragment" to
+            """<defs>$SQUARE</defs><filter id="f"><feImage href="#r"/></filter>$RECTANGLE filter="url(#f)"/>""",
         "cut fragment" to
             """<defs>$SQUARE</defs><filter id="f"><feImage href="#r" width="15" height="12"/></filter>$RECTANGLE filter="url(#f)"/>""",
         "fragment in a graph" to
@@ -72,29 +78,43 @@ private val DRAWINGS: Map<String, String> =
 
 private suspend fun prepare(body: String): PreparedSvg {
     val text = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $SIZE $SIZE">$body</svg>"""
-    return VektorRasterizer.prepareSvg(VektorParser.parse(text).doc.let(::assertNotNull), DataUriAssetResolver())
+    return VektorRasterizer.prepareSvg(
+        document = VektorParser.parse(xml = text).doc.let(block = ::assertNotNull),
+        resolver = DataUriAssetResolver(),
+    )
 }
 
 private fun PreparedSvg.drawInto(canvas: Canvas) {
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(SIZE.toFloat(), SIZE.toFloat())) {
-        draw(this, Affine.identity(), textMeasurer = null)
+    CanvasDrawScope().draw(
+        density = Density(density = 1f),
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = canvas,
+        size = Size(width = SIZE.toFloat(), height = SIZE.toFloat()),
+    ) {
+        draw(scope = this, fit = Affine.identity(), textMeasurer = null)
     }
 }
 
-private fun pixelsOf(prepared: PreparedSvg): ByteArray = pixels { prepared.drawInto(it.asComposeCanvas()) }
+private fun pixelsOf(prepared: PreparedSvg): ByteArray = pixels { prepared.drawInto(canvas = it.asComposeCanvas()) }
 
 private fun recordedPixelsOf(prepared: PreparedSvg): ByteArray {
     val recorder = PictureRecorder()
-    prepared.drawInto(recorder.beginRecording(SkiaRect.makeWH(SIZE.toFloat(), SIZE.toFloat())).asComposeCanvas())
+    prepared.drawInto(
+        canvas =
+            recorder
+                .beginRecording(
+                    bounds = SkiaRect.makeWH(w = SIZE.toFloat(), h = SIZE.toFloat()),
+                ).asComposeCanvas(),
+    )
     val picture = recorder.finishRecordingAsPicture()
-    return pixels { it.drawPicture(picture) }
+    return pixels { it.drawPicture(picture = picture) }
 }
 
 private fun pixels(draw: (SkiaCanvas) -> Unit): ByteArray =
     Bitmap().use { bitmap ->
-        bitmap.allocN32Pixels(SIZE, SIZE)
-        SkiaCanvas(bitmap).use(draw)
-        bitmap.readPixels().let(::assertNotNull)
+        bitmap.allocN32Pixels(width = SIZE, height = SIZE)
+        SkiaCanvas(bitmap = bitmap).use(block = draw)
+        bitmap.readPixels().let(block = ::assertNotNull)
     }
 
 /** The native objects that hold pixels and are left open after [block], by class. */

@@ -34,37 +34,65 @@ class SlotRecompositionTest {
     fun content_and_geometry_change_do_not_redraw_template() =
         runComposeUiTest {
             val instrumentation = VektorInstrumentation()
-            var x by mutableFloatStateOf(MOVE_START)
+            var x by mutableFloatStateOf(value = MOVE_START)
             mainClock.autoAdvance = false
             setContent {
-                CompositionLocalProvider(LocalVektorInstrumentation provides instrumentation) {
-                    Canvas100(BASE) {
-                        Slot("blink", SlotPlacement.Above("base"), geometry = { SlotGeometry(Rect(10f, 10f, 30f, 30f)) }) { Blinker() }
-                        Slot("move", SlotPlacement.Above("base"), geometry = { SlotGeometry(Rect(x, 60f, 30f, 30f)) }) { Fill(SlotBlue) }
+                CompositionLocalProvider(value = LocalVektorInstrumentation provides instrumentation) {
+                    Canvas100(svg = BASE) {
+                        Slot(key = "blink", placement = SlotPlacement.Above(id = "base"), geometry = {
+                            SlotGeometry(box = Rect(x = 10f, y = 10f, width = 30f, height = 30f))
+                        }) { Blinker() }
+                        Slot(key = "move", placement = SlotPlacement.Above(id = "base"), geometry = {
+                            SlotGeometry(box = Rect(x = x, y = 60f, width = 30f, height = 30f))
+                        }) { Fill(color = SlotBlue) }
                     }
                 }
             }
-            repeat(WARMUP_FRAMES) { mainClock.advanceTimeByFrame() }
+            repeat(times = WARMUP_FRAMES) { mainClock.advanceTimeByFrame() }
             val draws = instrumentation.templateDraws
             val projections = instrumentation.projections
             val splices = instrumentation.splices
-            pixels("c").assertColorAt(20f, 75f, SlotBlue, TOLERANCE, "moving slot at its start")
+            pixels(
+                tag = "c",
+            ).assertColorAt(
+                x = 20f,
+                y = 75f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "moving slot at its start",
+            )
 
-            repeat(FRAMES) { mainClock.advanceTimeByFrame() }
-            val blink = pixels("c").at(25f, 25f)
+            repeat(times = FRAMES) { mainClock.advanceTimeByFrame() }
+            val blink = pixels(tag = "c").at(x = 25f, y = 25f)
             mainClock.advanceTimeByFrame()
-            assertNotEquals(blink, pixels("c").at(25f, 25f), "the animated content refreshed")
-            repeat(FRAMES) { frame ->
+            assertNotEquals(
+                illegal = blink,
+                actual = pixels(tag = "c").at(x = 25f, y = 25f),
+                message = "the animated content refreshed",
+            )
+            repeat(times = FRAMES) { frame ->
                 x = MOVE_START + frame * MOVE_STEP
                 mainClock.advanceTimeByFrame()
             }
-            val after = pixels("c")
-            after.assertColorAt(20f, 75f, Color.Green, TOLERANCE, "moving slot left its start")
-            after.assertColorAt(65f, 75f, SlotBlue, TOLERANCE, "moving slot at its end")
+            val after = pixels(tag = "c")
+            after.assertColorAt(
+                x = 20f,
+                y = 75f,
+                expected = Color.Green,
+                tolerance = TOLERANCE,
+                what = "moving slot left its start",
+            )
+            after.assertColorAt(
+                x = 65f,
+                y = 75f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "moving slot at its end",
+            )
 
-            assertEquals(draws, instrumentation.templateDraws, "template draws")
-            assertEquals(projections, instrumentation.projections, "projections")
-            assertEquals(splices, instrumentation.splices, "splices")
+            assertEquals(expected = draws, actual = instrumentation.templateDraws, message = "template draws")
+            assertEquals(expected = projections, actual = instrumentation.projections, message = "projections")
+            assertEquals(expected = splices, actual = instrumentation.splices, message = "splices")
         }
 
     /**
@@ -75,33 +103,57 @@ class SlotRecompositionTest {
     fun one_slot_recomposes_alone() =
         runComposeUiTest {
             val counts = mutableMapOf("a" to 0, "b" to 0)
-            var tint by mutableStateOf(SlotBlue)
-            var x by mutableFloatStateOf(10f)
+            var tint by mutableStateOf(value = SlotBlue)
+            var x by mutableFloatStateOf(value = 10f)
             setContent {
-                Canvas100(BASE) {
-                    Slot("a", SlotPlacement.Above("base"), geometry = { SlotGeometry(Rect(x, 10f, 30f, 30f)) }) {
-                        CountedFill("a", tint, counts)
+                Canvas100(svg = BASE) {
+                    Slot(key = "a", placement = SlotPlacement.Above(id = "base"), geometry = {
+                        SlotGeometry(box = Rect(x = x, y = 10f, width = 30f, height = 30f))
+                    }) {
+                        CountedFill(name = "a", color = tint, counts = counts)
                     }
-                    Slot("b", SlotPlacement.Above("base"), geometry = { SlotGeometry(Rect(10f, 60f, 30f, 30f)) }) {
-                        CountedFill("b", Color.Red, counts)
+                    Slot(key = "b", placement = SlotPlacement.Above(id = "base"), geometry = {
+                        SlotGeometry(box = Rect(x = 10f, y = 60f, width = 30f, height = 30f))
+                    }) {
+                        CountedFill(name = "b", color = Color.Red, counts = counts)
                     }
                 }
             }
             waitForIdle()
-            val a = counts.getValue("a")
-            val b = counts.getValue("b")
+            val a = counts.getValue(key = "a")
+            val b = counts.getValue(key = "b")
 
             tint = Color.Yellow
             waitForIdle()
-            pixels("c").assertColorAt(25f, 25f, Color.Yellow, TOLERANCE, "A's new content")
-            assertEquals(a + 1, counts.getValue("a"), "A recomposed once for its content")
-            assertEquals(b, counts.getValue("b"), "B did not recompose for A's content")
+            pixels(
+                tag = "c",
+            ).assertColorAt(x = 25f, y = 25f, expected = Color.Yellow, tolerance = TOLERANCE, what = "A's new content")
+            assertEquals(
+                expected = a + 1,
+                actual = counts.getValue(key = "a"),
+                message = "A recomposed once for its content",
+            )
+            assertEquals(
+                expected = b,
+                actual = counts.getValue(key = "b"),
+                message = "B did not recompose for A's content",
+            )
 
             x = 50f
             waitForIdle()
-            pixels("c").assertColorAt(65f, 25f, Color.Yellow, TOLERANCE, "A moved")
-            assertEquals(a + 1, counts.getValue("a"), "A did not recompose for its geometry")
-            assertEquals(b, counts.getValue("b"), "B did not recompose for A's geometry")
+            pixels(
+                tag = "c",
+            ).assertColorAt(x = 65f, y = 25f, expected = Color.Yellow, tolerance = TOLERANCE, what = "A moved")
+            assertEquals(
+                expected = a + 1,
+                actual = counts.getValue(key = "a"),
+                message = "A did not recompose for its geometry",
+            )
+            assertEquals(
+                expected = b,
+                actual = counts.getValue(key = "b"),
+                message = "B did not recompose for A's geometry",
+            )
         }
 }
 
@@ -117,17 +169,18 @@ private const val BASE =
 /** Solid content that alternates blue and yellow on every frame. */
 @Composable
 private fun Blinker() {
-    val frames by produceState(0) {
+    val frames by produceState(initialValue = 0) {
         while (true) {
             withFrameMillis { value++ }
         }
     }
     Fill(
-        if (frames % 2 == 0) {
-            SlotBlue
-        } else {
-            Color.Yellow
-        },
+        color =
+            if (frames % 2 == 0) {
+                SlotBlue
+            } else {
+                Color.Yellow
+            },
     )
 }
 
@@ -138,6 +191,6 @@ private fun CountedFill(
     color: Color,
     counts: MutableMap<String, Int>,
 ) {
-    SideEffect { counts[name] = counts.getValue(name) + 1 }
-    Fill(color)
+    SideEffect { counts[name] = counts.getValue(key = name) + 1 }
+    Fill(color = color)
 }

@@ -249,26 +249,26 @@ internal fun parseSvgEnableBackground(raw: String): EnableBackground? {
     if (tokens.first().lowercase() != NEW_BACKDROP_KEYWORD) {
         return null
     }
-    return parseNewBackdrop(tokens)
+    return parseNewBackdrop(tokens = tokens)
 }
 
 /** The `new` form of [parseSvgEnableBackground]: bare, or with its four region components. */
 private fun parseNewBackdrop(tokens: List<String>): EnableBackground? {
     if (tokens.size == 1) {
-        return EnableBackground.New(null)
+        return EnableBackground.New(region = null)
     }
     if (tokens.size != REGION_COMPONENT_COUNT + 1) {
         return null
     }
-    val x = parseSvgFloat(tokens[REGION_X_INDEX])
-    val y = parseSvgFloat(tokens[REGION_Y_INDEX])
-    val width = parseSvgFloat(tokens[REGION_WIDTH_INDEX])
-    val height = parseSvgFloat(tokens[REGION_HEIGHT_INDEX])
+    val x = parseSvgFloat(raw = tokens[REGION_X_INDEX])
+    val y = parseSvgFloat(raw = tokens[REGION_Y_INDEX])
+    val width = parseSvgFloat(raw = tokens[REGION_WIDTH_INDEX])
+    val height = parseSvgFloat(raw = tokens[REGION_HEIGHT_INDEX])
     if (x == null || y == null || width == null || height == null) {
         return null
     }
     if (x.isFinite() && y.isFinite() && width.isFinite() && height.isFinite() && width > 0f && height > 0f) {
-        return EnableBackground.New(Rect(x, y, width, height))
+        return EnableBackground.New(region = Rect(x = x, y = y, width = width, height = height))
     }
     return null
 }

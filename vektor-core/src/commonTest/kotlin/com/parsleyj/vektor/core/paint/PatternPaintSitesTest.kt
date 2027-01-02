@@ -45,8 +45,8 @@ class PatternPaintSitesTest {
             Build.pattern(
                 id = "pat",
                 tile = persistentListOf(tileChild),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val refRect =
             Build.rect(
@@ -56,35 +56,38 @@ class PatternPaintSitesTest {
                 height = 30f,
                 style =
                     Style(
-                        fill = Paint.Ref("pat"),
-                        stroke = Paint.Ref("pat"),
+                        fill = Paint.Ref(id = "pat"),
+                        stroke = Paint.Ref(id = "pat"),
                         strokeWidth = 2f,
                     ),
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 100f),
-                    children = persistentListOf(pat, refRect),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
+                        children = persistentListOf(pat, refRect),
+                    ),
             )
         val issues = mutableListOf<SvgIssue>()
-        val renderables = VektorPipeline.renderTree(doc, onIssue = { issues += it })
+        val renderables = VektorPipeline.renderTree(document = doc, onIssue = { issues += it })
 
-        assertTrue(issues.isEmpty(), "no issues expected; got $issues")
-        val root = asContainer(renderables.single())
-        val leaf = asPathLike(root.children.single())
+        assertTrue(actual = issues.isEmpty(), message = "no issues expected; got $issues")
+        val root = asContainer(node = renderables.single())
+        val leaf = asPathLike(node = root.children.single())
 
         assertIs<ResolvedPaint.Pattern>(
-            leaf.fill,
-            "fill=url(#pat) must resolve to Pattern. " +
-                "FAILS at scaffold: resolvePattern stub returns None.",
+            value = leaf.fill,
+            message =
+                "fill=url(#pat) must resolve to Pattern. " +
+                    "FAILS at scaffold: resolvePattern stub returns None.",
         )
-        val stroke = leaf.stroke.let { assertNotNull(it, "stroke must be non-null") }
+        val stroke = leaf.stroke.let { assertNotNull(actual = it, message = "stroke must be non-null") }
         assertIs<ResolvedPaint.Pattern>(
-            stroke.paint,
-            "stroke=url(#pat) must resolve to Pattern. " +
-                "FAILS at scaffold: resolvePattern stub returns None.",
+            value = stroke.paint,
+            message =
+                "stroke=url(#pat) must resolve to Pattern. " +
+                    "FAILS at scaffold: resolvePattern stub returns None.",
         )
     }
 
@@ -95,8 +98,8 @@ class PatternPaintSitesTest {
             Build.pattern(
                 id = "pat",
                 tile = persistentListOf(tileChild),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val refRect =
             Build.rect(
@@ -106,30 +109,32 @@ class PatternPaintSitesTest {
                 height = 30f,
                 style =
                     Style(
-                        fill = Paint.Ref("pat"),
-                        stroke = Paint.Ref("pat"),
+                        fill = Paint.Ref(id = "pat"),
+                        stroke = Paint.Ref(id = "pat"),
                         strokeWidth = 2f,
                     ),
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 100f),
-                    children = persistentListOf(pat, refRect),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
+                        children = persistentListOf(pat, refRect),
+                    ),
             )
         val issues = mutableListOf<SvgIssue>()
-        val renderables = VektorPipeline.renderTree(doc, onIssue = { issues += it })
-        val root = asContainer(renderables.single())
-        val leaf = asPathLike(root.children.single())
+        val renderables = VektorPipeline.renderTree(document = doc, onIssue = { issues += it })
+        val root = asContainer(node = renderables.single())
+        val leaf = asPathLike(node = root.children.single())
 
-        val fillPat = assertIs<ResolvedPaint.Pattern>(leaf.fill)
-        val strokePat = assertIs<ResolvedPaint.Pattern>(leaf.stroke.let { assertNotNull(it) }.paint)
+        val fillPat = assertIs<ResolvedPaint.Pattern>(value = leaf.fill)
+        val strokePat = assertIs<ResolvedPaint.Pattern>(value = leaf.stroke.let { assertNotNull(actual = it) }.paint)
         assertEquals(
-            fillPat.tile.size,
-            strokePat.tile.size,
-            "fill and stroke Pattern tile sizes must match (no shared mutable bleed). " +
-                "FAILS at scaffold: both resolve to None.",
+            expected = fillPat.tile.size,
+            actual = strokePat.tile.size,
+            message =
+                "fill and stroke Pattern tile sizes must match (no shared mutable bleed). " +
+                    "FAILS at scaffold: both resolve to None.",
         )
     }
 
@@ -147,21 +152,21 @@ class PatternPaintSitesTest {
                 y = 0f,
                 width = 5f,
                 height = 5f,
-                style = Style(fill = Paint.Ref("inner")),
+                style = Style(fill = Paint.Ref(id = "inner")),
             )
         val innerPat =
             Build.pattern(
                 id = "inner",
                 tile = persistentListOf(innerTileRect),
-                width = Length(5f, LengthUnit.USER),
-                height = Length(5f, LengthUnit.USER),
+                width = Length(value = 5f, unit = LengthUnit.USER),
+                height = Length(value = 5f, unit = LengthUnit.USER),
             )
         val outerPat =
             Build.pattern(
                 id = "outer",
                 tile = persistentListOf(innerTileChild),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val refRect =
             Build.rect(
@@ -169,35 +174,37 @@ class PatternPaintSitesTest {
                 y = 20f,
                 width = 40f,
                 height = 30f,
-                style = Style(fill = Paint.Ref("outer")),
+                style = Style(fill = Paint.Ref(id = "outer")),
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 100f),
-                    children = persistentListOf(innerPat, outerPat, refRect),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
+                        children = persistentListOf(innerPat, outerPat, refRect),
+                    ),
             )
-        val resolution = resolvePat(doc, refId = "outer")
+        val resolution = resolvePat(doc = doc, refId = "outer")
         val paint = resolution.paint
         val issues = resolution.issues
 
-        assertTrue(issues.isEmpty(), "nested non-cyclic pattern must not warn; got $issues")
+        assertTrue(actual = issues.isEmpty(), message = "nested non-cyclic pattern must not warn; got $issues")
         val outerPattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "outer fill must resolve to Pattern. " +
-                    "FAILS at scaffold: resolvePattern stub returns None.",
+                value = paint,
+                message =
+                    "outer fill must resolve to Pattern. " +
+                        "FAILS at scaffold: resolvePattern stub returns None.",
             )
         assertEquals(
-            1,
-            outerPattern.tile.size,
-            "outer tile must have 1 projected Renderable.",
+            expected = 1,
+            actual = outerPattern.tile.size,
+            message = "outer tile must have 1 projected Renderable.",
         )
-        val innerLeaf = asPathLike(outerPattern.tile.single())
+        val innerLeaf = asPathLike(node = outerPattern.tile.single())
         assertIs<ResolvedPaint.Pattern>(
-            innerLeaf.fill,
-            "inner tile rect filled with url(#inner) must carry nested Pattern.",
+            value = innerLeaf.fill,
+            message = "inner tile rect filled with url(#inner) must carry nested Pattern.",
         )
     }
     // =========================================================================
@@ -219,13 +226,13 @@ class PatternPaintSitesTest {
                 y = 20f,
                 width = 40f,
                 height = 30f,
-                style = Style(fill = Paint.Ref("pat")),
+                style = Style(fill = Paint.Ref(id = "pat")),
             )
 
         val doc =
             Build
                 .document {
-                    svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                    svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                         // Place the pattern via the defs block; defs {} uses a
                         // ContainerScope whose .children list is internal.
                         // We build the defs manually and insert it.
@@ -235,50 +242,54 @@ class PatternPaintSitesTest {
                     patternNode =
                         Build.pattern(
                             id = "pat",
-                            width = Length(10f, LengthUnit.USER),
-                            height = Length(10f, LengthUnit.USER),
+                            width = Length(value = 10f, unit = LengthUnit.USER),
+                            height = Length(value = 10f, unit = LengthUnit.USER),
                             patternUnits = PatternUnits.USER_SPACE_ON_USE,
                         )
                     SvgDocument.fromRoot(
-                        Build.svg(
-                            viewBox = Rect(0f, 0f, 200f, 100f),
-                            children = persistentListOf(patternNode, refRect),
-                        ),
+                        root =
+                            Build.svg(
+                                viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
+                                children = persistentListOf(patternNode, refRect),
+                            ),
                     )
                 }
 
-        val paint1 = resolvePat(doc).paint
+        val paint1 = resolvePat(doc = doc).paint
         val tileRect1 =
             assertIs<ResolvedPaint.Pattern>(
-                paint1,
-                "first projection must produce Pattern. " +
-                    "FAILS at scaffold: resolvePattern stub returns None.",
+                value = paint1,
+                message =
+                    "first projection must produce Pattern. " +
+                        "FAILS at scaffold: resolvePattern stub returns None.",
             ).tileRect
 
         val updatedPattern =
             Build.pattern(
                 id = "pat",
-                width = Length(20f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 20f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
                 patternUnits = PatternUnits.USER_SPACE_ON_USE,
             )
-        val mutatedDoc = doc.replace(patternNode.nodeId, updatedPattern)
+        val mutatedDoc = doc.replace(nodeId = patternNode.nodeId, new = updatedPattern)
 
-        val paint2 = resolvePat(mutatedDoc).paint
+        val paint2 = resolvePat(doc = mutatedDoc).paint
         val tileRect2 =
             assertIs<ResolvedPaint.Pattern>(
-                paint2,
-                "second projection must produce Pattern. " +
-                    "FAILS at scaffold: resolvePattern stub returns None.",
+                value = paint2,
+                message =
+                    "second projection must produce Pattern. " +
+                        "FAILS at scaffold: resolvePattern stub returns None.",
             ).tileRect
 
-        assertEquals(10f, tileRect1.width, "first projection: tileRect.width must be 10")
+        assertEquals(expected = 10f, actual = tileRect1.width, message = "first projection: tileRect.width must be 10")
         assertEquals(
-            20f,
-            tileRect2.width,
-            "after replacing the pattern node, tileRect.width must change to 20. " +
-                "Pins defs-epoch invalidation. " +
-                "FAILS at scaffold: resolvePattern stub returns None.",
+            expected = 20f,
+            actual = tileRect2.width,
+            message =
+                "after replacing the pattern node, tileRect.width must change to 20. " +
+                    "Pins defs-epoch invalidation. " +
+                    "FAILS at scaffold: resolvePattern stub returns None.",
         )
     }
 
@@ -293,8 +304,8 @@ class PatternPaintSitesTest {
             Build.pattern(
                 id = "pat",
                 tile = persistentListOf(tileChild),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val refRect =
             Build.rect(
@@ -302,26 +313,28 @@ class PatternPaintSitesTest {
                 y = 0f,
                 width = 100f,
                 height = 100f,
-                style = Style(fill = Paint.Ref("pat")),
+                style = Style(fill = Paint.Ref(id = "pat")),
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 100f, 100f),
-                    children = persistentListOf(pat, refRect),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                        children = persistentListOf(pat, refRect),
+                    ),
             )
         val issues = mutableListOf<SvgIssue>()
-        val renderables = VektorPipeline.renderTree(doc, onIssue = { issues += it })
+        val renderables = VektorPipeline.renderTree(document = doc, onIssue = { issues += it })
 
-        assertTrue(issues.isEmpty(), "E2E must not warn; got $issues")
-        val root = asContainer(renderables.single())
-        val leaf = asPathLike(root.children.single())
+        assertTrue(actual = issues.isEmpty(), message = "E2E must not warn; got $issues")
+        val root = asContainer(node = renderables.single())
+        val leaf = asPathLike(node = root.children.single())
 
         assertIs<ResolvedPaint.Pattern>(
-            leaf.fill,
-            "E2E: leaf.fill must be ResolvedPaint.Pattern. " +
-                "FAILS at scaffold: resolvePattern stub returns None.",
+            value = leaf.fill,
+            message =
+                "E2E: leaf.fill must be ResolvedPaint.Pattern. " +
+                    "FAILS at scaffold: resolvePattern stub returns None.",
         )
     }
 }

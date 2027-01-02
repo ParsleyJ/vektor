@@ -52,21 +52,21 @@ internal fun styleAttributes(
     report: (String) -> Unit,
 ): List<XmlAttribute> =
     buildList {
-        strokeAndFill(style, report)
-        attr(clipPathProp.cssName, style.clipPath?.let { clipPath(it, report) })
-        attr(clipRuleProp.cssName, style.clipRule?.name?.lowercase())
-        attr(clipProp.cssName, style.clip?.let(::clip))
-        attr(filterProp.cssName, style.filter?.let { filter(it, report) })
-        attr(maskProp.cssName, style.mask?.let { mask(it, report) })
-        attr(maskTypeProp.cssName, style.maskType?.name?.let(::keyword))
-        fontAndDecoration(style)
-        visibilityAndRendering(style, report)
-        attr(transformOriginProp.cssName, style.transformOrigin?.let(::transformOrigin))
-        directionAndBaseline(style)
-        attr(vectorEffectProp.cssName, style.vectorEffect?.name?.let(::keyword))
-        viewportFill(style, report)
-        enableBackground(style)
-        attr("style", cssDeclarations(style))
+        strokeAndFill(style = style, report = report)
+        attr(name = clipPathProp.cssName, value = style.clipPath?.let { clipPath(c = it, report = report) })
+        attr(name = clipRuleProp.cssName, value = style.clipRule?.name?.lowercase())
+        attr(name = clipProp.cssName, value = style.clip?.let(block = ::clip))
+        attr(name = filterProp.cssName, value = style.filter?.let { filter(f = it, report = report) })
+        attr(name = maskProp.cssName, value = style.mask?.let { mask(m = it, report = report) })
+        attr(name = maskTypeProp.cssName, value = style.maskType?.name?.let(block = ::keyword))
+        fontAndDecoration(style = style)
+        visibilityAndRendering(style = style, report = report)
+        attr(name = transformOriginProp.cssName, value = style.transformOrigin?.let(block = ::transformOrigin))
+        directionAndBaseline(style = style)
+        attr(name = vectorEffectProp.cssName, value = style.vectorEffect?.name?.let(block = ::keyword))
+        viewportFill(style = style, report = report)
+        enableBackground(style = style)
+        attr(name = "style", value = cssDeclarations(style = style))
     }
 
 private const val CONTEXT_FILL_KEYWORD: String = "context-fill"
@@ -78,45 +78,73 @@ private fun MutableList<XmlAttribute>.strokeAndFill(
     style: Style,
     report: (String) -> Unit,
 ) {
-    attr(fillProp.cssName, style.fill?.let { paint(it, fillProp.cssName, report) })
-    attr(strokeProp.cssName, style.stroke?.let { paint(it, strokeProp.cssName, report) })
-    attr(strokeWidthProp.cssName, style.strokeWidth?.let(::num))
-    attr(strokeLineCapProp.cssName, style.strokeLineCap?.name?.lowercase())
-    attr(strokeLineJoinProp.cssName, style.strokeLineJoin?.name?.lowercase())
-    attr(strokeMiterLimitProp.cssName, style.strokeMiterLimit?.let(::num))
     attr(
-        strokeDashArrayProp.cssName,
-        style.strokeDashArray?.let {
-            if (it.isEmpty()) {
-                NONE_KEYWORD
-            } else {
-                numList(it)
-            }
-        },
+        name = fillProp.cssName,
+        value = style.fill?.let { paint(p = it, property = fillProp.cssName, report = report) },
     )
-    attr(strokeDashOffsetProp.cssName, style.strokeDashOffset?.let(::num))
-    attr(fillOpacityProp.cssName, style.fillOpacity?.let(::num))
-    attr(strokeOpacityProp.cssName, style.strokeOpacity?.let(::num))
-    attr(opacityProp.cssName, style.opacity?.let(::num))
-    attr(fillRuleProp.cssName, style.fillRule?.name?.lowercase())
-    attr(colorProp.cssName, style.color?.let(::color))
+    attr(
+        name = strokeProp.cssName,
+        value =
+            style.stroke?.let {
+                paint(p = it, property = strokeProp.cssName, report = report)
+            },
+    )
+    attr(name = strokeWidthProp.cssName, value = style.strokeWidth?.let(block = ::num))
+    attr(name = strokeLineCapProp.cssName, value = style.strokeLineCap?.name?.lowercase())
+    attr(name = strokeLineJoinProp.cssName, value = style.strokeLineJoin?.name?.lowercase())
+    attr(name = strokeMiterLimitProp.cssName, value = style.strokeMiterLimit?.let(block = ::num))
+    attr(
+        name = strokeDashArrayProp.cssName,
+        value =
+            style.strokeDashArray?.let {
+                if (it.isEmpty()) {
+                    NONE_KEYWORD
+                } else {
+                    numList(values = it)
+                }
+            },
+    )
+    attr(name = strokeDashOffsetProp.cssName, value = style.strokeDashOffset?.let(block = ::num))
+    attr(name = fillOpacityProp.cssName, value = style.fillOpacity?.let(block = ::num))
+    attr(name = strokeOpacityProp.cssName, value = style.strokeOpacity?.let(block = ::num))
+    attr(name = opacityProp.cssName, value = style.opacity?.let(block = ::num))
+    attr(name = fillRuleProp.cssName, value = style.fillRule?.name?.lowercase())
+    attr(name = colorProp.cssName, value = style.color?.let(block = ::color))
 }
 
 private fun MutableList<XmlAttribute>.visibilityAndRendering(
     style: Style,
     report: (String) -> Unit,
 ) {
-    attr(displayProp.cssName, style.display?.name?.lowercase())
-    attr(visibilityProp.cssName, style.visibility?.name?.lowercase())
-    attr(paintOrderProp.cssName, style.paintOrder?.let { paintOrder(it, report) })
-    attr(markerStartProp.cssName, style.markerStart?.let { markerValue(it, markerStartProp.cssName, report) })
-    attr(markerMidProp.cssName, style.markerMid?.let { markerValue(it, markerMidProp.cssName, report) })
-    attr(markerEndProp.cssName, style.markerEnd?.let { markerValue(it, markerEndProp.cssName, report) })
-    attr(colorInterpolationProp.cssName, style.colorInterpolation?.let(::colorInterpolation))
-    filterColorSpace(style.colorInterpolationLinear)
-    attr(imageRenderingProp.cssName, style.imageRendering?.name?.lowercase())
-    attr(shapeRenderingProp.cssName, style.shapeRendering?.let(::shapeRendering))
-    attr(overflowProp.cssName, style.overflow?.name?.lowercase())
+    attr(name = displayProp.cssName, value = style.display?.name?.lowercase())
+    attr(name = visibilityProp.cssName, value = style.visibility?.name?.lowercase())
+    attr(name = paintOrderProp.cssName, value = style.paintOrder?.let { paintOrder(slots = it, report = report) })
+    attr(
+        name = markerStartProp.cssName,
+        value =
+            style.markerStart?.let {
+                markerValue(id = it, property = markerStartProp.cssName, report = report)
+            },
+    )
+    attr(
+        name = markerMidProp.cssName,
+        value =
+            style.markerMid?.let {
+                markerValue(id = it, property = markerMidProp.cssName, report = report)
+            },
+    )
+    attr(
+        name = markerEndProp.cssName,
+        value =
+            style.markerEnd?.let {
+                markerValue(id = it, property = markerEndProp.cssName, report = report)
+            },
+    )
+    attr(name = colorInterpolationProp.cssName, value = style.colorInterpolation?.let(block = ::colorInterpolation))
+    filterColorSpace(isLinear = style.colorInterpolationLinear)
+    attr(name = imageRenderingProp.cssName, value = style.imageRendering?.name?.lowercase())
+    attr(name = shapeRenderingProp.cssName, value = style.shapeRendering?.let(block = ::shapeRendering))
+    attr(name = overflowProp.cssName, value = style.overflow?.name?.lowercase())
 }
 
 private fun markerValue(
@@ -127,7 +155,7 @@ private fun markerValue(
     if (id.isEmpty()) {
         NONE_KEYWORD
     } else {
-        url(id, property, report)
+        url(id = id, property = property, report = report)
     }
 
 /** `viewport-fill`, with the alpha of its colour in `viewport-fill-opacity`: no element inherits either of them. */
@@ -135,11 +163,17 @@ private fun MutableList<XmlAttribute>.viewportFill(
     style: Style,
     report: (String) -> Unit,
 ) {
-    val translucent = style.viewportFill?.let(::translucentColor)
-    val fill = translucent?.let { Paint.Solid(it.copy(a = 1f)) } ?: style.viewportFill
+    val translucent = style.viewportFill?.let(block = ::translucentColor)
+    val fill = translucent?.let { Paint.Solid(color = it.copy(a = 1f)) } ?: style.viewportFill
     val opacity = translucent?.let { (style.viewportFillOpacity ?: 1f) * it.a } ?: style.viewportFillOpacity
-    attr(viewportFillProp.cssName, fill?.let { paint(it, viewportFillProp.cssName, report) })
-    attr(viewportFillOpacityProp.cssName, opacity?.let(::num))
+    attr(
+        name = viewportFillProp.cssName,
+        value =
+            fill?.let {
+                paint(p = it, property = viewportFillProp.cssName, report = report)
+            },
+    )
+    attr(name = viewportFillOpacityProp.cssName, value = opacity?.let(block = ::num))
 }
 
 /** The layers in order, or null (reported) when one is missing: CSS paints a layer that it does not name last. */
@@ -151,7 +185,7 @@ private fun paintOrder(
         report("drops unsupported property 'paint-order' (not all three layers, each once)")
         return null
     }
-    return slots.joinToString(" ") { keyword(it.name) }
+    return slots.joinToString(separator = " ") { keyword(name = it.name) }
 }
 
 /** `color-interpolation-filters`, where the element sets it. */
@@ -162,7 +196,7 @@ internal fun MutableList<XmlAttribute>.filterColorSpace(isLinear: Boolean?) {
             false -> ColorInterpolation.SRGB
             null -> null
         }
-    attr(filterColorInterpolationProp.cssName, space?.let(::colorInterpolation))
+    attr(name = filterColorInterpolationProp.cssName, value = space?.let(block = ::colorInterpolation))
 }
 
 internal fun colorInterpolation(c: ColorInterpolation): String =
@@ -184,7 +218,7 @@ private fun paint(
 ): String? =
     when (p) {
         is Paint.Solid -> {
-            color(p.color)
+            color(c = p.color)
         }
 
         is Paint.None -> {
@@ -196,10 +230,10 @@ private fun paint(
         }
 
         is Paint.Ref -> {
-            url(p.id, property, report)?.let { u ->
+            url(id = p.id, property = property, report = report)?.let { u ->
                 u +
                     p.fallback
-                        ?.let { paint(it, property, report) }
+                        ?.let { paint(p = it, property = property, report = report) }
                         ?.let { " $it" }
                         .orEmpty()
             }

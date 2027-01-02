@@ -41,8 +41,8 @@ public class IssueRecorder : IssueSink {
      */
     public fun assertNone(message: String? = null) {
         assertTrue(
-            collected.isEmpty(),
-            (message?.let { "$it: " } ?: "") + "expected no issues, got $collected",
+            actual = collected.isEmpty(),
+            message = (message?.let { "$it: " } ?: "") + "expected no issues, got $collected",
         )
     }
 
@@ -57,9 +57,9 @@ public class IssueRecorder : IssueSink {
         message: String? = null,
     ): Unit =
         assertEquals(
-            count,
-            collected.size,
-            (message?.let { "$it: " } ?: "") + "wrong issue count; got $collected",
+            expected = count,
+            actual = collected.size,
+            message = (message?.let { "$it: " } ?: "") + "wrong issue count; got $collected",
         )
 
     /**
@@ -74,10 +74,11 @@ public class IssueRecorder : IssueSink {
         messageContains: String? = null,
     ): Unit =
         assertTrue(
-            collected.any { issue ->
-                (severity == null || issue.severity == severity) &&
-                    (messageContains == null || messageContains in issue.message)
-            },
-            "no issue matched severity=$severity, messageContains=$messageContains; got $collected",
+            actual =
+                collected.any { issue ->
+                    (severity == null || issue.severity == severity) &&
+                        (messageContains == null || messageContains in issue.message)
+                },
+            message = "no issue matched severity=$severity, messageContains=$messageContains; got $collected",
         )
 }

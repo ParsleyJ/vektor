@@ -77,7 +77,10 @@ if (providers.gradleProperty("androidDeviceTests").orNull.toBoolean()) {
     }
     // The Compose resources plugin leaves this copy task's output unset for device tests,
     // and the tests use no Compose resources.
-    tasks.matching { it.name == "copyAndroidDeviceTestComposeResourcesToAndroidAssets" }.configureEach { enabled = false }
+    tasks
+        .matching {
+            it.name == "copyAndroidDeviceTestComposeResourcesToAndroidAssets"
+        }.configureEach { enabled = false }
     tasks.matching { it.name == "bundleAndroidMainAar" }.configureEach {
         doFirst {
             throw GradleException(

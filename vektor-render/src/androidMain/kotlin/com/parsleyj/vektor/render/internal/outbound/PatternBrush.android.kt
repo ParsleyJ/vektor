@@ -16,8 +16,14 @@ internal actual fun patternBrush(
     canvasTransform: Affine,
     drawTile: DrawScope.(Affine) -> Unit,
 ): TileBrush {
-    val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, deviceTransform, canvasTransform)
-    val bitmap = geometry.renderTile(pattern, deviceTransform, drawTile)
+    val geometry =
+        patternTileGeometry(
+            tileRect = pattern.tileRect,
+            transform = pattern.transform,
+            deviceTransform = deviceTransform,
+            canvasTransform = canvasTransform,
+        )
+    val bitmap = geometry.renderTile(pattern = pattern, deviceTransform = deviceTransform, drawTile = drawTile)
     val bitmapShader =
         android.graphics.BitmapShader(
             bitmap.asAndroidBitmap(),

@@ -25,11 +25,19 @@ class ResolveNestedSvgTest {
             val png = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 0x0D)
             val gzip = byteArrayOf(0x1F, 0x8B.toByte(), 0x08, 0x00, 0x00)
 
-            assertNull(ResolveNestedSvg()(png, 0, parser, rasterizer))
-            assertNull(ResolveNestedSvg()(gzip, 0, parser, rasterizer))
-            assertNull(ResolveNestedSvg()("plain text".encodeToByteArray(), 0, parser, rasterizer))
-            assertEquals(emptyList(), parser.texts)
-            assertEquals(emptyList(), rasterizer.sizes)
+            assertNull(actual = ResolveNestedSvg()(bytes = png, depth = 0, parser = parser, rasterizer = rasterizer))
+            assertNull(actual = ResolveNestedSvg()(bytes = gzip, depth = 0, parser = parser, rasterizer = rasterizer))
+            assertNull(
+                actual =
+                    ResolveNestedSvg()(
+                        bytes = "plain text".encodeToByteArray(),
+                        depth = 0,
+                        parser = parser,
+                        rasterizer = rasterizer,
+                    ),
+            )
+            assertEquals(expected = emptyList(), actual = parser.texts)
+            assertEquals(expected = emptyList(), actual = rasterizer.sizes)
         }
 
     @Test
@@ -40,8 +48,8 @@ class ResolveNestedSvgTest {
             val parser = RecordingParser()
             val rasterizer = RecordingRasterizer()
 
-            assertNull(useCase(bytes, 4, parser, rasterizer))
-            assertNotNull(useCase(bytes, 3, parser, rasterizer))
+            assertNull(actual = useCase(bytes = bytes, depth = 4, parser = parser, rasterizer = rasterizer))
+            assertNotNull(actual = useCase(bytes = bytes, depth = 3, parser = parser, rasterizer = rasterizer))
         }
 
     @Test
@@ -49,8 +57,13 @@ class ResolveNestedSvgTest {
         runTest {
             val rasterizer = RecordingRasterizer()
 
-            assertNull(ResolveNestedSvg()(SIZED.encodeToByteArray(), 0, { NestedParse.Unparseable }, rasterizer))
-            assertEquals(emptyList(), rasterizer.sizes)
+            assertNull(
+                actual =
+                    ResolveNestedSvg()(bytes = SIZED.encodeToByteArray(), depth = 0, parser = {
+                        NestedParse.Unparseable
+                    }, rasterizer = rasterizer),
+            )
+            assertEquals(expected = emptyList(), actual = rasterizer.sizes)
         }
 
     @Test
@@ -58,14 +71,20 @@ class ResolveNestedSvgTest {
         runTest {
             val rasterizer = RecordingRasterizer()
 
-            val decoded = ResolveNestedSvg()(SIZED.encodeToByteArray(), 0, RecordingParser(), rasterizer)
+            val decoded =
+                ResolveNestedSvg()(
+                    bytes = SIZED.encodeToByteArray(),
+                    depth = 0,
+                    parser = RecordingParser(),
+                    rasterizer = rasterizer,
+                )
 
-            assertEquals(listOf(PixelSize(10, 20)), rasterizer.sizes)
-            val image = assertNotNull(decoded)
-            assertEquals(10, image.width)
-            assertEquals(20, image.height)
-            assertTrue(image.hasIntrinsicSize)
-            assertSame(rasterizer.key, image.key)
+            assertEquals(expected = listOf(element = PixelSize(width = 10, height = 20)), actual = rasterizer.sizes)
+            val image = assertNotNull(actual = decoded)
+            assertEquals(expected = 10, actual = image.width)
+            assertEquals(expected = 20, actual = image.height)
+            assertTrue(actual = image.hasIntrinsicSize)
+            assertSame(expected = rasterizer.key, actual = image.key)
         }
 
     @Test
@@ -74,10 +93,16 @@ class ResolveNestedSvgTest {
             val rasterizer = RecordingRasterizer()
             val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"/>"""
 
-            val decoded = ResolveNestedSvg()(svg.encodeToByteArray(), 0, RecordingParser(), rasterizer)
+            val decoded =
+                ResolveNestedSvg()(
+                    bytes = svg.encodeToByteArray(),
+                    depth = 0,
+                    parser = RecordingParser(),
+                    rasterizer = rasterizer,
+                )
 
-            assertEquals(listOf(PixelSize(25, 25)), rasterizer.sizes)
-            assertEquals(10, assertNotNull(decoded).width)
+            assertEquals(expected = listOf(element = PixelSize(width = 25, height = 25)), actual = rasterizer.sizes)
+            assertEquals(expected = 10, actual = assertNotNull(actual = decoded).width)
         }
 
     @Test
@@ -86,13 +111,19 @@ class ResolveNestedSvgTest {
             val rasterizer = RecordingRasterizer()
             val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 40" width="100%" height="50%"/>"""
 
-            val decoded = ResolveNestedSvg()(svg.encodeToByteArray(), 0, RecordingParser(), rasterizer)
+            val decoded =
+                ResolveNestedSvg()(
+                    bytes = svg.encodeToByteArray(),
+                    depth = 0,
+                    parser = RecordingParser(),
+                    rasterizer = rasterizer,
+                )
 
-            val image = assertNotNull(decoded)
-            assertFalse(image.hasIntrinsicSize)
-            assertEquals(30, image.width)
-            assertEquals(40, image.height)
-            assertEquals(listOf(PixelSize(75, 100)), rasterizer.sizes)
+            val image = assertNotNull(actual = decoded)
+            assertFalse(actual = image.hasIntrinsicSize)
+            assertEquals(expected = 30, actual = image.width)
+            assertEquals(expected = 40, actual = image.height)
+            assertEquals(expected = listOf(element = PixelSize(width = 75, height = 100)), actual = rasterizer.sizes)
         }
 
     @Test
@@ -101,10 +132,16 @@ class ResolveNestedSvgTest {
             val rasterizer = RecordingRasterizer()
             val svg = """<svg xmlns="http://www.w3.org/2000/svg" width="5000" height="0.2"/>"""
 
-            val decoded = ResolveNestedSvg()(svg.encodeToByteArray(), 0, RecordingParser(), rasterizer)
+            val decoded =
+                ResolveNestedSvg()(
+                    bytes = svg.encodeToByteArray(),
+                    depth = 0,
+                    parser = RecordingParser(),
+                    rasterizer = rasterizer,
+                )
 
-            assertEquals(listOf(PixelSize(4096, 1)), rasterizer.sizes)
-            assertEquals(5000, assertNotNull(decoded).width)
+            assertEquals(expected = listOf(element = PixelSize(width = 4096, height = 1)), actual = rasterizer.sizes)
+            assertEquals(expected = 5000, actual = assertNotNull(actual = decoded).width)
         }
 
     @Test
@@ -112,9 +149,14 @@ class ResolveNestedSvgTest {
         runTest {
             val rasterizer = RecordingRasterizer()
 
-            ResolveNestedSvg()(SIZED.encodeToByteArray(), 2, RecordingParser(), rasterizer)
+            ResolveNestedSvg()(
+                bytes = SIZED.encodeToByteArray(),
+                depth = 2,
+                parser = RecordingParser(),
+                rasterizer = rasterizer,
+            )
 
-            assertEquals(listOf(3), rasterizer.depths)
+            assertEquals(expected = listOf(element = 3), actual = rasterizer.depths)
         }
 
     @Test
@@ -123,7 +165,12 @@ class ResolveNestedSvgTest {
             val cancelling = NestedSvgRasterizer { _, _, _, _ -> throw CancellationException("cancelled") }
 
             assertFailsWith<CancellationException> {
-                ResolveNestedSvg()(SIZED.encodeToByteArray(), 0, RecordingParser(), cancelling)
+                ResolveNestedSvg()(
+                    bytes = SIZED.encodeToByteArray(),
+                    depth = 0,
+                    parser = RecordingParser(),
+                    rasterizer = cancelling,
+                )
             }
         }
 }
@@ -134,8 +181,8 @@ private class RecordingParser : NestedSvgParser {
 
     override suspend fun parse(text: String): NestedParse {
         texts += text
-        val doc: SvgDocument = VektorParser.parse(text).doc
-        return NestedParse.Parsed(doc)
+        val doc: SvgDocument = VektorParser.parse(xml = text).doc
+        return NestedParse.Parsed(doc = doc)
     }
 }
 
@@ -151,7 +198,7 @@ private class RecordingRasterizer : NestedSvgRasterizer {
         height: Int,
         depth: Int,
     ): ImageRef.Key {
-        sizes += PixelSize(width, height)
+        sizes += PixelSize(width = width, height = height)
         depths += depth
         return key
     }

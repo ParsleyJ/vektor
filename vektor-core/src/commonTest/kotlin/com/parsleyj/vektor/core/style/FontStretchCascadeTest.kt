@@ -45,12 +45,13 @@ class FontStretchCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertIs<FontStretch.Normal>(
-            ResolvedStyle(child.style).fontStretch,
-            "ResolvedStyle must default unset fontStretch to FontStretch.Normal; " +
-                "got ${ResolvedStyle(child.style).fontStretch}",
+            value = ResolvedStyle(style = child.style).fontStretch,
+            message =
+                "ResolvedStyle must default unset fontStretch to FontStretch.Normal; " +
+                    "got ${ResolvedStyle(style = child.style).fontStretch}",
         )
     }
 
@@ -66,9 +67,10 @@ class FontStretchCascadeTest {
         // Build a Style directly, bypassing the parser.
         val style = Style(fontStretch = FontStretch.Condensed)
         assertIs<FontStretch.Condensed>(
-            ResolvedStyle(style).fontStretch,
-            "ResolvedStyle must return own fontStretch=Condensed unchanged; " +
-                "got ${ResolvedStyle(style).fontStretch}",
+            value = ResolvedStyle(style = style).fontStretch,
+            message =
+                "ResolvedStyle must return own fontStretch=Condensed unchanged; " +
+                    "got ${ResolvedStyle(style = style).fontStretch}",
         )
     }
 
@@ -85,12 +87,13 @@ class FontStretchCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertIs<FontStretch.ExtraCondensed>(
-            child.style.fontStretch,
-            "text must inherit fontStretch=ExtraCondensed from parent svg; " +
-                "got ${child.style.fontStretch}",
+            value = child.style.fontStretch,
+            message =
+                "text must inherit fontStretch=ExtraCondensed from parent svg; " +
+                    "got ${child.style.fontStretch}",
         )
     }
 }

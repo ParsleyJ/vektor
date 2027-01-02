@@ -44,34 +44,40 @@ internal class ElementHandler(
 internal val elementHandlersList: List<ElementHandler> =
     listOf(
         // nested <svg>: a viewport-establishing group.
-        ElementHandler("svg") { ctx, _ -> parseNestedSvg(ctx) },
-        ElementHandler("g") { ctx, _ -> listOf(parseG(ctx)) },
-        ElementHandler("a") { ctx, _ -> listOf(parseAnchor(ctx)) },
-        ElementHandler("switch") { ctx, _ -> listOf(parseSwitch(ctx)) },
-        ElementHandler("defs") { ctx, _ -> listOf(parseDefs(ctx)) },
-        ElementHandler("use") { ctx, name -> parseUse(ctx, name)?.let(::listOf) ?: emptyList() },
-        ElementHandler("image") { ctx, name -> parseImage(ctx, name)?.let(::listOf) ?: emptyList() },
-        ElementHandler("text") { ctx, name -> listOf(parseText(ctx, name)) },
-        ElementHandler("symbol") { ctx, _ -> listOf(parseSymbol(ctx)) },
-        ElementHandler("linearGradient") { ctx, _ -> listOf(parseLinearGradient(ctx)) },
-        ElementHandler("radialGradient") { ctx, _ -> listOf(parseRadialGradient(ctx)) },
-        ElementHandler("pattern") { ctx, _ -> listOf(parsePattern(ctx)) },
-        ElementHandler("clipPath") { ctx, _ -> listOf(parseClipPath(ctx)) },
-        ElementHandler("mask") { ctx, _ -> listOf(parseMask(ctx)) },
-        ElementHandler("marker") { ctx, _ -> listOf(parseMarker(ctx)) },
-        ElementHandler("filter") { ctx, _ -> listOf(parseFilter(ctx)) },
-        ElementHandler("solidColor") { ctx, name -> listOf(parseSolidColor(ctx, name)) },
-        ElementHandler("view") { ctx, name -> listOf(parseView(ctx, name)) },
-        ElementHandler("path") { ctx, name -> listOf(parsePath(ctx, name)) },
-        ElementHandler("circle") { ctx, name -> listOf(parseCircle(ctx, name)) },
-        ElementHandler("rect") { ctx, name -> listOf(parseRect(ctx, name)) },
-        ElementHandler("ellipse") { ctx, name -> listOf(parseEllipse(ctx, name)) },
-        ElementHandler("line") { ctx, name -> listOf(parseLine(ctx, name)) },
-        ElementHandler("polygon") { ctx, name -> listOf(parsePolygon(ctx, name)) },
-        ElementHandler("polyline") { ctx, name -> listOf(parsePolyline(ctx, name)) },
-        ElementHandler("title") { ctx, _ -> listOf(parseTitle(ctx)) },
-        ElementHandler("desc") { ctx, _ -> listOf(parseDesc(ctx)) },
-        ElementHandler("metadata") { ctx, name -> listOf(parseMetadata(ctx, name)) },
+        ElementHandler(name = "svg") { ctx, _ -> parseNestedSvg(ctx = ctx) },
+        ElementHandler(name = "g") { ctx, _ -> listOf(element = parseG(ctx = ctx)) },
+        ElementHandler(name = "a") { ctx, _ -> listOf(element = parseAnchor(ctx = ctx)) },
+        ElementHandler(name = "switch") { ctx, _ -> listOf(element = parseSwitch(ctx = ctx)) },
+        ElementHandler(name = "defs") { ctx, _ -> listOf(element = parseDefs(ctx = ctx)) },
+        ElementHandler(name = "use") { ctx, name ->
+            parseUse(ctx = ctx, name = name)?.let(block = ::listOf)
+                ?: emptyList()
+        },
+        ElementHandler(name = "image") { ctx, name ->
+            parseImage(ctx = ctx, name = name)?.let(block = ::listOf)
+                ?: emptyList()
+        },
+        ElementHandler(name = "text") { ctx, name -> listOf(element = parseText(ctx = ctx, name = name)) },
+        ElementHandler(name = "symbol") { ctx, _ -> listOf(element = parseSymbol(ctx = ctx)) },
+        ElementHandler(name = "linearGradient") { ctx, _ -> listOf(element = parseLinearGradient(ctx = ctx)) },
+        ElementHandler(name = "radialGradient") { ctx, _ -> listOf(element = parseRadialGradient(ctx = ctx)) },
+        ElementHandler(name = "pattern") { ctx, _ -> listOf(element = parsePattern(ctx = ctx)) },
+        ElementHandler(name = "clipPath") { ctx, _ -> listOf(element = parseClipPath(ctx = ctx)) },
+        ElementHandler(name = "mask") { ctx, _ -> listOf(element = parseMask(ctx = ctx)) },
+        ElementHandler(name = "marker") { ctx, _ -> listOf(element = parseMarker(ctx = ctx)) },
+        ElementHandler(name = "filter") { ctx, _ -> listOf(element = parseFilter(ctx = ctx)) },
+        ElementHandler(name = "solidColor") { ctx, name -> listOf(element = parseSolidColor(ctx = ctx, name = name)) },
+        ElementHandler(name = "view") { ctx, name -> listOf(element = parseView(ctx = ctx, name = name)) },
+        ElementHandler(name = "path") { ctx, name -> listOf(element = parsePath(ctx = ctx, name = name)) },
+        ElementHandler(name = "circle") { ctx, name -> listOf(element = parseCircle(ctx = ctx, name = name)) },
+        ElementHandler(name = "rect") { ctx, name -> listOf(element = parseRect(ctx = ctx, name = name)) },
+        ElementHandler(name = "ellipse") { ctx, name -> listOf(element = parseEllipse(ctx = ctx, name = name)) },
+        ElementHandler(name = "line") { ctx, name -> listOf(element = parseLine(ctx = ctx, name = name)) },
+        ElementHandler(name = "polygon") { ctx, name -> listOf(element = parsePolygon(ctx = ctx, name = name)) },
+        ElementHandler(name = "polyline") { ctx, name -> listOf(element = parsePolyline(ctx = ctx, name = name)) },
+        ElementHandler(name = "title") { ctx, _ -> listOf(element = parseTitle(ctx = ctx)) },
+        ElementHandler(name = "desc") { ctx, _ -> listOf(element = parseDesc(ctx = ctx)) },
+        ElementHandler(name = "metadata") { ctx, name -> listOf(element = parseMetadata(ctx = ctx, name = name)) },
     )
 
 /** Element-name index over [elementHandlersList], for `parseStartTag` lookup. */

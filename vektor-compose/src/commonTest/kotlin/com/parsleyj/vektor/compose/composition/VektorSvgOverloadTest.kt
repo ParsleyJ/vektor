@@ -72,7 +72,7 @@ class VektorSvgOverloadTest {
             setContent {
                 Vektor(
                     svg = SVG_WITH_UNKNOWN_FOREIGNOBJECT_COMPOSE,
-                    modifier = Modifier.size(100.dp),
+                    modifier = Modifier.size(size = 100.dp),
                     onIssue = { sink += it },
                 )
             }
@@ -87,8 +87,8 @@ class VektorSvgOverloadTest {
                 sink.any { it.severity == Severity.Info && "foreignObject" in it.message }
             }
             assertTrue(
-                sink.any { it.severity == Severity.Info && "foreignObject" in it.message },
-                "onIssue must receive the parse Info issue for the unknown <foreignObject>; got $sink",
+                actual = sink.any { it.severity == Severity.Info && "foreignObject" in it.message },
+                message = "onIssue must receive the parse Info issue for the unknown <foreignObject>; got $sink",
             )
         }
 
@@ -116,7 +116,7 @@ class VektorSvgOverloadTest {
     fun recompose_with_same_svg_string_does_not_re_fire_parse_issues() =
         runComposeUiTest {
             val sink = mutableListOf<SvgIssue>()
-            var dummyTrigger by mutableIntStateOf(0)
+            var dummyTrigger by mutableIntStateOf(value = 0)
             setContent {
                 // The dummy trigger read causes this scope to recompose when
                 // dummyTrigger changes — but the svg string is constant, so the
@@ -126,7 +126,7 @@ class VektorSvgOverloadTest {
                 dummyTrigger
                 Vektor(
                     svg = SVG_WITH_UNKNOWN_FOREIGNOBJECT_COMPOSE,
-                    modifier = Modifier.size(100.dp),
+                    modifier = Modifier.size(size = 100.dp),
                     onIssue = { sink += it },
                 )
             }
@@ -136,7 +136,10 @@ class VektorSvgOverloadTest {
                 sink.any { it.severity == Severity.Info && "foreignObject" in it.message }
             }
             val countAfterMount = sink.count { it.severity == Severity.Info && "foreignObject" in it.message }
-            assertTrue(countAfterMount >= 1, "expected at least one parse Info issue after mount; got $sink")
+            assertTrue(
+                actual = countAfterMount >= 1,
+                message = "expected at least one parse Info issue after mount; got $sink",
+            )
 
             // Force a recomposition with the SAME svg string.
             dummyTrigger = 1
@@ -152,15 +155,17 @@ class VektorSvgOverloadTest {
             // for a state-only recompose on the test dispatcher).
             val countAfterRecompose = sink.count { it.severity == Severity.Info && "foreignObject" in it.message }
             assertEquals(
-                countAfterMount,
-                countAfterRecompose,
-                "recomposing with the SAME svg string must NOT re-fire parse issues; " +
-                    "expected $countAfterMount issues but got $countAfterRecompose; sink=$sink",
+                expected = countAfterMount,
+                actual = countAfterRecompose,
+                message =
+                    "recomposing with the SAME svg string must NOT re-fire parse issues; " +
+                        "expected $countAfterMount issues but got $countAfterRecompose; sink=$sink",
             )
             assertFalse(
-                countAfterRecompose > countAfterMount,
-                "parse issue count must not increase on a same-string recomposition; " +
-                    "before=$countAfterMount after=$countAfterRecompose",
+                actual = countAfterRecompose > countAfterMount,
+                message =
+                    "parse issue count must not increase on a same-string recomposition; " +
+                        "before=$countAfterMount after=$countAfterRecompose",
             )
         }
 }

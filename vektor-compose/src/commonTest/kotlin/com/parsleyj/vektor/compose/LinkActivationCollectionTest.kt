@@ -35,24 +35,36 @@ import kotlin.test.assertTrue
 class LinkActivationCollectionTest {
     @Test
     fun `a container anchor produces one LinkActivation at its own bounds`() {
-        val bounds = Rect(10f, 20f, 30f, 40f)
+        val bounds = Rect(x = 10f, y = 20f, width = 30f, height = 40f)
         val anchor =
             Container(
                 nodeId = NodeId.mint(),
-                ctm = Affine.translate(5f, 5f),
-                children = persistentListOf(leafPath(Rect(0f, 0f, 30f, 40f))),
+                ctm = Affine.translate(tx = 5f, ty = 5f),
+                children = persistentListOf(leafPath(bounds = Rect(x = 0f, y = 0f, width = 30f, height = 40f))),
                 bounds = bounds,
                 href = "https://example.com/target",
             )
-        val root: List<Renderable> = listOf(anchor)
+        val root: List<Renderable> = listOf(element = anchor)
 
         val links = root.collectLinks()
 
-        assertEquals(1, links.size, "one Container.href must produce exactly one LinkActivation")
+        assertEquals(
+            expected = 1,
+            actual = links.size,
+            message = "one Container.href must produce exactly one LinkActivation",
+        )
         val link = links.single()
-        assertEquals("https://example.com/target", link.href)
-        assertEquals(bounds, link.bounds, "the activation region must be the anchor Container's own bounds")
-        assertEquals(Affine.translate(5f, 5f), link.ctm, "the activation ctm must be the anchor's absolute ctm")
+        assertEquals(expected = "https://example.com/target", actual = link.href)
+        assertEquals(
+            expected = bounds,
+            actual = link.bounds,
+            message = "the activation region must be the anchor Container's own bounds",
+        )
+        assertEquals(
+            expected = Affine.translate(tx = 5f, ty = 5f),
+            actual = link.ctm,
+            message = "the activation ctm must be the anchor's absolute ctm",
+        )
     }
 
     @Test
@@ -61,39 +73,42 @@ class LinkActivationCollectionTest {
             Container(
                 nodeId = NodeId.mint(),
                 ctm = Affine.identity(),
-                children = persistentListOf(leafPath(Rect(0f, 0f, 10f, 10f))),
-                bounds = Rect(0f, 0f, 10f, 10f),
+                children = persistentListOf(leafPath(bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f))),
+                bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
             )
-        val root: List<Renderable> = listOf(plain)
+        val root: List<Renderable> = listOf(element = plain)
 
-        assertTrue(root.collectLinks().isEmpty(), "a Container with a null href must contribute no LinkActivation")
+        assertTrue(
+            actual = root.collectLinks().isEmpty(),
+            message = "a Container with a null href must contribute no LinkActivation",
+        )
     }
 
     @Test
     fun `an anchor container nested under a transformed ancestor gets the absolute ctm`() {
-        val innerBounds = Rect(0f, 0f, 5f, 5f)
+        val innerBounds = Rect(x = 0f, y = 0f, width = 5f, height = 5f)
         val anchor =
             Container(
                 nodeId = NodeId.mint(),
-                ctm = Affine.translate(2f, 3f),
-                children = persistentListOf(leafPath(innerBounds)),
+                ctm = Affine.translate(tx = 2f, ty = 3f),
+                children = persistentListOf(leafPath(bounds = innerBounds)),
                 bounds = innerBounds,
                 href = "https://example.com/nested",
             )
         val ancestor =
             Container(
                 nodeId = NodeId.mint(),
-                ctm = Affine.translate(100f, 0f),
+                ctm = Affine.translate(tx = 100f, ty = 0f),
                 children = persistentListOf(anchor),
-                bounds = Rect(0f, 0f, 5f, 5f),
+                bounds = Rect(x = 0f, y = 0f, width = 5f, height = 5f),
             )
-        val root: List<Renderable> = listOf(ancestor)
+        val root: List<Renderable> = listOf(element = ancestor)
 
         val link = root.collectLinks().single()
         assertEquals(
-            Affine.translate(100f, 0f) * Affine.translate(2f, 3f),
-            link.ctm,
-            "a nested anchor's ctm must compose ancestor ctm with its own node-local ctm",
+            expected = Affine.translate(tx = 100f, ty = 0f) * Affine.translate(tx = 2f, ty = 3f),
+            actual = link.ctm,
+            message = "a nested anchor's ctm must compose ancestor ctm with its own node-local ctm",
         )
     }
 
@@ -101,12 +116,12 @@ class LinkActivationCollectionTest {
     fun `the children of an anchor container still recurse into the walk`() {
         // Unlike a slot, an anchor does NOT prune its subtree: a nested
         // anchor further down the tree must still be found.
-        val deepBounds = Rect(1f, 1f, 2f, 2f)
+        val deepBounds = Rect(x = 1f, y = 1f, width = 2f, height = 2f)
         val deepAnchor =
             Container(
                 nodeId = NodeId.mint(),
                 ctm = Affine.identity(),
-                children = persistentListOf(leafPath(deepBounds)),
+                children = persistentListOf(leafPath(bounds = deepBounds)),
                 bounds = deepBounds,
                 href = "https://example.com/deep",
             )
@@ -115,23 +130,27 @@ class LinkActivationCollectionTest {
                 nodeId = NodeId.mint(),
                 ctm = Affine.identity(),
                 children = persistentListOf(deepAnchor),
-                bounds = Rect(0f, 0f, 5f, 5f),
+                bounds = Rect(x = 0f, y = 0f, width = 5f, height = 5f),
                 href = "https://example.com/outer",
             )
-        val root: List<Renderable> = listOf(outerAnchor)
+        val root: List<Renderable> = listOf(element = outerAnchor)
 
         val links = root.collectLinks()
 
-        assertEquals(2, links.size, "both the outer and the nested anchor must be collected")
         assertEquals(
-            setOf("https://example.com/outer", "https://example.com/deep"),
-            links.map { it.href }.toSet(),
+            expected = 2,
+            actual = links.size,
+            message = "both the outer and the nested anchor must be collected",
+        )
+        assertEquals(
+            expected = setOf("https://example.com/outer", "https://example.com/deep"),
+            actual = links.map { it.href }.toSet(),
         )
     }
 
     @Test
     fun `an inline anchor run produces a LinkActivation at the bounds of the enclosing text element`() {
-        val textBounds = Rect(0f, 0f, 50f, 20f)
+        val textBounds = Rect(x = 0f, y = 0f, width = 50f, height = 20f)
         val linkedRun =
             ResolvedTextRun(
                 content = "link",
@@ -142,23 +161,28 @@ class LinkActivationCollectionTest {
             TextLike(
                 nodeId = NodeId.mint(),
                 ctm = Affine.identity(),
-                anchor = Point(0f, 0f),
+                anchor = Point(x = 0f, y = 0f),
                 runs = persistentListOf(linkedRun),
                 textAnchor = TextAnchor.START,
                 localBounds = textBounds,
             )
-        val root: List<Renderable> = listOf(text)
+        val root: List<Renderable> = listOf(element = text)
 
         val links = root.collectLinks()
 
-        assertEquals(1, links.size, "one linked run must produce exactly one LinkActivation")
-        val link = links.single()
-        assertEquals("https://example.com/inline", link.href)
         assertEquals(
-            textBounds,
-            link.bounds,
-            "text hit-testing is coarse (no glyph measurement in core): the region is the whole " +
-                "<text> element's bounds, not a per-glyph rect",
+            expected = 1,
+            actual = links.size,
+            message = "one linked run must produce exactly one LinkActivation",
+        )
+        val link = links.single()
+        assertEquals(expected = "https://example.com/inline", actual = link.href)
+        assertEquals(
+            expected = textBounds,
+            actual = link.bounds,
+            message =
+                "text hit-testing is coarse (no glyph measurement in core): the region is the whole " +
+                    "<text> element's bounds, not a per-glyph rect",
         )
     }
 
@@ -169,21 +193,24 @@ class LinkActivationCollectionTest {
             TextLike(
                 nodeId = NodeId.mint(),
                 ctm = Affine.identity(),
-                anchor = Point(0f, 0f),
+                anchor = Point(x = 0f, y = 0f),
                 runs = persistentListOf(plainRun),
                 textAnchor = TextAnchor.START,
-                localBounds = Rect(0f, 0f, 50f, 20f),
+                localBounds = Rect(x = 0f, y = 0f, width = 50f, height = 20f),
             )
-        val root: List<Renderable> = listOf(text)
+        val root: List<Renderable> = listOf(element = text)
 
-        assertTrue(root.collectLinks().isEmpty(), "a TextLike with every run's href null must contribute no LinkActivation")
+        assertTrue(
+            actual = root.collectLinks().isEmpty(),
+            message = "a TextLike with every run's href null must contribute no LinkActivation",
+        )
     }
 
     private fun leafPath(bounds: Rect): PathLike =
         PathLike(
             nodeId = NodeId.mint(),
             ctm = Affine.identity(),
-            path = PathData(persistentListOf()),
+            path = PathData(commands = persistentListOf()),
             fill = ResolvedPaint.None,
             fillRule = FillRule.NonZero,
             stroke = null,
@@ -197,6 +224,6 @@ class LinkActivationCollectionTest {
             fontWeight = 400,
             fontStyle = FontStyle.NORMAL,
             textAnchor = TextAnchor.START,
-            fill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+            fill = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
         )
 }

@@ -28,15 +28,17 @@ internal class NestedSvgFrame(
 /** The frame to apply to [node]'s children, or null when it establishes no viewport. */
 internal fun nestedSvgFrame(node: SvgG): NestedSvgFrame? {
     val viewport = node.viewport ?: return null
-    val fit = viewport.viewBox?.let { viewBoxFit(it, viewport.size, viewport.preserveAspectRatio) } ?: Affine.identity()
+    val fit =
+        viewport.viewBox?.let { viewBoxFit(viewBox = it, canvas = viewport.size, par = viewport.preserveAspectRatio) }
+            ?: Affine.identity()
     val clips = viewport.sizeAuthored && node.style.overflow != Overflow.VISIBLE && node.style.overflow != Overflow.AUTO
     val clip =
         if (clips) {
-            Rect(0f, 0f, viewport.size.width, viewport.size.height)
+            Rect(x = 0f, y = 0f, width = viewport.size.width, height = viewport.size.height)
         } else {
             null
         }
-    return NestedSvgFrame(fit, clip)
+    return NestedSvgFrame(fit = fit, clip = clip)
 }
 
 /** A nested viewport with the positive dimensions authored on the use. */
@@ -45,10 +47,14 @@ internal fun viewportSizedForUse(
     use: SvgUse,
 ): SvgG {
     val viewport = target.viewport ?: return target
-    val width = positiveDimension(use.width) ?: viewport.size.width
-    val height = positiveDimension(use.height) ?: viewport.size.height
-    val sizeAuthored = viewport.sizeAuthored || positiveDimension(use.width) != null || positiveDimension(use.height) != null
-    return target.copy(viewport = viewport.copy(size = Size(width, height), sizeAuthored = sizeAuthored))
+    val width = positiveDimension(value = use.width) ?: viewport.size.width
+    val height = positiveDimension(value = use.height) ?: viewport.size.height
+    val sizeAuthored =
+        viewport.sizeAuthored || positiveDimension(value = use.width) != null ||
+            positiveDimension(value = use.height) != null
+    return target.copy(
+        viewport = viewport.copy(size = Size(width = width, height = height), sizeAuthored = sizeAuthored),
+    )
 }
 
 private fun positiveDimension(value: Float?): Float? =
@@ -69,27 +75,34 @@ internal fun nestedSvgContent(
             nodeId = node.nodeId,
             ctm = frame.fit,
             children = children.toPersistentList(),
-            bounds = unionMappedBounds(children),
+            bounds = unionMappedBounds(children = children),
         )
-    val clip = frame.clip ?: return listOf(fitted)
+    val clip = frame.clip ?: return listOf(element = fitted)
     val clipped =
         Container(
             nodeId = node.nodeId,
             ctm = Affine.identity(),
             children = persistentListOf(fitted),
-            bounds = frame.fit.apply(fitted.bounds),
+            bounds = frame.fit.apply(r = fitted.bounds),
             clip =
                 ClipDefinition(
-                    persistentListOf(
-                        ClipChild(
-                            ShapeGeometry.sharpRectPath(clip.x, clip.y, clip.width, clip.height),
-                            Affine.identity(),
-                            FillRule.NonZero,
+                    children =
+                        persistentListOf(
+                            ClipChild(
+                                path =
+                                    ShapeGeometry.sharpRectPath(
+                                        x = clip.x,
+                                        y = clip.y,
+                                        w = clip.width,
+                                        h = clip.height,
+                                    ),
+                                ctm = Affine.identity(),
+                                fillRule = FillRule.NonZero,
+                            ),
                         ),
-                    ),
                 ),
         )
-    return listOf(clipped)
+    return listOf(element = clipped)
 }
 
 /**
@@ -100,7 +113,14 @@ internal fun nestedSvgContent(
  */
 private fun EnableBackground.inContentSpace(fit: Affine): EnableBackground =
     when (this) {
-        is EnableBackground.New -> EnableBackground.New(region?.let { box -> fit.inverseOrNull()?.apply(box) })
+        is EnableBackground.New ->
+            EnableBackground.New(
+                region =
+                    region?.let { box ->
+                        fit.inverseOrNull()?.apply(r = box)
+                    },
+            )
+
         EnableBackground.Accumulate -> EnableBackground.Accumulate
     }
 
@@ -122,19 +142,26 @@ internal fun nestedSvgWithEffects(
                     nodeId = node.nodeId,
                     ctm = Affine.identity(),
                     children = children.toPersistentList(),
-                    bounds = unionMappedBounds(children),
+                    bounds = unionMappedBounds(children = children),
                     clip =
                         ClipDefinition(
-                            persistentListOf(
-                                ClipChild(
-                                    ShapeGeometry.sharpRectPath(clip.x, clip.y, clip.width, clip.height),
-                                    inverse,
-                                    FillRule.NonZero,
+                            children =
+                                persistentListOf(
+                                    ClipChild(
+                                        path =
+                                            ShapeGeometry.sharpRectPath(
+                                                x = clip.x,
+                                                y = clip.y,
+                                                w = clip.width,
+                                                h = clip.height,
+                                            ),
+                                        ctm = inverse,
+                                        fillRule = FillRule.NonZero,
+                                    ),
                                 ),
-                            ),
                         ),
                 )
-            listOf(clipped)
+            listOf(element = clipped)
         } ?: children
     val effectNode =
         node.copy(
@@ -155,17 +182,27 @@ internal fun nestedSvgWithEffects(
                     // space BEHIND the viewBox fit, so the region is mapped
                     // back through the fit to land where the no-effects path
                     // (root on the outer container) puts it.
-                    enableBackground = node.style.enableBackground?.inContentSpace(frame.fit),
+                    enableBackground = node.style.enableBackground?.inContentSpace(fit = frame.fit),
                 ),
         )
-    val viewport = nestedViewportOf(node)
-    val effected = ContainerProjection.container(effectNode, clippedChildren, scope.inside(viewport, frame.fit)) ?: return null
+    val viewport = nestedViewportOf(node = node)
+    val effected =
+        ContainerProjection.container(
+            node = effectNode,
+            children = clippedChildren,
+            scope = scope.inside(viewport = viewport, placement = frame.fit),
+        )
+            ?: return null
     return ContainerProjection.container(
         // The filter, clip, mask and effect all rode the inner container;
         // the outer one must not apply them a second time. Neither may it
         // carry the backdrop-root candidate — that rode the inner one.
-        node.copy(style = node.style.copy(filter = null, clipPath = null, mask = null, enableBackground = null), effect = null),
-        listOf(effected),
-        scope,
+        node =
+            node.copy(
+                style = node.style.copy(filter = null, clipPath = null, mask = null, enableBackground = null),
+                effect = null,
+            ),
+        children = listOf(element = effected),
+        scope = scope,
     )
 }

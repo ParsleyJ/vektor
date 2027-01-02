@@ -24,8 +24,8 @@ internal actual fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush =
     object : ShaderBrush() {
         override fun createShader(size: Size): Shader {
             val stops = gradient.premultipliedStops()
-            val colors = IntArray(stops.size) { stops[it].color.toArgb() }
-            val positions = FloatArray(stops.size) { stops[it].offset }
+            val colors = IntArray(size = stops.size) { stops[it].color.toArgb() }
+            val positions = FloatArray(size = stops.size) { stops[it].offset }
             val tile = gradient.spread.toAndroidTileMode()
             val shader =
                 when (gradient) {

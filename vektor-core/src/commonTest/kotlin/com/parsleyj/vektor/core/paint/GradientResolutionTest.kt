@@ -51,24 +51,24 @@ class GradientResolutionTest {
         val d =
             doc {
                 linearGradient(id = "g") {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val (paint, issues) = resolve(d)
-        assertTrue(issues.isEmpty(), "got $issues")
-        val g = assertIs<ResolvedPaint.Linear>(paint)
-        assertEquals(Point(0f, 0f), g.from)
-        assertEquals(Point(1f, 0f), g.to)
+        val (paint, issues) = resolve(doc = d)
+        assertTrue(actual = issues.isEmpty(), message = "got $issues")
+        val g = assertIs<ResolvedPaint.Linear>(value = paint)
+        assertEquals(expected = Point(x = 0f, y = 0f), actual = g.from)
+        assertEquals(expected = Point(x = 1f, y = 0f), actual = g.to)
         // OBJECT_BOUNDING_BOX: fractions map through the bbox affine.
         assertEquals(
-            Affine.translate(10f, 20f) * Affine.scale(40f, 30f),
-            g.transform,
+            expected = Affine.translate(tx = 10f, ty = 20f) * Affine.scale(sx = 40f, sy = 30f),
+            actual = g.transform,
         )
-        assertEquals(SpreadMethod.PAD, g.spread)
-        assertEquals(listOf(0f, 1f), g.stops.map { it.offset })
-        assertEquals(TestColors.RED, g.stops[0].color)
-        assertEquals(1f, g.alpha)
+        assertEquals(expected = SpreadMethod.PAD, actual = g.spread)
+        assertEquals(expected = listOf(0f, 1f), actual = g.stops.map { it.offset })
+        assertEquals(expected = TestColors.RED, actual = g.stops[0].color)
+        assertEquals(expected = 1f, actual = g.alpha)
     }
 
     /** @covers SVG11.13.2.2.06 */
@@ -78,20 +78,20 @@ class GradientResolutionTest {
             doc {
                 linearGradient(
                     id = "g",
-                    x1 = Length(50f, LengthUnit.PERCENT),
-                    y1 = Length(50f, LengthUnit.PERCENT),
-                    x2 = Length(150f, LengthUnit.USER),
-                    y2 = Length(0f, LengthUnit.USER),
+                    x1 = Length(value = 50f, unit = LengthUnit.PERCENT),
+                    y1 = Length(value = 50f, unit = LengthUnit.PERCENT),
+                    x2 = Length(value = 150f, unit = LengthUnit.USER),
+                    y2 = Length(value = 0f, unit = LengthUnit.USER),
                     gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Linear>(resolve(d).first)
-        assertEquals(Point(100f, 50f), g.from, "50% of 200 / 50% of 100")
-        assertEquals(Point(150f, 0f), g.to)
-        assertEquals(Affine.identity(), g.transform)
+        val g = assertIs<ResolvedPaint.Linear>(value = resolve(doc = d).first)
+        assertEquals(expected = Point(x = 100f, y = 50f), actual = g.from, message = "50% of 200 / 50% of 100")
+        assertEquals(expected = Point(x = 150f, y = 0f), actual = g.to)
+        assertEquals(expected = Affine.identity(), actual = g.transform)
     }
 
     // ---- linear, units, transform ---------------------------------------------
@@ -104,13 +104,17 @@ class GradientResolutionTest {
         val d =
             doc {
                 linearGradient(id = "g", gradientUnits = GradientUnits.USER_SPACE_ON_USE) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Linear>(resolve(d).first)
-        assertEquals(Point(0f, 0f), g.from)
-        assertEquals(Point(200f, 0f), g.to, "x2 defaults to 100% of the viewport width")
+        val g = assertIs<ResolvedPaint.Linear>(value = resolve(doc = d).first)
+        assertEquals(expected = Point(x = 0f, y = 0f), actual = g.from)
+        assertEquals(
+            expected = Point(x = 200f, y = 0f),
+            actual = g.to,
+            message = "x2 defaults to 100% of the viewport width",
+        )
     }
 
     @Test
@@ -120,14 +124,14 @@ class GradientResolutionTest {
         val d =
             doc {
                 radialGradient(id = "g", gradientUnits = GradientUnits.USER_SPACE_ON_USE) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
-        assertEquals(Point(100f, 50f), g.center)
-        val diag = kotlin.math.sqrt((200f * 200f + 100f * 100f) / 2f)
-        assertEquals(0.5f * diag, g.radius, absoluteTolerance = 1e-3f)
+        val g = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d).first)
+        assertEquals(expected = Point(x = 100f, y = 50f), actual = g.center)
+        val diag = kotlin.math.sqrt(x = (200f * 200f + 100f * 100f) / 2f)
+        assertEquals(expected = 0.5f * diag, actual = g.radius, absoluteTolerance = 1e-3f)
     }
 
     @Test
@@ -136,31 +140,35 @@ class GradientResolutionTest {
         // matrix (not invertible); lenient fallback is transparent.
         val d =
             doc {
-                linearGradient(id = "g", gradientTransform = Affine(0f, 0f, 0f, 0f, 0f, 0f)) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                linearGradient(id = "g", gradientTransform = Affine(a = 0f, b = 0f, c = 0f, d = 0f, e = 0f, f = 0f)) {
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val (paint, issues) = resolve(d)
-        assertEquals(ResolvedPaint.None, paint)
-        assertEquals(Severity.Warning, issues.single().severity)
+        val (paint, issues) = resolve(doc = d)
+        assertEquals(expected = ResolvedPaint.None, actual = paint)
+        assertEquals(expected = Severity.Warning, actual = issues.single().severity)
     }
 
     @Test
     fun `gradientTransform without a usable inverse paints nothing with a warning`() {
-        val tooSmall = Affine.rotate(90f) * Affine.scale(1e-9f, 1e-9f)
-        val tooFar = Affine.translate(3e38f, 0f) * Affine.scale(1e-3f, 1e-3f)
-        for (transform in listOf(tooSmall, tooFar, Affine.scale(Float.POSITIVE_INFINITY, 1f))) {
+        val tooSmall = Affine.rotate(radians = 90f) * Affine.scale(sx = 1e-9f, sy = 1e-9f)
+        val tooFar = Affine.translate(tx = 3e38f, ty = 0f) * Affine.scale(sx = 1e-3f, sy = 1e-3f)
+        for (transform in listOf(tooSmall, tooFar, Affine.scale(sx = Float.POSITIVE_INFINITY, sy = 1f))) {
             val d =
                 doc {
-                    linearGradient(id = "g", gradientTransform = transform, gradientUnits = GradientUnits.USER_SPACE_ON_USE) {
-                        stop(0f, TestColors.RED)
-                        stop(1f, TestColors.BLUE)
+                    linearGradient(
+                        id = "g",
+                        gradientTransform = transform,
+                        gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                    ) {
+                        stop(offset = 0f, color = TestColors.RED)
+                        stop(offset = 1f, color = TestColors.BLUE)
                     }
                 }
-            val (paint, issues) = resolve(d)
-            assertEquals(ResolvedPaint.None, paint, "$transform")
-            assertEquals(Severity.Warning, issues.single().severity)
+            val (paint, issues) = resolve(doc = d)
+            assertEquals(expected = ResolvedPaint.None, actual = paint, message = "$transform")
+            assertEquals(expected = Severity.Warning, actual = issues.single().severity)
         }
     }
 
@@ -170,18 +178,18 @@ class GradientResolutionTest {
             doc {
                 radialGradient(
                     id = "g",
-                    cx = Length(100f, LengthUnit.USER),
-                    cy = Length(50f, LengthUnit.USER),
-                    r = Length(40f, LengthUnit.USER),
-                    fr = Length(10f, LengthUnit.USER),
+                    cx = Length(value = 100f, unit = LengthUnit.USER),
+                    cy = Length(value = 50f, unit = LengthUnit.USER),
+                    r = Length(value = 40f, unit = LengthUnit.USER),
+                    fr = Length(value = 10f, unit = LengthUnit.USER),
                     gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
-        assertEquals(10f, g.focalRadius, "SVG2 fr lowers to the conical start radius")
+        val g = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d).first)
+        assertEquals(expected = 10f, actual = g.focalRadius, message = "SVG2 fr lowers to the conical start radius")
     }
 
     @Test
@@ -189,27 +197,29 @@ class GradientResolutionTest {
         val d =
             doc {
                 radialGradient(id = "g") {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
-        assertEquals(0f, g.focalRadius)
+        val g = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d).first)
+        assertEquals(expected = 0f, actual = g.focalRadius)
     }
 
     @Test
     fun `gradientTransform composes after the units mapping`() {
         val d =
             doc {
-                linearGradient(id = "g", gradientTransform = Affine.translate(5f, 0f)) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                linearGradient(id = "g", gradientTransform = Affine.translate(tx = 5f, ty = 0f)) {
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Linear>(resolve(d).first)
+        val g = assertIs<ResolvedPaint.Linear>(value = resolve(doc = d).first)
         assertEquals(
-            Affine.translate(10f, 20f) * Affine.scale(40f, 30f) * Affine.translate(5f, 0f),
-            g.transform,
+            expected =
+                Affine.translate(tx = 10f, ty = 20f) * Affine.scale(sx = 40f, sy = 30f) *
+                    Affine.translate(tx = 5f, ty = 0f),
+            actual = g.transform,
         )
     }
 
@@ -218,16 +228,16 @@ class GradientResolutionTest {
     fun `href chain borrows stops and unset attributes`() {
         val d =
             doc {
-                linearGradient(id = "base", x1 = Length(25f, LengthUnit.PERCENT)) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                linearGradient(id = "base", x1 = Length(value = 25f, unit = LengthUnit.PERCENT)) {
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
-                linearGradient(id = "g", href = "base", x2 = Length(0.75f, LengthUnit.USER))
+                linearGradient(id = "g", href = "base", x2 = Length(value = 0.75f, unit = LengthUnit.USER))
             }
-        val g = assertIs<ResolvedPaint.Linear>(resolve(d).first)
-        assertEquals(2, g.stops.size, "stops borrowed from the base template")
-        assertEquals(Point(0.25f, 0f), g.from, "x1 inherited from base")
-        assertEquals(Point(0.75f, 0f), g.to, "own x2 wins")
+        val g = assertIs<ResolvedPaint.Linear>(value = resolve(doc = d).first)
+        assertEquals(expected = 2, actual = g.stops.size, message = "stops borrowed from the base template")
+        assertEquals(expected = Point(x = 0.25f, y = 0f), actual = g.from, message = "x1 inherited from base")
+        assertEquals(expected = Point(x = 0.75f, y = 0f), actual = g.to, message = "own x2 wins")
     }
 
     /** @covers SVG11.13.2.3.01, SVG11.13.2.3.02, SVG11.13.2.3.05 */
@@ -236,16 +246,16 @@ class GradientResolutionTest {
         val d =
             doc {
                 linearGradient(id = "base") {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
                 radialGradient(id = "g", href = "base")
             }
-        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
-        assertEquals(2, g.stops.size)
-        assertEquals(Point(0.5f, 0.5f), g.center, "radial defaults 50%")
-        assertEquals(0.5f, g.radius)
-        assertNull(g.focal)
+        val g = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d).first)
+        assertEquals(expected = 2, actual = g.stops.size)
+        assertEquals(expected = Point(x = 0.5f, y = 0.5f), actual = g.center, message = "radial defaults 50%")
+        assertEquals(expected = 0.5f, actual = g.radius)
+        assertNull(actual = g.focal)
     }
 
     // ---- href chains -----------------------------------------------------------
@@ -255,29 +265,34 @@ class GradientResolutionTest {
         val d =
             doc {
                 linearGradient(id = "a", href = "b") {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
                 linearGradient(id = "b", href = "a")
             }
-        val (paint, _) = resolve(d, refId = "a")
-        assertIs<ResolvedPaint.Linear>(paint, "cycle must terminate, not recurse forever")
+        val (paint, _) = resolve(doc = d, refId = "a")
+        assertIs<ResolvedPaint.Linear>(value = paint, message = "cycle must terminate, not recurse forever")
     }
 
     /** @covers SVG11.13.2.4.03 */
     @Test
     fun `zero stops resolve to None`() {
         val d = doc { linearGradient(id = "g") }
-        assertEquals(ResolvedPaint.None, resolve(d).first)
+        assertEquals(expected = ResolvedPaint.None, actual = resolve(doc = d).first)
     }
 
     /** @covers SVG11.13.2.4.04 */
     @Test
     fun `one stop resolves to a solid of that stop`() {
-        val d = doc { linearGradient(id = "g") { stop(0.5f, TestColors.RED, opacity = 0.5f) } }
-        val solid = assertIs<ResolvedPaint.Solid>(resolve(d, alpha = 0.5f).first)
-        assertEquals(1f, solid.color.r)
-        assertEquals(0.25f, solid.color.a, absoluteTolerance = 1e-6f, message = "stopOpacity × alpha")
+        val d = doc { linearGradient(id = "g") { stop(offset = 0.5f, color = TestColors.RED, opacity = 0.5f) } }
+        val solid = assertIs<ResolvedPaint.Solid>(value = resolve(doc = d, alpha = 0.5f).first)
+        assertEquals(expected = 1f, actual = solid.color.r)
+        assertEquals(
+            expected = 0.25f,
+            actual = solid.color.a,
+            absoluteTolerance = 1e-6f,
+            message = "stopOpacity × alpha",
+        )
     }
 
     // ---- spec edge cases -------------------------------------------------------
@@ -289,17 +304,17 @@ class GradientResolutionTest {
             doc {
                 linearGradient(
                     id = "g",
-                    x1 = Length(0.4f, LengthUnit.USER),
-                    y1 = Length(0.4f, LengthUnit.USER),
-                    x2 = Length(0.4f, LengthUnit.USER),
-                    y2 = Length(0.4f, LengthUnit.USER),
+                    x1 = Length(value = 0.4f, unit = LengthUnit.USER),
+                    y1 = Length(value = 0.4f, unit = LengthUnit.USER),
+                    x2 = Length(value = 0.4f, unit = LengthUnit.USER),
+                    y2 = Length(value = 0.4f, unit = LengthUnit.USER),
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val solid = assertIs<ResolvedPaint.Solid>(resolve(d).first)
-        assertEquals(TestColors.BLUE, solid.color)
+        val solid = assertIs<ResolvedPaint.Solid>(value = resolve(doc = d).first)
+        assertEquals(expected = TestColors.BLUE, actual = solid.color)
     }
 
     /** @covers SVG11.13.2.3.03, SVG11.13.2.3.04 */
@@ -307,23 +322,26 @@ class GradientResolutionTest {
     fun `zero radius paints the last stop and negative radius paints nothing`() {
         val zero =
             doc {
-                radialGradient(id = "g", r = Length(0f, LengthUnit.USER)) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                radialGradient(id = "g", r = Length(value = 0f, unit = LengthUnit.USER)) {
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        assertEquals(TestColors.BLUE, assertIs<ResolvedPaint.Solid>(resolve(zero).first).color)
+        assertEquals(
+            expected = TestColors.BLUE,
+            actual = assertIs<ResolvedPaint.Solid>(value = resolve(doc = zero).first).color,
+        )
 
         val negative =
             doc {
-                radialGradient(id = "g", r = Length(-1f, LengthUnit.USER)) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                radialGradient(id = "g", r = Length(value = -1f, unit = LengthUnit.USER)) {
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val (paint, issues) = resolve(negative)
-        assertEquals(ResolvedPaint.None, paint)
-        assertTrue(issues.isNotEmpty(), "negative radius reports an issue")
+        val (paint, issues) = resolve(doc = negative)
+        assertEquals(expected = ResolvedPaint.None, actual = paint)
+        assertTrue(actual = issues.isNotEmpty(), message = "negative radius reports an issue")
     }
 
     @Test
@@ -331,13 +349,13 @@ class GradientResolutionTest {
         val d =
             doc {
                 linearGradient(id = "g") {
-                    stop(0f, TestColors.RED, opacity = 0.5f)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED, opacity = 0.5f)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Linear>(resolve(d).first)
-        assertEquals(0.5f, g.stops[0].color.a)
-        assertEquals(1f, g.stops[1].color.a)
+        val g = assertIs<ResolvedPaint.Linear>(value = resolve(doc = d).first)
+        assertEquals(expected = 0.5f, actual = g.stops[0].color.a)
+        assertEquals(expected = 1f, actual = g.stops[1].color.a)
     }
 
     /** @covers SVG11.13.2.3.06, SVG11.13.2.3.07 */
@@ -347,43 +365,43 @@ class GradientResolutionTest {
             doc {
                 radialGradient(
                     id = "g",
-                    fx = Length(50f, LengthUnit.PERCENT),
-                    fy = Length(50f, LengthUnit.PERCENT),
+                    fx = Length(value = 50f, unit = LengthUnit.PERCENT),
+                    fy = Length(value = 50f, unit = LengthUnit.PERCENT),
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        assertNull(assertIs<ResolvedPaint.Radial>(resolve(d).first).focal)
+        assertNull(actual = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d).first).focal)
     }
 
     @Test
     fun `distinct focal point is carried`() {
         val d =
             doc {
-                radialGradient(id = "g", fx = Length(10f, LengthUnit.PERCENT)) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                radialGradient(id = "g", fx = Length(value = 10f, unit = LengthUnit.PERCENT)) {
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
-        assertEquals(Point(0.1f, 0.5f), g.focal.let(::assertNotNull))
+        val g = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d).first)
+        assertEquals(expected = Point(x = 0.1f, y = 0.5f), actual = g.focal.let(block = ::assertNotNull))
     }
 
     @Test
     fun `missing reference resolves to None with a warning`() {
         val d = doc { }
-        val (paint, issues) = resolve(d, refId = "nope")
-        assertEquals(ResolvedPaint.None, paint)
-        assertEquals(Severity.Warning, issues.single().severity)
+        val (paint, issues) = resolve(doc = d, refId = "nope")
+        assertEquals(expected = ResolvedPaint.None, actual = paint)
+        assertEquals(expected = Severity.Warning, actual = issues.single().severity)
     }
 
     @Test
     fun `reference to a non-gradient resolves to None with a warning`() {
         val d = doc { rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "g") }
-        val (paint, issues) = resolve(d)
-        assertEquals(ResolvedPaint.None, paint)
-        assertEquals(Severity.Warning, issues.single().severity)
+        val (paint, issues) = resolve(doc = d)
+        assertEquals(expected = ResolvedPaint.None, actual = paint)
+        assertEquals(expected = Severity.Warning, actual = issues.single().severity)
     }
 
     // ---- lenient corners -------------------------------------------------------
@@ -397,15 +415,18 @@ class GradientResolutionTest {
             doc {
                 radialGradient(
                     id = "g",
-                    r = Length(20f, LengthUnit.USER),
-                    fr = Length(20f, LengthUnit.USER),
+                    r = Length(value = 20f, unit = LengthUnit.USER),
+                    fr = Length(value = 20f, unit = LengthUnit.USER),
                     gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        assertEquals(TestColors.BLUE, assertIs<ResolvedPaint.Solid>(resolve(d).first).color)
+        assertEquals(
+            expected = TestColors.BLUE,
+            actual = assertIs<ResolvedPaint.Solid>(value = resolve(doc = d).first).color,
+        )
     }
 
     @Test
@@ -418,21 +439,25 @@ class GradientResolutionTest {
             doc {
                 radialGradient(
                     id = "g",
-                    cx = Length(100f, LengthUnit.USER),
-                    cy = Length(50f, LengthUnit.USER),
-                    r = Length(20f, LengthUnit.USER),
-                    fx = Length(70f, LengthUnit.USER),
-                    fy = Length(50f, LengthUnit.USER),
-                    fr = Length(20f, LengthUnit.USER),
+                    cx = Length(value = 100f, unit = LengthUnit.USER),
+                    cy = Length(value = 50f, unit = LengthUnit.USER),
+                    r = Length(value = 20f, unit = LengthUnit.USER),
+                    fx = Length(value = 70f, unit = LengthUnit.USER),
+                    fy = Length(value = 50f, unit = LengthUnit.USER),
+                    fr = Length(value = 20f, unit = LengthUnit.USER),
                     gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
-        g.focal.let(::assertNotNull)
-        assertEquals(g.radius, g.focalRadius, "fr == r is allowed when the focal is distinct")
+        val g = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d).first)
+        g.focal.let(block = ::assertNotNull)
+        assertEquals(
+            expected = g.radius,
+            actual = g.focalRadius,
+            message = "fr == r is allowed when the focal is distinct",
+        )
     }
 
     // ---- characterization: degeneracy beside geometry -----------------
@@ -452,18 +477,18 @@ class GradientResolutionTest {
             doc {
                 linearGradient(
                     id = "g",
-                    x1 = Length(0.4f, LengthUnit.USER),
-                    y1 = Length(0.4f, LengthUnit.USER),
-                    x2 = Length(0.4f, LengthUnit.USER),
-                    y2 = Length(0.4f, LengthUnit.USER),
-                    gradientTransform = Affine.translate(5f, 0f),
+                    x1 = Length(value = 0.4f, unit = LengthUnit.USER),
+                    y1 = Length(value = 0.4f, unit = LengthUnit.USER),
+                    x2 = Length(value = 0.4f, unit = LengthUnit.USER),
+                    y2 = Length(value = 0.4f, unit = LengthUnit.USER),
+                    gradientTransform = Affine.translate(tx = 5f, ty = 0f),
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val solid = assertIs<ResolvedPaint.Solid>(resolve(d).first)
-        assertEquals(TestColors.BLUE, solid.color)
+        val solid = assertIs<ResolvedPaint.Solid>(value = resolve(doc = d).first)
+        assertEquals(expected = TestColors.BLUE, actual = solid.color)
     }
 
     @Test
@@ -475,19 +500,19 @@ class GradientResolutionTest {
             doc {
                 linearGradient(
                     id = "g",
-                    x1 = Length(25f, LengthUnit.PERCENT), // 0.25 * 200 = 50
-                    y1 = Length(60f, LengthUnit.USER), // 60
-                    x2 = Length(175f, LengthUnit.USER), // 175
-                    y2 = Length(80f, LengthUnit.PERCENT), // 0.80 * 100 = 80
+                    x1 = Length(value = 25f, unit = LengthUnit.PERCENT), // 0.25 * 200 = 50
+                    y1 = Length(value = 60f, unit = LengthUnit.USER), // 60
+                    x2 = Length(value = 175f, unit = LengthUnit.USER), // 175
+                    y2 = Length(value = 80f, unit = LengthUnit.PERCENT), // 0.80 * 100 = 80
                     gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Linear>(resolve(d).first)
-        assertEquals(Point(50f, 60f), g.from, "x1=25% of 200, y1=60 user")
-        assertEquals(Point(175f, 80f), g.to, "x2=175 user, y2=80% of 100")
+        val g = assertIs<ResolvedPaint.Linear>(value = resolve(doc = d).first)
+        assertEquals(expected = Point(x = 50f, y = 60f), actual = g.from, message = "x1=25% of 200, y1=60 user")
+        assertEquals(expected = Point(x = 175f, y = 80f), actual = g.to, message = "x2=175 user, y2=80% of 100")
     }
 
     @Test
@@ -500,26 +525,26 @@ class GradientResolutionTest {
             doc {
                 radialGradient(
                     id = "g",
-                    cx = Length(120f, LengthUnit.USER),
-                    cy = Length(40f, LengthUnit.USER),
-                    r = Length(30f, LengthUnit.USER),
-                    fx = Length(110f, LengthUnit.USER),
-                    fy = Length(35f, LengthUnit.USER),
-                    fr = Length(8f, LengthUnit.USER),
+                    cx = Length(value = 120f, unit = LengthUnit.USER),
+                    cy = Length(value = 40f, unit = LengthUnit.USER),
+                    r = Length(value = 30f, unit = LengthUnit.USER),
+                    fx = Length(value = 110f, unit = LengthUnit.USER),
+                    fy = Length(value = 35f, unit = LengthUnit.USER),
+                    fr = Length(value = 8f, unit = LengthUnit.USER),
                     gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
-        assertEquals(120f, g.center.x, absoluteTolerance = 1e-3f)
-        assertEquals(40f, g.center.y, absoluteTolerance = 1e-3f)
-        assertEquals(30f, g.radius, absoluteTolerance = 1e-3f)
-        val focal = g.focal.let(::assertNotNull)
-        assertEquals(110f, focal.x, absoluteTolerance = 1e-3f)
-        assertEquals(35f, focal.y, absoluteTolerance = 1e-3f)
-        assertEquals(8f, g.focalRadius, absoluteTolerance = 1e-3f)
+        val g = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d).first)
+        assertEquals(expected = 120f, actual = g.center.x, absoluteTolerance = 1e-3f)
+        assertEquals(expected = 40f, actual = g.center.y, absoluteTolerance = 1e-3f)
+        assertEquals(expected = 30f, actual = g.radius, absoluteTolerance = 1e-3f)
+        val focal = g.focal.let(block = ::assertNotNull)
+        assertEquals(expected = 110f, actual = focal.x, absoluteTolerance = 1e-3f)
+        assertEquals(expected = 35f, actual = focal.y, absoluteTolerance = 1e-3f)
+        assertEquals(expected = 8f, actual = g.focalRadius, absoluteTolerance = 1e-3f)
     }
 
     // ---- characterization: geometry at the per-type member ------------
@@ -533,16 +558,21 @@ class GradientResolutionTest {
             doc {
                 radialGradient(
                     id = "base",
-                    cx = Length(20f, LengthUnit.PERCENT), // user space => 0.20 * 200 = 40
+                    cx = Length(value = 20f, unit = LengthUnit.PERCENT), // user space => 0.20 * 200 = 40
                     gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
                 radialGradient(id = "g", href = "base")
             }
-        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
-        assertEquals(40f, g.center.x, absoluteTolerance = 1e-3f, message = "cx inherited from base, not the 50% default")
+        val g = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d).first)
+        assertEquals(
+            expected = 40f,
+            actual = g.center.x,
+            absoluteTolerance = 1e-3f,
+            message = "cx inherited from base, not the 50% default",
+        )
     }
 
     @Test
@@ -557,14 +587,19 @@ class GradientResolutionTest {
                     href = "b",
                     gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                 ) {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
-                linearGradient(id = "b", href = "c", x1 = Length(30f, LengthUnit.USER))
-                linearGradient(id = "c", x1 = Length(90f, LengthUnit.USER))
+                linearGradient(id = "b", href = "c", x1 = Length(value = 30f, unit = LengthUnit.USER))
+                linearGradient(id = "c", x1 = Length(value = 90f, unit = LengthUnit.USER))
             }
-        val g = assertIs<ResolvedPaint.Linear>(resolve(d, refId = "a").first)
-        assertEquals(30f, g.from.x, absoluteTolerance = 1e-3f, message = "x1 from b (nearest), not c")
+        val g = assertIs<ResolvedPaint.Linear>(value = resolve(doc = d, refId = "a").first)
+        assertEquals(
+            expected = 30f,
+            actual = g.from.x,
+            absoluteTolerance = 1e-3f,
+            message = "x1 from b (nearest), not c",
+        )
     }
 
     // ---- characterization: href inheritance survives the accumulator --
@@ -579,25 +614,29 @@ class GradientResolutionTest {
                 linearGradient(id = "g", href = "mid")
                 linearGradient(id = "mid", href = "base")
                 linearGradient(id = "base") {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
-        val g = assertIs<ResolvedPaint.Linear>(resolve(d).first)
-        assertEquals(2, g.stops.size, "stops inherited from the nearest stop-carrying ancestor")
-        assertEquals(TestColors.RED, g.stops[0].color)
-        assertEquals(TestColors.BLUE, g.stops[1].color)
+        val g = assertIs<ResolvedPaint.Linear>(value = resolve(doc = d).first)
+        assertEquals(
+            expected = 2,
+            actual = g.stops.size,
+            message = "stops inherited from the nearest stop-carrying ancestor",
+        )
+        assertEquals(expected = TestColors.RED, actual = g.stops[0].color)
+        assertEquals(expected = TestColors.BLUE, actual = g.stops[1].color)
     }
 
     @Test
     fun `a leaf with a gradient fill projects a Linear paint`() {
         val d =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                     defs {
                         linearGradient(id = "g") {
-                            stop(0f, TestColors.RED)
-                            stop(1f, TestColors.BLUE)
+                            stop(offset = 0f, color = TestColors.RED)
+                            stop(offset = 1f, color = TestColors.BLUE)
                         }
                     }
                     rect(
@@ -605,19 +644,19 @@ class GradientResolutionTest {
                         y = 0f,
                         width = 100f,
                         height = 50f,
-                        style = Style(fill = Paint.Ref("g")),
+                        style = Style(fill = Paint.Ref(id = "g")),
                     )
                 }
             }
-        val root = assertIs<Container>(VektorPipeline.renderTree(d).single())
-        val leaf = assertIs<PathLike>(root.children.single())
-        assertIs<ResolvedPaint.Linear>(leaf.fill)
+        val root = assertIs<Container>(value = VektorPipeline.renderTree(document = d).single())
+        val leaf = assertIs<PathLike>(value = root.children.single())
+        assertIs<ResolvedPaint.Linear>(value = leaf.fill)
     }
 
     /** A 200×100 viewBox doc holding [gradients], plus a probe rect. */
     private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) { block() }
         }
 
     // (The source-guard test lives in jvmTest/PaintServersSourceGuardTest.kt:
@@ -630,17 +669,17 @@ class GradientResolutionTest {
     private fun resolve(
         doc: SvgDocument,
         refId: String = "g",
-        bounds: Rect = Rect(10f, 20f, 40f, 30f),
+        bounds: Rect = Rect(x = 10f, y = 20f, width = 40f, height = 30f),
         alpha: Float = 1f,
     ): Pair<ResolvedPaint, List<SvgIssue>> {
         val issues = mutableListOf<SvgIssue>()
         val paint =
             PaintProjection.projectPaint(
-                paint = Paint.Ref(refId),
+                paint = Paint.Ref(id = refId),
                 currentColor = TestColors.BLACK,
                 alpha = alpha,
                 bounds = bounds,
-                references = ReferenceResolution(doc, emptySet(), { issues += it }),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = { issues += it }),
             )
         return paint to issues
     }

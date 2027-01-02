@@ -52,13 +52,14 @@ class PaintOrderCascadeTest {
                     rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style())
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgRect>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgRect>(value = out.root.children.single())
         assertEquals(
-            persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS),
-            ResolvedStyle(child.style).paintOrder,
-            "ResolvedStyle must default unset paintOrder to [FILL, STROKE, MARKERS]; " +
-                "got ${ResolvedStyle(child.style).paintOrder}",
+            expected = persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS),
+            actual = ResolvedStyle(style = child.style).paintOrder,
+            message =
+                "ResolvedStyle must default unset paintOrder to [FILL, STROKE, MARKERS]; " +
+                    "got ${ResolvedStyle(style = child.style).paintOrder}",
         )
     }
 
@@ -80,13 +81,14 @@ class PaintOrderCascadeTest {
                     rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style())
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgRect>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgRect>(value = out.root.children.single())
         assertEquals(
-            parentOrder,
-            child.style.paintOrder,
-            "child must inherit paintOrder=[STROKE, FILL, MARKERS] from parent svg " +
-                "(child had no own value); got ${child.style.paintOrder}",
+            expected = parentOrder,
+            actual = child.style.paintOrder,
+            message =
+                "child must inherit paintOrder=[STROKE, FILL, MARKERS] from parent svg " +
+                    "(child had no own value); got ${child.style.paintOrder}",
         )
     }
 
@@ -114,13 +116,14 @@ class PaintOrderCascadeTest {
                     )
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgRect>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgRect>(value = out.root.children.single())
         assertEquals(
-            childOrder,
-            child.style.paintOrder,
-            "child's explicit paintOrder=[FILL, MARKERS, STROKE] must survive cascade unchanged " +
-                "(overrides parent order [STROKE, FILL, MARKERS]); got ${child.style.paintOrder}",
+            expected = childOrder,
+            actual = child.style.paintOrder,
+            message =
+                "child's explicit paintOrder=[FILL, MARKERS, STROKE] must survive cascade unchanged " +
+                    "(overrides parent order [STROKE, FILL, MARKERS]); got ${child.style.paintOrder}",
         )
     }
 }

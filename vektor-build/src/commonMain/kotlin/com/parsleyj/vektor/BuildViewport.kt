@@ -19,4 +19,13 @@ public fun Build.viewportG(
     transform: Affine = Affine.identity(),
     id: String? = null,
     effect: String? = null,
-): SvgG = SvgG(NodeId.mint(), children, style, transform, id, viewport = viewport, effect = effect)
+): SvgG =
+    SvgG(
+        nodeId = NodeId.mint(),
+        children = children,
+        style = style,
+        transform = transform,
+        id = id,
+        viewport = viewport,
+        effect = effect,
+    )

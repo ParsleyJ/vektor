@@ -37,12 +37,12 @@ import kotlinx.collections.immutable.toPersistentList
  */
 internal fun SvgDocument.pathFromRoot(targetId: NodeId): List<NodeId>? {
     if (targetId == root.nodeId) {
-        return listOf(targetId)
+        return listOf(element = targetId)
     }
     val chain = mutableListOf(targetId)
     while (chain.last() != root.nodeId) {
         val next = parentOf[chain.last()] ?: return null
-        chain.add(next)
+        chain.add(element = next)
     }
     return chain
 }
@@ -64,18 +64,18 @@ internal fun SvgDocument.rebuildRoot(
     replacement: SvgNode,
 ): SvgSvg {
     if (targetId == root.nodeId) {
-        return replacement.asSvgOrError("root replacement")
+        return replacement.asSvgOrError(where = "root replacement")
     }
-    val chain = pathFromRoot(targetId) ?: error("broken parent chain to $targetId")
+    val chain = pathFromRoot(targetId = targetId) ?: error(message = "broken parent chain to $targetId")
     // chain[0] == targetId, chain[last] == root.nodeId.
     // Resolve the container instance at each depth from root down.
     val containers = mutableListOf<SvgContainer>(root)
     for (i in chain.size - 2 downTo 1) {
         val parent = containers.last()
-        val idx = childIndexOf[chain[i]] ?: error("no childIndex for ${chain[i]}")
+        val idx = childIndexOf[chain[i]] ?: error(message = "no childIndex for ${chain[i]}")
         val child =
-            parent.children[idx].asContainerOrError("expected container at depth ${chain.size - 1 - i}")
-        containers.add(child)
+            parent.children[idx].asContainerOrError(where = "expected container at depth ${chain.size - 1 - i}")
+        containers.add(element = child)
     }
     // Rebuild from leaf up. containers[i] sits at chain[chain.size-1-i],
     // so the path child being replaced INSIDE it is the chain entry one
@@ -86,13 +86,13 @@ internal fun SvgDocument.rebuildRoot(
     for (i in containers.size - 1 downTo 1) {
         val parent = containers[i]
         val pathChild = chain[containers.size - 1 - i]
-        val idx = childIndexOf[pathChild] ?: error("no childIndex for $pathChild")
-        val newChildren = parent.children.asPersistent().set(idx, current)
-        current = parent.withChildren(newChildren)
+        val idx = childIndexOf[pathChild] ?: error(message = "no childIndex for $pathChild")
+        val newChildren = parent.children.asPersistent().set(index = idx, element = current)
+        current = parent.withChildren(newChildren = newChildren)
     }
     val rootPathChild = chain[containers.size - 1]
-    val rootIdx = childIndexOf[rootPathChild] ?: error("no childIndex for $rootPathChild")
-    return root.copy(children = root.children.asPersistent().set(rootIdx, current))
+    val rootIdx = childIndexOf[rootPathChild] ?: error(message = "no childIndex for $rootPathChild")
+    return root.copy(children = root.children.asPersistent().set(index = rootIdx, element = current))
 }
 
 /**
@@ -127,7 +127,8 @@ private fun SvgNode.asSvgOrError(where: String): SvgSvg =
         is SvgLinearGradient,
         is SvgRadialGradient,
         is SvgPattern,
-        -> error("$where: expected an svg root, got ${this::class.simpleName}")
+        -> error(message = "$where: expected an svg root, got ${this::class.simpleName}")
     }
 
-internal fun ImmutableList<SvgNode>.asPersistent(): PersistentList<SvgNode> = this as? PersistentList<SvgNode> ?: this.toPersistentList()
+internal fun ImmutableList<SvgNode>.asPersistent(): PersistentList<SvgNode> =
+    this as? PersistentList<SvgNode> ?: this.toPersistentList()

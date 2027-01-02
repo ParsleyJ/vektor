@@ -60,7 +60,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.css.StyleAttributeReader.
 import com.parsleyj.vektor.parser.internal.inbound.svg.unreadableReason
 
 private val filterColorSpace =
-    StyleDeclHandler(FILTER_COLOR_SPACE_PROPERTY) { value, _ ->
+    StyleDeclHandler(cssName = FILTER_COLOR_SPACE_PROPERTY) { value, _ ->
         when (value.trim().lowercase()) {
             SRGB_KEYWORD -> DeclaredValue.StyleChange { it.copy(colorInterpolationLinear = false) }
             LINEAR_RGB_KEYWORD, AUTO_KEYWORD -> DeclaredValue.StyleChange { it.copy(colorInterpolationLinear = true) }
@@ -77,64 +77,109 @@ private val filterColorSpace =
  */
 internal val styleHandlers: List<StyleDeclHandler> =
     listOf(
-        paintProp("fill") { s, v -> s.copy(fill = v) },
-        paintProp("stroke") { s, v -> s.copy(stroke = v) },
-        fontRelativeProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseSizeInUserUnits),
-        styleProp("stroke-linecap", { s, v -> s.copy(strokeLineCap = v) }, ::parseSvgLineCap),
-        styleProp("stroke-linejoin", { s, v -> s.copy(strokeLineJoin = v) }, ::parseSvgLineJoin),
-        styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgFloat),
-        fontRelativeProp("stroke-dasharray", { s, v -> s.copy(strokeDashArray = v) }, ::parseSvgDashArray),
-        fontRelativeProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseLengthInUserUnits),
-        styleProp("fill-opacity", { s, v -> s.copy(fillOpacity = v) }, ::parseSvgOpacity),
-        styleProp("stroke-opacity", { s, v -> s.copy(strokeOpacity = v) }, ::parseSvgOpacity),
-        styleProp("opacity", { s, v -> s.copy(opacity = v) }, ::parseSvgOpacity),
-        styleProp("fill-rule", { s, v -> s.copy(fillRule = v) }, ::parseSvgFillRule),
+        paintProp(cssName = "fill") { s, v -> s.copy(fill = v) },
+        paintProp(cssName = "stroke") { s, v -> s.copy(stroke = v) },
+        fontRelativeProp(cssName = "stroke-width", set = {
+            s,
+            v,
+            ->
+            s.copy(strokeWidth = v)
+        }, parse = ::parseSizeInUserUnits),
+        styleProp(cssName = "stroke-linecap", set = { s, v -> s.copy(strokeLineCap = v) }, parse = ::parseSvgLineCap),
+        styleProp(cssName = "stroke-linejoin", set = {
+            s,
+            v,
+            ->
+            s.copy(strokeLineJoin = v)
+        }, parse = ::parseSvgLineJoin),
+        styleProp(cssName = "stroke-miterlimit", set = {
+            s,
+            v,
+            ->
+            s.copy(strokeMiterLimit = v)
+        }, parse = ::parseSvgFloat),
+        fontRelativeProp(cssName = "stroke-dasharray", set = {
+            s,
+            v,
+            ->
+            s.copy(strokeDashArray = v)
+        }, parse = ::parseSvgDashArray),
+        fontRelativeProp(cssName = "stroke-dashoffset", set = {
+            s,
+            v,
+            ->
+            s.copy(strokeDashOffset = v)
+        }, parse = ::parseLengthInUserUnits),
+        styleProp(cssName = "fill-opacity", set = { s, v -> s.copy(fillOpacity = v) }, parse = ::parseSvgOpacity),
+        styleProp(cssName = "stroke-opacity", set = { s, v -> s.copy(strokeOpacity = v) }, parse = ::parseSvgOpacity),
+        styleProp(cssName = "opacity", set = { s, v -> s.copy(opacity = v) }, parse = ::parseSvgOpacity),
+        styleProp(cssName = "fill-rule", set = { s, v -> s.copy(fillRule = v) }, parse = ::parseSvgFillRule),
         // `none`/`url(...)` are not valid <color> values (they warn);
         // `currentColor` is valid.
-        styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
-        clipPathProp("clip-path") { s, v -> s.copy(clipPath = v) },
-        styleProp("clip", { s, v -> s.copy(clip = v) }, ::parseSvgClip),
-        filterProp("filter") { s, v -> s.copy(filter = v) },
+        styleProp(cssName = "color", set = { s, v -> s.copy(color = v) }, parse = ::parseSvgColor),
+        clipPathProp(cssName = "clip-path") { s, v -> s.copy(clipPath = v) },
+        styleProp(cssName = "clip", set = { s, v -> s.copy(clip = v) }, parse = ::parseSvgClip),
+        filterProp(cssName = "filter") { s, v -> s.copy(filter = v) },
         filterColorSpace,
         // mask / mask-type: normal presentation attributes (NOT
         // cssOnly). mask is a url(#id)/none reference (dedicated maskProp);
         // mask-type cascades onto the <mask> element via parseSvgMaskType.
-        maskProp("mask") { s, v -> s.copy(mask = v) },
-        styleProp("mask-type", { s, v -> s.copy(maskType = v) }, ::parseSvgMaskType),
-        styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
+        maskProp(cssName = "mask") { s, v -> s.copy(mask = v) },
+        styleProp(cssName = "mask-type", set = { s, v -> s.copy(maskType = v) }, parse = ::parseSvgMaskType),
+        styleProp(cssName = "clip-rule", set = { s, v -> s.copy(clipRule = v) }, parse = ::parseSvgFillRule),
         // Only an unreadable shorthand gets here: a readable one comes as the properties it sets.
-        styleProp(FONT_PROPERTY, { s, _ -> s }, { null }, cssOnly = true),
-        styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
-        fontRelativeProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
-        styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),
-        styleProp("font-style", { s, v -> s.copy(fontStyle = v) }, ::parseSvgFontStyle),
-        styleProp("font-stretch", { s, v -> s.copy(fontStretch = v) }, ::parseSvgFontStretch),
-        styleProp("font-variant", { s, v -> s.copy(fontVariant = v) }, ::parseSvgFontVariant),
-        styleProp("font-kerning", { s, v -> s.copy(fontKerning = v) }, ::parseSvgFontKerning),
-        styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
-        styleProp("text-decoration", { s, v -> s.copy(textDecoration = v) }, ::parseSvgTextDecoration),
-        fontRelativeProp("letter-spacing", { s, v -> s.copy(letterSpacing = v) }, ::parseSvgLetterSpacing),
-        fontRelativeProp("word-spacing", { s, v -> s.copy(wordSpacing = v) }, ::parseSvgWordSpacing),
-        fontRelativeProp("baseline-shift", { s, v -> s.copy(baselineShift = v) }, ::parseSvgBaselineShift),
+        styleProp(cssName = FONT_PROPERTY, set = { s, _ -> s }, parse = { null }, cssOnly = true),
+        styleProp(cssName = "font-family", set = { s, v -> s.copy(fontFamily = v) }, parse = ::parseSvgFontFamily),
+        fontRelativeProp(cssName = "font-size", set = { s, v -> s.copy(fontSize = v) }, parse = ::parseSvgFontSize),
+        styleProp(cssName = "font-weight", set = { s, v -> s.copy(fontWeight = v) }, parse = ::parseSvgFontWeight),
+        styleProp(cssName = "font-style", set = { s, v -> s.copy(fontStyle = v) }, parse = ::parseSvgFontStyle),
+        styleProp(cssName = "font-stretch", set = { s, v -> s.copy(fontStretch = v) }, parse = ::parseSvgFontStretch),
+        styleProp(cssName = "font-variant", set = { s, v -> s.copy(fontVariant = v) }, parse = ::parseSvgFontVariant),
+        styleProp(cssName = "font-kerning", set = { s, v -> s.copy(fontKerning = v) }, parse = ::parseSvgFontKerning),
+        styleProp(cssName = "text-anchor", set = { s, v -> s.copy(textAnchor = v) }, parse = ::parseSvgTextAnchor),
+        styleProp(cssName = "text-decoration", set = {
+            s,
+            v,
+            ->
+            s.copy(textDecoration = v)
+        }, parse = ::parseSvgTextDecoration),
+        fontRelativeProp(cssName = "letter-spacing", set = {
+            s,
+            v,
+            ->
+            s.copy(letterSpacing = v)
+        }, parse = ::parseSvgLetterSpacing),
+        fontRelativeProp(cssName = "word-spacing", set = {
+            s,
+            v,
+            ->
+            s.copy(wordSpacing = v)
+        }, parse = ::parseSvgWordSpacing),
+        fontRelativeProp(cssName = "baseline-shift", set = {
+            s,
+            v,
+            ->
+            s.copy(baselineShift = v)
+        }, parse = ::parseSvgBaselineShift),
         // mix-blend-mode + isolation are CSS-only (cssOnly = true): present in
         // the by-name map for `style=""`/CSS, but skipped by
         // readPresentationOnly so a bare attribute never sets them.
         styleProp(
-            "mix-blend-mode",
-            { s, v -> s.copy(mixBlendMode = v) },
-            ::parseSvgMixBlendMode,
+            cssName = "mix-blend-mode",
+            set = { s, v -> s.copy(mixBlendMode = v) },
+            parse = ::parseSvgMixBlendMode,
             cssOnly = true,
         ),
         styleProp(
-            "isolation",
-            { s, v -> s.copy(isolation = v) },
-            ::parseSvgIsolation,
+            cssName = "isolation",
+            set = { s, v -> s.copy(isolation = v) },
+            parse = ::parseSvgIsolation,
             cssOnly = true,
         ),
         // overflow is a NORMAL presentation attribute (NOT cssOnly, unlike
         // mix-blend-mode/isolation): honoured as a bare overflow="..."
         // attribute AND via style=""/CSS.
-        styleProp("overflow", { s, v -> s.copy(overflow = v) }, ::parseSvgOverflow),
+        styleProp(cssName = "overflow", set = { s, v -> s.copy(overflow = v) }, parse = ::parseSvgOverflow),
         // enable-background is a NORMAL presentation attribute (NOT cssOnly,
         // like overflow): honoured as a bare enable-background="..."
         // attribute AND via style=""/CSS. SVG 1.1 defines it on container
@@ -146,44 +191,79 @@ internal val styleHandlers: List<StyleDeclHandler> =
         // accumulate), so the writer writes nothing for it and the
         // round-trip stays equal. Invalid values warn and stay unset.
         styleProp(
-            "enable-background",
-            { s, v -> s.copy(enableBackground = v) },
-            ::parseSvgEnableBackground,
+            cssName = "enable-background",
+            set = { s, v -> s.copy(enableBackground = v) },
+            parse = ::parseSvgEnableBackground,
             clearingKeyword = ACCUMULATE_KEYWORD,
         ),
         // direction + unicode-bidi are NORMAL presentation attributes (NOT
         // cssOnly, unlike mix-blend-mode/isolation): honoured both as bare
         // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS.
-        styleProp("direction", { s, v -> s.copy(direction = v) }, ::parseSvgDirection),
-        styleProp("writing-mode", { s, v -> s.copy(writingMode = v) }, ::parseSvgWritingMode),
-        styleProp("dominant-baseline", { s, v -> s.copy(dominantBaseline = v) }, ::parseSvgDominantBaseline),
+        styleProp(cssName = "direction", set = { s, v -> s.copy(direction = v) }, parse = ::parseSvgDirection),
+        styleProp(cssName = "writing-mode", set = { s, v -> s.copy(writingMode = v) }, parse = ::parseSvgWritingMode),
+        styleProp(cssName = "dominant-baseline", set = {
+            s,
+            v,
+            ->
+            s.copy(dominantBaseline = v)
+        }, parse = ::parseSvgDominantBaseline),
         styleProp(
-            "alignment-baseline",
-            { s, v -> s.copy(alignmentBaseline = v) },
-            ::parseSvgAlignmentBaseline,
+            cssName = "alignment-baseline",
+            set = { s, v -> s.copy(alignmentBaseline = v) },
+            parse = ::parseSvgAlignmentBaseline,
             clearingKeyword = AUTO_KEYWORD,
         ),
-        styleProp("unicode-bidi", { s, v -> s.copy(unicodeBidi = v) }, ::parseSvgUnicodeBidi),
-        styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
-        styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
-        styleProp("paint-order", { s, v -> s.copy(paintOrder = v) }, ::parseSvgPaintOrder),
+        styleProp(cssName = "unicode-bidi", set = { s, v -> s.copy(unicodeBidi = v) }, parse = ::parseSvgUnicodeBidi),
+        styleProp(cssName = "display", set = { s, v -> s.copy(display = v) }, parse = ::parseSvgDisplay),
+        styleProp(cssName = "visibility", set = { s, v -> s.copy(visibility = v) }, parse = ::parseSvgVisibility),
+        styleProp(cssName = "paint-order", set = { s, v -> s.copy(paintOrder = v) }, parse = ::parseSvgPaintOrder),
         // marker shorthand: registered BEFORE the longhands so a later
         // marker-start/-mid/-end in the same block overrides per last-wins.
-        markerShorthandProp("marker"),
-        urlRefProp("marker-start") { s, v -> s.copy(markerStart = v) },
-        urlRefProp("marker-mid") { s, v -> s.copy(markerMid = v) },
-        urlRefProp("marker-end") { s, v -> s.copy(markerEnd = v) },
-        styleProp(COLOR_INTERPOLATION_PROPERTY, { s, v -> s.copy(colorInterpolation = v) }, ::parseSvgColorInterpolation),
-        styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
-        styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
-        styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
+        markerShorthandProp(cssName = "marker"),
+        urlRefProp(cssName = "marker-start") { s, v -> s.copy(markerStart = v) },
+        urlRefProp(cssName = "marker-mid") { s, v -> s.copy(markerMid = v) },
+        urlRefProp(cssName = "marker-end") { s, v -> s.copy(markerEnd = v) },
+        styleProp(cssName = COLOR_INTERPOLATION_PROPERTY, set = {
+            s,
+            v,
+            ->
+            s.copy(colorInterpolation = v)
+        }, parse = ::parseSvgColorInterpolation),
+        styleProp(cssName = "image-rendering", set = {
+            s,
+            v,
+            ->
+            s.copy(imageRendering = v)
+        }, parse = ::parseSvgImageRendering),
+        styleProp(cssName = "shape-rendering", set = {
+            s,
+            v,
+            ->
+            s.copy(shapeRendering = v)
+        }, parse = ::parseSvgShapeRendering),
+        styleProp(cssName = "transform-origin", set = {
+            s,
+            v,
+            ->
+            s.copy(transformOrigin = v)
+        }, parse = ::parseSvgTransformOrigin),
         // vector-effect: normal presentation attribute (NOT cssOnly).
-        styleProp("vector-effect", { s, v -> s.copy(vectorEffect = v) }, ::parseSvgVectorEffect),
+        styleProp(cssName = "vector-effect", set = {
+            s,
+            v,
+            ->
+            s.copy(vectorEffect = v)
+        }, parse = ::parseSvgVectorEffect),
         // viewport-fill / viewport-fill-opacity: normal presentation
         // attributes (NOT cssOnly). viewport-fill is a paint (reuses paintProp
         // like fill/stroke); viewport-fill-opacity reuses parseSvgOpacity.
-        paintProp("viewport-fill") { s, v -> s.copy(viewportFill = v) },
-        styleProp("viewport-fill-opacity", { s, v -> s.copy(viewportFillOpacity = v) }, ::parseSvgOpacity),
+        paintProp(cssName = "viewport-fill") { s, v -> s.copy(viewportFill = v) },
+        styleProp(cssName = "viewport-fill-opacity", set = {
+            s,
+            v,
+            ->
+            s.copy(viewportFillOpacity = v)
+        }, parse = ::parseSvgOpacity),
     )
 
 internal val styleHandlersByName: Map<String, StyleDeclHandler> =
@@ -200,11 +280,11 @@ private fun <T> styleProp(
     parse: (String) -> T?,
     cssOnly: Boolean = false,
     clearingKeyword: String? = null,
-) = StyleDeclHandler(cssName, cssOnly) { value, _ ->
-    if (value.trim().equals(clearingKeyword, ignoreCase = true)) {
-        changeWith(set, null)
+) = StyleDeclHandler(cssName = cssName, cssOnly = cssOnly) { value, _ ->
+    if (value.trim().equals(other = clearingKeyword, ignoreCase = true)) {
+        changeWith(set = set, value = null)
     } else {
-        readWith(parse, value, set)
+        readWith(parse = parse, value = value, set = set)
     }
 }
 
@@ -213,8 +293,8 @@ private fun <T> fontRelativeProp(
     cssName: String,
     set: (Style, T?) -> Style,
     parse: (String, FontSizes) -> T?,
-) = StyleDeclHandler(cssName) { value, sizes ->
-    readWith({ parse(it, sizes) }, value, set)
+) = StyleDeclHandler(cssName = cssName) { value, sizes ->
+    readWith(parse = { parse(it, sizes) }, value = value, set = set)
 }
 
 private fun <T> readWith(
@@ -222,10 +302,10 @@ private fun <T> readWith(
     value: String,
     set: (Style, T?) -> Style,
 ): DeclaredValue.OfStyle =
-    if (clearsProperty(value)) {
-        changeWith(set, null)
+    if (clearsProperty(raw = value)) {
+        changeWith(set = set, value = null)
     } else {
-        parse(value)?.let { changeWith(set, it) } ?: DeclaredValue.Unreadable()
+        parse(value)?.let { changeWith(set = set, value = it) } ?: DeclaredValue.Unreadable()
     }
 
 /**
@@ -236,15 +316,15 @@ private fun <T> readWith(
 private fun paintProp(
     cssName: String,
     set: (Style, Paint?) -> Style,
-) = StyleDeclHandler(cssName) { value, _ ->
-    if (clearsProperty(value)) {
-        changeWith(set, null)
+) = StyleDeclHandler(cssName = cssName) { value, _ ->
+    if (clearsProperty(raw = value)) {
+        changeWith(set = set, value = null)
     } else {
-        val paint = parseSvgPaint(value).paint
+        val paint = parseSvgPaint(raw = value).paint
         if (paint == null) {
             DeclaredValue.Unreadable()
         } else {
-            changeWith(set, paint)
+            changeWith(set = set, value = paint)
         }
     }
 }
@@ -263,17 +343,17 @@ private fun paintProp(
 private fun urlRefProp(
     cssName: String,
     set: (Style, String?) -> Style,
-) = StyleDeclHandler(cssName) { value, _ ->
-    if (clearsProperty(value)) {
-        changeWith(set, null)
+) = StyleDeclHandler(cssName = cssName) { value, _ ->
+    if (clearsProperty(raw = value)) {
+        changeWith(set = set, value = null)
     } else {
-        when (val parsed = parseSvgClipRef(value)) {
+        when (val parsed = parseSvgClipRef(raw = value)) {
             is ClipRefParse.Ref -> {
-                changeWith(set, parsed.id)
+                changeWith(set = set, value = parsed.id)
             }
 
             ClipRefParse.None -> {
-                changeWith(set, "")
+                changeWith(set = set, value = "")
             }
 
             ClipRefParse.Invalid -> {
@@ -297,13 +377,19 @@ private fun urlRefProp(
  * normal last-wins cascade (the longhands are registered after this handler).
  */
 private fun markerShorthandProp(cssName: String) =
-    StyleDeclHandler(cssName) { value, _ ->
-        if (clearsProperty(value)) {
+    StyleDeclHandler(cssName = cssName) { value, _ ->
+        if (clearsProperty(raw = value)) {
             DeclaredValue.StyleChange { it.copy(markerStart = null, markerMid = null, markerEnd = null) }
         } else {
-            when (val parsed = parseSvgClipRef(value)) {
+            when (val parsed = parseSvgClipRef(raw = value)) {
                 is ClipRefParse.Ref -> {
-                    DeclaredValue.StyleChange { it.copy(markerStart = parsed.id, markerMid = parsed.id, markerEnd = parsed.id) }
+                    DeclaredValue.StyleChange {
+                        it.copy(
+                            markerStart = parsed.id,
+                            markerMid = parsed.id,
+                            markerEnd = parsed.id,
+                        )
+                    }
                 }
 
                 ClipRefParse.None -> {
@@ -334,24 +420,24 @@ private fun markerShorthandProp(cssName: String) =
 private fun clipPathProp(
     cssName: String,
     set: (Style, ClipPathValue?) -> Style,
-) = StyleDeclHandler(cssName) { value, _ ->
-    if (clearsProperty(value)) {
-        changeWith(set, null)
-    } else if (isBasicShapeClip(value)) {
-        val parsed = parseSvgBasicShapeClip(value)
+) = StyleDeclHandler(cssName = cssName) { value, _ ->
+    if (clearsProperty(raw = value)) {
+        changeWith(set = set, value = null)
+    } else if (isBasicShapeClip(raw = value)) {
+        val parsed = parseSvgBasicShapeClip(raw = value)
         if (parsed == null) {
             DeclaredValue.Unreadable()
         } else {
-            changeWith(set, parsed)
+            changeWith(set = set, value = parsed)
         }
     } else {
-        when (val parsed = parseSvgClipRef(value)) {
+        when (val parsed = parseSvgClipRef(raw = value)) {
             is ClipRefParse.Ref -> {
-                changeWith(set, ClipPathValue.Ref(parsed.id))
+                changeWith(set = set, value = ClipPathValue.Ref(id = parsed.id))
             }
 
             ClipRefParse.None -> {
-                changeWith(set, null)
+                changeWith(set = set, value = null)
             }
 
             ClipRefParse.Invalid -> {
@@ -378,17 +464,17 @@ private fun clipPathProp(
 private fun maskProp(
     cssName: String,
     set: (Style, MaskValue?) -> Style,
-) = StyleDeclHandler(cssName) { value, _ ->
-    if (clearsProperty(value)) {
-        changeWith(set, null)
+) = StyleDeclHandler(cssName = cssName) { value, _ ->
+    if (clearsProperty(raw = value)) {
+        changeWith(set = set, value = null)
     } else {
-        when (val parsed = parseSvgClipRef(value)) {
+        when (val parsed = parseSvgClipRef(raw = value)) {
             is ClipRefParse.Ref -> {
-                changeWith(set, MaskValue.Ref(parsed.id))
+                changeWith(set = set, value = MaskValue.Ref(id = parsed.id))
             }
 
             ClipRefParse.None -> {
-                changeWith(set, MaskValue.None)
+                changeWith(set = set, value = MaskValue.None)
             }
 
             ClipRefParse.Invalid -> {
@@ -417,32 +503,32 @@ private fun maskProp(
 private fun filterProp(
     cssName: String,
     set: (Style, FilterValue?) -> Style,
-) = StyleDeclHandler(cssName) { value, sizes ->
-    if (clearsProperty(value)) {
-        changeWith(set, null)
-    } else if (value.trim().startsWith(CSS_URL_PREFIX, ignoreCase = true)) {
-        when (val parsed = parseSvgClipRef(value)) {
+) = StyleDeclHandler(cssName = cssName) { value, sizes ->
+    if (clearsProperty(raw = value)) {
+        changeWith(set = set, value = null)
+    } else if (value.trim().startsWith(prefix = CSS_URL_PREFIX, ignoreCase = true)) {
+        when (val parsed = parseSvgClipRef(raw = value)) {
             is ClipRefParse.Ref -> {
-                changeWith(set, FilterValue.Ref(parsed.id))
+                changeWith(set = set, value = FilterValue.Ref(id = parsed.id))
             }
 
             ClipRefParse.None -> {
-                changeWith(set, null)
+                changeWith(set = set, value = null)
             }
 
             ClipRefParse.Invalid -> {
                 DeclaredValue.Unreadable()
             }
         }
-    } else if (value.trim().equals(NONE_KEYWORD, ignoreCase = true)) {
-        changeWith(set, null)
+    } else if (value.trim().equals(other = NONE_KEYWORD, ignoreCase = true)) {
+        changeWith(set = set, value = null)
     } else {
         var detail: String? = null
-        val primitives = parseCssFilterFunctions(value, sizes) { detail = it }
+        val primitives = parseCssFilterFunctions(raw = value, sizes = sizes) { detail = it }
         if (primitives == null) {
-            DeclaredValue.Unreadable(unreadableReason(value, detail))
+            DeclaredValue.Unreadable(reason = unreadableReason(value = value, detail = detail))
         } else {
-            changeWith(set, FilterValue.Inline(primitives))
+            changeWith(set = set, value = FilterValue.Inline(primitives = primitives))
         }
     }
 }

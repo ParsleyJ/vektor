@@ -46,13 +46,14 @@ class FontKerningCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertEquals(
-            FontKerning.AUTO,
-            ResolvedStyle(child.style).fontKerning,
-            "ResolvedStyle must default unset fontKerning to FontKerning.AUTO; " +
-                "got ${ResolvedStyle(child.style).fontKerning}",
+            expected = FontKerning.AUTO,
+            actual = ResolvedStyle(style = child.style).fontKerning,
+            message =
+                "ResolvedStyle must default unset fontKerning to FontKerning.AUTO; " +
+                    "got ${ResolvedStyle(style = child.style).fontKerning}",
         )
     }
 
@@ -68,10 +69,11 @@ class FontKerningCascadeTest {
         // Build a Style directly, bypassing the parser.
         val style = Style(fontKerning = FontKerning.NONE)
         assertEquals(
-            FontKerning.NONE,
-            ResolvedStyle(style).fontKerning,
-            "ResolvedStyle must return own fontKerning=NONE unchanged; " +
-                "got ${ResolvedStyle(style).fontKerning}",
+            expected = FontKerning.NONE,
+            actual = ResolvedStyle(style = style).fontKerning,
+            message =
+                "ResolvedStyle must return own fontKerning=NONE unchanged; " +
+                    "got ${ResolvedStyle(style = style).fontKerning}",
         )
     }
 
@@ -88,13 +90,14 @@ class FontKerningCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertEquals(
-            FontKerning.NONE,
-            child.style.fontKerning,
-            "text must inherit fontKerning=NONE from parent svg; " +
-                "got ${child.style.fontKerning}",
+            expected = FontKerning.NONE,
+            actual = child.style.fontKerning,
+            message =
+                "text must inherit fontKerning=NONE from parent svg; " +
+                    "got ${child.style.fontKerning}",
         )
     }
 }

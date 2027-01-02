@@ -14,31 +14,35 @@ import kotlin.test.assertTrue
  * matrix are easy to transpose by accident.
  */
 class AffineToComposeMatrixTest {
-    private val samples = listOf(Point(0f, 0f), Point(1f, 0f), Point(0f, 1f), Point(-3f, 7.5f))
+    private val samples =
+        listOf(Point(x = 0f, y = 0f), Point(x = 1f, y = 0f), Point(x = 0f, y = 1f), Point(x = -3f, y = 7.5f))
 
     @Test
     fun `identity translate scale agree on sample points`() {
-        assertAgrees(Affine.identity())
-        assertAgrees(Affine.translate(10f, -20f))
-        assertAgrees(Affine.scale(2f, 3f))
+        assertAgrees(affine = Affine.identity())
+        assertAgrees(affine = Affine.translate(tx = 10f, ty = -20f))
+        assertAgrees(affine = Affine.scale(sx = 2f, sy = 3f))
     }
 
     @Test
     fun `rotation skew and composed transforms agree on sample points`() {
-        assertAgrees(Affine.rotate(0.7f))
-        assertAgrees(Affine.skewX(0.4f))
-        assertAgrees(Affine.skewY(-0.3f))
-        assertAgrees(Affine.translate(10f, 20f) * Affine.rotate(0.5f) * Affine.scale(2f, 0.5f))
+        assertAgrees(affine = Affine.rotate(radians = 0.7f))
+        assertAgrees(affine = Affine.skewX(radians = 0.4f))
+        assertAgrees(affine = Affine.skewY(radians = -0.3f))
+        assertAgrees(
+            affine =
+                Affine.translate(tx = 10f, ty = 20f) * Affine.rotate(radians = 0.5f) * Affine.scale(sx = 2f, sy = 0.5f),
+        )
     }
 
     private fun assertAgrees(affine: Affine) {
         val matrix = affine.toComposeMatrix()
         for (p in samples) {
-            val expected = affine.apply(p)
-            val got = matrix.map(Offset(p.x, p.y))
+            val expected = affine.apply(p = p)
+            val got = matrix.map(point = Offset(x = p.x, y = p.y))
             assertTrue(
-                abs(expected.x - got.x) <= 1e-4f && abs(expected.y - got.y) <= 1e-4f,
-                "point $p under $affine: Affine.apply gives $expected, Compose Matrix gives $got",
+                actual = abs(x = expected.x - got.x) <= 1e-4f && abs(x = expected.y - got.y) <= 1e-4f,
+                message = "point $p under $affine: Affine.apply gives $expected, Compose Matrix gives $got",
             )
         }
     }

@@ -59,16 +59,29 @@ internal class SvgAwareImageDecoder(
         get() = nestedRasterizer
 
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
-        platform.decode(bytes)?.let { return it }
-        return resolveNestedSvg(bytes, depth, rasterizer.nestedParser, rasterizerPort()) {
+        platform.decode(bytes = bytes)?.let { return it }
+        return resolveNestedSvg(
+            bytes = bytes,
+            depth = depth,
+            parser = rasterizer.nestedParser,
+            rasterizer = rasterizerPort(),
+        ) {
             // set before the drawing, which a throwing font resolver can end
             decodedSvg = true
-            pictures.count(bytes)
+            pictures.count(bytes = bytes)
         }
     }
 
     private fun rasterizerPort(): NestedSvgRasterizer {
-        val built = nestedRasterizer ?: rasterizerFactory.create(rasterizer, platform, resolver, fontResolver, pictures)
+        val built =
+            nestedRasterizer
+                ?: rasterizerFactory.create(
+                    rasterizer = rasterizer,
+                    platform = platform,
+                    resolver = resolver,
+                    fontResolver = fontResolver,
+                    pictures = pictures,
+                )
         nestedRasterizer = built
         return built
     }

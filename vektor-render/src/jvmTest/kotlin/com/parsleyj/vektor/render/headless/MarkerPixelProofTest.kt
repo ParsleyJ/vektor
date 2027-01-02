@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -67,17 +67,23 @@ class MarkerPixelProofTest {
         val pixels =
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
-                    svgXml,
-                    size = PixelSize(200, 200),
+                    xml = svgXml,
+                    size = PixelSize(width = 200, height = 200),
                     background = ArgbColor.WHITE,
                 )
             }.bitmap.toRasterPixelMap()
 
         val px = pixels[10, 10]
         // BLUE channel must dominate — the marker painted here.
-        assertTrue(px.blue > 0.5f, "expected blue pixel at (10,10) but got R=${px.red} G=${px.green} B=${px.blue}")
+        assertTrue(
+            actual = px.blue > 0.5f,
+            message = "expected blue pixel at (10,10) but got R=${px.red} G=${px.green} B=${px.blue}",
+        )
         // RED and GREEN must be near zero — this is definitely not white.
-        assertTrue(px.red < 0.5f, "expected blue pixel at (10,10) but red=${px.red} is too high")
-        assertTrue(px.green < 0.5f, "expected blue pixel at (10,10) but green=${px.green} is too high")
+        assertTrue(actual = px.red < 0.5f, message = "expected blue pixel at (10,10) but red=${px.red} is too high")
+        assertTrue(
+            actual = px.green < 0.5f,
+            message = "expected blue pixel at (10,10) but green=${px.green} is too high",
+        )
     }
 }

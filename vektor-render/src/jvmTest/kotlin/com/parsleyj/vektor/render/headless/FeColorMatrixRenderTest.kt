@@ -67,12 +67,12 @@ class FeColorMatrixRenderTest {
             )
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "swap",
                         primitives =
                             persistentListOf(
-                                FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(swapMatrix)),
+                                FilterPrimitive.ColorMatrix(type = ColorMatrixType.Matrix(values = swapMatrix)),
                             ),
                     )
                     rect(
@@ -82,24 +82,24 @@ class FeColorMatrixRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("swap"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "swap"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Centre of the rect (32,32) — expected GREEN dominant.
         val centre = px[32, 32]
 
         assertTrue(
-            centre.green > 0.7f,
-            "channel-swap: centre pixel must be green-dominant; got $centre",
+            actual = centre.green > 0.7f,
+            message = "channel-swap: centre pixel must be green-dominant; got $centre",
         )
         assertTrue(
-            centre.red < 0.3f,
-            "channel-swap: centre pixel must have low red; got $centre",
+            actual = centre.red < 0.3f,
+            message = "channel-swap: centre pixel must have low red; got $centre",
         )
     }
 
@@ -117,12 +117,12 @@ class FeColorMatrixRenderTest {
     fun `saturate zero desaturates a fill toward grey`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "desaturate",
                         primitives =
                             persistentListOf(
-                                FilterPrimitive.ColorMatrix(ColorMatrixType.Saturate(0f)),
+                                FilterPrimitive.ColorMatrix(type = ColorMatrixType.Saturate(s = 0f)),
                             ),
                     )
                     rect(
@@ -132,24 +132,25 @@ class FeColorMatrixRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.GREEN),
-                                filter = FilterValue.Ref("desaturate"),
+                                fill = Paint.Solid(color = TestColors.GREEN),
+                                filter = FilterValue.Ref(id = "desaturate"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         val centre = px[32, 32]
         // After desaturation (s=0) a pure green input becomes a neutral grey:
         // R'≈0.715, G'≈0.715, B'≈0.715 on a pure green source.
         // Assert all three channels are within 0.15 of each other (coarse "grey-ish").
-        val maxCh = maxOf(centre.red, centre.green, centre.blue)
-        val minCh = minOf(centre.red, centre.green, centre.blue)
+        val maxCh = maxOf(a = centre.red, b = centre.green, c = centre.blue)
+        val minCh = minOf(a = centre.red, b = centre.green, c = centre.blue)
         assertTrue(
-            maxCh - minCh < 0.15f,
-            "saturate=0: centre pixel must be near-grey (R≈G≈B); " +
-                "got R=${centre.red} G=${centre.green} B=${centre.blue}, spread=${maxCh - minCh}",
+            actual = maxCh - minCh < 0.15f,
+            message =
+                "saturate=0: centre pixel must be near-grey (R≈G≈B); " +
+                    "got R=${centre.red} G=${centre.green} B=${centre.blue}, spread=${maxCh - minCh}",
         )
     }
 
@@ -188,12 +189,12 @@ class FeColorMatrixRenderTest {
         // (background) on white canvas. So R/G/B at centre should all be near-white.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "l2a",
                         primitives =
                             persistentListOf(
-                                FilterPrimitive.ColorMatrix(ColorMatrixType.LuminanceToAlpha),
+                                FilterPrimitive.ColorMatrix(type = ColorMatrixType.LuminanceToAlpha),
                             ),
                     )
                     rect(
@@ -203,27 +204,29 @@ class FeColorMatrixRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.BLUE),
-                                filter = FilterValue.Ref("l2a"),
+                                fill = Paint.Solid(color = TestColors.BLUE),
+                                filter = FilterValue.Ref(id = "l2a"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         val centre = px[32, 32]
         // With luminanceToAlpha applied correctly (blue input → luminance≈0.072 →
         // alpha≈0.072 → mostly transparent over white background → centre is near-white):
         // R ≥ 0.85, G ≥ 0.85.
         assertTrue(
-            centre.red > 0.7f,
-            "luminanceToAlpha: low-luminance fill must yield high red (background shows through); " +
-                "got red=${centre.red} at $centre",
+            actual = centre.red > 0.7f,
+            message =
+                "luminanceToAlpha: low-luminance fill must yield high red (background shows through); " +
+                    "got red=${centre.red} at $centre",
         )
         assertTrue(
-            centre.green > 0.7f,
-            "luminanceToAlpha: low-luminance fill must yield high green (background shows through); " +
-                "got green=${centre.green} at $centre",
+            actual = centre.green > 0.7f,
+            message =
+                "luminanceToAlpha: low-luminance fill must yield high green (background shows through); " +
+                    "got green=${centre.green} at $centre",
         )
     }
 }

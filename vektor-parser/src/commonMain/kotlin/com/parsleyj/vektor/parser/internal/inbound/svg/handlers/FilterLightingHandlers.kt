@@ -29,27 +29,28 @@ internal fun parseFeLighting(
     diffuse: Boolean,
 ): FilterPrimitive {
     val declarations = ctx.readDeclarations()
-    val io = filterIoAttrs(ctx, declarations)
-    val subregion = filterSubregionAttrs(ctx)
-    val surfaceScale = ctx.readAttr("surfaceScale", ::parseSvgFloat) ?: 1f
-    val diffuseConstant = ctx.readAttr("diffuseConstant", ::parseSvgFloat) ?: 1f
-    val specularConstant = ctx.readAttr("specularConstant", ::parseSvgFloat) ?: 1f
-    val specularExponent = ctx.readAttr("specularExponent", ::parseSvgFloat) ?: 1f
+    val io = filterIoAttrs(ctx = ctx, declarations = declarations)
+    val subregion = filterSubregionAttrs(ctx = ctx)
+    val surfaceScale = ctx.readAttr(name = "surfaceScale", parse = ::parseSvgFloat) ?: 1f
+    val diffuseConstant = ctx.readAttr(name = "diffuseConstant", parse = ::parseSvgFloat) ?: 1f
+    val specularConstant = ctx.readAttr(name = "specularConstant", parse = ::parseSvgFloat) ?: 1f
+    val specularExponent = ctx.readAttr(name = "specularExponent", parse = ::parseSvgFloat) ?: 1f
     val lightingColor =
-        readColorOrOwn(ctx, LIGHTING_COLOR_PROPERTY, declarations, filterColor)
-            ?: Color.Resolved(1f, 1f, 1f, 1f)
+        readColorOrOwn(ctx = ctx, name = LIGHTING_COLOR_PROPERTY, declarations = declarations, outerColor = filterColor)
+            ?: Color.Resolved(r = 1f, g = 1f, b = 1f, a = 1f)
     val selfClose = ctx.pull.selfClose
     val light =
         if (selfClose) {
             null
         } else {
             parseLightSourceChildren(
-                ctx,
-                if (diffuse) {
-                    DIFFUSE_LIGHTING_ELEMENT
-                } else {
-                    SPECULAR_LIGHTING_ELEMENT
-                },
+                ctx = ctx,
+                parentName =
+                    if (diffuse) {
+                        DIFFUSE_LIGHTING_ELEMENT
+                    } else {
+                        SPECULAR_LIGHTING_ELEMENT
+                    },
             )
         }
     return if (diffuse) {
@@ -92,12 +93,12 @@ private fun parseLightSourceChildren(
         when (ctx.pull.event) {
             XmlEvent.START -> {
                 val childName = ctx.pull.name
-                val parsed = parseLightSource(ctx, childName)
+                val parsed = parseLightSource(ctx = ctx, childName = childName)
                 if (parsed != null && light == null) {
                     light = parsed
                 }
                 if (!ctx.pull.selfClose) {
-                    ctx.skipToMatchingEnd(childName)
+                    ctx.skipToMatchingEnd(startName = childName)
                 }
             }
 
@@ -124,21 +125,21 @@ private fun parseLightSource(
     when (childName) {
         "feDistantLight" -> {
             LightSource.Distant(
-                azimuth = ctx.readAttr("azimuth", ::parseSvgFloat) ?: 0f,
-                elevation = ctx.readAttr("elevation", ::parseSvgFloat) ?: 0f,
+                azimuth = ctx.readAttr(name = "azimuth", parse = ::parseSvgFloat) ?: 0f,
+                elevation = ctx.readAttr(name = "elevation", parse = ::parseSvgFloat) ?: 0f,
             )
         }
 
         "fePointLight" -> {
             LightSource.Point(
-                x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f,
-                y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f,
-                z = ctx.readAttr("z", ::parseSvgFloat) ?: 0f,
+                x = ctx.readAttr(name = "x", parse = ::parseSvgFloat) ?: 0f,
+                y = ctx.readAttr(name = "y", parse = ::parseSvgFloat) ?: 0f,
+                z = ctx.readAttr(name = "z", parse = ::parseSvgFloat) ?: 0f,
             )
         }
 
         "feSpotLight" -> {
-            parseSpotLight(ctx)
+            parseSpotLight(ctx = ctx)
         }
 
         else -> {
@@ -148,12 +149,12 @@ private fun parseLightSource(
 
 private fun parseSpotLight(ctx: ParseContext): LightSource.Spot =
     LightSource.Spot(
-        x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f,
-        y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f,
-        z = ctx.readAttr("z", ::parseSvgFloat) ?: 0f,
-        pointsAtX = ctx.readAttr("pointsAtX", ::parseSvgFloat) ?: 0f,
-        pointsAtY = ctx.readAttr("pointsAtY", ::parseSvgFloat) ?: 0f,
-        pointsAtZ = ctx.readAttr("pointsAtZ", ::parseSvgFloat) ?: 0f,
-        specularExponent = ctx.readAttr("specularExponent", ::parseSvgFloat) ?: 1f,
-        limitingConeAngle = ctx.readAttr("limitingConeAngle", ::parseSvgFloat),
+        x = ctx.readAttr(name = "x", parse = ::parseSvgFloat) ?: 0f,
+        y = ctx.readAttr(name = "y", parse = ::parseSvgFloat) ?: 0f,
+        z = ctx.readAttr(name = "z", parse = ::parseSvgFloat) ?: 0f,
+        pointsAtX = ctx.readAttr(name = "pointsAtX", parse = ::parseSvgFloat) ?: 0f,
+        pointsAtY = ctx.readAttr(name = "pointsAtY", parse = ::parseSvgFloat) ?: 0f,
+        pointsAtZ = ctx.readAttr(name = "pointsAtZ", parse = ::parseSvgFloat) ?: 0f,
+        specularExponent = ctx.readAttr(name = "specularExponent", parse = ::parseSvgFloat) ?: 1f,
+        limitingConeAngle = ctx.readAttr(name = "limitingConeAngle", parse = ::parseSvgFloat),
     )

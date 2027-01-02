@@ -18,9 +18,10 @@ class PictureEditProjectionTest {
     @Test
     fun `an edit beside a picture reuses the parts without the picture`() {
         val before = documentWithPicture()
-        val edit = ProjectionEdit(before, before.restyle(EDITED_ID) { it.copy(opacity = 0.5f) })
+        val edit =
+            ProjectionEdit(before = before, after = before.restyle(svgId = EDITED_ID) { it.copy(opacity = 0.5f) })
 
-        assertIncrementalEdit(edit, GROUP_AND_LEAF, listOf(SIBLING_ID, INNER_ID))
+        assertIncrementalEdit(edit = edit, spineDepth = GROUP_AND_LEAF, reusedIds = listOf(SIBLING_ID, INNER_ID))
     }
 }
 
@@ -30,8 +31,8 @@ private const val GROUP_AND_LEAF: Int = 2
 private object StubPicture : ImageRef.CustomKey
 
 private fun documentWithPicture(): SvgDocument =
-    svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
-        image(href = ImageRef.Resolved(StubPicture, 8, 8), width = 8f, height = 8f)
+    svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
+        image(href = ImageRef.Resolved(key = StubPicture, width = 8, height = 8), width = 8f, height = 8f)
         circle(cx = 80f, cy = 80f, r = 10f, style = Style(), id = SIBLING_ID)
         g(id = GROUP_ID) {
             circle(cx = 20f, cy = 20f, r = 10f, style = Style(), id = EDITED_ID)

@@ -12,32 +12,32 @@ class PointerConsumptionTest {
 
     @Test
     fun `a scroll over a node is consumed`() {
-        assertTrue(consumesPointerChange(SvgPointerKind.Scroll, node, pressed = false))
+        assertTrue(actual = consumesPointerChange(kind = SvgPointerKind.Scroll, node = node, pressed = false))
     }
 
     @Test
     fun `a scroll over empty space is not consumed`() {
-        assertFalse(consumesPointerChange(SvgPointerKind.Scroll, null, pressed = false))
+        assertFalse(actual = consumesPointerChange(kind = SvgPointerKind.Scroll, node = null, pressed = false))
     }
 
     @Test
     fun `a drag of a pressed pointer over a node is consumed`() {
-        assertTrue(consumesPointerChange(SvgPointerKind.Move, node, pressed = true))
+        assertTrue(actual = consumesPointerChange(kind = SvgPointerKind.Move, node = node, pressed = true))
     }
 
     @Test
     fun `a drag that began over empty space is not consumed`() {
-        assertFalse(consumesPointerChange(SvgPointerKind.Move, null, pressed = true))
+        assertFalse(actual = consumesPointerChange(kind = SvgPointerKind.Move, node = null, pressed = true))
     }
 
     @Test
     fun `a hover move is never consumed`() {
-        assertFalse(consumesPointerChange(SvgPointerKind.Move, node, pressed = false))
+        assertFalse(actual = consumesPointerChange(kind = SvgPointerKind.Move, node = node, pressed = false))
     }
 
     @Test
     fun `down and up are never consumed`() {
-        assertFalse(consumesPointerChange(SvgPointerKind.Down, node, pressed = true))
-        assertFalse(consumesPointerChange(SvgPointerKind.Up, node, pressed = false))
+        assertFalse(actual = consumesPointerChange(kind = SvgPointerKind.Down, node = node, pressed = true))
+        assertFalse(actual = consumesPointerChange(kind = SvgPointerKind.Up, node = node, pressed = false))
     }
 }

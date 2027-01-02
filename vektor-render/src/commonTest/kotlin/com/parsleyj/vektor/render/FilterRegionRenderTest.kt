@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import kotlinx.coroutines.test.runTest
@@ -17,20 +17,23 @@ class FilterRegionRenderTest {
     @Test
     fun `a blur ends at the default region`() =
         runTest {
-            val pixels = pixels("""<filter id="f"><feGaussianBlur stdDeviation="3"/></filter><rect $BOX filter="url(#f)"/>""")
+            val pixels =
+                pixels(
+                    content = """<filter id="f"><feGaussianBlur stdDeviation="3"/></filter><rect $BOX filter="url(#f)"/>""",
+                )
 
-            assertNotEquals(Color.Transparent, pixels[INSIDE, MIDDLE])
-            assertEquals(Color.Transparent, pixels[OUTSIDE, MIDDLE])
+            assertNotEquals(illegal = Color.Transparent, actual = pixels[INSIDE, MIDDLE])
+            assertEquals(expected = Color.Transparent, actual = pixels[OUTSIDE, MIDDLE])
         }
 
     @Test
     fun `a filter that paints transparent pixels fills its region only`() =
         runTest {
             val opaque = """<feComponentTransfer><feFuncA type="table" tableValues="1 1"/></feComponentTransfer>"""
-            val pixels = pixels("""<filter id="f">$opaque</filter><rect $BOX filter="url(#f)"/>""")
+            val pixels = pixels(content = """<filter id="f">$opaque</filter><rect $BOX filter="url(#f)"/>""")
 
-            assertEquals(1f, pixels[INSIDE, INSIDE].alpha)
-            assertEquals(Color.Transparent, pixels[OUTSIDE, MIDDLE])
+            assertEquals(expected = 1f, actual = pixels[INSIDE, INSIDE].alpha)
+            assertEquals(expected = Color.Transparent, actual = pixels[OUTSIDE, MIDDLE])
         }
 
     @Test
@@ -38,10 +41,10 @@ class FilterRegionRenderTest {
         runTest {
             val definitions = """<filter id="f"><feOffset/></filter><mask id="m"><rect width="40" height="40" fill="#fff"/></mask>"""
             for (effect in listOf("""filter="url(#f)"""", """mask="url(#m)"""")) {
-                val pixels = pixels("""$definitions<rect $BOX stroke="red" stroke-width="12" $effect/>""")
+                val pixels = pixels(content = """$definitions<rect $BOX stroke="red" stroke-width="12" $effect/>""")
 
-                assertNotEquals(Color.Transparent, pixels[INSIDE, MIDDLE], effect)
-                assertEquals(Color.Transparent, pixels[OUTSIDE, MIDDLE], effect)
+                assertNotEquals(illegal = Color.Transparent, actual = pixels[INSIDE, MIDDLE], message = effect)
+                assertEquals(expected = Color.Transparent, actual = pixels[OUTSIDE, MIDDLE], message = effect)
             }
         }
 
@@ -50,24 +53,32 @@ class FilterRegionRenderTest {
     fun `a region without a width hides the element`() =
         runTest {
             for (width in listOf("0", "-1")) {
-                val pixels = pixels("""<filter id="f" width="$width"><feOffset/></filter><rect $BOX filter="url(#f)"/>""")
+                val pixels =
+                    pixels(
+                        content = """<filter id="f" width="$width"><feOffset/></filter><rect $BOX filter="url(#f)"/>""",
+                    )
 
-                assertEquals(Color.Transparent, pixels[MIDDLE, MIDDLE], width)
+                assertEquals(expected = Color.Transparent, actual = pixels[MIDDLE, MIDDLE], message = width)
             }
         }
 
     @Test
     fun `a CSS blur has no region`() =
         runTest {
-            val pixels = pixels("""<rect $BOX style="filter: blur(3px)"/>""")
+            val pixels = pixels(content = """<rect $BOX style="filter: blur(3px)"/>""")
 
-            assertNotEquals(Color.Transparent, pixels[OUTSIDE, MIDDLE])
+            assertNotEquals(illegal = Color.Transparent, actual = pixels[OUTSIDE, MIDDLE])
         }
 
     private suspend fun pixels(content: String): PixelMap {
         awaitSkiaRuntime()
         val xml = """<svg viewBox="0 0 40 40">$content</svg>"""
-        return VektorRasterizer.rasterize(VektorParser.parse(xml).doc, PixelSize(SIDE, SIDE)).bitmap.toRasterPixelMap()
+        return VektorRasterizer
+            .rasterize(
+                document = VektorParser.parse(xml = xml).doc,
+                size = PixelSize(width = SIDE, height = SIDE),
+            ).bitmap
+            .toRasterPixelMap()
     }
 
     private companion object {

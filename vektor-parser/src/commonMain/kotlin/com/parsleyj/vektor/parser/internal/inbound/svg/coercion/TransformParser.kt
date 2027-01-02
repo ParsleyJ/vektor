@@ -41,7 +41,7 @@ private const val ROTATE_ABOUT_POINT_ARGUMENT_COUNT = 3
  * prefix.
  */
 internal fun parseSvgTransform(raw: String): Affine? {
-    val scanner = TransformScanner(raw)
+    val scanner = TransformScanner(s = raw)
     scanner.skipWsp()
     if (scanner.atEnd) {
         return null
@@ -50,11 +50,11 @@ internal fun parseSvgTransform(raw: String): Affine? {
     while (true) {
         val name = scanner.readLetters()
         scanner.skipWsp()
-        if (!scanner.consume('(')) {
+        if (!scanner.consume(c = '(')) {
             return null
         }
-        val args = scanner.readArguments(name) ?: return null
-        acc *= transformFunction(name, args) ?: return null
+        val args = scanner.readArguments(function = name) ?: return null
+        acc *= transformFunction(name = name, args = args) ?: return null
         scanner.skipWsp()
         if (scanner.atEnd) {
             return acc
@@ -62,7 +62,7 @@ internal fun parseSvgTransform(raw: String): Affine? {
         // Between calls: at most one comma; a trailing comma (or a
         // doubled one, which leaves the cursor on `,` where a function
         // name is expected) announces a call that never arrives → error.
-        if (scanner.consume(',')) {
+        if (scanner.consume(c = ',')) {
             scanner.skipWsp()
             if (scanner.atEnd) {
                 return null
@@ -84,12 +84,12 @@ private fun transformFunction(
             when (args.size) {
                 MATRIX_ARGUMENT_COUNT -> {
                     Affine.matrix(
-                        args[0],
-                        args[1],
-                        args[2],
-                        args[MATRIX_D_INDEX],
-                        args[MATRIX_TRANSLATE_X_INDEX],
-                        args[MATRIX_TRANSLATE_Y_INDEX],
+                        a = args[0],
+                        b = args[1],
+                        c = args[2],
+                        d = args[MATRIX_D_INDEX],
+                        e = args[MATRIX_TRANSLATE_X_INDEX],
+                        f = args[MATRIX_TRANSLATE_Y_INDEX],
                     )
                 }
 
@@ -101,38 +101,45 @@ private fun transformFunction(
 
         "translate" -> {
             when (args.size) {
-                1 -> Affine.translate(args[0], 0f)
-                2 -> Affine.translate(args[0], args[1])
+                1 -> Affine.translate(tx = args[0], ty = 0f)
+                2 -> Affine.translate(tx = args[0], ty = args[1])
                 else -> null
             }
         }
 
         "scale" -> {
             when (args.size) {
-                1 -> Affine.scale(args[0], args[0])
-                2 -> Affine.scale(args[0], args[1])
+                1 -> Affine.scale(sx = args[0], sy = args[0])
+                2 -> Affine.scale(sx = args[0], sy = args[1])
                 else -> null
             }
         }
 
         "rotate" -> {
             when (args.size) {
-                1 -> Affine.rotate(degreesToRadians(args[0]))
-                ROTATE_ABOUT_POINT_ARGUMENT_COUNT -> Affine.rotate(degreesToRadians(args[0]), args[1], args[2])
+                1 -> Affine.rotate(radians = degreesToRadians(degrees = args[0]))
+
+                ROTATE_ABOUT_POINT_ARGUMENT_COUNT ->
+                    Affine.rotate(
+                        radians = degreesToRadians(degrees = args[0]),
+                        cx = args[1],
+                        cy = args[2],
+                    )
+
                 else -> null
             }
         }
 
         "skewX" -> {
             when (args.size) {
-                1 -> Affine.skewX(degreesToRadians(args[0]))
+                1 -> Affine.skewX(radians = degreesToRadians(degrees = args[0]))
                 else -> null
             }
         }
 
         "skewY" -> {
             when (args.size) {
-                1 -> Affine.skewY(degreesToRadians(args[0]))
+                1 -> Affine.skewY(radians = degreesToRadians(degrees = args[0]))
                 else -> null
             }
         }
@@ -154,19 +161,19 @@ private fun argumentValue(
 ): Float? =
     when (function) {
         "translate" -> {
-            lengthInUserUnits(number, unit)
+            lengthInUserUnits(number = number, unit = unit)
         }
 
         "rotate" -> {
             if (index == 0) {
-                angleInDegrees(number, unit)
+                angleInDegrees(value = number, unit = unit)
             } else {
-                lengthInUserUnits(number, unit)
+                lengthInUserUnits(number = number, unit = unit)
             }
         }
 
         "skewX", "skewY" -> {
-            angleInDegrees(number, unit)
+            angleInDegrees(value = number, unit = unit)
         }
 
         else -> {
@@ -182,7 +189,7 @@ private fun lengthInUserUnits(
     number: Float,
     unit: String,
 ): Float? =
-    if (unit.isEmpty() || unit.equals(PX_SUFFIX, ignoreCase = true)) {
+    if (unit.isEmpty() || unit.equals(other = PX_SUFFIX, ignoreCase = true)) {
         number
     } else {
         null
@@ -197,14 +204,14 @@ private fun degreesToRadians(degrees: Float): Float = degrees / DEGREES_PER_HALF
  */
 private class TransformScanner(
     s: String,
-) : SvgNumberScanner(s) {
+) : SvgNumberScanner(s = s) {
     /** Read a run of ASCII letters — a transform function name or a unit; empty when there is none. */
     fun readLetters(): String {
         val start = i
         while (!atEnd && (s[i] in 'a'..'z' || s[i] in 'A'..'Z')) {
             i++
         }
-        return s.substring(start, i)
+        return s.substring(startIndex = start, endIndex = i)
     }
 
     /**
@@ -223,8 +230,11 @@ private class TransformScanner(
             if (unit.isNotEmpty() && !atWsp && peek() != ',' && peek() != ')') {
                 return null
             }
-            args.add(argumentValue(function, args.size, number, unit) ?: return null)
-            if (!skipCommaWsp() && consume(')')) {
+            args.add(
+                element =
+                    argumentValue(function = function, index = args.size, number = number, unit = unit) ?: return null,
+            )
+            if (!skipCommaWsp() && consume(c = ')')) {
                 return args
             }
         }

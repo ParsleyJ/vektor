@@ -48,10 +48,10 @@ import kotlinx.collections.immutable.persistentListOf
  */
 internal object SvgInitialValues {
     /** Initial `color`: opaque black — also what `currentColor` resolves to at the root. */
-    internal val COLOR: Color.Resolved = Color.Resolved(0f, 0f, 0f, 1f)
+    internal val COLOR: Color.Resolved = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)
 
     /** Initial `fill`: solid black. */
-    internal val FILL: Paint = Paint.Solid(COLOR)
+    internal val FILL: Paint = Paint.Solid(color = COLOR)
 
     /** Initial `stroke`: not stroked. */
     internal val STROKE: Paint = Paint.None
@@ -189,4 +189,4 @@ internal object SvgInitialValues {
 }
 
 /** Wrap this [Style] in a defaulting [ResolvedStyle] view. */
-internal fun Style.resolved(): ResolvedStyle = ResolvedStyle(this)
+internal fun Style.resolved(): ResolvedStyle = ResolvedStyle(style = this)

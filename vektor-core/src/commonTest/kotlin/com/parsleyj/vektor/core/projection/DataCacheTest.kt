@@ -48,35 +48,71 @@ class DataCacheTest {
     @Test
     fun `definition frames run from nearest viewport to outermost`() {
         val gradient = Build.linearGradient(id = "grad")
-        val inner = NestedSvgViewport(Size(30f, 20f), null, PreserveAspectRatio.DEFAULT, sizeAuthored = true)
-        val outer = NestedSvgViewport(Size(80f, 60f), null, PreserveAspectRatio.DEFAULT, sizeAuthored = true)
-        val doc = svgDocOf(Build.viewportG(persistentListOf(Build.viewportG(persistentListOf(gradient), inner)), outer))
+        val inner =
+            NestedSvgViewport(
+                size = Size(width = 30f, height = 20f),
+                viewBox = null,
+                preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+                sizeAuthored = true,
+            )
+        val outer =
+            NestedSvgViewport(
+                size = Size(width = 80f, height = 60f),
+                viewBox = null,
+                preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+                sizeAuthored = true,
+            )
+        val doc =
+            svgDocOf(
+                Build.viewportG(
+                    children =
+                        persistentListOf(
+                            Build.viewportG(children = persistentListOf(gradient), viewport = inner),
+                        ),
+                    viewport = outer,
+                ),
+            )
 
-        val expected = DefsEpoch(listOf(ReadNode(gradient, inner.size, listOf(ReadFrame(inner, null), ReadFrame(outer, null)))))
-        assertEquals(expected, computeDefsEpochForDoc(doc))
+        val expected =
+            DefsEpoch(
+                nodes =
+                    listOf(
+                        element =
+                            ReadNode(
+                                node = gradient,
+                                viewport = inner.size,
+                                frames =
+                                    listOf(
+                                        ReadFrame(viewport = inner, overflow = null),
+                                        ReadFrame(viewport = outer, overflow = null),
+                                    ),
+                            ),
+                    ),
+            )
+        assertEquals(expected = expected, actual = computeDefsEpochForDoc(doc = doc))
     }
 
     @Test
     fun `a data edit on a gradient leaves the defs epoch unchanged`() {
         val doc = gradientDocument()
-        val edited = doc.set("grad", Attributes.data("slot"), "hero")
-        assertEquals(computeDefsEpochForDoc(doc), computeDefsEpochForDoc(edited))
+        val edited = doc.set(svgId = "grad", attr = Attributes.data(name = "slot"), value = "hero")
+        assertEquals(expected = computeDefsEpochForDoc(doc = doc), actual = computeDefsEpochForDoc(doc = edited))
     }
 
     @Test
     fun `a data edit on the path of a textPath leaves the defs epoch unchanged`() {
-        val path = Build.path(id = "line") { moveTo(0f, 0f) }
+        val path = Build.path(id = "line") { moveTo(x = 0f, y = 0f) }
         val text = Build.text(runs = persistentListOf(SvgTextRun.TextPath(href = "line")))
         val doc = svgDocOf(path, text)
-        val edited = doc.set("line", Attributes.data("slot"), "hero")
-        assertEquals(computeDefsEpochForDoc(doc), computeDefsEpochForDoc(edited))
+        val edited = doc.set(svgId = "line", attr = Attributes.data(name = "slot"), value = "hero")
+        assertEquals(expected = computeDefsEpochForDoc(doc = doc), actual = computeDefsEpochForDoc(doc = edited))
     }
 
     @Test
     fun `a transform edit on a gradient still changes the defs epoch`() {
         val doc = gradientDocument()
-        val edited = doc.set("grad", Attributes.Transform, Affine.translate(5f, 0f))
-        assertNotEquals(computeDefsEpochForDoc(doc), computeDefsEpochForDoc(edited))
+        val edited = doc.set(svgId = "grad", attr = Attributes.Transform, value = Affine.translate(tx = 5f, ty = 0f))
+        assertNotEquals(illegal = computeDefsEpochForDoc(doc = doc), actual = computeDefsEpochForDoc(doc = edited))
     }
 
     @Test
@@ -84,18 +120,21 @@ class DataCacheTest {
         val cache = ProjectionCache()
         lateinit var leaf: SvgCircle
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 leaf = circle(cx = 10f, cy = 50f, r = 5f)
                 circle(cx = 60f, cy = 50f, r = 5f)
                 circle(cx = 80f, cy = 50f, r = 5f)
             }
-        projectWith(cache, doc)
+        projectWith(cache = cache, doc = doc)
         cache.resetMisses()
 
-        projectWith(cache, doc.set(leaf.nodeId, Attributes.data("slot"), "a"))
+        projectWith(cache = cache, doc = doc.set(id = leaf.nodeId, attr = Attributes.data(name = "slot"), value = "a"))
 
         // Spine depth: the root <svg> plus the edited leaf.
-        assertTrue(cache.misses <= SPINE_DEPTH_WITH_ROOT, "misses ${cache.misses} exceed spine depth")
+        assertTrue(
+            actual = cache.misses <= SPINE_DEPTH_WITH_ROOT,
+            message = "misses ${cache.misses} exceed spine depth",
+        )
     }
 
     @Test
@@ -103,16 +142,22 @@ class DataCacheTest {
         val cache = ProjectionCache()
         lateinit var leaf: SvgCircle
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 leaf = circle(cx = 10f, cy = 50f, r = 5f)
                 circle(cx = 60f, cy = 50f, r = 5f)
             }
-        val first = asContainer(projectWith(cache, doc).single()).children
+        val first = asContainer(node = projectWith(cache = cache, doc = doc).single()).children
         val second =
-            asContainer(projectWith(cache, doc.set(leaf.nodeId, Attributes.data("slot"), "a")).single()).children
+            asContainer(
+                node =
+                    projectWith(
+                        cache = cache,
+                        doc = doc.set(id = leaf.nodeId, attr = Attributes.data(name = "slot"), value = "a"),
+                    ).single(),
+            ).children
 
-        assertEquals(first.size, second.size)
-        assertSame(first[1], second[1])
+        assertEquals(expected = first.size, actual = second.size)
+        assertSame(expected = first[1], actual = second[1])
     }
 
     @Test
@@ -120,12 +165,16 @@ class DataCacheTest {
         val cache = ProjectionCache()
         lateinit var leaf: SvgCircle
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 leaf = circle(cx = 10f, cy = 50f, r = 5f)
             }
-        val before = projectWith(cache, doc)
-        val after = projectWith(cache, doc.set(leaf.nodeId, Attributes.data("slot"), "a"))
-        assertEquals(before, after)
+        val before = projectWith(cache = cache, doc = doc)
+        val after =
+            projectWith(
+                cache = cache,
+                doc = doc.set(id = leaf.nodeId, attr = Attributes.data(name = "slot"), value = "a"),
+            )
+        assertEquals(expected = before, actual = after)
     }
 }
 
@@ -135,8 +184,8 @@ private fun gradientDocument(): SvgDocument =
     Build.document {
         svg(viewBox = null) {
             linearGradient(id = "grad") {
-                stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
-                stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
+                stop(offset = 0f, color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f))
+                stop(offset = 1f, color = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f))
             }
             rect(x = 0f, y = 0f, width = 10f, height = 10f)
         }
@@ -147,4 +196,9 @@ private fun projectWith(
     cache: ProjectionCache,
     doc: SvgDocument,
 ): List<Renderable> =
-    VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), BasicShapesProjectGeometry(cache), RootFitToCanvas()).renderTree(doc)
+    VektorPipeline(
+        expandUses = InliningExpandUses(),
+        cascadeStyle = InheritingCascadeStyle(),
+        projectGeometry = BasicShapesProjectGeometry(cache = cache),
+        fitToCanvas = RootFitToCanvas(),
+    ).renderTree(document = doc)

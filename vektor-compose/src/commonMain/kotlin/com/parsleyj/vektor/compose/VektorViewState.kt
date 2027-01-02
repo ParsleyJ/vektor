@@ -31,10 +31,10 @@ public class VektorViewState internal constructor() {
      * [Vektor] reads it only in layout and draw, so changing it neither recomposes nor
      * re-projects the template.
      */
-    public var viewTransform: Affine by mutableStateOf(Affine.identity())
+    public var viewTransform: Affine by mutableStateOf(value = Affine.identity())
 
     /** The content fit of the last layout; `null` before it. */
-    internal var fit: Affine? by mutableStateOf(null)
+    internal var fit: Affine? by mutableStateOf(value = null)
 
     /** The slot splice the template draws, and the declared slots the queries look up. */
     internal val slotHost: SlotHostState = SlotHostState()
@@ -44,13 +44,14 @@ public class VektorViewState internal constructor() {
         get() = fit?.let { contentFit -> viewTransform * contentFit }
 
     /** [point] in template units mapped to screen pixels; `null` before the first layout. */
-    public fun templateToScreen(point: Point): Point? = templateToScreen?.apply(point)
+    public fun templateToScreen(point: Point): Point? = templateToScreen?.apply(p = point)
 
     /**
      * [point] in screen pixels mapped to template units; `null` before the first layout or while
      * the transform is singular.
      */
-    public fun screenToTemplate(point: Point): Point? = templateToScreen?.let { transform -> pointerToDocument(point, transform) }
+    public fun screenToTemplate(point: Point): Point? =
+        templateToScreen?.let { transform -> pointerToDocument(pixel = point, fit = transform) }
 
     /**
      * Slot box space (`0..box.width × 0..box.height`, user units) to screen, in floats with no
@@ -59,19 +60,25 @@ public class VektorViewState internal constructor() {
      * the last layout (never declared, its anchor is missing, it is under a transform without an
      * inverse, or it has no box).
      */
-    public fun slotTransform(key: Any): Affine? = pose(key)?.boxToScreen
+    public fun slotTransform(key: Any): Affine? = pose(key = key)?.boxToScreen
 
     /**
      * The axis-aligned screen bounds of the box of the slot declared with [key]; the exact quad is
      * [slotTransform] applied to the box corners. `null` when [slotTransform] is.
      */
     public fun slotBounds(key: Any): Rect? =
-        pose(key)?.let { pose -> pose.boxToScreen.apply(Rect(0f, 0f, pose.geometry.box.width, pose.geometry.box.height)) }
+        pose(key = key)?.let { pose ->
+            pose.boxToScreen.apply(
+                r = Rect(x = 0f, y = 0f, width = pose.geometry.box.width, height = pose.geometry.box.height),
+            )
+        }
 
     private fun pose(key: Any): SlotPose? {
         val screen = templateToScreen ?: return null
         val spliced = slotHost.published?.spliced ?: return null
-        return slotHost.declared[key]?.let { entry -> slotPose(entry, spliced, screen) }
+        return slotHost.declared[key]?.let { entry ->
+            slotPose(entry = entry, spliced = spliced, templateToScreen = screen)
+        }
     }
 }
 

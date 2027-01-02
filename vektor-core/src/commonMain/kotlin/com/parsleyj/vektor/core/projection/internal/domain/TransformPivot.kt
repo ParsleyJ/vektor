@@ -59,12 +59,16 @@ internal fun pivotedCtm(
     style: Style,
     nodeTransform: Affine,
     viewport: Size?,
-    corner: Point = Point(0f, 0f),
+    corner: Point = Point(x = 0f, y = 0f),
 ): Affine {
     val origin: TransformOrigin = style.transformOrigin ?: return nodeTransform
     val fontSize = style.resolved().fontSize
-    val ox = corner.x + (resolveAxis(origin.x, viewport?.width, fontSize) ?: return nodeTransform)
-    val oy = corner.y + (resolveAxis(origin.y, viewport?.height, fontSize) ?: return nodeTransform)
+    val ox =
+        corner.x +
+            (resolveAxis(component = origin.x, extent = viewport?.width, fontSize = fontSize) ?: return nodeTransform)
+    val oy =
+        corner.y +
+            (resolveAxis(component = origin.y, extent = viewport?.height, fontSize = fontSize) ?: return nodeTransform)
     val m = nodeTransform
     // Direct construction of T(ox,oy) * m * T(-ox,-oy).
     // e and f use a numerically stable ordering to avoid catastrophic
@@ -90,12 +94,12 @@ internal fun ctmOf(
 ): Affine =
     when (node) {
         is SvgSvg -> {
-            val corner = node.viewBox?.let { box -> Point(box.x, box.y) } ?: Point(0f, 0f)
-            pivotedCtm(node.style, node.transform, viewport, corner)
+            val corner = node.viewBox?.let { box -> Point(x = box.x, y = box.y) } ?: Point(x = 0f, y = 0f)
+            pivotedCtm(style = node.style, nodeTransform = node.transform, viewport = viewport, corner = corner)
         }
 
         is SvgStylable -> {
-            pivotedCtm(node.style, node.transform, viewport)
+            pivotedCtm(style = node.style, nodeTransform = node.transform, viewport = viewport)
         }
 
         is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView, is SvgTitle, is SvgDesc, is SvgMetadata -> {
@@ -122,7 +126,9 @@ internal fun SvgNode.withFoldedOrigin(
 ): SvgNode =
     if (this is SvgStylable && style.transformOrigin != null) {
         val sized = style.copy(fontSize = style.fontSize ?: inheritedFontSize)
-        withStyle(style.withoutTransformOrigin()).withTransform(pivotedCtm(sized, transform, viewport))
+        withStyle(
+            style = style.withoutTransformOrigin(),
+        ).withTransform(transform = pivotedCtm(style = sized, nodeTransform = transform, viewport = viewport))
     } else {
         this
     }
@@ -147,7 +153,7 @@ private fun resolveAxis(
             if (extent == null && component.length.unit == LengthUnit.PERCENT) {
                 null
             } else {
-                component.length.resolve(LengthContext(viewportRefLength = extent ?: 0f, fontSize = fontSize))
+                component.length.resolve(ctx = LengthContext(viewportRefLength = extent ?: 0f, fontSize = fontSize))
             }
         }
     }

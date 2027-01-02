@@ -18,7 +18,14 @@ public fun VektorRasterizer.imageDecoder(
     budget: CreationBudget,
     onIssue: (SvgIssue) -> Unit,
     fontResolver: FontResolver?,
-): ImageDecoder = imageDecoder(resolver, budget, onIssue, fontResolver, null)
+): ImageDecoder =
+    imageDecoder(
+        resolver = resolver,
+        budget = budget,
+        onIssue = onIssue,
+        fontResolver = fontResolver,
+        imageDecoder = null,
+    )
 
 /** [VektorRasterizer.imageDecoder] with a shared budget and picture decoder. */
 @InternalVektorApi
@@ -29,8 +36,16 @@ public fun VektorRasterizer.imageDecoder(
     fontResolver: FontResolver?,
     imageDecoder: ImageDecoder?,
 ): ImageDecoder {
-    val builtIn = warningImageDecoder(onIssue, imageDecoder) ?: return requireNotNull(imageDecoder) { "custom decoder is required" }
-    return svgAwareDecoder(this, builtIn, resolver, fontResolver, EmbeddedPictureCount(budget, onIssue))
+    val builtIn =
+        warningImageDecoder(onIssue = onIssue, decoder = imageDecoder)
+            ?: return requireNotNull(value = imageDecoder) { "custom decoder is required" }
+    return svgAwareDecoder(
+        rasterizer = this,
+        platform = builtIn,
+        resolver = resolver,
+        fontResolver = fontResolver,
+        pictures = EmbeddedPictureCount(budget = budget, onIssue = onIssue),
+    )
 }
 
 /** [VektorRasterizer.prepareSvgUnloaded] with what the pictures of [document] left of a [budget]. */
@@ -40,6 +55,13 @@ public fun VektorRasterizer.prepareSvgUnloaded(
     budget: CreationBudget,
     onIssue: (SvgIssue) -> Unit,
 ): PreparedSvg {
-    val tree = projectDocument(document, treeProjector, budget, onIssue, store = null)
-    return PreparedSvg(this, document.root.viewBox, tree, document)
+    val tree =
+        projectDocument(
+            document = document,
+            projector = treeProjector,
+            budget = budget,
+            onIssue = onIssue,
+            store = null,
+        )
+    return PreparedSvg(rasterizer = this, viewBox = document.root.viewBox, tree = tree, resolved = document)
 }

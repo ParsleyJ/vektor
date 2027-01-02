@@ -25,21 +25,21 @@ class FontVariantParseTest {
 
     @Test
     fun `normal keyword maps to NORMAL`() {
-        val result = parseSvgFontVariant("normal")
+        val result = parseSvgFontVariant(raw = "normal")
         assertEquals(
-            FontVariant.NORMAL,
-            result,
-            "\"normal\" must coerce to FontVariant.NORMAL; got $result",
+            expected = FontVariant.NORMAL,
+            actual = result,
+            message = "\"normal\" must coerce to FontVariant.NORMAL; got $result",
         )
     }
 
     @Test
     fun `small-caps keyword maps to SMALL_CAPS`() {
-        val result = parseSvgFontVariant("small-caps")
+        val result = parseSvgFontVariant(raw = "small-caps")
         assertEquals(
-            FontVariant.SMALL_CAPS,
-            result,
-            "\"small-caps\" must coerce to FontVariant.SMALL_CAPS; got $result",
+            expected = FontVariant.SMALL_CAPS,
+            actual = result,
+            message = "\"small-caps\" must coerce to FontVariant.SMALL_CAPS; got $result",
         )
     }
 
@@ -49,23 +49,23 @@ class FontVariantParseTest {
 
     @Test
     fun `garbage input returns null`() {
-        val result = parseSvgFontVariant("unicase")
+        val result = parseSvgFontVariant(raw = "unicase")
         assertNull(
-            result,
-            "\"unicase\" is not a valid font-variant keyword; must return null; got $result",
+            actual = result,
+            message = "\"unicase\" is not a valid font-variant keyword; must return null; got $result",
         )
     }
 
     @Test
     fun `inherit returns null`() {
-        val result = parseSvgFontVariant("inherit")
-        assertNull(result, "\"inherit\" must return null (handled by cascade plumbing); got $result")
+        val result = parseSvgFontVariant(raw = "inherit")
+        assertNull(actual = result, message = "\"inherit\" must return null (handled by cascade plumbing); got $result")
     }
 
     @Test
     fun `blank input returns null`() {
-        val result = parseSvgFontVariant("")
-        assertNull(result, "empty string must return null (unset); got $result")
+        val result = parseSvgFontVariant(raw = "")
+        assertNull(actual = result, message = "empty string must return null (unset); got $result")
     }
 
     // =========================================================================
@@ -77,19 +77,20 @@ class FontVariantParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" font-variant="small-caps">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" font-variant="small-caps">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertEquals(
-                FontVariant.SMALL_CAPS,
-                style.fontVariant,
-                "presentation attribute font-variant=\"small-caps\" must parse to " +
-                    "FontVariant.SMALL_CAPS; got ${style.fontVariant}",
+                expected = FontVariant.SMALL_CAPS,
+                actual = style.fontVariant,
+                message =
+                    "presentation attribute font-variant=\"small-caps\" must parse to " +
+                        "FontVariant.SMALL_CAPS; got ${style.fontVariant}",
             )
         }
 
@@ -102,19 +103,20 @@ class FontVariantParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" style="font-variant:small-caps">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" style="font-variant:small-caps">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertEquals(
-                FontVariant.SMALL_CAPS,
-                style.fontVariant,
-                "style=\"font-variant:small-caps\" must parse to FontVariant.SMALL_CAPS; " +
-                    "got ${style.fontVariant}",
+                expected = FontVariant.SMALL_CAPS,
+                actual = style.fontVariant,
+                message =
+                    "style=\"font-variant:small-caps\" must parse to FontVariant.SMALL_CAPS; " +
+                        "got ${style.fontVariant}",
             )
         }
 }

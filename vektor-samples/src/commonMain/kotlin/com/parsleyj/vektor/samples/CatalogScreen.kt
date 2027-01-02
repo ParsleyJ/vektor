@@ -46,14 +46,14 @@ internal fun CatalogScreen(
             Modifier
                 .fillMaxSize()
                 .padding(horizontal = CATALOG_INSET_DP.dp),
-        verticalArrangement = Arrangement.spacedBy(CATALOG_ITEM_GAP_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(space = CATALOG_ITEM_GAP_DP.dp),
     ) {
         for (group in groups) {
             item(key = "$HEADER_KEY_PREFIX${group.name}") {
                 GroupHeader(name = group.name)
             }
-            items(items = group.entries, key = { Catalog.exampleId(group, it) }) { entry ->
-                ExampleRow(example = entry, onClick = { onSelect(Catalog.exampleId(group, entry)) })
+            items(items = group.entries, key = { Catalog.exampleId(group = group, example = it) }) { entry ->
+                ExampleRow(example = entry, onClick = { onSelect(Catalog.exampleId(group = group, example = entry)) })
             }
         }
     }

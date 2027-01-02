@@ -67,7 +67,7 @@ class FeMorphologyRenderTest {
     fun `feMorphology dilate grows an opaque shape past its original edge`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     rect(
                         x = 22f,
                         y = 22f,
@@ -75,23 +75,24 @@ class FeMorphologyRenderTest {
                         height = 20f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.BLUE),
+                                fill = Paint.Solid(color = TestColors.BLUE),
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.Morphology(
-                                                operator = MorphologyOperator.Dilate,
-                                                radiusX = 8f,
-                                                radiusY = 8f,
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.Morphology(
+                                                    operator = MorphologyOperator.Dilate,
+                                                    radiusX = 8f,
+                                                    radiusY = 8f,
+                                                ),
                                             ),
-                                        ),
                                     ),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // x=14 is 8 px outside the original rect left edge (x=22) but 1 px inside
         // the dilated fringe left edge (14). y=32 is the rect centre row.
@@ -100,14 +101,16 @@ class FeMorphologyRenderTest {
         // Discriminator: red (R=1 for white, R=0 for blue) — assert R < 0.3.
         val sample = px[14, 32]
         assertTrue(
-            sample.red < 0.3f,
-            "dilate clip test: pixel (14,32) must have low red (blue fill present, not white); " +
-                "got red=${sample.red} at $sample",
+            actual = sample.red < 0.3f,
+            message =
+                "dilate clip test: pixel (14,32) must have low red (blue fill present, not white); " +
+                    "got red=${sample.red} at $sample",
         )
         assertTrue(
-            sample.blue > 0.7f,
-            "dilate clip test: pixel (14,32) must have high blue (dilated fringe); " +
-                "got blue=${sample.blue} at $sample",
+            actual = sample.blue > 0.7f,
+            message =
+                "dilate clip test: pixel (14,32) must have high blue (dilated fringe); " +
+                    "got blue=${sample.blue} at $sample",
         )
     }
 
@@ -133,7 +136,7 @@ class FeMorphologyRenderTest {
     fun `feMorphology erode shrinks an opaque shape`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "erode",
                         primitives =
@@ -152,35 +155,38 @@ class FeMorphologyRenderTest {
                         height = 30f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("erode"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "erode"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // x=18 is 1 px inside original left edge (x=17), within the 6-px erode zone.
         // After erode this pixel is gone → white background (R=1, G=1, B=1).
         // Discriminator: G > 0.7 (white has G=1; red fill has G=0).
         val eroded = px[18, 32]
         assertTrue(
-            eroded.green > 0.7f,
-            "erode: pixel (18,32) near original edge must be eroded away (white background, high green); " +
-                "got green=${eroded.green} at $eroded",
+            actual = eroded.green > 0.7f,
+            message =
+                "erode: pixel (18,32) near original edge must be eroded away (white background, high green); " +
+                    "got green=${eroded.green} at $eroded",
         )
         // Centre of the rect (32,32) is 15 px from every edge → survives a 6-px erode.
         val centre = px[32, 32]
         assertTrue(
-            centre.red > 0.7f,
-            "erode: pixel (32,32) at rect centre must remain red; " +
-                "got red=${centre.red} at $centre",
+            actual = centre.red > 0.7f,
+            message =
+                "erode: pixel (32,32) at rect centre must remain red; " +
+                    "got red=${centre.red} at $centre",
         )
         assertTrue(
-            centre.green < 0.3f,
-            "erode: pixel (32,32) at rect centre must have low green (red fill, not white); " +
-                "got green=${centre.green} at $centre",
+            actual = centre.green < 0.3f,
+            message =
+                "erode: pixel (32,32) at rect centre must have low green (red fill, not white); " +
+                    "got green=${centre.green} at $centre",
         )
     }
 
@@ -198,7 +204,7 @@ class FeMorphologyRenderTest {
     fun `feMorphology with zero radius leaves the source unchanged`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "zero-morph",
                         primitives =
@@ -217,23 +223,23 @@ class FeMorphologyRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("zero-morph"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "zero-morph"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         val centre = px[32, 32]
         assertTrue(
-            centre.red > 0.7f,
-            "zero-radius: centre pixel must remain red (no-op filter); got $centre",
+            actual = centre.red > 0.7f,
+            message = "zero-radius: centre pixel must remain red (no-op filter); got $centre",
         )
         assertTrue(
-            centre.green < 0.3f,
-            "zero-radius: centre pixel must have low green; got $centre",
+            actual = centre.green < 0.3f,
+            message = "zero-radius: centre pixel must have low green; got $centre",
         )
     }
 
@@ -252,7 +258,7 @@ class FeMorphologyRenderTest {
     fun `feMorphology with negative radius leaves the source unchanged`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "neg-morph",
                         primitives =
@@ -271,23 +277,23 @@ class FeMorphologyRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("neg-morph"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "neg-morph"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         val centre = px[32, 32]
         assertTrue(
-            centre.red > 0.7f,
-            "negative-radius: centre pixel must remain red (no-op filter); got $centre",
+            actual = centre.red > 0.7f,
+            message = "negative-radius: centre pixel must remain red (no-op filter); got $centre",
         )
         assertTrue(
-            centre.green < 0.3f,
-            "negative-radius: centre pixel must have low green; got $centre",
+            actual = centre.green < 0.3f,
+            message = "negative-radius: centre pixel must have low green; got $centre",
         )
     }
 }

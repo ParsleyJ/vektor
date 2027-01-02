@@ -61,16 +61,16 @@ class ToCanvasTest {
         // Expected: newRootCtm = fit * oldRootCtm = scale(2,2) * translate(10,20)
         //           = Affine(2,0,0,2,20,40)
         // Child ctm must remain translate(3,5) (reference-equal).
-        val rootCtm = Affine.translate(10f, 20f)
-        val childCtm = Affine.translate(3f, 5f)
-        val child = makePathLike(childCtm)
-        val root = makeContainer(rootCtm, child)
-        val fit = Affine.scale(2f, 2f)
+        val rootCtm = Affine.translate(tx = 10f, ty = 20f)
+        val childCtm = Affine.translate(tx = 3f, ty = 5f)
+        val child = makePathLike(ctm = childCtm)
+        val root = makeContainer(ctm = rootCtm, child)
+        val fit = Affine.scale(sx = 2f, sy = 2f)
 
         val toCanvas = RootFitToCanvas()
-        val result = toCanvas(listOf(root), fit)
+        val result = toCanvas(tree = listOf(element = root), fit = fit)
 
-        assertEquals(1, result.size, "expected one root in result")
+        assertEquals(expected = 1, actual = result.size, message = "expected one root in result")
         val newRoot = result[0]
         // Affine(2,0,0,2,20,40) — fit * rootCtm
         assertAffine(
@@ -87,11 +87,11 @@ class ToCanvasTest {
         // Child reference and CTM must not have changed.
         when (newRoot) {
             is Container -> {
-                assertEquals(1, newRoot.children.size)
+                assertEquals(expected = 1, actual = newRoot.children.size)
                 assertSame(
-                    child,
-                    newRoot.children[0],
-                    "child Renderable reference should be preserved unchanged",
+                    expected = child,
+                    actual = newRoot.children[0],
+                    message = "child Renderable reference should be preserved unchanged",
                 )
                 assertAffine(
                     a = 1f,
@@ -110,7 +110,7 @@ class ToCanvasTest {
             is TextLike,
             is SlotMarker,
             -> {
-                fail("root must remain a Container, got ${newRoot::class.simpleName}")
+                fail(message = "root must remain a Container, got ${newRoot::class.simpleName}")
             }
         }
     }
@@ -118,16 +118,16 @@ class ToCanvasTest {
     @Test
     fun `all roots in a multi-root list receive the fit transform`() {
         // Two root PathLikes with different CTMs.
-        val ctm1 = Affine.translate(1f, 0f)
-        val ctm2 = Affine.translate(0f, 2f)
-        val root1 = makePathLike(ctm1)
-        val root2 = makePathLike(ctm2)
-        val fit = Affine.scale(3f, 3f)
+        val ctm1 = Affine.translate(tx = 1f, ty = 0f)
+        val ctm2 = Affine.translate(tx = 0f, ty = 2f)
+        val root1 = makePathLike(ctm = ctm1)
+        val root2 = makePathLike(ctm = ctm2)
+        val fit = Affine.scale(sx = 3f, sy = 3f)
 
         val toCanvas = RootFitToCanvas()
-        val result = toCanvas(listOf(root1, root2), fit)
+        val result = toCanvas(tree = listOf(root1, root2), fit = fit)
 
-        assertEquals(2, result.size, "expected both roots in result")
+        assertEquals(expected = 2, actual = result.size, message = "expected both roots in result")
 
         // root1: scale(3,3) * translate(1,0) = Affine(3,0,0,3,3,0)
         assertAffine(
@@ -163,27 +163,27 @@ class ToCanvasTest {
                 PathLike(
                     nodeId = id,
                     ctm = Affine.identity(),
-                    path = PathData(persistentListOf()),
-                    fill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+                    path = PathData(commands = persistentListOf()),
+                    fill = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
                     fillRule = FillRule.NonZero,
                     stroke = null,
-                    bounds = Rect(0f, 0f, 1f, 1f),
+                    bounds = Rect(x = 0f, y = 0f, width = 1f, height = 1f),
                 )
             }
         val toCanvas = RootFitToCanvas()
-        val result = toCanvas(roots, Affine.scale(2f, 2f))
-        assertEquals(ids, result.map { it.nodeId }, "nodeId order must be preserved")
+        val result = toCanvas(tree = roots, fit = Affine.scale(sx = 2f, sy = 2f))
+        assertEquals(expected = ids, actual = result.map { it.nodeId }, message = "nodeId order must be preserved")
     }
 
     @Test
     fun `identity fit returns tree with ctms structurally equal to original`() {
-        val ctm = Affine.translate(5f, 7f)
-        val root = makePathLike(ctm)
+        val ctm = Affine.translate(tx = 5f, ty = 7f)
+        val root = makePathLike(ctm = ctm)
 
         val toCanvas = RootFitToCanvas()
-        val result = toCanvas(listOf(root), Affine.identity())
+        val result = toCanvas(tree = listOf(element = root), fit = Affine.identity())
 
-        assertEquals(1, result.size)
+        assertEquals(expected = 1, actual = result.size)
         // identity * ctm == ctm
         assertAffine(
             a = 1f,
@@ -200,21 +200,21 @@ class ToCanvasTest {
     @Test
     fun `empty tree returns an empty list`() {
         val toCanvas = RootFitToCanvas()
-        val result = toCanvas(emptyList(), Affine.scale(2f, 2f))
-        assertEquals(0, result.size, "empty input must produce empty output")
+        val result = toCanvas(tree = emptyList(), fit = Affine.scale(sx = 2f, sy = 2f))
+        assertEquals(expected = 0, actual = result.size, message = "empty input must produce empty output")
     }
 
     @Test
     fun `default VektorPipeline toCanvas applies the root fit`() {
         // Default binding is RootFitToCanvas; verify the default
         // instance is wired from the Koin container correctly.
-        val ctm = Affine.translate(10f, 0f)
-        val root = makePathLike(ctm)
-        val fit = Affine.scale(2f, 2f)
+        val ctm = Affine.translate(tx = 10f, ty = 0f)
+        val root = makePathLike(ctm = ctm)
+        val fit = Affine.scale(sx = 2f, sy = 2f)
 
-        val result = VektorPipeline.toCanvas(listOf<Renderable>(root), fit)
+        val result = VektorPipeline.toCanvas(tree = listOf<Renderable>(element = root), fit = fit)
 
-        assertEquals(1, result.size)
+        assertEquals(expected = 1, actual = result.size)
         // fit * ctm = scale(2,2) * translate(10,0) = Affine(2,0,0,2,20,0)
         assertAffine(
             a = 2f,
@@ -231,15 +231,25 @@ class ToCanvasTest {
     @Test
     fun `toCanvas delegates to the injected ToCanvas`() {
         val toCanvas = mock<ToCanvas>()
-        every { toCanvas.invoke(any(), any()) } returns emptyList()
-        val fit = Affine.scale(5f, 5f)
-        val tree = listOf<Renderable>(makePathLike(Affine.identity()))
-        val pipeline = VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), mock<ProjectGeometry>(), toCanvas)
+        every { toCanvas.invoke(tree = any(), fit = any()) } returns emptyList()
+        val fit = Affine.scale(sx = 5f, sy = 5f)
+        val tree = listOf<Renderable>(element = makePathLike(ctm = Affine.identity()))
+        val pipeline =
+            VektorPipeline(
+                expandUses = InliningExpandUses(),
+                cascadeStyle = InheritingCascadeStyle(),
+                projectGeometry = mock<ProjectGeometry>(),
+                fitToCanvas = toCanvas,
+            )
 
-        val result = pipeline.toCanvas(tree, fit)
+        val result = pipeline.toCanvas(tree = tree, fit = fit)
 
-        assertEquals(0, result.size, "the injected ToCanvas must have produced the result")
-        verify { toCanvas.invoke(tree, fit) }
+        assertEquals(
+            expected = 0,
+            actual = result.size,
+            message = "the injected ToCanvas must have produced the result",
+        )
+        verify { toCanvas.invoke(tree = tree, fit = fit) }
     }
 
     // ---- VektorPipeline.toCanvas (default instance and injection) ------------------------------
@@ -248,11 +258,11 @@ class ToCanvasTest {
         PathLike(
             nodeId = NodeId.mint(),
             ctm = ctm,
-            path = PathData(persistentListOf()),
-            fill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+            path = PathData(commands = persistentListOf()),
+            fill = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
             fillRule = FillRule.NonZero,
             stroke = null,
-            bounds = Rect(0f, 0f, 1f, 1f),
+            bounds = Rect(x = 0f, y = 0f, width = 1f, height = 1f),
         )
 
     private fun makeContainer(
@@ -263,6 +273,6 @@ class ToCanvasTest {
             nodeId = NodeId.mint(),
             ctm = ctm,
             children = persistentListOf(*children),
-            bounds = Rect(0f, 0f, 1f, 1f),
+            bounds = Rect(x = 0f, y = 0f, width = 1f, height = 1f),
         )
 }

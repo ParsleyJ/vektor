@@ -15,9 +15,9 @@ internal class TextMeasurerCompositionTest {
     @Test
     public fun `Vektor draws text ink`() =
         runComposeUiTest {
-            setContent { TemplateCanvas(TEXT_SVG, "text") }
+            setContent { TemplateCanvas(svg = TEXT_SVG, tag = "text") }
             waitForIdle()
-            val pixels = pixels("text")
+            val pixels = pixels(tag = "text")
             var ink = 0
             for (y in 0 until pixels.height) {
                 for (x in 0 until pixels.width) {
@@ -26,7 +26,7 @@ internal class TextMeasurerCompositionTest {
                     }
                 }
             }
-            assertTrue(ink > 0, "no text ink drawn")
+            assertTrue(actual = ink > 0, message = "no text ink drawn")
         }
 }
 

@@ -97,14 +97,15 @@ public fun svgDocOf(
     height: Length? = null,
 ): SvgDocument =
     Build.document(
-        Build.svg(
-            viewBox = viewBox,
-            children = children.asList().toPersistentList(),
-            preserveAspectRatio = preserveAspectRatio,
-            style = style,
-            transform = transform,
-            id = id,
-            width = width,
-            height = height,
-        ),
+        root =
+            Build.svg(
+                viewBox = viewBox,
+                children = children.asList().toPersistentList(),
+                preserveAspectRatio = preserveAspectRatio,
+                style = style,
+                transform = transform,
+                id = id,
+                width = width,
+                height = height,
+            ),
     )

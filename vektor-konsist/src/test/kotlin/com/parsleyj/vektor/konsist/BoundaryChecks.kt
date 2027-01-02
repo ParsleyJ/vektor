@@ -15,7 +15,7 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 private val broadCatchBoundaries: Set<String> =
     setOf(
         // Platform image decoder converts third-party decoding failures to a nullable result.
-        "vektor-render/src/skikoMain/kotlin/com/parsleyj/vektor/render/internal/outbound/ImageDecoding.skiko.kt",
+        element = "vektor-render/src/skikoMain/kotlin/com/parsleyj/vektor/render/internal/outbound/ImageDecoding.skiko.kt",
     )
 
 internal fun exceptionHandlers(source: Source): List<Finding> =
@@ -26,20 +26,22 @@ internal fun exceptionHandlers(source: Source): List<Finding> =
                 ?.text
                 .orEmpty()
         val body = clause.catchBody as? KtBlockExpression
-        val isBroad = importedName(source, type).substringAfterLast('.') in setOf("Exception", "Throwable")
+        val isBroad =
+            importedName(source = source, name = type).substringAfterLast(delimiter = '.') in
+                setOf("Exception", "Throwable")
         listOfNotNull(
             if (body != null && body.statements.isEmpty()) {
-                Finding(clause, "empty-catch", type)
+                Finding(element = clause, reason = "empty-catch", identity = type)
             } else {
                 null
             },
             if (isBroad &&
                 source.path !in broadCatchBoundaries &&
-                !isNestedSvgParseBoundary(source, clause, type) &&
-                !isResolverReadBoundary(source, clause, type) &&
-                !isAssetFailureBoundary(source, clause, type)
+                !isNestedSvgParseBoundary(source = source, clause = clause, type = type) &&
+                !isResolverReadBoundary(source = source, clause = clause, type = type) &&
+                !isAssetFailureBoundary(source = source, clause = clause, type = type)
             ) {
-                Finding(clause, "broad-catch", type)
+                Finding(element = clause, reason = "broad-catch", identity = type)
             } else {
                 null
             },
@@ -65,7 +67,7 @@ private fun isNestedSvgParseBoundary(
             ?.text == "String" &&
         attempt.tryBlock.statements
             .singleOrNull()
-            ?.text == "NestedParse.Parsed(parser(text))" &&
+            ?.text in setOf("NestedParse.Parsed(parser(text))", "NestedParse.Parsed(doc = parser(text))") &&
         attempt.catchClauses.size == 1 &&
         attempt.finallyBlock == null &&
         (clause.catchBody as? KtBlockExpression)?.statements?.singleOrNull()?.text == "NestedParse.Unparseable"
@@ -97,19 +99,26 @@ private fun isResolverReadBoundary(
     return function.fqName?.asString() == "com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource.readOnce" &&
         attempt.tryBlock.statements
             .singleOrNull()
-            ?.text == "resolver.resolve(href)?.let(AssetRead::Found) ?: AssetRead.Missing" &&
+            ?.text in setOf(
+                "resolver.resolve(href)?.let(AssetRead::Found) ?: AssetRead.Missing",
+                "resolver.resolve(href = href)?.let(block = AssetRead::Found) ?: AssetRead.Missing",
+            ) &&
         catches.size == 2 &&
         attempt.finallyBlock == null &&
         catches.last() === clause &&
         importedName(
-            source,
-            cancellation.catchParameter
-                ?.typeReference
-                ?.text
-                .orEmpty(),
-        ).substringAfterLast('.') == "CancellationException" &&
+            source = source,
+            name =
+                cancellation.catchParameter
+                    ?.typeReference
+                    ?.text
+                    .orEmpty(),
+        ).substringAfterLast(delimiter = '.') == "CancellationException" &&
         cancellationBody.singleOrNull()?.text == "throw ${cancellation.catchParameter?.name}" &&
-        body.singleOrNull()?.text == "AssetRead.Failed(${clause.catchParameter?.name})"
+        body.singleOrNull()?.text in setOf(
+            "AssetRead.Failed(${clause.catchParameter?.name})",
+            "AssetRead.Failed(reason = ${clause.catchParameter?.name})",
+        )
 }
 
 internal const val ASSET_LOADING_PATH: String =
@@ -132,16 +141,20 @@ private fun isAssetFailureBoundary(
     val firstCatch = attempt.catchClauses.first().text
     val firstStatement = (clause.catchBody as? KtBlockExpression)?.statements?.firstOrNull()
     return function.fqName?.asString() == "com.parsleyj.vektor.core.internal.domain.loadImage" &&
-        firstCatch.replace(Regex("\\s+"), " ") == "catch (error: Error) { throw error }" &&
-        importedName(source, "Error") == "Error" &&
+        firstCatch.replace(
+            regex = Regex(pattern = "\\s+"),
+            replacement = " ",
+        ) == "catch (error: Error) { throw error }" &&
+        importedName(source = source, name = "Error") == "Error" &&
         listOf("warn(", "onIssue(").none { it in attempt.tryBlock.text } &&
         firstStatement?.text == "currentCoroutineContext().ensureActive()"
 }
 
 internal fun coroutineGlobals(source: Source): List<Finding> =
-    forbiddenReferences(source) { name ->
-        val simpleName = name.substringAfterLast('.')
-        simpleName == "GlobalScope" || simpleName == "Dispatchers" || name.startsWith("kotlinx.coroutines.Dispatchers.") ||
+    forbiddenReferences(source = source) { name ->
+        val simpleName = name.substringAfterLast(delimiter = '.')
+        simpleName == "GlobalScope" || simpleName == "Dispatchers" ||
+            name.startsWith(prefix = "kotlinx.coroutines.Dispatchers.") ||
             (simpleName == "runBlocking" && !source.isTestSource)
     }
 
@@ -165,38 +178,43 @@ private val ambientSources: Set<String> =
         SECURE_RANDOM,
         THREAD_LOCAL_RANDOM,
     )
-private val ambientRandomMethod: Regex = Regex("(?:.*\\.)?Random(?:\\.(?:Default|Companion))?\\.next\\w*")
+private val ambientRandomMethod: Regex = Regex(pattern = "(?:.*\\.)?Random(?:\\.(?:Default|Companion))?\\.next\\w*")
 private val defaultRandomExtensions: Set<String> = setOf("shuffled", "random", SHUFFLE)
 
 internal fun nondeterministicGlobals(source: Source): List<Finding> =
-    forbiddenReferences(source, forbiddenCall = ::usesAmbientRandomCall, forbidden = ::usesAmbientSource)
-        .filterNot(::isMonotonicClockAdapter)
+    forbiddenReferences(source = source, forbiddenCall = ::usesAmbientRandomCall, forbidden = ::usesAmbientSource)
+        .filterNot(predicate = ::isMonotonicClockAdapter)
 
 private fun isMonotonicClockAdapter(finding: Finding): Boolean {
     val function = finding.element.getStrictParentOfType<KtNamedFunction>() ?: return false
-    return (finding.identity == NANO_TIME || finding.identity.endsWith(".$NANO_TIME")) &&
+    return (finding.identity == NANO_TIME || finding.identity.endsWith(suffix = ".$NANO_TIME")) &&
         function.fqName?.asString() == MONOTONIC_CLOCK_ADAPTER &&
         function.bodyExpression?.text == MONOTONIC_CLOCK_BODY
 }
 
 private fun usesAmbientSource(name: String): Boolean =
-    ambientSources.any { name == it || name.endsWith(".$it") } || ambientRandomMethod.matches(name)
+    ambientSources.any { name == it || name.endsWith(suffix = ".$it") } || ambientRandomMethod.matches(input = name)
 
 private fun usesAmbientRandomCall(
     name: String,
     call: KtCallExpression,
-): Boolean = usesDefaultRandomExtension(name, call) || usesUnseededRandomConstructor(name, call)
+): Boolean =
+    usesDefaultRandomExtension(name = name, call = call) || usesUnseededRandomConstructor(name = name, call = call)
 
 private fun usesDefaultRandomExtension(
     name: String,
     call: KtCallExpression,
-): Boolean = name.substringAfterLast('.') in defaultRandomExtensions && call.valueArguments.isEmpty() && call.lambdaArguments.isEmpty()
+): Boolean =
+    name.substringAfterLast(delimiter = '.') in defaultRandomExtensions && call.valueArguments.isEmpty() &&
+        call.lambdaArguments.isEmpty()
 
 // A zero-argument Random() constructor draws its seed from an ambient source; Random(seed) stays injected.
 private fun usesUnseededRandomConstructor(
     name: String,
     call: KtCallExpression,
-): Boolean = name.substringAfterLast('.') == RANDOM && call.valueArguments.isEmpty() && call.lambdaArguments.isEmpty()
+): Boolean =
+    name.substringAfterLast(delimiter = '.') == RANDOM && call.valueArguments.isEmpty() &&
+        call.lambdaArguments.isEmpty()
 
 private fun forbiddenReferences(
     source: Source,
@@ -205,16 +223,16 @@ private fun forbiddenReferences(
 ): List<Finding> {
     val imports =
         source.psi.importDirectives
-            .filter { forbidden(importPath(it)) }
-            .map { Finding(it, "global-import") }
+            .filter { forbidden(importPath(element = it)) }
+            .map { Finding(element = it, reason = "global-import") }
     val names =
         source.psi.collectDescendantsOfType<KtNameReferenceExpression> { !it.isInsideImport() }.mapNotNull { reference ->
-            val name = importedName(source, reference.getReferencedName())
-            val qualified = qualifiedSite(reference)
+            val name = importedName(source = source, name = reference.getReferencedName())
+            val qualified = qualifiedSite(selector = reference)
             val receiver = qualified?.receiverExpression?.text.orEmpty()
             val qualifiedName =
                 if (receiver.isNotEmpty()) {
-                    "${importedName(source, receiver)}.$name"
+                    "${importedName(source = source, name = receiver)}.$name"
                 } else {
                     null
                 }
@@ -226,25 +244,26 @@ private fun forbiddenReferences(
                 } else {
                     null
                 }
-            val receiverName = call?.let(::qualifiedSite)?.receiverExpression?.text
-            val qualifiedCall = receiverName?.let { "${importedName(source, it)}.$name" }
+            val receiverName = call?.let(block = ::qualifiedSite)?.receiverExpression?.text
+            val qualifiedCall = receiverName?.let { "${importedName(source = source, name = it)}.$name" }
             val callable = reference.parent as? KtCallableReferenceExpression
             val callableName =
                 if (callable?.callableReference == reference) {
-                    callable.receiverExpression?.text?.let { "${importedName(source, it)}.$name" }
+                    callable.receiverExpression?.text?.let { "${importedName(source = source, name = it)}.$name" }
                 } else {
                     null
                 }
             val matchedName =
-                listOfNotNull(qualifiedName, qualifiedCall, callableName, name).firstOrNull(forbidden) ?: if (
-                    call != null && forbiddenCall(name, call)
-                ) {
-                    name
-                } else {
-                    null
-                }
+                listOfNotNull(qualifiedName, qualifiedCall, callableName, name).firstOrNull(predicate = forbidden)
+                    ?: if (
+                        call != null && forbiddenCall(name, call)
+                    ) {
+                        name
+                    } else {
+                        null
+                    }
             if (matchedName != null) {
-                Finding(reference, "global-reference", matchedName)
+                Finding(element = reference, reason = "global-reference", identity = matchedName)
             } else {
                 null
             }

@@ -10,18 +10,21 @@ private const val TEST_DELTA = 0.001f
 class AnimatedFilterMathTest {
     @Test
     fun bob_height_is_zero_at_rest_and_bounded_by_amplitude() {
-        assertEquals(0f, bobHeight(0f), TEST_DELTA)
+        assertEquals(expected = 0f, actual = bobHeight(phase = 0f), absoluteTolerance = TEST_DELTA)
         for (step in 0..40) {
-            val height = bobHeight(step * 0.1f)
-            assertTrue(height >= -TEST_DELTA && height <= BOB_AMPLITUDE + TEST_DELTA, "height $height")
+            val height = bobHeight(phase = step * 0.1f)
+            assertTrue(
+                actual = height >= -TEST_DELTA && height <= BOB_AMPLITUDE + TEST_DELTA,
+                message = "height $height",
+            )
         }
     }
 
     @Test
     fun shadow_grows_with_height() {
-        val low = shadowForHeight(0f)
-        val high = shadowForHeight(BOB_AMPLITUDE)
-        assertTrue(high.offsetY > low.offsetY, "offset must rise with height")
-        assertTrue(high.blur > low.blur, "blur must rise with height")
+        val low = shadowForHeight(height = 0f)
+        val high = shadowForHeight(height = BOB_AMPLITUDE)
+        assertTrue(actual = high.offsetY > low.offsetY, message = "offset must rise with height")
+        assertTrue(actual = high.blur > low.blur, message = "blur must rise with height")
     }
 }

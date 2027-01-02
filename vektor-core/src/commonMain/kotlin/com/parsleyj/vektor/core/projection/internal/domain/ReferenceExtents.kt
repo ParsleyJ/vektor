@@ -45,19 +45,33 @@ private class Place(
     public val contextFill: Paint? = null,
     public val contextStroke: Paint? = null,
 ) {
-    public fun below(): Place = Place(level + 1, visited, isFirst, contextFill, contextStroke)
+    public fun below(): Place =
+        Place(
+            level = level + 1,
+            visited = visited,
+            isFirst = isFirst,
+            contextFill = contextFill,
+            contextStroke = contextStroke,
+        )
 
     /** Inside the definition [id] that an element here refers to; [context] is the shape a marker is on. */
     public fun inside(
         id: String,
         isFirst: Boolean,
         context: Style? = null,
-    ): Place = Place(level + LEVELS_TO_DEFINED_CONTENT, visited + id, isFirst, context?.fill, context?.stroke)
+    ): Place =
+        Place(
+            level = level + LEVELS_TO_DEFINED_CONTENT,
+            visited = visited + id,
+            isFirst = isFirst,
+            contextFill = context?.fill,
+            contextStroke = context?.stroke,
+        )
 
     /** [style] with the paints that its context paints stand for here. */
     public fun resolve(style: Style): Style {
-        val fill = paintFor(style.fill)
-        val stroke = paintFor(style.stroke)
+        val fill = paintFor(paint = style.fill)
+        val stroke = paintFor(paint = style.stroke)
         return if (fill === style.fill && stroke === style.stroke) {
             style
         } else {
@@ -106,14 +120,15 @@ private class Tally(
         extent: Extent,
         place: Place,
     ) {
-        deepest = maxOf(deepest, place.level + extent.levelsBelow)
+        deepest = maxOf(a = deepest, b = place.level + extent.levelsBelow)
         if (deepest > contentLevel && deepest > MAX_EXPANDED_LEVELS) {
             isStopped = true
         }
         if (place.isFirst) {
-            free = Extent(free.elements + extent.elements, levelsBelow = 0, parts = free.parts + extent.parts)
+            free =
+                Extent(elements = free.elements + extent.elements, levelsBelow = 0, parts = free.parts + extent.parts)
         } else {
-            add(extent.elements, extent.parts)
+            add(moreElements = extent.elements, moreParts = extent.parts)
         }
     }
 
@@ -123,7 +138,7 @@ private class Tally(
     ) {
         elements += moreElements
         parts += moreParts
-        if (moreElements + moreParts > 0 && expansion.isExceededBy(elements, parts)) {
+        if (moreElements + moreParts > 0 && expansion.isExceededBy(elements = elements, parts = parts)) {
             isStopped = true
         }
     }
@@ -138,7 +153,7 @@ private class FirstBuilds(
         get() = added
 
     /** Whether nothing has built [id] yet. */
-    public fun add(id: String): Boolean = id !in built && added.add(id)
+    public fun add(id: String): Boolean = id !in built && added.add(element = id)
 }
 
 /**
@@ -162,8 +177,8 @@ internal class ReferenceCount(
     private val paints: PaintChains,
 ) {
     private val contentLevel = hostLevel + LEVELS_TO_DEFINED_CONTENT
-    private val tally = Tally(expansion, contentLevel)
-    private val firsts = FirstBuilds(built)
+    private val tally = Tally(expansion = expansion, contentLevel = contentLevel)
+    private val firsts = FirstBuilds(built = built)
 
     /** The definitions that are built for the first time for the measured reference. */
     public val firstBuilt: Set<String>
@@ -175,15 +190,21 @@ internal class ReferenceCount(
 
     /** What the measured reference adds every further time. */
     public val repeated: Extent
-        get() = Extent(tally.elements + tally.free.elements, tally.deepest - contentLevel, parts = tally.parts + tally.free.parts)
+        get() =
+            Extent(
+                elements = tally.elements + tally.free.elements,
+                levelsBelow = tally.deepest - contentLevel,
+                parts =
+                    tally.parts + tally.free.parts,
+            )
 
     /** What [reference] adds to the drawing of an element with this [style]. */
     public fun measure(
         reference: Reference,
         style: Style,
     ): Extent {
-        follow(reference, style, Place(hostLevel))
-        return Extent(tally.elements, tally.deepest - contentLevel, parts = tally.parts)
+        follow(reference = reference, style = style, host = Place(level = hostLevel))
+        return Extent(elements = tally.elements, levelsBelow = tally.deepest - contentLevel, parts = tally.parts)
     }
 
     private fun follow(
@@ -197,33 +218,43 @@ internal class ReferenceCount(
         }
         when (reference.kind) {
             ReferenceKind.CLIP_PATH -> {
-                doc.clipPathById(id)?.let { countClipPath(it, host.inside(id, firsts.add(id))) }
+                doc.clipPathById(svgId = id)?.let {
+                    countClipPath(clipPath = it, place = host.inside(id = id, isFirst = firsts.add(id = id)))
+                }
             }
 
             ReferenceKind.MASK -> {
-                doc.maskById(id)?.let { count(it.children, host.inside(id, firsts.add(id))) }
+                doc.maskById(svgId = id)?.let {
+                    count(nodes = it.children, place = host.inside(id = id, isFirst = firsts.add(id = id)))
+                }
             }
 
             ReferenceKind.FILTER -> {
-                doc.filterById(id)?.let { countFilter(it, id, host) }
+                doc.filterById(svgId = id)?.let { countFilter(filter = it, id = id, host = host) }
             }
 
             ReferenceKind.FILL,
             ReferenceKind.STROKE,
             ReferenceKind.VIEWPORT_FILL,
             -> {
-                countPaint(id, host)
+                countPaint(id = id, host = host)
             }
 
             ReferenceKind.MARKER_START,
             ReferenceKind.MARKER_MID,
             ReferenceKind.MARKER_END,
             -> {
-                doc.markerById(id)?.let { countMarkers(it, reference, style, host) }
+                doc
+                    .markerById(
+                        svgId = id,
+                    )?.let { countMarkers(marker = it, reference = reference, style = style, host = host) }
             }
 
             ReferenceKind.TREF -> {
-                doc.textById(id)?.let { countText(it, host.inside(id, firsts.add(id))) }
+                doc
+                    .textById(
+                        svgId = id,
+                    )?.let { countText(text = it, place = host.inside(id = id, isFirst = firsts.add(id = id))) }
             }
         }
     }
@@ -233,13 +264,13 @@ internal class ReferenceCount(
         clipPath: SvgClipPath,
         place: Place,
     ) {
-        tally.charge(partsExtent(partsOf(clipPath.style)), place)
-        count(clipPath.children, place, isSilhouette = true)
+        tally.charge(extent = partsExtent(parts = partsOf(style = clipPath.style)), place = place)
+        count(nodes = clipPath.children, place = place, isSilhouette = true)
         clipPath.style.references(vertices = 0).forEach { reference ->
             if (reference.kind == ReferenceKind.CLIP_PATH) {
                 // A chained glyph clip can wrap the intersected content.
                 tally.add(moreElements = INTERSECTING_CLIP_WRAPPERS, moreParts = 0)
-                follow(reference, clipPath.style, place)
+                follow(reference = reference, style = clipPath.style, host = place)
             }
         }
     }
@@ -249,12 +280,17 @@ internal class ReferenceCount(
         id: String,
         host: Place,
     ) {
-        tally.charge(partsExtent(filter.primitives.size), host.inside(id, firsts.add(id)))
+        tally.charge(
+            extent = partsExtent(parts = filter.primitives.size),
+            place = host.inside(id = id, isFirst = firsts.add(id = id)),
+        )
         for (primitive in filter.primitives.filterIsInstance<FilterPrimitive.Image>()) {
-            val fragment = primitive.href.removePrefix(FRAGMENT_PREFIX)
-            if (primitive.href.startsWith(FRAGMENT_PREFIX) && fragment !in host.visited) {
+            val fragment = primitive.href.removePrefix(prefix = FRAGMENT_PREFIX)
+            if (primitive.href.startsWith(prefix = FRAGMENT_PREFIX) && fragment !in host.visited) {
                 // written elsewhere, so the file has not paid for it here
-                doc.nodeById(fragment)?.let { count(listOf(it), host.inside(fragment, isFirst = false)) }
+                doc.nodeById(svgId = fragment)?.let {
+                    count(nodes = listOf(element = it), place = host.inside(id = fragment, isFirst = false))
+                }
             }
         }
     }
@@ -264,15 +300,31 @@ internal class ReferenceCount(
         id: String,
         host: Place,
     ) {
-        doc.patternById(id)?.let { pattern ->
-            val chain = paints.tiles.from(id)
+        doc.patternById(svgId = id)?.let { pattern ->
+            val chain = paints.tiles.from(id = id)
             tally.add(moreElements = 0, moreParts = chain.countedLinks)
-            count(chain.content, host.inside(id, isFirst = pattern.tile.isNotEmpty() && firsts.add(id)))
+            count(
+                nodes = chain.content,
+                place =
+                    host.inside(
+                        id = id,
+                        isFirst =
+                            pattern.tile.isNotEmpty() && firsts.add(id = id),
+                    ),
+            )
         }
-        doc.gradientById(id)?.let { gradient ->
-            val chain = paints.stops.from(id)
+        doc.gradientById(svgId = id)?.let { gradient ->
+            val chain = paints.stops.from(id = id)
             tally.add(moreElements = 0, moreParts = chain.countedLinks)
-            tally.charge(partsExtent(chain.content.size), host.inside(id, isFirst = gradient.stops.isNotEmpty() && firsts.add(id)))
+            tally.charge(
+                extent = partsExtent(parts = chain.content.size),
+                place =
+                    host.inside(
+                        id = id,
+                        isFirst =
+                            gradient.stops.isNotEmpty() && firsts.add(id = id),
+                    ),
+            )
         }
     }
 
@@ -291,12 +343,12 @@ internal class ReferenceCount(
             if (instances > 0) {
                 val elementsBefore = tally.elements
                 val partsBefore = tally.parts
-                val place = host.inside(reference.id, firsts.add(reference.id), context = style)
-                tally.charge(ELEMENT, place)
-                count(marker.children, place)
+                val place = host.inside(id = reference.id, isFirst = firsts.add(id = reference.id), context = style)
+                tally.charge(extent = ELEMENT, place = place)
+                count(nodes = marker.children, place = place)
                 tally.add(
-                    (tally.elements - elementsBefore) * (instances - 1),
-                    (tally.parts - partsBefore) * (instances - 1),
+                    moreElements = (tally.elements - elementsBefore) * (instances - 1),
+                    moreParts = (tally.parts - partsBefore) * (instances - 1),
                 )
             }
         }
@@ -307,8 +359,8 @@ internal class ReferenceCount(
         text: SvgText,
         place: Place,
     ) {
-        tally.charge(extentOf(text), place)
-        countTexts(text.runs, text.style, place)
+        tally.charge(extent = extentOf(node = text), place = place)
+        countTexts(runs = text.runs, style = text.style, place = place)
     }
 
     private fun countTexts(
@@ -319,9 +371,17 @@ internal class ReferenceCount(
         for (run in runs) {
             when (run) {
                 is SvgTextRun.Text -> Unit
-                is SvgTextRun.Tspan -> countTexts(run.runs, style, place.below())
-                is SvgTextRun.Tref -> follow(Reference(ReferenceKind.TREF, run.href), style, place)
-                is SvgTextRun.TextPath -> countTexts(run.runs, style, place.below())
+
+                is SvgTextRun.Tspan -> countTexts(runs = run.runs, style = style, place = place.below())
+
+                is SvgTextRun.Tref ->
+                    follow(
+                        reference = Reference(kind = ReferenceKind.TREF, id = run.href),
+                        style = style,
+                        host = place,
+                    )
+
+                is SvgTextRun.TextPath -> countTexts(runs = run.runs, style = style, place = place.below())
             }
         }
     }
@@ -337,11 +397,23 @@ internal class ReferenceCount(
             }
             when (node) {
                 is SvgSvg -> {
-                    countDrawn(node, leaf(partsOf(node.style)), node.children, place, isSilhouette)
+                    countDrawn(
+                        node = node,
+                        extent = leaf(parts = partsOf(style = node.style)),
+                        children = node.children,
+                        place = place,
+                        isSilhouette = isSilhouette,
+                    )
                 }
 
                 is SvgG -> {
-                    countDrawn(node, leaf(partsOf(node.style)), node.children, place, isSilhouette)
+                    countDrawn(
+                        node = node,
+                        extent = leaf(parts = partsOf(style = node.style)),
+                        children = node.children,
+                        place = place,
+                        isSilhouette = isSilhouette,
+                    )
                 }
 
                 is SvgText -> {
@@ -349,13 +421,28 @@ internal class ReferenceCount(
                         // The subject, glyph clip and authored mask can each need a wrapper.
                         tally.add(moreElements = GLYPH_CLIP_WRAPPERS, moreParts = 0)
                     }
-                    countText(node, place)
-                    countDrawn(node, NO_ELEMENT, emptyList(), place, isSilhouette)
-                    forEachPaintReference(node, place::resolve) { reference, style -> follow(reference, style, place) }
+                    countText(text = node, place = place)
+                    countDrawn(
+                        node = node,
+                        extent = NO_ELEMENT,
+                        children = emptyList(),
+                        place = place,
+                        isSilhouette = isSilhouette,
+                    )
+                    forEachPaintReference(
+                        text = node,
+                        resolve = place::resolve,
+                    ) { reference, style -> follow(reference = reference, style = style, host = place) }
                 }
 
                 is SvgGraphic -> {
-                    countDrawn(node, extentOf(node), emptyList(), place, isSilhouette)
+                    countDrawn(
+                        node = node,
+                        extent = extentOf(node = node),
+                        children = emptyList(),
+                        place = place,
+                        isSilhouette = isSilhouette,
+                    )
                 }
 
                 is SvgClipPath,
@@ -374,7 +461,7 @@ internal class ReferenceCount(
                 is SvgDesc,
                 is SvgMetadata,
                 -> {
-                    tally.charge(ELEMENT, place)
+                    tally.charge(extent = ELEMENT, place = place)
                 }
             }
         }
@@ -387,19 +474,19 @@ internal class ReferenceCount(
         place: Place,
         isSilhouette: Boolean,
     ) {
-        tally.charge(extent, place)
-        if (isSkipped(node)) {
+        tally.charge(extent = extent, place = place)
+        if (isSkipped(node = node)) {
             return
         }
-        val style = place.resolve(node.style)
-        for (reference in style.references(verticesOf(node))) {
+        val style = place.resolve(style = node.style)
+        for (reference in style.references(vertices = verticesOf(node = node))) {
             if (!isSilhouette || reference.kind.isPartOfSilhouette) {
                 if (isSilhouette && reference.kind == ReferenceKind.CLIP_PATH) {
                     tally.add(moreElements = INTERSECTING_CLIP_WRAPPERS, moreParts = 0)
                 }
-                follow(reference, style, place)
+                follow(reference = reference, style = style, host = place)
             }
         }
-        count(children, place.below())
+        count(nodes = children, place = place.below())
     }
 }

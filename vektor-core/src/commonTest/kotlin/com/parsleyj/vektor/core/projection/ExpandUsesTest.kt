@@ -70,15 +70,19 @@ class ExpandUsesTest {
                 defs { circle(cx = 1f, cy = 2f, r = 3f, id = "dot") }
                 useNode = use(href = "#dot", x = 10f, y = 5f)
             }
-        val u = useNode.let(::assertNotNull)
-        val (out, issues) = expandCollecting(doc)
-        assertTrue(issues.isEmpty(), "clean expansion must not report; got $issues")
-        val clone = assertIs<SvgCircle>(out.root.children[1])
-        assertEquals(u.nodeId, clone.nodeId, "D16: the emitted node carries the use's NodeId")
-        assertEquals(1f, clone.cx)
-        assertEquals(3f, clone.r)
-        assertEquals(Affine.translate(10f, 5f), clone.transform)
-        assertIs<SvgDefs>(out.root.children[0], "the definition stays in place")
+        val u = useNode.let(block = ::assertNotNull)
+        val (out, issues) = expandCollecting(doc = doc)
+        assertTrue(actual = issues.isEmpty(), message = "clean expansion must not report; got $issues")
+        val clone = assertIs<SvgCircle>(value = out.root.children[1])
+        assertEquals(
+            expected = u.nodeId,
+            actual = clone.nodeId,
+            message = "D16: the emitted node carries the use's NodeId",
+        )
+        assertEquals(expected = 1f, actual = clone.cx)
+        assertEquals(expected = 3f, actual = clone.r)
+        assertEquals(expected = Affine.translate(tx = 10f, ty = 5f), actual = clone.transform)
+        assertIs<SvgDefs>(value = out.root.children[0], message = "the definition stays in place")
     }
 
     /** @covers SVG11.5.6.08 */
@@ -91,10 +95,14 @@ class ExpandUsesTest {
                 }
                 use(href = "#dot", style = Style(fill = red(), strokeWidth = 9f))
             }
-        val (out, _) = expandCollecting(doc)
-        val clone = assertIs<SvgCircle>(out.root.children[1])
-        assertEquals(red(), clone.style.fill, "use's fill fills the target's unset gap")
-        assertEquals(2f, clone.style.strokeWidth, "the target's own value wins over the use's")
+        val (out, _) = expandCollecting(doc = doc)
+        val clone = assertIs<SvgCircle>(value = out.root.children[1])
+        assertEquals(expected = red(), actual = clone.style.fill, message = "use's fill fills the target's unset gap")
+        assertEquals(
+            expected = 2f,
+            actual = clone.style.strokeWidth,
+            message = "the target's own value wins over the use's",
+        )
     }
 
     // ---- shape targets -------------------------------------------------------
@@ -108,9 +116,13 @@ class ExpandUsesTest {
                 }
                 use(href = "#r", style = Style(opacity = 0.5f))
             }
-        val (out, _) = expandCollecting(doc)
-        val clone = assertIs<SvgRect>(out.root.children[1])
-        assertEquals(0.25f, clone.style.opacity.let(::assertNotNull), absoluteTolerance = 1e-6f)
+        val (out, _) = expandCollecting(doc = doc)
+        val clone = assertIs<SvgRect>(value = out.root.children[1])
+        assertEquals(
+            expected = 0.25f,
+            actual = clone.style.opacity.let(block = ::assertNotNull),
+            absoluteTolerance = 1e-6f,
+        )
     }
 
     @Test
@@ -124,18 +136,19 @@ class ExpandUsesTest {
                         width = 1f,
                         height = 1f,
                         id = "r",
-                        transform = Affine.scale(2f, 2f),
+                        transform = Affine.scale(sx = 2f, sy = 2f),
                     )
                 }
-                use(href = "#r", x = 10f, y = 0f, transform = Affine.rotate(90f))
+                use(href = "#r", x = 10f, y = 0f, transform = Affine.rotate(radians = 90f))
             }
-        val (out, _) = expandCollecting(doc)
-        val clone = assertIs<SvgRect>(out.root.children[1])
+        val (out, _) = expandCollecting(doc = doc)
+        val clone = assertIs<SvgRect>(value = out.root.children[1])
         // SVG2: the x/y translate is APPENDED to the use's own transform
         // list, then the target's own transform applies innermost.
         assertEquals(
-            Affine.rotate(90f) * Affine.translate(10f, 0f) * Affine.scale(2f, 2f),
-            clone.transform,
+            expected =
+                Affine.rotate(radians = 90f) * Affine.translate(tx = 10f, ty = 0f) * Affine.scale(sx = 2f, sy = 2f),
+            actual = clone.transform,
         )
     }
 
@@ -153,16 +166,28 @@ class ExpandUsesTest {
                 }
                 useNode = use(href = "#grp", x = 4f, y = 0f, style = Style(fill = red()))
             }
-        val u = useNode.let(::assertNotNull)
-        val original = targetChild.let(::assertNotNull)
-        val (out, _) = expandCollecting(doc)
-        val wrapper = assertIs<SvgG>(out.root.children[1])
-        assertEquals(u.nodeId, wrapper.nodeId, "D16: the wrapper carries the use's NodeId")
-        assertEquals(Affine.translate(4f, 0f), wrapper.transform)
-        assertEquals(red(), wrapper.style.fill, "the use's style cascades from the wrapper")
-        val clonedG = assertIs<SvgG>(wrapper.children.single())
-        val clonedChild = assertIs<SvgCircle>(clonedG.children.single())
-        assertNotEquals(original.nodeId, clonedChild.nodeId, "descendant clones get fresh NodeIds")
+        val u = useNode.let(block = ::assertNotNull)
+        val original = targetChild.let(block = ::assertNotNull)
+        val (out, _) = expandCollecting(doc = doc)
+        val wrapper = assertIs<SvgG>(value = out.root.children[1])
+        assertEquals(
+            expected = u.nodeId,
+            actual = wrapper.nodeId,
+            message = "D16: the wrapper carries the use's NodeId",
+        )
+        assertEquals(expected = Affine.translate(tx = 4f, ty = 0f), actual = wrapper.transform)
+        assertEquals(
+            expected = red(),
+            actual = wrapper.style.fill,
+            message = "the use's style cascades from the wrapper",
+        )
+        val clonedG = assertIs<SvgG>(value = wrapper.children.single())
+        val clonedChild = assertIs<SvgCircle>(value = clonedG.children.single())
+        assertNotEquals(
+            illegal = original.nodeId,
+            actual = clonedChild.nodeId,
+            message = "descendant clones get fresh NodeIds",
+        )
     }
 
     @Test
@@ -175,11 +200,14 @@ class ExpandUsesTest {
                 }
                 use(href = "#mid", x = 10f, y = 0f)
             }
-        val (out, issues) = expandCollecting(doc)
-        assertTrue(issues.isEmpty(), "got $issues")
+        val (out, issues) = expandCollecting(doc = doc)
+        assertTrue(actual = issues.isEmpty(), message = "got $issues")
         // outer use -> (mid use -> leaf circle): a circle, doubly translated.
-        val clone = assertIs<SvgCircle>(out.root.children[1])
-        assertEquals(Affine.translate(10f, 0f) * Affine.translate(1f, 0f), clone.transform)
+        val clone = assertIs<SvgCircle>(value = out.root.children[1])
+        assertEquals(
+            expected = Affine.translate(tx = 10f, ty = 0f) * Affine.translate(tx = 1f, ty = 0f),
+            actual = clone.transform,
+        )
     }
 
     // ---- container targets ---------------------------------------------------
@@ -188,33 +216,42 @@ class ExpandUsesTest {
     @Test
     fun `symbol with viewBox fits into the use's width and height`() {
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                symbol(id = "sym", viewBox = Rect(0f, 0f, 10f, 10f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
+                symbol(id = "sym", viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f)) {
                     circle(cx = 5f, cy = 5f, r = 5f)
                 }
                 use(href = "#sym", x = 30f, y = 30f, width = 20f, height = 20f)
             }
-        val (out, issues) = expandCollecting(doc)
-        assertTrue(issues.isEmpty(), "got $issues")
-        val wrapper = assertIs<SvgG>(out.root.children[1])
-        assertEquals(Affine.translate(30f, 30f), wrapper.transform)
+        val (out, issues) = expandCollecting(doc = doc)
+        assertTrue(actual = issues.isEmpty(), message = "got $issues")
+        val wrapper = assertIs<SvgG>(value = out.root.children[1])
+        assertEquals(expected = Affine.translate(tx = 30f, ty = 30f), actual = wrapper.transform)
         // The symbol establishes a viewport: the wrapper holds a
         // synthesized clipPath (the 20×20 box) plus the fitted content,
         // and references the clip from its own style.
-        assertEquals(2, wrapper.children.size)
-        val clip = assertIs<SvgClipPath>(wrapper.children[0])
-        val clipId = clip.id.let(::assertNotNull)
-        assertEquals(ClipPathValue.Ref(clipId), wrapper.style.clipPath, "the wrapper references the synthesized clip")
-        val clipRect = assertIs<SvgRect>(clip.children.single())
-        assertEquals(20f, clipRect.width)
-        assertEquals(20f, clipRect.height)
-        val inner = assertIs<SvgG>(wrapper.children[1])
+        assertEquals(expected = 2, actual = wrapper.children.size)
+        val clip = assertIs<SvgClipPath>(value = wrapper.children[0])
+        val clipId = clip.id.let(block = ::assertNotNull)
         assertEquals(
-            viewBoxFit(Rect(0f, 0f, 10f, 10f), Size(20f, 20f), PreserveAspectRatio.DEFAULT),
-            inner.transform,
-            "symbol viewBox fits the use's declared box",
+            expected = ClipPathValue.Ref(id = clipId),
+            actual = wrapper.style.clipPath,
+            message = "the wrapper references the synthesized clip",
         )
-        assertIs<SvgCircle>(inner.children.single())
+        val clipRect = assertIs<SvgRect>(value = clip.children.single())
+        assertEquals(expected = 20f, actual = clipRect.width)
+        assertEquals(expected = 20f, actual = clipRect.height)
+        val inner = assertIs<SvgG>(value = wrapper.children[1])
+        assertEquals(
+            expected =
+                viewBoxFit(
+                    viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                    canvas = Size(width = 20f, height = 20f),
+                    par = PreserveAspectRatio.DEFAULT,
+                ),
+            actual = inner.transform,
+            message = "symbol viewBox fits the use's declared box",
+        )
+        assertIs<SvgCircle>(value = inner.children.single())
     }
 
     /** @covers SVG11.5.5.01 */
@@ -226,8 +263,12 @@ class ExpandUsesTest {
                 rect(x = 0f, y = 0f, width = 1f, height = 1f)
             }
         val pg = BasicShapesProjectGeometry()
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        assertEquals(1, root.children.size, "only the rect renders; the symbol is definitional")
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        assertEquals(
+            expected = 1,
+            actual = root.children.size,
+            message = "only the rect renders; the symbol is definitional",
+        )
     }
 
     // ---- symbol --------------------------------------------------------------
@@ -239,12 +280,12 @@ class ExpandUsesTest {
                 use(href = "#nope")
                 rect(x = 0f, y = 0f, width = 1f, height = 1f)
             }
-        val (out, issues) = expandCollecting(doc)
-        assertEquals(1, out.root.children.size, "the unresolved use is dropped")
-        assertIs<SvgRect>(out.root.children.single())
+        val (out, issues) = expandCollecting(doc = doc)
+        assertEquals(expected = 1, actual = out.root.children.size, message = "the unresolved use is dropped")
+        assertIs<SvgRect>(value = out.root.children.single())
         val issue = issues.single()
-        assertEquals(Severity.Warning, issue.severity)
-        assertTrue("nope" in issue.message, "the message names the missing id; got ${issue.message}")
+        assertEquals(expected = Severity.Warning, actual = issue.severity)
+        assertTrue(actual = "nope" in issue.message, message = "the message names the missing id; got ${issue.message}")
     }
 
     @Test
@@ -258,14 +299,14 @@ class ExpandUsesTest {
                 }
                 use(href = "#a")
             }
-        val (out, issues) = expandCollecting(doc)
+        val (out, issues) = expandCollecting(doc = doc)
         assertTrue(
-            issues.any { it.severity == Severity.Error && "cycle" in it.message },
-            "expected a cycle error; got $issues",
+            actual = issues.any { it.severity == Severity.Error && "cycle" in it.message },
+            message = "expected a cycle error; got $issues",
         )
         // The expansion terminates and the outer use produced SOME tree
         // (a -> b -> [dropped]); the document itself stays renderable.
-        assertEquals(2, out.root.children.size)
+        assertEquals(expected = 2, actual = out.root.children.size)
     }
 
     // ---- lenient corners -----------------------------------------------------
@@ -277,9 +318,9 @@ class ExpandUsesTest {
                 clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 1f) }
                 use(href = "#c")
             }
-        val (out, issues) = expandCollecting(doc)
-        assertEquals(1, out.root.children.size, "only the clipPath definition remains")
-        assertTrue(issues.any { it.severity == Severity.Warning }, "got $issues")
+        val (out, issues) = expandCollecting(doc = doc)
+        assertEquals(expected = 1, actual = out.root.children.size, message = "only the clipPath definition remains")
+        assertTrue(actual = issues.any { it.severity == Severity.Warning }, message = "got $issues")
     }
 
     @Test
@@ -291,11 +332,12 @@ class ExpandUsesTest {
                 use(href = "#missing")
             }
         val issues = mutableListOf<SvgIssue>()
-        val tree = VektorPipeline.renderTree(doc, onIssue = { issues += it })
-        val root = assertIs<Container>(tree.single())
-        val leaf = assertIs<PathLike>(root.children.single(), "the resolved use renders as the circle")
-        assertNull(leaf.stroke)
-        assertEquals(1, issues.size, "the missing href surfaces exactly one issue")
+        val tree = VektorPipeline.renderTree(document = doc, onIssue = { issues += it })
+        val root = assertIs<Container>(value = tree.single())
+        val leaf =
+            assertIs<PathLike>(value = root.children.single(), message = "the resolved use renders as the circle")
+        assertNull(actual = leaf.stroke)
+        assertEquals(expected = 1, actual = issues.size, message = "the missing href surfaces exactly one issue")
     }
 
     @Test
@@ -304,13 +346,17 @@ class ExpandUsesTest {
             svgDoc {
                 defs { rect(x = 0f, y = 0f, width = 4f, height = 4f, id = "r") }
                 clipPath(id = "c") { use(href = "#r") }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
+                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref(id = "c")))
             }
-        val tree = VektorPipeline.renderTree(doc)
-        val root = assertIs<Container>(tree.single())
-        val clipped = assertIs<PathLike>(root.children.single())
-        val clip = clipped.clip.let(::assertNotNull)
-        assertEquals(1, clip.children.size, "the expanded use is a valid shape clip child")
+        val tree = VektorPipeline.renderTree(document = doc)
+        val root = assertIs<Container>(value = tree.single())
+        val clipped = assertIs<PathLike>(value = root.children.single())
+        val clip = clipped.clip.let(block = ::assertNotNull)
+        assertEquals(
+            expected = 1,
+            actual = clip.children.size,
+            message = "the expanded use is a valid shape clip child",
+        )
     }
 
     // ---- pipeline integration ------------------------------------------------
@@ -329,36 +375,38 @@ class ExpandUsesTest {
     @Test
     fun `symbol with overflow visible suppresses the viewport clip`() {
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 symbol(
                     id = "sym",
-                    viewBox = Rect(0f, 0f, 10f, 10f),
+                    viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
                     style = Style(overflow = Overflow.VISIBLE),
                 ) {
                     circle(cx = 5f, cy = 5f, r = 5f)
                 }
                 use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
             }
-        val (out, issues) = expandCollecting(doc)
-        assertTrue(issues.isEmpty(), "got $issues")
-        val wrapper = assertIs<SvgG>(out.root.children[1])
+        val (out, issues) = expandCollecting(doc = doc)
+        assertTrue(actual = issues.isEmpty(), message = "got $issues")
+        val wrapper = assertIs<SvgG>(value = out.root.children[1])
         // With overflow=VISIBLE: the wrapper must have exactly ONE child (the inner <g>
         // carrying the fitted content). NO synthesized clipPath node is emitted.
         assertEquals(
-            1,
-            wrapper.children.size,
-            "overflow:visible must suppress the synthesized viewport clip; " +
-                "wrapper must have exactly one child (the content <g>), not a clipPath + content pair; " +
-                "got ${wrapper.children.size} children: ${wrapper.children.map { it::class.simpleName }}",
+            expected = 1,
+            actual = wrapper.children.size,
+            message =
+                "overflow:visible must suppress the synthesized viewport clip; " +
+                    "wrapper must have exactly one child (the content <g>), not a clipPath + content pair; " +
+                    "got ${wrapper.children.size} children: ${wrapper.children.map { it::class.simpleName }}",
         )
         assertNull(
-            wrapper.style.clipPath,
-            "overflow:visible: the wrapper must NOT reference a clip path; " +
-                "got ${wrapper.style.clipPath}",
+            actual = wrapper.style.clipPath,
+            message =
+                "overflow:visible: the wrapper must NOT reference a clip path; " +
+                    "got ${wrapper.style.clipPath}",
         )
         assertIs<SvgG>(
-            wrapper.children.single(),
-            "overflow:visible: the single wrapper child must be the inner content <g>",
+            value = wrapper.children.single(),
+            message = "overflow:visible: the single wrapper child must be the inner content <g>",
         )
     }
 
@@ -372,36 +420,37 @@ class ExpandUsesTest {
     @Test
     fun `symbol with overflow auto still clips the viewport`() {
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 symbol(
                     id = "sym",
-                    viewBox = Rect(0f, 0f, 10f, 10f),
+                    viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
                     style = Style(overflow = Overflow.AUTO),
                 ) {
                     circle(cx = 5f, cy = 5f, r = 5f)
                 }
                 use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
             }
-        val (out, issues) = expandCollecting(doc)
-        assertTrue(issues.isEmpty(), "got $issues")
-        val wrapper = assertIs<SvgG>(out.root.children[1])
+        val (out, issues) = expandCollecting(doc = doc)
+        assertTrue(actual = issues.isEmpty(), message = "got $issues")
+        val wrapper = assertIs<SvgG>(value = out.root.children[1])
         // AUTO != VISIBLE → the clip branch fires: wrapper has clipPath + inner <g>.
         assertEquals(
-            2,
-            wrapper.children.size,
-            "overflow:auto must synthesize a viewport clip; " +
-                "wrapper must have two children (clipPath + content <g>); " +
-                "got ${wrapper.children.size}",
+            expected = 2,
+            actual = wrapper.children.size,
+            message =
+                "overflow:auto must synthesize a viewport clip; " +
+                    "wrapper must have two children (clipPath + content <g>); " +
+                    "got ${wrapper.children.size}",
         )
         assertIs<SvgClipPath>(
-            wrapper.children[0],
-            "overflow:auto: first wrapper child must be the synthesized clipPath",
+            value = wrapper.children[0],
+            message = "overflow:auto: first wrapper child must be the synthesized clipPath",
         )
-        val clipId = assertIs<SvgClipPath>(wrapper.children[0]).id.let(::assertNotNull)
+        val clipId = assertIs<SvgClipPath>(value = wrapper.children[0]).id.let(block = ::assertNotNull)
         assertEquals(
-            ClipPathValue.Ref(clipId),
-            wrapper.style.clipPath,
-            "overflow:auto: the wrapper must reference the synthesized clip",
+            expected = ClipPathValue.Ref(id = clipId),
+            actual = wrapper.style.clipPath,
+            message = "overflow:auto: the wrapper must reference the synthesized clip",
         )
     }
 
@@ -417,38 +466,39 @@ class ExpandUsesTest {
     @Test
     fun `symbol with unset overflow clips the viewport by default`() {
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 symbol(
                     id = "sym",
-                    viewBox = Rect(0f, 0f, 10f, 10f),
+                    viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
                     // style = Style() — no overflow field set
                 ) {
                     circle(cx = 5f, cy = 5f, r = 5f)
                 }
                 use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
             }
-        val (out, issues) = expandCollecting(doc)
-        assertTrue(issues.isEmpty(), "got $issues")
-        val wrapper = assertIs<SvgG>(out.root.children[1])
+        val (out, issues) = expandCollecting(doc = doc)
+        assertTrue(actual = issues.isEmpty(), message = "got $issues")
+        val wrapper = assertIs<SvgG>(value = out.root.children[1])
         // null overflow → null != VISIBLE → the clip branch fires.
         assertEquals(
-            2,
-            wrapper.children.size,
-            "unset overflow must synthesize a viewport clip (default is HIDDEN); " +
-                "wrapper must have two children (clipPath + content <g>); " +
-                "got ${wrapper.children.size}",
+            expected = 2,
+            actual = wrapper.children.size,
+            message =
+                "unset overflow must synthesize a viewport clip (default is HIDDEN); " +
+                    "wrapper must have two children (clipPath + content <g>); " +
+                    "got ${wrapper.children.size}",
         )
         assertIs<SvgClipPath>(
-            wrapper.children[0],
-            "unset overflow: first wrapper child must be the synthesized clipPath",
+            value = wrapper.children[0],
+            message = "unset overflow: first wrapper child must be the synthesized clipPath",
         )
     }
 
-    private fun red() = Paint.Solid(TestColors.RED)
+    private fun red() = Paint.Solid(color = TestColors.RED)
 
     private fun expandCollecting(doc: SvgDocument): Pair<SvgDocument, List<SvgIssue>> {
         val issues = mutableListOf<SvgIssue>()
-        val out = expand(doc) { issues += it }
+        val out = expand(doc = doc) { issues += it }
         return out to issues
     }
 }

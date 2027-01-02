@@ -35,7 +35,7 @@ public class StyleScope internal constructor() {
  */
 public fun style(block: context(StyleScope) () -> Unit): Style {
     val scope = StyleScope()
-    with(scope) { block() }
+    with(receiver = scope) { block() }
     return scope.current
 }
 
@@ -68,7 +68,7 @@ public fun fill(paint: Paint) {
  */
 context(scope: StyleScope)
 public fun fill(color: Color) {
-    scope.current = scope.current.copy(fill = Paint.Solid(color))
+    scope.current = scope.current.copy(fill = Paint.Solid(color = color))
 }
 
 /**
@@ -98,7 +98,7 @@ public fun stroke(paint: Paint) {
  */
 context(scope: StyleScope)
 public fun stroke(color: Color) {
-    scope.current = scope.current.copy(stroke = Paint.Solid(color))
+    scope.current = scope.current.copy(stroke = Paint.Solid(color = color))
 }
 
 /**
@@ -253,7 +253,7 @@ public fun color(value: Color) {
  */
 context(scope: StyleScope)
 public fun clipPath(value: String) {
-    scope.current = scope.current.copy(clipPath = ClipPathValue.Ref(value))
+    scope.current = scope.current.copy(clipPath = ClipPathValue.Ref(id = value))
 }
 
 /**
@@ -281,7 +281,7 @@ public fun clipRule(value: FillRule) {
  */
 context(scope: StyleScope)
 public fun filter(value: String) {
-    scope.current = scope.current.copy(filter = FilterValue.Ref(value))
+    scope.current = scope.current.copy(filter = FilterValue.Ref(id = value))
 }
 
 /**

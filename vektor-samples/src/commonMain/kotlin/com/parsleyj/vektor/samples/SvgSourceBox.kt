@@ -9,7 +9,7 @@ import com.parsleyj.vektor.core.writeSvg
  * per line. Content the writer cannot express is left out of the text (its issues are not shown
  * here).
  */
-internal fun SvgDocument.toSvgSource(): String = prettyPrintSvg(writeSvg(this).svg)
+internal fun SvgDocument.toSvgSource(): String = prettyPrintSvg(svg = writeSvg(doc = this).svg)
 
 /**
  * A collapsed-by-default "Show source" box for a demo: expanded, it shows [document] as

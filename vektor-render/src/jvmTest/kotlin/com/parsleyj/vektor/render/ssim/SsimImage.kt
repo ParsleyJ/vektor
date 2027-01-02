@@ -21,15 +21,15 @@ fun ssim(
     a: ImageBitmap,
     b: ImageBitmap,
 ): Float {
-    require(a.width == b.width && a.height == b.height) {
+    require(value = a.width == b.width && a.height == b.height) {
         "bitmap sizes differ: ${a.width}x${a.height} vs ${b.width}x${b.height}"
     }
-    return ssim(a.toLumaArray(), b.toLumaArray(), a.width, a.height)
+    return ssim(lumaA = a.toLumaArray(), lumaB = b.toLumaArray(), width = a.width, height = a.height)
 }
 
 private fun ImageBitmap.toLumaArray(): FloatArray {
     val pixels = toPixelMap()
-    val luma = FloatArray(width * height)
+    val luma = FloatArray(size = width * height)
     var idx = 0
     for (y in 0 until height) {
         for (x in 0 until width) {

@@ -45,7 +45,7 @@ private const val SIZE_TOLERANCE = 0.01f
 
 /** The words that a media type can't be; see [MEDIA_TYPE]. */
 private val KEYWORDS: Set<String> = setOf(NOT, ONLY, AND, OR, LAYER)
-private val MEDIA_TYPE: Regex = Regex(MEDIA_TYPE_PATTERN)
+private val MEDIA_TYPE: Regex = Regex(pattern = MEDIA_TYPE_PATTERN)
 
 /**
  * Checks the media conditions of a style sheet against [situation], as Media Queries 4 says.
@@ -60,8 +60,11 @@ internal class MediaConditions(
     /** Whether a `<style>` with this `media` [attribute] applies. */
     internal fun allowSheet(attribute: String): Boolean {
         // Read like the start of an `@media` rule, for the comments in it.
-        val condition = CssScanner("$MEDIA_AT_RULE $attribute").readUntil("").drop(MEDIA_AT_RULE.length)
-        val answer = answerToList(condition)
+        val condition =
+            CssScanner(
+                raw = "$MEDIA_AT_RULE $attribute",
+            ).readUntil(delimiters = "").drop(n = MEDIA_AT_RULE.length)
+        val answer = answerToList(condition = condition)
         if (answer == null) {
             warn("could not check media=\"${attribute.issueValue()}\"; skipping the style sheet")
         }
@@ -78,14 +81,19 @@ internal class MediaConditions(
         prelude: String,
         followsDataUri: Boolean,
     ): Boolean {
-        val isMedia = prelude.startsWith(MEDIA_AT_RULE, ignoreCase = true)
-        val condition = prelude.drop(MEDIA_AT_RULE.length)
-        if (!isMedia || condition.firstOrNull()?.let(::canBeInName) == true) {
+        val isMedia = prelude.startsWith(prefix = MEDIA_AT_RULE, ignoreCase = true)
+        val condition = prelude.drop(n = MEDIA_AT_RULE.length)
+        if (!isMedia || condition.firstOrNull()?.let(block = ::canBeInName) == true) {
             return true
         }
-        val answer = answerToList(condition)
+        val answer = answerToList(condition = condition)
         if (answer == null) {
-            warn("could not check \"${issueFragment(prelude, followsDataUri)}\"; skipping its rules")
+            warn(
+                "could not check \"${issueFragment(
+                    piece = prelude,
+                    followsDataUri = followsDataUri,
+                )}\"; skipping its rules",
+            )
         }
         return answer == true
     }
@@ -95,10 +103,10 @@ internal class MediaConditions(
         if (condition.isBlank()) {
             return true
         }
-        val list = CssScanner(condition.lowercase())
+        val list = CssScanner(raw = condition.lowercase())
         var answer: Boolean? = false
         do {
-            when (answerToQuery(termsOf(list.readUntil(QUERY_END)))) {
+            when (answerToQuery(terms = termsOf(query = list.readUntil(delimiters = QUERY_END)))) {
                 true -> return true
                 false -> Unit
                 null -> answer = null
@@ -108,7 +116,7 @@ internal class MediaConditions(
     }
 
     private fun answerToQuery(terms: List<String>): Boolean? {
-        if (!isQuery(terms)) {
+        if (!isQuery(terms = terms)) {
             return null
         }
         var answer: Boolean? = true
@@ -118,7 +126,7 @@ internal class MediaConditions(
                 when (term) {
                     NOT -> answer?.not()
                     ONLY, AND -> answer
-                    else -> both(answerToTerm(term), answer)
+                    else -> both(first = answerToTerm(term = term), second = answer)
                 }
         }
         return answer
@@ -126,10 +134,14 @@ internal class MediaConditions(
 
     /** The answer to a media type, or to a feature with its opening parenthesis. */
     private fun answerToTerm(term: String): Boolean? =
-        if (term.startsWith('(')) {
-            answerToFeature(term.substring(1).substringBefore(NAME_END).trim(), term.substringAfter(NAME_END, "").trim())
+        if (term.startsWith(char = '(')) {
+            answerToFeature(
+                name = term.substring(startIndex = 1).substringBefore(delimiter = NAME_END).trim(),
+                value = term.substringAfter(delimiter = NAME_END, missingDelimiterValue = "").trim(),
+            )
         } else {
-            term == ALL_MEDIA || matched(term, PRINT, SCREEN, isFirst = situation.isPrint) == true
+            term == ALL_MEDIA ||
+                matched(value = term, first = PRINT, second = SCREEN, isFirst = situation.isPrint) == true
         }
 
     private fun answerToFeature(
@@ -139,14 +151,33 @@ internal class MediaConditions(
         val width = situation.width
         val height = situation.height
         return when (name) {
-            WIDTH -> compared(width, value) { difference -> abs(difference) <= SIZE_TOLERANCE }
-            MIN_WIDTH -> compared(width, value) { difference -> difference >= -SIZE_TOLERANCE }
-            MAX_WIDTH -> compared(width, value) { difference -> difference <= SIZE_TOLERANCE }
-            HEIGHT -> compared(height, value) { difference -> abs(difference) <= SIZE_TOLERANCE }
-            MIN_HEIGHT -> compared(height, value) { difference -> difference >= -SIZE_TOLERANCE }
-            MAX_HEIGHT -> compared(height, value) { difference -> difference <= SIZE_TOLERANCE }
-            ORIENTATION -> width?.let { height?.let { matched(value, PORTRAIT, LANDSCAPE, isFirst = height >= width) } }
-            PREFERS_COLOR_SCHEME -> matched(value, DARK, LIGHT, isFirst = situation.isDark)
+            WIDTH -> compared(size = width, value = value) { difference -> abs(x = difference) <= SIZE_TOLERANCE }
+
+            MIN_WIDTH -> compared(size = width, value = value) { difference -> difference >= -SIZE_TOLERANCE }
+
+            MAX_WIDTH -> compared(size = width, value = value) { difference -> difference <= SIZE_TOLERANCE }
+
+            HEIGHT -> compared(size = height, value = value) { difference -> abs(x = difference) <= SIZE_TOLERANCE }
+
+            MIN_HEIGHT -> compared(size = height, value = value) { difference -> difference >= -SIZE_TOLERANCE }
+
+            MAX_HEIGHT -> compared(size = height, value = value) { difference -> difference <= SIZE_TOLERANCE }
+
+            ORIENTATION ->
+                width?.let {
+                    height?.let {
+                        matched(
+                            value = value,
+                            first = PORTRAIT,
+                            second = LANDSCAPE,
+                            isFirst =
+                                height >= width,
+                        )
+                    }
+                }
+
+            PREFERS_COLOR_SCHEME -> matched(value = value, first = DARK, second = LIGHT, isFirst = situation.isDark)
+
             else -> null
         }
     }
@@ -154,12 +185,12 @@ internal class MediaConditions(
 
 /** The words of a media [query] and its texts in parentheses, each of these with the opening one only. */
 private fun termsOf(query: String): List<String> {
-    val scanner = CssScanner(query)
+    val scanner = CssScanner(raw = query)
     val terms = mutableListOf<String>()
     while (scanner.skipBlanks()) {
-        val word = scanner.readUntil(WORD_END)
+        val word = scanner.readUntil(delimiters = WORD_END)
         if (word.isEmpty()) {
-            terms += "${scanner.readDelimiter()}${scanner.readUntil(FEATURE_END)}"
+            terms += "${scanner.readDelimiter()}${scanner.readUntil(delimiters = FEATURE_END)}"
             scanner.readDelimiter()
         } else if (scanner.peek() == '(') {
             // CSS reads `and(` as the start of a function, so it is no keyword.
@@ -174,24 +205,29 @@ private fun termsOf(query: String): List<String> {
 /** Whether [terms] are a query by the grammar, as far as it is read here: without `or` and nested parentheses. */
 private fun isQuery(terms: List<String>): Boolean {
     val first = terms.firstOrNull() ?: return false
-    val others = terms.drop(1)
+    val others = terms.drop(n = 1)
     return when {
-        first.startsWith('(') -> isChain(others)
-        first == NOT && others.size == 1 && others.first().startsWith('(') -> true
-        first == NOT || first == ONLY -> isTypedQuery(others)
-        else -> isTypedQuery(terms)
+        first.startsWith(char = '(') -> isChain(terms = others)
+        first == NOT && others.size == 1 && others.first().startsWith(char = '(') -> true
+        first == NOT || first == ONLY -> isTypedQuery(terms = others)
+        else -> isTypedQuery(terms = terms)
     }
 }
 
 /** Whether [terms] are a media type and what can follow it: ` and (…)`, any number of times, or ` and not (…)` once. */
 private fun isTypedQuery(terms: List<String>): Boolean {
     val type = terms.firstOrNull() ?: return false
-    val others = terms.drop(1)
-    val isNegation = others.size == NEGATION_SIZE && others[0] == AND && others[1] == NOT && others[2].startsWith('(')
-    return MEDIA_TYPE.matches(type) && type !in KEYWORDS && (isNegation || isChain(others))
+    val others = terms.drop(n = 1)
+    val isNegation =
+        others.size == NEGATION_SIZE && others[0] == AND && others[1] == NOT && others[2].startsWith(char = '(')
+    return MEDIA_TYPE.matches(input = type) && type !in KEYWORDS && (isNegation || isChain(terms = others))
 }
 
-private fun isChain(terms: List<String>): Boolean = terms.chunked(2).all { it.first() == AND && it.last().startsWith('(') }
+private fun isChain(terms: List<String>): Boolean =
+    terms.chunked(size = 2).all {
+        it.first() == AND &&
+            it.last().startsWith(char = '(')
+    }
 
 /** Whether both are true; unknown when that depends on one that is. */
 private fun both(
@@ -210,7 +246,7 @@ private fun compared(
     value: String,
     isMet: (difference: Float) -> Boolean,
 ): Boolean? {
-    val limit = mediaLength(value)
+    val limit = mediaLength(value = value)
     return if (size == null || limit == null) {
         null
     } else {
@@ -233,7 +269,7 @@ private fun matched(
 
 /** The length [value] in user units. An `em` is one of the initial font size, whatever the file sets. */
 private fun mediaLength(value: String): Float? {
-    val length = parseSvgLength(value) ?: return null
+    val length = parseSvgLength(raw = value) ?: return null
     return when (length.unit) {
         LengthUnit.USER -> {
             // CSS lets only a zero go without its unit.
@@ -272,13 +308,13 @@ internal fun MediaSituation.withSizeOf(
     width: Float?,
     height: Float?,
 ): MediaSituation {
-    val rootWidth = sizeOrNull(width)
-    val rootHeight = sizeOrNull(height)
+    val rootWidth = sizeOrNull(size = width)
+    val rootHeight = sizeOrNull(size = height)
     val boxWidth = viewBox?.let { box -> rootHeight?.let { it * box.width / box.height } ?: box.width }
     val boxHeight = viewBox?.let { box -> rootWidth?.let { it * box.height / box.width } ?: box.height }
     return copy(
-        width = this.width ?: rootWidth ?: sizeOrNull(boxWidth),
-        height = this.height ?: rootHeight ?: sizeOrNull(boxHeight),
+        width = this.width ?: rootWidth ?: sizeOrNull(size = boxWidth),
+        height = this.height ?: rootHeight ?: sizeOrNull(size = boxHeight),
     )
 }
 

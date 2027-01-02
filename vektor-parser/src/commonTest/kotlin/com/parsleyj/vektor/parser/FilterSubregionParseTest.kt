@@ -18,27 +18,28 @@ class FilterSubregionParseTest {
         runTest {
             val expected =
                 FilterSubregion(
-                    x = Length(1f, LengthUnit.USER),
-                    y = Length(2f, LengthUnit.PERCENT),
-                    width = Length(30f, LengthUnit.USER),
-                    height = Length(40f, LengthUnit.PERCENT),
+                    x = Length(value = 1f, unit = LengthUnit.USER),
+                    y = Length(value = 2f, unit = LengthUnit.PERCENT),
+                    width = Length(value = 30f, unit = LengthUnit.USER),
+                    height = Length(value = 40f, unit = LengthUnit.PERCENT),
                 )
             val lost =
                 filterPrimitiveHandlersList.flatMap { handler ->
                     val start = """<svg><filter id="f"><${handler.name} x="1" y="2%" width="30" height="40%""""
                     listOf("$start/></filter></svg>", "$start></${handler.name}></filter></svg>", "$start>")
-                        .filter { subregionIn(it) != expected }
+                        .filter { subregionIn(svg = it) != expected }
                 }
-            assertEquals(emptyList(), lost)
+            assertEquals(expected = emptyList(), actual = lost)
         }
 }
 
 private suspend fun subregionIn(svg: String): FilterSubregion? =
     assertIs<SvgFilter>(
-        VektorParser
-            .parse(svg)
-            .doc.root.children
-            .single(),
+        value =
+            VektorParser
+                .parse(xml = svg)
+                .doc.root.children
+                .single(),
     ).primitives
         .single()
         .subregion

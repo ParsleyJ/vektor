@@ -17,109 +17,114 @@ import kotlin.test.assertTrue
 class AffineTest {
     @Test
     fun `identity is the identity matrix`() {
-        assertEquals(Affine(1f, 0f, 0f, 1f, 0f, 0f), Affine.identity())
+        assertEquals(expected = Affine(a = 1f, b = 0f, c = 0f, d = 1f, e = 0f, f = 0f), actual = Affine.identity())
     }
 
     @Test
     fun `identity times m equals m`() {
-        val m = Affine.matrix(2f, 1f, 0.5f, 3f, 5f, 7f)
-        assertAffineClose(m, Affine.identity() * m)
-        assertAffineClose(m, m * Affine.identity())
+        val m = Affine.matrix(a = 2f, b = 1f, c = 0.5f, d = 3f, e = 5f, f = 7f)
+        assertAffineClose(expected = m, actual = Affine.identity() * m)
+        assertAffineClose(expected = m, actual = m * Affine.identity())
     }
 
     @Test
     fun `multiplication is associative`() {
-        val a = Affine.matrix(2f, 0f, 0f, 3f, 1f, 2f)
-        val b = Affine.matrix(1f, 0.5f, 0.2f, 1f, 3f, 4f)
-        val c = Affine.matrix(0f, 1f, -1f, 0f, 0f, 0f)
-        assertAffineClose((a * b) * c, a * (b * c))
+        val a = Affine.matrix(a = 2f, b = 0f, c = 0f, d = 3f, e = 1f, f = 2f)
+        val b = Affine.matrix(a = 1f, b = 0.5f, c = 0.2f, d = 1f, e = 3f, f = 4f)
+        val c = Affine.matrix(a = 0f, b = 1f, c = -1f, d = 0f, e = 0f, f = 0f)
+        assertAffineClose(expected = (a * b) * c, actual = a * (b * c))
     }
 
     @Test
     fun `inverse times self is identity`() {
-        val m = Affine.matrix(2f, 0f, 0f, 3f, 5f, 7f)
-        assertAffineClose(Affine.identity(), m * m.inverse())
-        assertAffineClose(Affine.identity(), m.inverse() * m)
+        val m = Affine.matrix(a = 2f, b = 0f, c = 0f, d = 3f, e = 5f, f = 7f)
+        assertAffineClose(expected = Affine.identity(), actual = m * m.inverse())
+        assertAffineClose(expected = Affine.identity(), actual = m.inverse() * m)
     }
 
     @Test
     fun `singular inverse throws`() {
-        val singular = Affine.matrix(1f, 1f, 1f, 1f, 0f, 0f) // det = 0
+        val singular = Affine.matrix(a = 1f, b = 1f, c = 1f, d = 1f, e = 0f, f = 0f) // det = 0
         assertFails { singular.inverse() }
     }
 
     /** A drawing in metres that covers a country, shown in a window. */
     @Test
     fun `a very small scale has an inverse`() {
-        val small = Affine.scale(1e-5f, 1e-5f)
-        val smallAndTurned = Affine.rotate(0.7f) * Affine.scale(1e-5f, 1e-9f)
-        val smallAndSkewed = Affine.skewX(0.7f) * Affine.scale(1e-9f, 1e-9f)
+        val small = Affine.scale(sx = 1e-5f, sy = 1e-5f)
+        val smallAndTurned = Affine.rotate(radians = 0.7f) * Affine.scale(sx = 1e-5f, sy = 1e-9f)
+        val smallAndSkewed = Affine.skewX(radians = 0.7f) * Affine.scale(sx = 1e-9f, sy = 1e-9f)
         for (m in listOf(small, smallAndTurned, smallAndSkewed)) {
-            assertAffineClose(Affine.identity(), m * m.inverse())
+            assertAffineClose(expected = Affine.identity(), actual = m * m.inverse())
         }
     }
 
     @Test
     fun `a map onto a line or a point has no inverse`() {
-        val line = Affine.rotate(0.5f) * Affine.scale(1f, 0f) * Affine.rotate(0.3f)
-        for (m in listOf(line, Affine.scale(1000f, 1000f) * line, Affine.scale(0f, 0f), Affine.scale(Float.NaN, Float.NaN))) {
-            assertFailsWith<ArithmeticException>(m.toString()) { m.inverse() }
+        val line = Affine.rotate(radians = 0.5f) * Affine.scale(sx = 1f, sy = 0f) * Affine.rotate(radians = 0.3f)
+        for (m in listOf(
+            line,
+            Affine.scale(sx = 1000f, sy = 1000f) * line,
+            Affine.scale(sx = 0f, sy = 0f),
+            Affine.scale(sx = Float.NaN, sy = Float.NaN),
+        )) {
+            assertFailsWith<ArithmeticException>(message = m.toString()) { m.inverse() }
         }
     }
 
     @Test
     fun `an inverse with a coefficient too large for a Float has no inverse`() {
-        val m = Affine(1e-39f, 0f, 0f, 1e10f, 0f, 0f)
+        val m = Affine(a = 1e-39f, b = 0f, c = 0f, d = 1e10f, e = 0f, f = 0f)
         assertFailsWith<ArithmeticException> { m.inverse() }
-        assertNull(m.inverseOrNull())
-        assertTrue(m.isCollapsed)
+        assertNull(actual = m.inverseOrNull())
+        assertTrue(actual = m.isCollapsed)
     }
 
     @Test
     fun `an inverse whose translation overflows a Float has no inverse`() {
-        val m = Affine(1e-10f, 0f, 0f, 1e-10f, 1e30f, 0f)
+        val m = Affine(a = 1e-10f, b = 0f, c = 0f, d = 1e-10f, e = 1e30f, f = 0f)
         assertFailsWith<ArithmeticException> { m.inverse() }
-        assertNull(m.inverseOrNull())
-        assertTrue(m.isCollapsed)
+        assertNull(actual = m.inverseOrNull())
+        assertTrue(actual = m.isCollapsed)
     }
 
     @Test
     fun `a determinant within rounding noise of zero stays collapsed`() {
-        val m = Affine(1f, 1f, 1f, 1.000001f, 0f, 0f)
+        val m = Affine(a = 1f, b = 1f, c = 1f, d = 1.000001f, e = 0f, f = 0f)
         assertFailsWith<ArithmeticException> { m.inverse() }
-        assertTrue(m.isCollapsed)
+        assertTrue(actual = m.isCollapsed)
     }
 
     @Test
     fun `decompose - pure translate roundtrip`() {
-        val d = Affine.translate(10f, 20f).decompose()
-        assertCloseTo(10f, d.translate.x)
-        assertCloseTo(20f, d.translate.y)
-        assertCloseTo(0f, d.rotation)
-        assertCloseTo(1f, d.scaleX)
-        assertCloseTo(1f, d.scaleY)
-        assertCloseTo(0f, d.skewX)
+        val d = Affine.translate(tx = 10f, ty = 20f).decompose()
+        assertCloseTo(expected = 10f, actual = d.translate.x)
+        assertCloseTo(expected = 20f, actual = d.translate.y)
+        assertCloseTo(expected = 0f, actual = d.rotation)
+        assertCloseTo(expected = 1f, actual = d.scaleX)
+        assertCloseTo(expected = 1f, actual = d.scaleY)
+        assertCloseTo(expected = 0f, actual = d.skewX)
     }
 
     @Test
     fun `decompose - pure scale roundtrip`() {
-        val d = Affine.scale(2f, 3f).decompose()
-        assertCloseTo(0f, d.translate.x)
-        assertCloseTo(0f, d.translate.y)
-        assertCloseTo(0f, d.rotation)
-        assertCloseTo(2f, d.scaleX)
-        assertCloseTo(3f, d.scaleY)
+        val d = Affine.scale(sx = 2f, sy = 3f).decompose()
+        assertCloseTo(expected = 0f, actual = d.translate.x)
+        assertCloseTo(expected = 0f, actual = d.translate.y)
+        assertCloseTo(expected = 0f, actual = d.rotation)
+        assertCloseTo(expected = 2f, actual = d.scaleX)
+        assertCloseTo(expected = 3f, actual = d.scaleY)
     }
 
     @Test
     fun `decompose - pure rotation roundtrip`() {
         val r = (PI / 4).toFloat()
-        val d = Affine.rotate(r).decompose()
-        assertCloseTo(0f, d.translate.x)
-        assertCloseTo(0f, d.translate.y)
-        assertCloseTo(r, d.rotation)
-        assertCloseTo(1f, d.scaleX)
-        assertCloseTo(1f, d.scaleY)
+        val d = Affine.rotate(radians = r).decompose()
+        assertCloseTo(expected = 0f, actual = d.translate.x)
+        assertCloseTo(expected = 0f, actual = d.translate.y)
+        assertCloseTo(expected = r, actual = d.rotation)
+        assertCloseTo(expected = 1f, actual = d.scaleX)
+        assertCloseTo(expected = 1f, actual = d.scaleY)
     }
 
     @Test
@@ -129,80 +134,84 @@ class AffineTest {
         val r = (PI / 6).toFloat()
         val sx = 2f
         val sy = 3f
-        val m = Affine.translate(tx, ty) * Affine.rotate(r) * Affine.scale(sx, sy)
+        val m = Affine.translate(tx = tx, ty = ty) * Affine.rotate(radians = r) * Affine.scale(sx = sx, sy = sy)
         val d = m.decompose()
-        assertCloseTo(tx, d.translate.x, message = "tx")
-        assertCloseTo(ty, d.translate.y, message = "ty")
-        assertCloseTo(r, d.rotation, message = "rotation")
-        assertCloseTo(sx, d.scaleX, message = "scaleX")
-        assertCloseTo(sy, d.scaleY, message = "scaleY")
+        assertCloseTo(expected = tx, actual = d.translate.x, message = "tx")
+        assertCloseTo(expected = ty, actual = d.translate.y, message = "ty")
+        assertCloseTo(expected = r, actual = d.rotation, message = "rotation")
+        assertCloseTo(expected = sx, actual = d.scaleX, message = "scaleX")
+        assertCloseTo(expected = sy, actual = d.scaleY, message = "scaleY")
     }
 
     @Test
     fun `apply - translate to point`() {
-        val p = Affine.translate(10f, 20f).apply(Point(1f, 2f))
-        assertCloseTo(11f, p.x)
-        assertCloseTo(22f, p.y)
+        val p = Affine.translate(tx = 10f, ty = 20f).apply(p = Point(x = 1f, y = 2f))
+        assertCloseTo(expected = 11f, actual = p.x)
+        assertCloseTo(expected = 22f, actual = p.y)
     }
 
     @Test
     fun `apply - scale to point`() {
-        val p = Affine.scale(2f, 3f).apply(Point(4f, 5f))
-        assertCloseTo(8f, p.x)
-        assertCloseTo(15f, p.y)
+        val p = Affine.scale(sx = 2f, sy = 3f).apply(p = Point(x = 4f, y = 5f))
+        assertCloseTo(expected = 8f, actual = p.x)
+        assertCloseTo(expected = 15f, actual = p.y)
     }
 
     @Test
     fun `apply - rotate 90deg to unit-x`() {
         val r = (PI / 2).toFloat()
-        val p = Affine.rotate(r).apply(Point(1f, 0f))
-        assertCloseTo(0f, p.x)
-        assertCloseTo(1f, p.y)
+        val p = Affine.rotate(radians = r).apply(p = Point(x = 1f, y = 0f))
+        assertCloseTo(expected = 0f, actual = p.x)
+        assertCloseTo(expected = 1f, actual = p.y)
     }
 
     @Test
     fun `apply - translate to rect`() {
-        val r = Affine.translate(10f, 20f).apply(Rect(0f, 0f, 5f, 5f))
-        assertCloseTo(10f, r.x)
-        assertCloseTo(20f, r.y)
-        assertCloseTo(5f, r.width)
-        assertCloseTo(5f, r.height)
+        val r = Affine.translate(tx = 10f, ty = 20f).apply(r = Rect(x = 0f, y = 0f, width = 5f, height = 5f))
+        assertCloseTo(expected = 10f, actual = r.x)
+        assertCloseTo(expected = 20f, actual = r.y)
+        assertCloseTo(expected = 5f, actual = r.width)
+        assertCloseTo(expected = 5f, actual = r.height)
     }
 
     @Test
     fun `apply - rotate 90deg to rect returns AABB`() {
         // Rect (0,0,4,2), corners (0,0)(4,0)(4,2)(0,2).
         // After 90° rotation: (0,0)(0,4)(-2,4)(-2,0). AABB: x=-2, y=0, w=2, h=4.
-        val r = Affine.rotate((PI / 2).toFloat()).apply(Rect(0f, 0f, 4f, 2f))
-        assertCloseTo(-2f, r.x, message = "x")
-        assertCloseTo(0f, r.y, message = "y")
-        assertCloseTo(2f, r.width, message = "width")
-        assertCloseTo(4f, r.height, message = "height")
+        val r = Affine.rotate(radians = (PI / 2).toFloat()).apply(r = Rect(x = 0f, y = 0f, width = 4f, height = 2f))
+        assertCloseTo(expected = -2f, actual = r.x, message = "x")
+        assertCloseTo(expected = 0f, actual = r.y, message = "y")
+        assertCloseTo(expected = 2f, actual = r.width, message = "width")
+        assertCloseTo(expected = 4f, actual = r.height, message = "height")
     }
 
     @Test
     fun `matrix factory constructs directly`() {
-        assertEquals(Affine(1f, 2f, 3f, 4f, 5f, 6f), Affine.matrix(1f, 2f, 3f, 4f, 5f, 6f))
+        assertEquals(
+            expected = Affine(a = 1f, b = 2f, c = 3f, d = 4f, e = 5f, f = 6f),
+            actual = Affine.matrix(a = 1f, b = 2f, c = 3f, d = 4f, e = 5f, f = 6f),
+        )
     }
 
     @Test
     fun `skewX factory produces correct matrix`() {
         // skewX(r) = [[1, tan(r), 0], [0, 1, 0]] → Affine(a=1, b=0, c=tan(r), d=1, e=0, f=0)
         val r = (PI / 4).toFloat()
-        val s = Affine.skewX(r)
-        assertCloseTo(1f, s.a)
-        assertCloseTo(0f, s.b)
-        assertCloseTo(kotlin.math.tan(r), s.c)
-        assertCloseTo(1f, s.d)
-        assertCloseTo(0f, s.e)
-        assertCloseTo(0f, s.f)
+        val s = Affine.skewX(radians = r)
+        assertCloseTo(expected = 1f, actual = s.a)
+        assertCloseTo(expected = 0f, actual = s.b)
+        assertCloseTo(expected = kotlin.math.tan(x = r), actual = s.c)
+        assertCloseTo(expected = 1f, actual = s.d)
+        assertCloseTo(expected = 0f, actual = s.e)
+        assertCloseTo(expected = 0f, actual = s.f)
     }
 
     @Test
     fun `rotate around center equals T - R - T-inverse`() {
         val r = (PI / 2).toFloat()
-        val composed = Affine.translate(10f, 20f) * Affine.rotate(r) * Affine.translate(-10f, -20f)
-        assertAffineClose(composed, Affine.rotate(r, 10f, 20f))
+        val composed =
+            Affine.translate(tx = 10f, ty = 20f) * Affine.rotate(radians = r) * Affine.translate(tx = -10f, ty = -20f)
+        assertAffineClose(expected = composed, actual = Affine.rotate(radians = r, cx = 10f, cy = 20f))
     }
 
     private fun assertAffineClose(
@@ -210,11 +219,11 @@ class AffineTest {
         actual: Affine,
         epsilon: Float = 1e-4f,
     ) {
-        assertCloseTo(expected.a, actual.a, epsilon, message = "a")
-        assertCloseTo(expected.b, actual.b, epsilon, message = "b")
-        assertCloseTo(expected.c, actual.c, epsilon, message = "c")
-        assertCloseTo(expected.d, actual.d, epsilon, message = "d")
-        assertCloseTo(expected.e, actual.e, epsilon, message = "e")
-        assertCloseTo(expected.f, actual.f, epsilon, message = "f")
+        assertCloseTo(expected = expected.a, actual = actual.a, epsilon = epsilon, message = "a")
+        assertCloseTo(expected = expected.b, actual = actual.b, epsilon = epsilon, message = "b")
+        assertCloseTo(expected = expected.c, actual = actual.c, epsilon = epsilon, message = "c")
+        assertCloseTo(expected = expected.d, actual = actual.d, epsilon = epsilon, message = "d")
+        assertCloseTo(expected = expected.e, actual = actual.e, epsilon = epsilon, message = "e")
+        assertCloseTo(expected = expected.f, actual = actual.f, epsilon = epsilon, message = "f")
     }
 }

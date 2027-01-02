@@ -30,7 +30,7 @@ public fun <N : SvgNode, V> SvgDocument.set(
     id: NodeId,
     attr: Attribute<N, V>,
     value: V,
-): SvgDocument = setAttrInternal(id, attr, value)
+): SvgDocument = setAttrInternal(id = id, attr = attr, value = value)
 
 /**
  * Read an attribute from the node identified by [id].
@@ -41,7 +41,7 @@ public fun <N : SvgNode, V> SvgDocument.set(
 public fun <N : SvgNode, V> SvgDocument.get(
     id: NodeId,
     attr: Attribute<N, V>,
-): V = getAttrInternal(id, attr)
+): V = getAttrInternal(id = id, attr = attr)
 
 /**
  * Replace one attribute on the node whose SVG `id` attribute equals [svgId],
@@ -59,7 +59,7 @@ public fun <N : SvgNode, V> SvgDocument.set(
     svgId: String,
     attr: Attribute<N, V>,
     value: V,
-): SvgDocument = setAttrInternal(nodeIdForSvgId(svgId), attr, value)
+): SvgDocument = setAttrInternal(id = nodeIdForSvgId(svgId = svgId), attr = attr, value = value)
 
 /**
  * Read one attribute from the node whose SVG `id` attribute equals [svgId].
@@ -75,7 +75,7 @@ public fun <N : SvgNode, V> SvgDocument.set(
 public fun <N : SvgNode, V> SvgDocument.get(
     svgId: String,
     attr: Attribute<N, V>,
-): V = getAttrInternal(nodeIdForSvgId(svgId), attr)
+): V = getAttrInternal(id = nodeIdForSvgId(svgId = svgId), attr = attr)
 
 /**
  * Append [child] to the container at [parentId]. [child]'s [NodeId]
@@ -89,7 +89,7 @@ public fun <N : SvgNode, V> SvgDocument.get(
 public fun SvgDocument.append(
     parentId: NodeId,
     child: SvgNode,
-): SvgDocument = appendInternal(parentId, child)
+): SvgDocument = appendInternal(parentId = parentId, child = child)
 
 /**
  * Remove the node at [nodeId] (and its subtree). Re-indexes; sibling
@@ -98,7 +98,7 @@ public fun SvgDocument.append(
  * @throws IllegalArgumentException when [nodeId] is the root or is not
  * in the document (the root cannot be removed).
  */
-public fun SvgDocument.remove(nodeId: NodeId): SvgDocument = removeInternal(nodeId)
+public fun SvgDocument.remove(nodeId: NodeId): SvgDocument = removeInternal(nodeId = nodeId)
 
 /**
  * Replace the node at [nodeId] with [new]. [new] adopts [nodeId]'s
@@ -112,16 +112,16 @@ public fun SvgDocument.remove(nodeId: NodeId): SvgDocument = removeInternal(node
 public fun SvgDocument.replace(
     nodeId: NodeId,
     new: SvgNode,
-): SvgDocument = replaceInternal(nodeId, new)
+): SvgDocument = replaceInternal(nodeId = nodeId, new = new)
 
 /**
  * The container that holds the node at [nodeId], or `null` when [nodeId] is
  * the root or is not in the document.
  */
-public fun SvgDocument.parentOf(nodeId: NodeId): SvgContainer? = parentContainerInternal(nodeId)
+public fun SvgDocument.parentOf(nodeId: NodeId): SvgContainer? = parentContainerInternal(nodeId = nodeId)
 
 /**
  * Zero-based position of the node at [nodeId] among its parent's children, or
  * `null` when [nodeId] is the root or is not in the document.
  */
-public fun SvgDocument.indexInParent(nodeId: NodeId): Int? = indexInParentInternal(nodeId)
+public fun SvgDocument.indexInParent(nodeId: NodeId): Int? = indexInParentInternal(nodeId = nodeId)

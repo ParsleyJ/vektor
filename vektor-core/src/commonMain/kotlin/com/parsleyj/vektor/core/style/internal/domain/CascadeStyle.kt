@@ -110,13 +110,19 @@ private fun SvgStop.withCurrentColor(color: Color.Resolved): SvgStop =
 /** This primitive, with [color] for a `currentColor`. */
 private fun FilterPrimitive.withCurrentColor(color: Color.Resolved): FilterPrimitive =
     when (this) {
-        is FilterPrimitive.DropShadow -> copy(floodColor = resolveColor(floodColor, color))
+        is FilterPrimitive.DropShadow -> copy(floodColor = resolveColor(color = floodColor, currentColor = color))
 
-        is FilterPrimitive.Flood -> copy(floodColor = resolveColor(floodColor, color))
+        is FilterPrimitive.Flood -> copy(floodColor = resolveColor(color = floodColor, currentColor = color))
 
-        is FilterPrimitive.DiffuseLighting -> copy(lightingColor = resolveColor(lightingColor, color))
+        is FilterPrimitive.DiffuseLighting ->
+            copy(
+                lightingColor = resolveColor(color = lightingColor, currentColor = color),
+            )
 
-        is FilterPrimitive.SpecularLighting -> copy(lightingColor = resolveColor(lightingColor, color))
+        is FilterPrimitive.SpecularLighting ->
+            copy(
+                lightingColor = resolveColor(color = lightingColor, currentColor = color),
+            )
 
         is FilterPrimitive.GaussianBlur,
         is FilterPrimitive.ColorMatrix,
@@ -188,12 +194,12 @@ internal class InheritingCascadeStyle : CascadeStyle {
         doc: SvgDocument,
         onIssue: IssueSink,
     ): SvgDocument {
-        val newRoot = cascadeNode(doc.root, Style.INITIAL) as SvgSvg
+        val newRoot = cascadeNode(node = doc.root, inherited = Style.INITIAL) as SvgSvg
         return if (newRoot === doc.root) {
             doc
         } else {
             // The cascade changes styles only, so every id keeps its node.
-            SvgDocument.fromRoot(newRoot, doc.svgIdLazy)
+            SvgDocument.fromRoot(root = newRoot, svgIds = doc.svgIdLazy)
         }
     }
 
@@ -208,25 +214,25 @@ internal class InheritingCascadeStyle : CascadeStyle {
     ): SvgNode =
         when (node) {
             is SvgSvg -> {
-                cascadeContainer(node, inherited) { style, children ->
+                cascadeContainer(node = node, inherited = inherited) { style, children ->
                     node.copy(style = style, children = children)
                 }
             }
 
             is SvgG -> {
-                cascadeContainer(node, inherited) { style, children ->
+                cascadeContainer(node = node, inherited = inherited) { style, children ->
                     node.copy(style = style, children = children)
                 }
             }
 
             is SvgClipPath -> {
-                cascadeContainer(node, inherited) { style, children ->
+                cascadeContainer(node = node, inherited = inherited) { style, children ->
                     node.copy(style = style, children = children)
                 }
             }
 
             is SvgMask -> {
-                cascadeContainer(node, inherited) { style, children ->
+                cascadeContainer(node = node, inherited = inherited) { style, children ->
                     node.copy(style = style, children = children)
                 }
             }
@@ -235,19 +241,19 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // container so its children inherit the resolved style (their paint
             // matters when the symbol is projected at vertices).
             is SvgMarker -> {
-                cascadeContainer(node, inherited) { style, children ->
+                cascadeContainer(node = node, inherited = inherited) { style, children ->
                     node.copy(style = style, children = children)
                 }
             }
 
             is SvgDefs -> {
-                cascadeContainer(node, inherited) { style, children ->
+                cascadeContainer(node = node, inherited = inherited) { style, children ->
                     node.copy(style = style, children = children)
                 }
             }
 
             is SvgSymbol -> {
-                cascadeContainer(node, inherited) { style, children ->
+                cascadeContainer(node = node, inherited = inherited) { style, children ->
                     node.copy(style = style, children = children)
                 }
             }
@@ -255,55 +261,55 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // Unexpanded <use> (the cascade normally runs after expansion;
             // totality for direct stage calls): resolve like a leaf.
             is SvgUse -> {
-                cascadeLeaf(node, inherited) { style ->
+                cascadeLeaf(node = node, inherited = inherited) { style ->
                     node.copy(style = style)
                 }
             }
 
             is SvgCircle -> {
-                cascadeLeaf(node, inherited) { style ->
+                cascadeLeaf(node = node, inherited = inherited) { style ->
                     node.copy(style = style)
                 }
             }
 
             is SvgRect -> {
-                cascadeLeaf(node, inherited) { style ->
+                cascadeLeaf(node = node, inherited = inherited) { style ->
                     node.copy(style = style)
                 }
             }
 
             is SvgEllipse -> {
-                cascadeLeaf(node, inherited) { style ->
+                cascadeLeaf(node = node, inherited = inherited) { style ->
                     node.copy(style = style)
                 }
             }
 
             is SvgLine -> {
-                cascadeLeaf(node, inherited) { style ->
+                cascadeLeaf(node = node, inherited = inherited) { style ->
                     node.copy(style = style)
                 }
             }
 
             is SvgPolygon -> {
-                cascadeLeaf(node, inherited) { style ->
+                cascadeLeaf(node = node, inherited = inherited) { style ->
                     node.copy(style = style)
                 }
             }
 
             is SvgPolyline -> {
-                cascadeLeaf(node, inherited) { style ->
+                cascadeLeaf(node = node, inherited = inherited) { style ->
                     node.copy(style = style)
                 }
             }
 
             is SvgPath -> {
-                cascadeLeaf(node, inherited) { style ->
+                cascadeLeaf(node = node, inherited = inherited) { style ->
                     node.copy(style = style)
                 }
             }
 
             is SvgImage -> {
-                cascadeLeaf(node, inherited) { style ->
+                cascadeLeaf(node = node, inherited = inherited) { style ->
                     node.copy(style = style)
                 }
             }
@@ -311,14 +317,19 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // The text ELEMENT cascades like a leaf; tspan style layers
             // inside the runs fold at projection time instead.
             is SvgText -> {
-                cascadeLeaf(node, inherited) { style ->
+                cascadeLeaf(node = node, inherited = inherited) { style ->
                     node.copy(style = style)
                 }
             }
 
             // Both the working space and the primitives' currentColor resolve at the definition site.
             is SvgFilter -> {
-                val primitives = rewriteCurrentColors(node.primitives, inherited.color, FilterPrimitive::withCurrentColor)
+                val primitives =
+                    rewriteCurrentColors(
+                        items = node.primitives,
+                        color = inherited.color,
+                        rewrite = FilterPrimitive::withCurrentColor,
+                    )
                 val colorSpace = node.colorInterpolationOverride ?: inherited.colorInterpolationLinear
                 if (primitives == null && colorSpace == node.colorInterpolationOverride) {
                     node
@@ -347,7 +358,12 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // `color-interpolation` is inherited there as well.
             is SvgLinearGradient -> {
                 val interpolation = node.colorInterpolation ?: inherited.colorInterpolation
-                val stops = rewriteCurrentColors(node.stops, node.color ?: inherited.color, SvgStop::withCurrentColor)
+                val stops =
+                    rewriteCurrentColors(
+                        items = node.stops,
+                        color = node.color ?: inherited.color,
+                        rewrite = SvgStop::withCurrentColor,
+                    )
                 if (stops == null && interpolation == node.colorInterpolation) {
                     node
                 } else {
@@ -357,7 +373,12 @@ internal class InheritingCascadeStyle : CascadeStyle {
 
             is SvgRadialGradient -> {
                 val interpolation = node.colorInterpolation ?: inherited.colorInterpolation
-                val stops = rewriteCurrentColors(node.stops, node.color ?: inherited.color, SvgStop::withCurrentColor)
+                val stops =
+                    rewriteCurrentColors(
+                        items = node.stops,
+                        color = node.color ?: inherited.color,
+                        rewrite = SvgStop::withCurrentColor,
+                    )
                 if (stops == null && interpolation == node.colorInterpolation) {
                     node
                 } else {
@@ -366,8 +387,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
             }
 
             is SvgPattern -> {
-                val resolved = resolveStyle(node.style, inherited)
-                val tile = node.tile.map { child -> cascadeNode(child, resolved) }
+                val resolved = resolveStyle(own = node.style, inherited = inherited)
+                val tile = node.tile.map { child -> cascadeNode(node = child, inherited = resolved) }
                 if (resolved == node.style && tile.indices.all { tile[it] === node.tile[it] }) {
                     node
                 } else {
@@ -397,7 +418,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
         color: Color?,
         rewrite: (T, Color.Resolved) -> T,
     ): PersistentList<T>? {
-        val effective: Color.Resolved = resolveColor(color ?: SvgInitialValues.COLOR, SvgInitialValues.COLOR)
+        val effective: Color.Resolved =
+            resolveColor(color = color ?: SvgInitialValues.COLOR, currentColor = SvgInitialValues.COLOR)
         val out = items.map { rewrite(it, effective) }
         return if (out == items) {
             null
@@ -414,11 +436,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
         // Children inherit from the container's resolved style. Opacity is
         // NOT part of that inheritance context (resolveStyle keeps each
         // node's own value); it surfaces on the Renderable.Container.
-        val resolved = resolveStyle(node.style, inherited)
+        val resolved = resolveStyle(own = node.style, inherited = inherited)
         var anyChildChanged = false
         val newChildren =
             node.children.map { child ->
-                val newChild = cascadeNode(child, resolved)
+                val newChild = cascadeNode(node = child, inherited = resolved)
                 if (newChild !== child) {
                     anyChildChanged = true
                 }
@@ -435,7 +457,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
         inherited: Style,
         rebuild: (Style) -> SvgNode,
     ): SvgNode {
-        val resolved = resolveStyle(node.style, inherited)
+        val resolved = resolveStyle(own = node.style, inherited = inherited)
         return if (resolved == node.style) {
             node
         } else {
@@ -467,13 +489,13 @@ internal class InheritingCascadeStyle : CascadeStyle {
         for (row in presentationProps) {
             when (row.cssName) {
                 fillProp.cssName, strokeProp.cssName, opacityProp.cssName, colorProp.cssName, viewportFillProp.cssName -> Unit
-                else -> mergeGenericRow(row, own, inherited, acc)
+                else -> mergeGenericRow(row = row, own = own, inherited = inherited, acc = acc)
             }
         }
 
         // Resolve color first: a currentColor keyword in fill or stroke resolves
         // where the element paints, against this color.
-        val resolvedColor: Color? = foldedColor(own.color, inherited.color)
+        val resolvedColor: Color? = foldedColor(own = own.color, inherited = inherited.color)
         acc.color = resolvedColor
 
         // Opacity is group-compositing alpha: own value only, concretized.
@@ -490,14 +512,14 @@ internal class InheritingCascadeStyle : CascadeStyle {
         // Rewrite Paint.CurrentColor here, so resolveViewportFill never sees
         // the CurrentColor sentinel: viewport-fill resolves on the element
         // itself, and this bake uses exactly its own cascaded color.
-        acc.viewportFill = own.viewportFill?.let { rewriteCurrentColor(it, resolvedColor) }
+        acc.viewportFill = own.viewportFill?.let { rewriteCurrentColor(paint = it, resolvedColor = resolvedColor) }
 
         // The generic row took the filter; settle a drop-shadow() colour in it.
-        acc.filter = acc.filter?.let { rewriteCurrentColor(it, resolvedColor) }
+        acc.filter = acc.filter?.let { rewriteCurrentColor(filter = it, resolvedColor = resolvedColor) }
 
         // Paints that a <use> gave its line have not met the element around it yet.
-        val lines = own.textDecoration?.mapPainters { resolveStyle(it, inherited).paintsOnly() }
-        return acc.toStyle().withLines(lines, inherited.textDecoration)
+        val lines = own.textDecoration?.mapPainters { resolveStyle(own = it, inherited = inherited).paintsOnly() }
+        return acc.toStyle().withLines(own = lines, around = inherited.textDecoration)
     }
 
     /**
@@ -525,7 +547,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
             is Paint.Solid -> {
                 when (val c = paint.color) {
                     is Color.Resolved -> paint
-                    Color.CurrentColor -> Paint.Solid(effectiveColor)
+                    Color.CurrentColor -> Paint.Solid(color = effectiveColor)
                 }
             }
 
@@ -534,7 +556,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
             }
 
             Paint.CurrentColor -> {
-                Paint.Solid(effectiveColor)
+                Paint.Solid(color = effectiveColor)
             }
 
             is Paint.Ref -> {
@@ -564,8 +586,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
             }
 
             is FilterValue.Inline -> {
-                rewriteCurrentColors(filter.primitives, resolvedColor, FilterPrimitive::withCurrentColor)
-                    ?.let { filter.copy(primitives = it) } ?: filter
+                rewriteCurrentColors(
+                    items = filter.primitives,
+                    color = resolvedColor,
+                    rewrite = FilterPrimitive::withCurrentColor,
+                )?.let { filter.copy(primitives = it) } ?: filter
             }
         }
 }

@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.Severity
@@ -20,7 +20,7 @@ class InvalidCoordinateRenderTest {
                 for (effect in listOf("""opacity=".99"""", """filter="url(#f)"""")) {
                     val parsed =
                         VektorParser.parse(
-                            """<svg viewBox="0 0 100 100">
+                            xml = """<svg viewBox="0 0 100 100">
                                 <filter id="f"><feOffset dx="0"/></filter>
                                 <g $effect>
                                     <rect width="60" height="60" fill="#ffcc00"/>
@@ -28,11 +28,17 @@ class InvalidCoordinateRenderTest {
                                 </g>
                             </svg>""",
                         )
-                    val pixels = VektorRasterizer.rasterize(parsed.doc, PixelSize(100, 100)).bitmap.toRasterPixelMap()
-                    assertTrue(pixels[30, 30].alpha > 0.9f, "$value in $effect hid the sibling")
+                    val pixels =
+                        VektorRasterizer
+                            .rasterize(
+                                document = parsed.doc,
+                                size = PixelSize(width = 100, height = 100),
+                            ).bitmap
+                            .toRasterPixelMap()
+                    assertTrue(actual = pixels[30, 30].alpha > 0.9f, message = "$value in $effect hid the sibling")
                     val issue = parsed.issues.single()
-                    assertEquals(Severity.Warning, issue.severity)
-                    assertEquals("""could not parse x="$value"; treating as unset""", issue.message)
+                    assertEquals(expected = Severity.Warning, actual = issue.severity)
+                    assertEquals(expected = """could not parse x="$value"; treating as unset""", actual = issue.message)
                 }
             }
         }

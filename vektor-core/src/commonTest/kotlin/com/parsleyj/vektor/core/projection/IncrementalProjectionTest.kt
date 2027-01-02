@@ -116,18 +116,18 @@ class IncrementalProjectionTest {
     @Test
     fun `differential - cached and fresh projections are equal for a simple doc`() {
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 circle(cx = 50f, cy = 50f, r = 20f)
                 rect(x = 10f, y = 10f, width = 30f, height = 30f)
             }
 
-        val cachedTree = VektorPipeline.renderTree(doc)
-        val freshTree = projectFresh(doc)
+        val cachedTree = VektorPipeline.renderTree(document = doc)
+        val freshTree = projectFresh(doc = doc)
 
         assertEquals(
-            freshTree,
-            cachedTree,
-            "cached projection must equal fresh (no-memo) projection",
+            expected = freshTree,
+            actual = cachedTree,
+            message = "cached projection must equal fresh (no-memo) projection",
         )
     }
 
@@ -135,47 +135,47 @@ class IncrementalProjectionTest {
     fun `differential - cached and fresh projections are equal after a doc set mutation`() {
         lateinit var targetCircle: SvgCircle
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 targetCircle = circle(cx = 50f, cy = 50f, r = 20f)
                 rect(x = 10f, y = 10f, width = 30f, height = 30f)
             }
 
-        val mutatedDoc = doc.set(targetCircle.nodeId, SvgCircle.R, 5f)
+        val mutatedDoc = doc.set(id = targetCircle.nodeId, attr = SvgCircle.R, value = 5f)
 
-        val cachedTree = VektorPipeline.renderTree(mutatedDoc)
-        val freshTree = projectFresh(mutatedDoc)
+        val cachedTree = VektorPipeline.renderTree(document = mutatedDoc)
+        val freshTree = projectFresh(doc = mutatedDoc)
 
         assertEquals(
-            freshTree,
-            cachedTree,
-            "after a doc.set, cached projection must equal fresh projection",
+            expected = freshTree,
+            actual = cachedTree,
+            message = "after a doc.set, cached projection must equal fresh projection",
         )
     }
 
     @Test
     fun `differential - cached and fresh projections are equal for a doc with gradient fill`() {
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                 linearGradient(id = "g") {
-                    stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
-                    stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
+                    stop(offset = 0f, color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f))
+                    stop(offset = 1f, color = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f))
                 }
                 rect(
                     x = 0f,
                     y = 0f,
                     width = 100f,
                     height = 100f,
-                    style = Style(fill = Paint.Ref("g")),
+                    style = Style(fill = Paint.Ref(id = "g")),
                 )
             }
 
-        val cachedTree = VektorPipeline.renderTree(doc)
-        val freshTree = projectFresh(doc)
+        val cachedTree = VektorPipeline.renderTree(document = doc)
+        val freshTree = projectFresh(doc = doc)
 
         assertEquals(
-            freshTree,
-            cachedTree,
-            "cached and fresh projections must be equal for a gradient-fill doc",
+            expected = freshTree,
+            actual = cachedTree,
+            message = "cached and fresh projections must be equal for a gradient-fill doc",
         )
     }
 
@@ -200,20 +200,20 @@ class IncrementalProjectionTest {
     @Test
     fun `differential - cached and fresh projections are equal for a doc with clip-path`() {
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 clipPath(id = "clip") {
                     rect(x = 10f, y = 10f, width = 40f, height = 40f)
                 }
-                circle(cx = 50f, cy = 50f, r = 30f, style = Style(clipPath = ClipPathValue.Ref("clip")))
+                circle(cx = 50f, cy = 50f, r = 30f, style = Style(clipPath = ClipPathValue.Ref(id = "clip")))
             }
 
-        val cachedTree = VektorPipeline.renderTree(doc)
-        val freshTree = projectFresh(doc)
+        val cachedTree = VektorPipeline.renderTree(document = doc)
+        val freshTree = projectFresh(doc = doc)
 
         assertEquals(
-            freshTree,
-            cachedTree,
-            "cached and fresh projections must be equal for a clip-path doc",
+            expected = freshTree,
+            actual = cachedTree,
+            message = "cached and fresh projections must be equal for a clip-path doc",
         )
     }
 
@@ -224,35 +224,36 @@ class IncrementalProjectionTest {
         val siblingIds = mutableListOf<SvgCircle>()
 
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 200f, 200f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f)) {
                 g {
                     mutatedLeaf = circle(cx = 10f, cy = 10f, r = 5f)
-                    repeat(skipFixtureWidth - 1) { i ->
+                    repeat(times = skipFixtureWidth - 1) { i ->
                         siblingIds.add(
-                            circle(cx = (20f + i * 15f), cy = 10f, r = 5f),
+                            element = circle(cx = (20f + i * 15f), cy = 10f, r = 5f),
                         )
                     }
                 }
             }
 
         // Warm-up: project once so the cache is fully populated.
-        projectWith(cache, doc)
+        projectWith(cache = cache, doc = doc)
 
         // Reset miss counter before the incremental pass.
         cache.resetMisses()
 
         // Mutate one leaf; rebuild only that spine.
-        val mutatedDoc = doc.set(mutatedLeaf.nodeId, SvgCircle.R, 1f)
+        val mutatedDoc = doc.set(id = mutatedLeaf.nodeId, attr = SvgCircle.R, value = 1f)
 
-        projectWith(cache, mutatedDoc)
+        projectWith(cache = cache, doc = mutatedDoc)
 
         assertEquals(
-            expectedMissesAfterSingleLeafMutation,
-            cache.misses,
-            "after mutating one leaf, misses should equal spine depth ($expectedMissesAfterSingleLeafMutation), " +
-                "not total nodes (${skipFixtureWidth + 1}). " +
-                "Unchanged siblings must be cache hits. " +
-                "FLAG FOR GREEN: confirm the constant 3 = root + g + changed-leaf.",
+            expected = expectedMissesAfterSingleLeafMutation,
+            actual = cache.misses,
+            message =
+                "after mutating one leaf, misses should equal spine depth ($expectedMissesAfterSingleLeafMutation), " +
+                    "not total nodes (${skipFixtureWidth + 1}). " +
+                    "Unchanged siblings must be cache hits. " +
+                    "FLAG FOR GREEN: confirm the constant 3 = root + g + changed-leaf.",
         )
     }
 
@@ -262,40 +263,41 @@ class IncrementalProjectionTest {
         val cacheSmall = ProjectionCache()
         lateinit var mutatedSmall: SvgCircle
         val docSmall =
-            svgDoc(viewBox = Rect(0f, 0f, 500f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 500f, height = 100f)) {
                 g {
                     mutatedSmall = circle(cx = 10f, cy = 50f, r = 5f)
-                    repeat(9) { i -> circle(cx = (30f + i * 20f), cy = 50f, r = 5f) }
+                    repeat(times = 9) { i -> circle(cx = (30f + i * 20f), cy = 50f, r = 5f) }
                 }
             }
-        projectWith(cacheSmall, docSmall)
+        projectWith(cache = cacheSmall, doc = docSmall)
         cacheSmall.resetMisses()
-        val mutatedSmallDoc = docSmall.set(mutatedSmall.nodeId, SvgCircle.Cx, 12f)
-        projectWith(cacheSmall, mutatedSmallDoc)
+        val mutatedSmallDoc = docSmall.set(id = mutatedSmall.nodeId, attr = SvgCircle.Cx, value = 12f)
+        projectWith(cache = cacheSmall, doc = mutatedSmallDoc)
         val missesSmall = cacheSmall.misses
 
         // N=100
         val cacheLarge = ProjectionCache()
         lateinit var mutatedLarge: SvgCircle
         val docLarge =
-            svgDoc(viewBox = Rect(0f, 0f, 2000f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 2000f, height = 100f)) {
                 g {
                     mutatedLarge = circle(cx = 10f, cy = 50f, r = 5f)
-                    repeat(99) { i -> circle(cx = (30f + i * 20f), cy = 50f, r = 5f) }
+                    repeat(times = 99) { i -> circle(cx = (30f + i * 20f), cy = 50f, r = 5f) }
                 }
             }
-        projectWith(cacheLarge, docLarge)
+        projectWith(cache = cacheLarge, doc = docLarge)
         cacheLarge.resetMisses()
-        val mutatedLargeDoc = docLarge.set(mutatedLarge.nodeId, SvgCircle.Cx, 12f)
-        projectWith(cacheLarge, mutatedLargeDoc)
+        val mutatedLargeDoc = docLarge.set(id = mutatedLarge.nodeId, attr = SvgCircle.Cx, value = 12f)
+        projectWith(cache = cacheLarge, doc = mutatedLargeDoc)
         val missesLarge = cacheLarge.misses
 
         assertEquals(
-            missesSmall,
-            missesLarge,
-            "miss count must be the same regardless of sibling count: " +
-                "N=10 got $missesSmall misses, N=100 got $missesLarge misses. " +
-                "O(depth) means the count is a function of depth, not N.",
+            expected = missesSmall,
+            actual = missesLarge,
+            message =
+                "miss count must be the same regardless of sibling count: " +
+                    "N=10 got $missesSmall misses, N=100 got $missesLarge misses. " +
+                    "O(depth) means the count is a function of depth, not N.",
         )
     }
 
@@ -306,41 +308,42 @@ class IncrementalProjectionTest {
         lateinit var stableCircle: SvgCircle
 
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 mutatedCircle = circle(cx = 10f, cy = 50f, r = 5f)
                 stableCircle = circle(cx = 60f, cy = 50f, r = 5f)
             }
 
         // Warm-up: first projection.
-        val firstTree = projectWith(cache, doc)
-        val firstRoot = asContainer(firstTree.single())
+        val firstTree = projectWith(cache = cache, doc = doc)
+        val firstRoot = asContainer(node = firstTree.single())
         // The second child of the root container is the stable circle.
         // It projects to a PathLike. Verify it has the right nodeId via
         // exhaustive when (no `as?`).
         val stableRenderable1: PathLike =
             firstRoot.children
-                .map { asPathLike(it) }
+                .map { asPathLike(node = it) }
                 .firstOrNull { it.nodeId == stableCircle.nodeId }
-                .let { assertNotNull(it, "stable circle not found in first projection") }
+                .let { assertNotNull(actual = it, message = "stable circle not found in first projection") }
 
         // Mutate only the OTHER circle.
-        val mutatedDoc = doc.set(mutatedCircle.nodeId, SvgCircle.Cx, 20f)
+        val mutatedDoc = doc.set(id = mutatedCircle.nodeId, attr = SvgCircle.Cx, value = 20f)
 
         // Second projection.
-        val secondTree = projectWith(cache, mutatedDoc)
-        val secondRoot = asContainer(secondTree.single())
+        val secondTree = projectWith(cache = cache, doc = mutatedDoc)
+        val secondRoot = asContainer(node = secondTree.single())
         val stableRenderable2: PathLike =
             secondRoot.children
-                .map { asPathLike(it) }
+                .map { asPathLike(node = it) }
                 .firstOrNull { it.nodeId == stableCircle.nodeId }
-                .let { assertNotNull(it, "stable circle not found in second projection") }
+                .let { assertNotNull(actual = it, message = "stable circle not found in second projection") }
 
         assertSame(
-            stableRenderable1,
-            stableRenderable2,
-            "the unchanged sibling's projected PathLike must be the SAME instance (===) " +
-                "proving the subtree was not re-projected. " +
-                "FAILS at scaffold: the pass-through cache always creates new instances.",
+            expected = stableRenderable1,
+            actual = stableRenderable2,
+            message =
+                "the unchanged sibling's projected PathLike must be the SAME instance (===) " +
+                    "proving the subtree was not re-projected. " +
+                    "FAILS at scaffold: the pass-through cache always creates new instances.",
         )
     }
 
@@ -360,7 +363,7 @@ class IncrementalProjectionTest {
         lateinit var stableGroup: SvgG
 
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                 mutatedLeaf = circle(cx = 10f, cy = 50f, r = 5f)
                 // stableGroup is a separate branch — nothing inside it changes.
                 stableGroup =
@@ -371,42 +374,43 @@ class IncrementalProjectionTest {
             }
 
         // Warm-up.
-        val firstTree = projectWith(cache, doc)
-        val firstRoot = asContainer(firstTree.single())
+        val firstTree = projectWith(cache = cache, doc = doc)
+        val firstRoot = asContainer(node = firstTree.single())
         val stableContainer1: Container =
             firstRoot.children
                 .filterIsInstance<Container>()
                 .firstOrNull { it.nodeId == stableGroup.nodeId }
                 .let {
                     assertNotNull(
-                        it,
-                        "stable group not found as Container in first projection",
+                        actual = it,
+                        message = "stable group not found as Container in first projection",
                     )
                 }
 
         // Mutate only the leaf in the OTHER branch.
-        val mutatedDoc = doc.set(mutatedLeaf.nodeId, SvgCircle.R, 2f)
+        val mutatedDoc = doc.set(id = mutatedLeaf.nodeId, attr = SvgCircle.R, value = 2f)
 
         // Second projection.
-        val secondTree = projectWith(cache, mutatedDoc)
-        val secondRoot = asContainer(secondTree.single())
+        val secondTree = projectWith(cache = cache, doc = mutatedDoc)
+        val secondRoot = asContainer(node = secondTree.single())
         val stableContainer2: Container =
             secondRoot.children
                 .filterIsInstance<Container>()
                 .firstOrNull { it.nodeId == stableGroup.nodeId }
                 .let {
                     assertNotNull(
-                        it,
-                        "stable group not found as Container in second projection",
+                        actual = it,
+                        message = "stable group not found as Container in second projection",
                     )
                 }
 
         assertSame(
-            stableContainer1,
-            stableContainer2,
-            "the unchanged group Container must be the SAME instance (===) " +
-                "after mutating an unrelated leaf. " +
-                "FAILS at scaffold: pass-through never reuses instances.",
+            expected = stableContainer1,
+            actual = stableContainer2,
+            message =
+                "the unchanged group Container must be the SAME instance (===) " +
+                    "after mutating an unrelated leaf. " +
+                    "FAILS at scaffold: pass-through never reuses instances.",
         )
     }
 
@@ -416,23 +420,23 @@ class IncrementalProjectionTest {
         lateinit var gradientNode: SvgLinearGradient
 
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 gradientNode =
                     linearGradient(id = "g") {
-                        stop(0f, Color.Resolved(1f, 0f, 0f, 1f)) // red at offset 0
-                        stop(1f, Color.Resolved(0f, 0f, 1f, 1f)) // blue at offset 1
+                        stop(offset = 0f, color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)) // red at offset 0
+                        stop(offset = 1f, color = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)) // blue at offset 1
                     }
                 rect(
                     x = 0f,
                     y = 0f,
                     width = 100f,
                     height = 100f,
-                    style = Style(fill = Paint.Ref("g")),
+                    style = Style(fill = Paint.Ref(id = "g")),
                 )
             }
 
         // Warm-up: project once with the original gradient.
-        projectWith(cache, doc)
+        projectWith(cache = cache, doc = doc)
 
         // Replace the gradient definition with a completely different one
         // (green start instead of red). doc.replace mints a new NodeId for
@@ -442,25 +446,26 @@ class IncrementalProjectionTest {
                 id = "g",
                 stops =
                     persistentListOf(
-                        SvgStop(0f, Color.Resolved(0f, 1f, 0f, 1f)), // green at offset 0
-                        SvgStop(1f, Color.Resolved(0f, 0f, 1f, 1f)), // blue at offset 1
+                        SvgStop(offset = 0f, stopColor = Color.Resolved(r = 0f, g = 1f, b = 0f, a = 1f)), // green at offset 0
+                        SvgStop(offset = 1f, stopColor = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)), // blue at offset 1
                     ),
             )
-        val mutatedDoc = doc.replace(gradientNode.nodeId, newGradient)
+        val mutatedDoc = doc.replace(nodeId = gradientNode.nodeId, new = newGradient)
 
         // Project the mutated doc. The rect's subtree ref is UNCHANGED (the
         // rect lives in a separate branch). A subtree-ref-only cache would
         // return the stale red gradient. The correct implementation re-projects
         // via the new defsEpoch.
-        val cachedResult = projectWith(cache, mutatedDoc)
-        val freshResult = projectFresh(mutatedDoc)
+        val cachedResult = projectWith(cache = cache, doc = mutatedDoc)
+        val freshResult = projectFresh(doc = mutatedDoc)
 
         assertEquals(
-            freshResult,
-            cachedResult,
-            "after replacing a gradient definition, the cached projection must match " +
-                "the fresh (no-memo) projection — stale caching of the old gradient is wrong. " +
-                "FAILS at scaffold: computeDefsEpoch always returns 0.",
+            expected = freshResult,
+            actual = cachedResult,
+            message =
+                "after replacing a gradient definition, the cached projection must match " +
+                    "the fresh (no-memo) projection — stale caching of the old gradient is wrong. " +
+                    "FAILS at scaffold: computeDefsEpoch always returns 0.",
         )
     }
 
@@ -483,13 +488,21 @@ class IncrementalProjectionTest {
     @Test
     fun `defsEpoch invalidation - patternTransform edit is reflected after definition replacement`() {
         val cache = ProjectionCache()
-        val doc = docWithPattern(tileChildren = listOf(Build.rect(x = 0f, y = 0f, width = 5f, height = 5f)))
-        val before = projectWith(cache, doc)
-        val pattern = assertIs<SvgPattern>(doc.node("pat"))
-        val edited = doc.replace(pattern.nodeId, pattern.copy(patternTransform = Affine.scale(2f, 3f)))
-        val after = projectWith(cache, edited)
-        assertNotEquals(before, after, "the edit must reach the filled rect")
-        assertEquals(projectFresh(edited), after, "cached re-projection vs fresh projection")
+        val doc = docWithPattern(tileChildren = listOf(element = Build.rect(x = 0f, y = 0f, width = 5f, height = 5f)))
+        val before = projectWith(cache = cache, doc = doc)
+        val pattern = assertIs<SvgPattern>(value = doc.node(svgId = "pat"))
+        val edited =
+            doc.replace(
+                nodeId = pattern.nodeId,
+                new = pattern.copy(patternTransform = Affine.scale(sx = 2f, sy = 3f)),
+            )
+        val after = projectWith(cache = cache, doc = edited)
+        assertNotEquals(illegal = before, actual = after, message = "the edit must reach the filled rect")
+        assertEquals(
+            expected = projectFresh(doc = edited),
+            actual = after,
+            message = "cached re-projection vs fresh projection",
+        )
     }
 
     @Test
@@ -498,7 +511,7 @@ class IncrementalProjectionTest {
         lateinit var clipNode: SvgClipPath
 
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 clipNode =
                     clipPath(id = "clip") {
                         rect(x = 10f, y = 10f, width = 30f, height = 30f)
@@ -507,12 +520,12 @@ class IncrementalProjectionTest {
                     cx = 50f,
                     cy = 50f,
                     r = 40f,
-                    style = Style(clipPath = ClipPathValue.Ref("clip")),
+                    style = Style(clipPath = ClipPathValue.Ref(id = "clip")),
                 )
             }
 
         // Warm-up: project once with the original clip-path.
-        projectWith(cache, doc)
+        projectWith(cache = cache, doc = doc)
 
         // Replace the clip-path with a larger rect clip. doc.replace mints a
         // new NodeId for the replacement → new identity → defsEpoch must bump.
@@ -524,18 +537,19 @@ class IncrementalProjectionTest {
                     ),
                 id = "clip",
             )
-        val mutatedDoc = doc.replace(clipNode.nodeId, newClip)
+        val mutatedDoc = doc.replace(nodeId = clipNode.nodeId, new = newClip)
 
-        val cachedResult = projectWith(cache, mutatedDoc)
-        val freshResult = projectFresh(mutatedDoc)
+        val cachedResult = projectWith(cache = cache, doc = mutatedDoc)
+        val freshResult = projectFresh(doc = mutatedDoc)
 
         assertEquals(
-            freshResult,
-            cachedResult,
-            "after replacing a clip-path definition, the cached projection must match " +
-                "the fresh projection — the referencing circle must be re-projected " +
-                "with the new clip geometry. " +
-                "FAILS at scaffold: computeDefsEpoch always returns 0.",
+            expected = freshResult,
+            actual = cachedResult,
+            message =
+                "after replacing a clip-path definition, the cached projection must match " +
+                    "the fresh projection — the referencing circle must be re-projected " +
+                    "with the new clip geometry. " +
+                    "FAILS at scaffold: computeDefsEpoch always returns 0.",
         )
     }
 
@@ -545,25 +559,26 @@ class IncrementalProjectionTest {
         lateinit var mutatedLeaf: SvgCircle
 
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 1000f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 1000f, height = 100f)) {
                 mutatedLeaf = circle(cx = 10f, cy = 50f, r = 5f)
-                repeat(99) { i ->
+                repeat(times = 99) { i ->
                     circle(cx = (30f + i * 10f), cy = 50f, r = 5f)
                 }
             }
 
-        projectWith(cache, doc)
+        projectWith(cache = cache, doc = doc)
         cache.resetMisses()
-        val mutatedDoc = doc.set(mutatedLeaf.nodeId, SvgCircle.R, 1f)
-        projectWith(cache, mutatedDoc)
+        val mutatedDoc = doc.set(id = mutatedLeaf.nodeId, attr = SvgCircle.R, value = 1f)
+        projectWith(cache = cache, doc = mutatedDoc)
 
         assertEquals(
-            expectedMissesForFlatMutation,
-            cache.misses,
-            "flat 100-child doc: mutating one leaf should cause exactly " +
-                "$expectedMissesForFlatMutation miss(es) (root + changed leaf). " +
-                "All 99 siblings must be hits. " +
-                "FLAG FOR GREEN: confirm the constant $expectedMissesForFlatMutation.",
+            expected = expectedMissesForFlatMutation,
+            actual = cache.misses,
+            message =
+                "flat 100-child doc: mutating one leaf should cause exactly " +
+                    "$expectedMissesForFlatMutation miss(es) (root + changed leaf). " +
+                    "All 99 siblings must be hits. " +
+                    "FLAG FOR GREEN: confirm the constant $expectedMissesForFlatMutation.",
         )
     }
 
@@ -585,34 +600,35 @@ class IncrementalProjectionTest {
         val cache100 = ProjectionCache()
         lateinit var mutated100: SvgCircle
         val doc100 =
-            svgDoc(viewBox = Rect(0f, 0f, 1000f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 1000f, height = 100f)) {
                 mutated100 = circle(cx = 10f, cy = 50f, r = 5f)
-                repeat(99) { i -> circle(cx = (30f + i * 10f), cy = 50f, r = 5f) }
+                repeat(times = 99) { i -> circle(cx = (30f + i * 10f), cy = 50f, r = 5f) }
             }
-        projectWith(cache100, doc100)
+        projectWith(cache = cache100, doc = doc100)
         cache100.resetMisses()
-        projectWith(cache100, doc100.set(mutated100.nodeId, SvgCircle.R, 1f))
+        projectWith(cache = cache100, doc = doc100.set(id = mutated100.nodeId, attr = SvgCircle.R, value = 1f))
         val misses100 = cache100.misses
 
         // N=1000 version
         val cache1000 = ProjectionCache()
         lateinit var mutated1000: SvgCircle
         val doc1000 =
-            svgDoc(viewBox = Rect(0f, 0f, 10000f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 10000f, height = 100f)) {
                 mutated1000 = circle(cx = 10f, cy = 50f, r = 5f)
-                repeat(999) { i -> circle(cx = (30f + i * 10f), cy = 50f, r = 5f) }
+                repeat(times = 999) { i -> circle(cx = (30f + i * 10f), cy = 50f, r = 5f) }
             }
-        projectWith(cache1000, doc1000)
+        projectWith(cache = cache1000, doc = doc1000)
         cache1000.resetMisses()
-        projectWith(cache1000, doc1000.set(mutated1000.nodeId, SvgCircle.R, 1f))
+        projectWith(cache = cache1000, doc = doc1000.set(id = mutated1000.nodeId, attr = SvgCircle.R, value = 1f))
         val misses1000 = cache1000.misses
 
         assertEquals(
-            misses100,
-            misses1000,
-            "miss count must be the same for N=100 and N=1000: " +
-                "got $misses100 and $misses1000 respectively. " +
-                "This proves the count is O(depth), not O(N).",
+            expected = misses100,
+            actual = misses1000,
+            message =
+                "miss count must be the same for N=100 and N=1000: " +
+                    "got $misses100 and $misses1000 respectively. " +
+                    "This proves the count is O(depth), not O(N).",
         )
     }
 
@@ -626,11 +642,17 @@ class IncrementalProjectionTest {
         cache: ProjectionCache,
         doc: SvgDocument,
     ): List<Renderable> =
-        VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), BasicShapesProjectGeometry(cache), RootFitToCanvas()).renderTree(doc)
+        VektorPipeline(
+            expandUses = InliningExpandUses(),
+            cascadeStyle = InheritingCascadeStyle(),
+            projectGeometry = BasicShapesProjectGeometry(cache = cache),
+            fitToCanvas = RootFitToCanvas(),
+        ).renderTree(document = doc)
 
     /**
      * Project [doc] with the cache-disabled (maxEntries=0) projector —
      * the "fresh/no-memo" reference used in differential tests.
      */
-    private fun projectFresh(doc: SvgDocument): List<Renderable> = projectWith(ProjectionCache(maxEntries = 0), doc)
+    private fun projectFresh(doc: SvgDocument): List<Renderable> =
+        projectWith(cache = ProjectionCache(maxEntries = 0), doc = doc)
 }

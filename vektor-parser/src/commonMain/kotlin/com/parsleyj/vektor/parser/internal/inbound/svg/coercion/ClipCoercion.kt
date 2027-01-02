@@ -49,14 +49,14 @@ internal sealed interface ClipRefParse {
  */
 internal fun parseSvgClipRef(raw: String): ClipRefParse {
     val trimmed = raw.trim()
-    if (trimmed.equals(NONE_KEYWORD, ignoreCase = true)) {
+    if (trimmed.equals(other = NONE_KEYWORD, ignoreCase = true)) {
         return ClipRefParse.None
     }
-    val reference = parseUrlReference(trimmed)
+    val reference = parseUrlReference(text = trimmed)
     return if (reference == null || reference.trailing.isNotBlank()) {
         ClipRefParse.Invalid
     } else {
-        ClipRefParse.Ref(reference.id)
+        ClipRefParse.Ref(id = reference.id)
     }
 }
 
@@ -79,15 +79,15 @@ internal fun parseSvgClip(raw: String): ClipValue? {
     if (trimmed == AUTO_KEYWORD || trimmed == NONE_KEYWORD) {
         return ClipValue.Auto
     }
-    if (!trimmed.startsWith(RECT_FUNCTION_PREFIX) || !trimmed.endsWith(')')) {
+    if (!trimmed.startsWith(prefix = RECT_FUNCTION_PREFIX) || !trimmed.endsWith(char = ')')) {
         return null
     }
-    val body = trimmed.substring(RECT_FUNCTION_PREFIX.length, trimmed.length - 1).trim()
-    val tokens = body.split(LIST_SEPARATORS).filter { it.isNotEmpty() }
+    val body = trimmed.substring(startIndex = RECT_FUNCTION_PREFIX.length, endIndex = trimmed.length - 1).trim()
+    val tokens = body.split(regex = LIST_SEPARATORS).filter { it.isNotEmpty() }
     if (tokens.size != CLIP_EDGE_COUNT) {
         return null
     }
-    val edges = tokens.map { parseSvgClipEdge(it) ?: return null }
+    val edges = tokens.map { parseSvgClipEdge(token = it) ?: return null }
     return ClipValue.Rect(top = edges[0], right = edges[1], bottom = edges[2], left = edges[CLIP_LEFT_EDGE_INDEX])
 }
 
@@ -95,5 +95,5 @@ private fun parseSvgClipEdge(token: String): ClipEdge? =
     if (token == AUTO_KEYWORD) {
         ClipEdge.Auto
     } else {
-        parseSvgLength(token)?.let { ClipEdge.Offset(it) }
+        parseSvgLength(raw = token)?.let { ClipEdge.Offset(length = it) }
     }

@@ -34,17 +34,17 @@ internal class TextChangeTest {
     @Test
     fun `a slot added with a text appears with it and is created once`() =
         runComposeUiTest {
-            var template by mutableStateOf(Template(EMPTY, "right"))
+            var template by mutableStateOf(value = Template(text = EMPTY, target = "right"))
             val issues = mutableListOf<SvgIssue>()
             var created = 0
             setContent {
                 Canvas {
                     val shown = template
-                    Vektor(shown.text, Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                    Vektor(svg = shown.text, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
                         if (shown.text != EMPTY) {
-                            Slot(key = "s", placement = SlotPlacement.Element(shown.target)) {
+                            Slot(key = "s", placement = SlotPlacement.Element(id = shown.target)) {
                                 remember { created++ }
-                                Fill(SlotBlue)
+                                Fill(color = SlotBlue)
                             }
                         }
                     }
@@ -52,22 +52,22 @@ internal class TextChangeTest {
             }
             waitForIdle()
             mainClock.autoAdvance = false
-            template = Template(GREEN, "right")
-            assertEquals(listOf(NO_SLOT_ON_WHITE, SLOT_ON_GREEN), frames().distinct())
-            assertEquals(emptyList(), issues.map { it.message })
-            assertEquals(1, created, "creations of the slot's state")
+            template = Template(text = GREEN, target = "right")
+            assertEquals(expected = listOf(NO_SLOT_ON_WHITE, SLOT_ON_GREEN), actual = frames().distinct())
+            assertEquals(expected = emptyList(), actual = issues.map { it.message })
+            assertEquals(expected = 1, actual = created, message = "creations of the slot's state")
         }
 
     @Test
     fun `a slot whose element the new text does not have either warns once and only after the parse`() =
         runComposeUiTest {
-            var text by mutableStateOf(RED)
-            var target by mutableStateOf("left")
+            var text by mutableStateOf(value = RED)
+            var target by mutableStateOf(value = "left")
             val issues = mutableListOf<SvgIssue>()
             setContent {
                 Canvas {
-                    Vektor(text, Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        Slot(key = "s", placement = SlotPlacement.Element(target)) { Fill(SlotBlue) }
+                    Vektor(svg = text, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = target)) { Fill(color = SlotBlue) }
                     }
                 }
             }
@@ -75,51 +75,61 @@ internal class TextChangeTest {
             mainClock.autoAdvance = false
             text = GREEN
             target = "elsewhere"
-            assertEquals(listOf("red, slot nowhere"), frames(1))
-            assertEquals(emptyList(), issues.map { it.message }, "issues on the previous drawing")
-            assertEquals(listOf("green, slot nowhere"), frames().distinct())
-            assertEquals(listOf(missing("s", "elsewhere")), issues.map { it.message })
+            assertEquals(expected = listOf(element = "red, slot nowhere"), actual = frames(count = 1))
+            assertEquals(
+                expected = emptyList(),
+                actual = issues.map { it.message },
+                message = "issues on the previous drawing",
+            )
+            assertEquals(expected = listOf(element = "green, slot nowhere"), actual = frames().distinct())
+            assertEquals(
+                expected = listOf(element = missing(key = "s", element = "elsewhere")),
+                actual = issues.map { it.message },
+            )
         }
 
     @Test
     fun `texts that change on every frame give no warning and end with the last one`() =
         runComposeUiTest {
-            var template by mutableStateOf(Template(RED, "left"))
+            var template by mutableStateOf(value = Template(text = RED, target = "left"))
             val issues = mutableListOf<SvgIssue>()
             setContent {
                 Canvas {
                     val shown = template
-                    Vektor(shown.text, Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        Slot(key = "s", placement = SlotPlacement.Element(shown.target)) { Fill(SlotBlue) }
+                    Vektor(svg = shown.text, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = shown.target)) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
             mainClock.autoAdvance = false
-            repeat(3) {
-                template = Template(GREEN, "right")
-                frames(1)
-                template = Template(RED, "left")
-                frames(1)
+            repeat(times = 3) {
+                template = Template(text = GREEN, target = "right")
+                frames(count = 1)
+                template = Template(text = RED, target = "left")
+                frames(count = 1)
             }
-            assertEquals(SLOT_ON_RED, frames().last())
-            assertEquals(emptyList(), issues.map { it.message })
+            assertEquals(expected = SLOT_ON_RED, actual = frames().last())
+            assertEquals(expected = emptyList(), actual = issues.map { it.message })
         }
 
     @Test
     fun `a document inside a slot reports its own slots while the outer text is not parsed yet`() =
         runComposeUiTest {
-            var text by mutableStateOf(RED)
-            val inner = VektorParser.parse(RED).doc
+            var text by mutableStateOf(value = RED)
+            val inner = VektorParser.parse(xml = RED).doc
             val issues = mutableListOf<SvgIssue>()
             setContent {
                 Canvas {
                     val shown = text
-                    Vektor(shown, Modifier.fillMaxSize()) {
-                        Slot(key = "outer", placement = SlotPlacement.Element("left")) {
-                            Vektor(inner, Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                    Vektor(svg = shown, modifier = Modifier.fillMaxSize()) {
+                        Slot(key = "outer", placement = SlotPlacement.Element(id = "left")) {
+                            Vektor(document = inner, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
                                 if (shown != RED) {
-                                    Slot(key = "inner", placement = SlotPlacement.Element("elsewhere")) { Fill(SlotBlue) }
+                                    Slot(
+                                        key = "inner",
+                                        placement = SlotPlacement.Element(id = "elsewhere"),
+                                    ) { Fill(color = SlotBlue) }
                                 }
                             }
                         }
@@ -128,29 +138,48 @@ internal class TextChangeTest {
             }
             waitForIdle()
             mainClock.autoAdvance = false
-            text = RED.replace("#ff0000", "#00ff00")
-            assertEquals(listOf("red, slot nowhere"), frames(1))
-            assertEquals(listOf(missing("inner", "elsewhere")), issues.map { it.message }, "issues on the previous outer drawing")
-            assertEquals("green, slot nowhere", frames().last())
-            assertEquals(listOf(missing("inner", "elsewhere")), issues.map { it.message })
+            text = RED.replace(oldValue = "#ff0000", newValue = "#00ff00")
+            assertEquals(expected = listOf(element = "red, slot nowhere"), actual = frames(count = 1))
+            assertEquals(
+                expected =
+                    listOf(
+                        element = missing(key = "inner", element = "elsewhere"),
+                    ),
+                actual =
+                    issues.map {
+                        it.message
+                    },
+                message = "issues on the previous outer drawing",
+            )
+            assertEquals(expected = "green, slot nowhere", actual = frames().last())
+            assertEquals(
+                expected =
+                    listOf(
+                        element = missing(key = "inner", element = "elsewhere"),
+                    ),
+                actual =
+                    issues.map {
+                        it.message
+                    },
+            )
         }
 
     @Test
     fun `slots that change without the text apply on the next frame`() =
         runComposeUiTest {
-            var target by mutableStateOf("left")
+            var target by mutableStateOf(value = "left")
             setContent {
                 Canvas {
-                    Vektor(BOTH, Modifier.fillMaxSize()) {
-                        Slot(key = "s", placement = SlotPlacement.Element(target)) { Fill(SlotBlue) }
+                    Vektor(svg = BOTH, modifier = Modifier.fillMaxSize()) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = target)) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
             mainClock.autoAdvance = false
-            assertEquals(listOf(SLOT_ON_RED), frames(1))
+            assertEquals(expected = listOf(element = SLOT_ON_RED), actual = frames(count = 1))
             target = "right"
-            assertEquals(listOf("red, slot right"), frames(1))
+            assertEquals(expected = listOf(element = "red, slot right"), actual = frames(count = 1))
         }
 
     @Test
@@ -160,29 +189,34 @@ internal class TextChangeTest {
             val issues = mutableListOf<SvgIssue>()
             setContent {
                 Canvas {
-                    Vektor(RED, Modifier.fillMaxSize(), strict = isStrict, onIssue = { issues += it }) {
-                        Slot(key = "s", placement = SlotPlacement.Element("left")) { Fill(SlotBlue) }
+                    Vektor(
+                        svg = RED,
+                        modifier = Modifier.fillMaxSize(),
+                        strict = isStrict,
+                        onIssue = { issues += it },
+                    ) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "left")) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
             mainClock.autoAdvance = false
             isStrict = true
-            assertEquals(listOf(SLOT_ON_RED), frames().distinct())
-            assertEquals(emptyList(), issues.map { it.message })
+            assertEquals(expected = listOf(element = SLOT_ON_RED), actual = frames().distinct())
+            assertEquals(expected = emptyList(), actual = issues.map { it.message })
         }
 
     @Test
     fun `the state of a slot survives an edit of the text that keeps its element`() =
         runComposeUiTest {
-            var text by mutableStateOf(RED)
+            var text by mutableStateOf(value = RED)
             var created = 0
             setContent {
                 Canvas {
-                    Vektor(text, Modifier.fillMaxSize()) {
-                        Slot(key = "s", placement = SlotPlacement.Element("left")) {
+                    Vektor(svg = text, modifier = Modifier.fillMaxSize()) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "left")) {
                             remember { created++ }
-                            Fill(SlotBlue)
+                            Fill(color = SlotBlue)
                         }
                     }
                 }
@@ -190,50 +224,61 @@ internal class TextChangeTest {
             waitForIdle()
             text = BOTH
             waitForIdle()
-            text = RED.replace("#ff0000", "#00ff00")
+            text = RED.replace(oldValue = "#ff0000", newValue = "#00ff00")
             waitForIdle()
-            assertEquals(1, created, "creations of the slot's state")
-            assertEquals("green, slot left", frame())
+            assertEquals(expected = 1, actual = created, message = "creations of the slot's state")
+            assertEquals(expected = "green, slot left", actual = frame())
         }
 
     @Test
     fun `the issues of a parse come once`() =
         runComposeUiTest {
-            var template by mutableStateOf(Template(RED, "left"))
+            var template by mutableStateOf(value = Template(text = RED, target = "left"))
             val issues = mutableListOf<SvgIssue>()
             setContent {
                 Canvas {
                     val shown = template
-                    Vektor(shown.text, Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        Slot(key = "s", placement = SlotPlacement.Element(shown.target)) { Fill(SlotBlue) }
+                    Vektor(svg = shown.text, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = shown.target)) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
-            template = Template(GREEN.replace("</svg>", "<foreignObject/></svg>"), "right")
+            template =
+                Template(
+                    text = GREEN.replace(oldValue = "</svg>", newValue = "<foreignObject/></svg>"),
+                    target = "right",
+                )
             waitForIdle()
             template = template.copy(target = "elsewhere")
             waitForIdle()
             template = template.copy(target = "right")
             waitForIdle()
-            assertEquals(1, issues.count { "foreignObject" in it.message }, "issues of the parse in ${issues.map { it.message }}")
+            assertEquals(
+                expected = 1,
+                actual =
+                    issues.count {
+                        "foreignObject" in it.message
+                    },
+                message = "issues of the parse in ${issues.map { it.message }}",
+            )
         }
 
     @Test
     fun `a text that fails in strict mode throws and leaves the previous drawing`() =
         runComposeUiTest {
-            var text by mutableStateOf(RED)
+            var text by mutableStateOf(value = RED)
             setContent {
                 Canvas {
-                    Vektor(text, Modifier.fillMaxSize(), strict = true) {
-                        Slot(key = "s", placement = SlotPlacement.Element("left")) { Fill(SlotBlue) }
+                    Vektor(svg = text, modifier = Modifier.fillMaxSize(), strict = true) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "left")) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
             text = "<notsvg/>"
             assertFailsWith<IllegalArgumentException> { waitForIdle() }
-            assertEquals(SLOT_ON_RED, frame())
+            assertEquals(expected = SLOT_ON_RED, actual = frame())
         }
 }
 
@@ -252,7 +297,7 @@ private fun missing(
 /** What each of the next [count] frames shows; see [frame]. */
 @OptIn(ExperimentalTestApi::class)
 private fun ComposeUiTest.frames(count: Int = 6): List<String> =
-    List(count) {
+    List(size = count) {
         mainClock.advanceTimeByFrame()
         frame()
     }
@@ -260,21 +305,24 @@ private fun ComposeUiTest.frames(count: Int = 6): List<String> =
 /** The colour of the template on screen and the side its blue slot is on. */
 @OptIn(ExperimentalTestApi::class)
 private fun ComposeUiTest.frame(): String {
-    val image = pixels(CANVAS)
-    val template = listOf("red" to Color.Red, "green" to Color.Green, "white" to Color.White).filter { image.isAt(50f, it.second) }
-    val slot = listOf("left" to 20f, "right" to 80f).filter { image.isAt(it.second, SlotBlue) }
+    val image = pixels(tag = CANVAS)
+    val template =
+        listOf("red" to Color.Red, "green" to Color.Green, "white" to Color.White).filter {
+            image.isAt(x = 50f, color = it.second)
+        }
+    val slot = listOf("left" to 20f, "right" to 80f).filter { image.isAt(x = it.second, color = SlotBlue) }
     return template.joinToString { it.first } + ", slot " + slot.joinToString { it.first }.ifEmpty { "nowhere" }
 }
 
 private fun PixelMap.isAt(
     x: Float,
     color: Color,
-): Boolean = channelDelta(at(x, 50f), color) <= TOLERANCE
+): Boolean = channelDelta(a = at(x = x, y = 50f), b = color) <= TOLERANCE
 
 /** A white 100.dp square tagged [CANVAS] around [content]. */
 @Composable
 private fun Canvas(content: @Composable () -> Unit) {
-    Box(Modifier.size(100.dp).testTag(CANVAS).background(Color.White)) { content() }
+    Box(modifier = Modifier.size(size = 100.dp).testTag(tag = CANVAS).background(color = Color.White)) { content() }
 }
 
 private const val CANVAS = "c"

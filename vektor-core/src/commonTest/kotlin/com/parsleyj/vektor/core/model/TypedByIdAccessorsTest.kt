@@ -28,8 +28,8 @@ import kotlin.test.assertNull
  * of the wrong kind.
  */
 class TypedByIdAccessorsTest {
-    private val red = Color.Resolved(1f, 0f, 0f, 1f)
-    private val blue = Color.Resolved(0f, 0f, 1f, 1f)
+    private val red = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
+    private val blue = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)
 
     @Test
     fun `clipPathById returns the clipPath for a matching id`() {
@@ -39,8 +39,8 @@ class TypedByIdAccessorsTest {
                     circle(cx = 5f, cy = 5f, r = 5f)
                 }
             }
-        val clip = assertIs<SvgClipPath>(d.clipPathById("c"))
-        assertEquals("c", clip.id)
+        val clip = assertIs<SvgClipPath>(value = d.clipPathById(svgId = "c"))
+        assertEquals(expected = "c", actual = clip.id)
     }
 
     // ---- clipPathById ----------------------------------------------------------
@@ -53,7 +53,7 @@ class TypedByIdAccessorsTest {
                     circle(cx = 5f, cy = 5f, r = 5f)
                 }
             }
-        assertNull(d.clipPathById("nope"))
+        assertNull(actual = d.clipPathById(svgId = "nope"))
     }
 
     @Test
@@ -62,12 +62,12 @@ class TypedByIdAccessorsTest {
             doc {
                 circle(cx = 5f, cy = 5f, r = 5f, id = "c")
                 linearGradient(id = "g") {
-                    stop(0f, red)
-                    stop(1f, blue)
+                    stop(offset = 0f, color = red)
+                    stop(offset = 1f, color = blue)
                 }
             }
-        assertNull(d.clipPathById("c"))
-        assertNull(d.clipPathById("g"))
+        assertNull(actual = d.clipPathById(svgId = "c"))
+        assertNull(actual = d.clipPathById(svgId = "g"))
     }
 
     @Test
@@ -75,12 +75,12 @@ class TypedByIdAccessorsTest {
         val d =
             doc {
                 linearGradient(id = "g") {
-                    stop(0f, red)
-                    stop(1f, blue)
+                    stop(offset = 0f, color = red)
+                    stop(offset = 1f, color = blue)
                 }
             }
-        val grad = assertIs<SvgLinearGradient>(d.gradientById("g"))
-        assertEquals("g", grad.id)
+        val grad = assertIs<SvgLinearGradient>(value = d.gradientById(svgId = "g"))
+        assertEquals(expected = "g", actual = grad.id)
     }
 
     // ---- gradientById ----------------------------------------------------------
@@ -90,12 +90,12 @@ class TypedByIdAccessorsTest {
         val d =
             doc {
                 radialGradient(id = "r") {
-                    stop(0f, red)
-                    stop(1f, blue)
+                    stop(offset = 0f, color = red)
+                    stop(offset = 1f, color = blue)
                 }
             }
-        val grad = assertIs<SvgRadialGradient>(d.gradientById("r"))
-        assertEquals("r", grad.id)
+        val grad = assertIs<SvgRadialGradient>(value = d.gradientById(svgId = "r"))
+        assertEquals(expected = "r", actual = grad.id)
     }
 
     @Test
@@ -103,11 +103,11 @@ class TypedByIdAccessorsTest {
         val d =
             doc {
                 linearGradient(id = "g") {
-                    stop(0f, red)
-                    stop(1f, blue)
+                    stop(offset = 0f, color = red)
+                    stop(offset = 1f, color = blue)
                 }
             }
-        assertNull(d.gradientById("nope"))
+        assertNull(actual = d.gradientById(svgId = "nope"))
     }
 
     @Test
@@ -119,13 +119,13 @@ class TypedByIdAccessorsTest {
                 }
                 circle(cx = 5f, cy = 5f, r = 5f, id = "shape")
             }
-        assertNull(d.gradientById("c"))
-        assertNull(d.gradientById("shape"))
+        assertNull(actual = d.gradientById(svgId = "c"))
+        assertNull(actual = d.gradientById(svgId = "shape"))
     }
 
     /** A 200×100 viewBox doc whose children come from [block]. */
     private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) { block() }
         }
 }

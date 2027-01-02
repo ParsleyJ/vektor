@@ -34,8 +34,9 @@ internal class ProjectionContext(
      * user units inside it: the root's, or that of a nested `<svg>` or of the
      * copy of a `<symbol>`. `null` when the document states none.
      */
-    internal val viewport: Size? = rootViewportOf(doc.root),
-    private val walk: WalkState = WalkState(doc, issues, defsEpoch, viewportBucket),
+    internal val viewport: Size? = rootViewportOf(root = doc.root),
+    private val walk: WalkState =
+        WalkState(doc = doc, issues = issues, defsEpoch = defsEpoch, viewportBucket = viewportBucket),
 ) {
     /** Where the walk reports. */
     internal val onIssue: WalkIssues get() = walk.onIssue
@@ -53,7 +54,14 @@ internal class ProjectionContext(
         if (viewport == this.viewport) {
             this
         } else {
-            ProjectionContext(doc, onIssue, defsEpoch, viewportBucket, viewport, walk)
+            ProjectionContext(
+                doc = doc,
+                issues = onIssue,
+                defsEpoch = defsEpoch,
+                viewportBucket = viewportBucket,
+                viewport = viewport,
+                walk = walk,
+            )
         }
 }
 
@@ -71,7 +79,7 @@ internal class WalkState(
     private var cachedPictureParts: PictureParts? = null
 
     /** The walk of a pattern tile belongs to the walk that meets the pattern, so they share what was reported. */
-    internal val onIssue: WalkIssues = issues as? WalkIssues ?: WalkIssues(issues)
+    internal val onIssue: WalkIssues = issues as? WalkIssues ?: WalkIssues(target = issues)
 
     /**
      * Whether a subtree's projection in this walk can depend on its
@@ -97,7 +105,7 @@ internal class WalkState(
             }
             val result =
                 when (viewportBucket) {
-                    ViewportBucket.None -> containsNonScalingStroke(doc.root)
+                    ViewportBucket.None -> containsNonScalingStroke(node = doc.root)
                     is ViewportBucket.Cell -> true
                 }
             cachedReadsParentCtm = result
@@ -106,11 +114,13 @@ internal class WalkState(
 
     /** The parts whose projection is not kept, because they hold a picture. Asked for only where parts are kept at all. */
     internal val pictureParts: PictureParts
-        get() = cachedPictureParts ?: PictureParts(doc.root, defsEpoch).also { cachedPictureParts = it }
+        get() =
+            cachedPictureParts
+                ?: PictureParts(root = doc.root, defsEpoch = defsEpoch).also { cachedPictureParts = it }
 
     override fun around(nodeId: NodeId): Size? {
-        val memo = viewportMemo ?: ViewportMemo(doc).also { viewportMemo = it }
-        return memo.around(nodeId)
+        val memo = viewportMemo ?: ViewportMemo(doc = doc).also { viewportMemo = it }
+        return memo.around(nodeId = nodeId)
     }
 }
 
@@ -120,5 +130,5 @@ private fun containsNonScalingStroke(node: SvgNode): Boolean {
     if (node is SvgStylable && node.style.vectorEffect == VectorEffect.NonScalingStroke) {
         return true
     }
-    return node.asContainerOrNull()?.children?.any(::containsNonScalingStroke) ?: false
+    return node.asContainerOrNull()?.children?.any(predicate = ::containsNonScalingStroke) ?: false
 }

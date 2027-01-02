@@ -18,64 +18,79 @@ import kotlin.test.assertSame
 class DataAttributeEditTest {
     @Test
     fun `data set and get work through the svg id overload`() {
-        val doc = panelDocument().set("image-1", Attributes.data("panel"), "3")
-        assertEquals("3", doc.get("image-1", Attributes.data("panel")))
+        val doc = panelDocument().set(svgId = "image-1", attr = Attributes.data(name = "panel"), value = "3")
+        assertEquals(expected = "3", actual = doc.get(svgId = "image-1", attr = Attributes.data(name = "panel")))
     }
 
     @Test
     fun `data set and get work through the NodeId overload`() {
         val doc = panelDocument()
-        val nodeId = assertNotNull(doc.getElementById("image-1")).nodeId
-        val edited = doc.set(nodeId, Attributes.data("panel"), "4")
-        assertEquals("4", edited.get(nodeId, Attributes.data("panel")))
+        val nodeId = assertNotNull(actual = doc.getElementById(svgId = "image-1")).nodeId
+        val edited = doc.set(id = nodeId, attr = Attributes.data(name = "panel"), value = "4")
+        assertEquals(expected = "4", actual = edited.get(id = nodeId, attr = Attributes.data(name = "panel")))
     }
 
     @Test
     fun `setting null removes the entry`() {
-        val doc = panelDocument().set("image-1", Attributes.data("panel"), "2")
-        val removed = doc.set("image-1", Attributes.data("panel"), null)
-        assertNull(removed.get("image-1", Attributes.data("panel")))
-        assertEquals(emptyMap(), assertNotNull(removed.getElementById("image-1")).data)
+        val doc = panelDocument().set(svgId = "image-1", attr = Attributes.data(name = "panel"), value = "2")
+        val removed = doc.set(svgId = "image-1", attr = Attributes.data(name = "panel"), value = null)
+        assertNull(actual = removed.get(svgId = "image-1", attr = Attributes.data(name = "panel")))
+        assertEquals(
+            expected = emptyMap(),
+            actual = assertNotNull(actual = removed.getElementById(svgId = "image-1")).data,
+        )
     }
 
     @Test
     fun `removing an absent key returns the same node instance`() {
         val doc = panelDocument()
-        val before = assertNotNull(doc.getElementById("image-1"))
-        val after = doc.set("image-1", Attributes.data("missing"), null)
-        assertSame(before, assertNotNull(after.getElementById("image-1")))
+        val before = assertNotNull(actual = doc.getElementById(svgId = "image-1"))
+        val after = doc.set(svgId = "image-1", attr = Attributes.data(name = "missing"), value = null)
+        assertSame(expected = before, actual = assertNotNull(actual = after.getElementById(svgId = "image-1")))
     }
 
     @Test
     fun `editing one key keeps the other keys the nodeId and the other fields`() {
-        val base = panelDocument().set("image-1", Attributes.Data, persistentMapOf("a" to "1", "b" to "2"))
-        val before = assertIs<SvgRect>(assertNotNull(base.getElementById("image-1")))
-        val edited = base.set("image-1", Attributes.data("a"), "9")
-        val after = assertIs<SvgRect>(assertNotNull(edited.getElementById("image-1")))
-        assertEquals(mapOf("a" to "9", "b" to "2"), after.data)
-        assertEquals(before.nodeId, after.nodeId)
-        assertEquals(before.width, after.width)
-        assertEquals(before.height, after.height)
+        val base =
+            panelDocument().set(
+                svgId = "image-1",
+                attr = Attributes.Data,
+                value =
+                    persistentMapOf(
+                        "a" to "1",
+                        "b" to "2",
+                    ),
+            )
+        val before = assertIs<SvgRect>(value = assertNotNull(actual = base.getElementById(svgId = "image-1")))
+        val edited = base.set(svgId = "image-1", attr = Attributes.data(name = "a"), value = "9")
+        val after = assertIs<SvgRect>(value = assertNotNull(actual = edited.getElementById(svgId = "image-1")))
+        assertEquals(expected = mapOf("a" to "9", "b" to "2"), actual = after.data)
+        assertEquals(expected = before.nodeId, actual = after.nodeId)
+        assertEquals(expected = before.width, actual = after.width)
+        assertEquals(expected = before.height, actual = after.height)
     }
 
     @Test
     fun `Attributes Data replaces the whole map`() {
-        val doc = panelDocument().set("image-1", Attributes.data("old"), "x")
-        val replaced = doc.set("image-1", Attributes.Data, persistentMapOf("new" to "y"))
-        assertEquals(persistentMapOf("new" to "y"), assertNotNull(replaced.getElementById("image-1")).data)
+        val doc = panelDocument().set(svgId = "image-1", attr = Attributes.data(name = "old"), value = "x")
+        val replaced = doc.set(svgId = "image-1", attr = Attributes.Data, value = persistentMapOf("new" to "y"))
+        assertEquals(
+            expected = persistentMapOf("new" to "y"),
+            actual = assertNotNull(actual = replaced.getElementById(svgId = "image-1")).data,
+        )
     }
 
     @Test
     fun `sibling subtrees are the same instances after a data edit`() {
         val doc = panelDocument()
-        val sibling = assertNotNull(doc.getElementById("image-2"))
-        val edited = doc.set("image-1", Attributes.data("panel"), "5")
-        assertSame(sibling, assertNotNull(edited.getElementById("image-2")))
+        val sibling = assertNotNull(actual = doc.getElementById(svgId = "image-2"))
+        val edited = doc.set(svgId = "image-1", attr = Attributes.data(name = "panel"), value = "5")
+        assertSame(expected = sibling, actual = assertNotNull(actual = edited.getElementById(svgId = "image-2")))
     }
 
     @Test
     fun `an empty data name is rejected`() {
-        assertFailsWith<IllegalArgumentException> { Attributes.data("") }
+        assertFailsWith<IllegalArgumentException> { Attributes.data(name = "") }
     }
 }
 

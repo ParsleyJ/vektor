@@ -22,66 +22,120 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TextClipProjectionTest {
-    private val letters = Build.text(x = 12f, y = 44f, id = "letters", runs = persistentListOf(SvgTextRun.Text("AB")))
-    private val clip = Build.clipPath(persistentListOf(letters), id = "c")
-    private val subject = Build.rect(0f, 0f, 100f, 80f, style = Style(clipPath = ClipPathValue.Ref("c")), id = "subject")
+    private val letters =
+        Build.text(
+            x = 12f,
+            y = 44f,
+            id = "letters",
+            runs = persistentListOf(SvgTextRun.Text(content = "AB")),
+        )
+    private val clip = Build.clipPath(children = persistentListOf(letters), id = "c")
+    private val subject =
+        Build.rect(
+            x = 0f,
+            y = 0f,
+            width = 100f,
+            height = 80f,
+            style = Style(clipPath = ClipPathValue.Ref(id = "c")),
+            id = "subject",
+        )
 
     @Test
     fun `editing a clip text redraws the same referencing element with the new letters`() {
         val doc = svgDocOf(clip, subject)
-        val edited = doc.set("letters", SvgText.Runs, persistentListOf(SvgTextRun.Text("WY")))
+        val edited =
+            doc.set(
+                svgId = "letters",
+                attr = SvgText.Runs,
+                value = persistentListOf(SvgTextRun.Text(content = "WY")),
+            )
         val observed =
             listOf(doc, edited).map { version ->
                 buildList {
-                    VektorPipeline.renderTree(version).forEachNode(descendMaskContent = true) { node ->
+                    VektorPipeline.renderTree(document = version).forEachNode(descendMaskContent = true) { node ->
                         if (node is TextLike) {
-                            addAll(node.runs.map { it.content })
+                            addAll(elements = node.runs.map { it.content })
                         }
                     }
                 }
             }
-        assertEquals(listOf(listOf("AB"), listOf("WY")), observed)
+        assertEquals(expected = listOf(listOf(element = "AB"), listOf(element = "WY")), actual = observed)
     }
 
     @Test
     fun `text clip hits within the letter box and rejects the rest of the subject`() {
-        val tree = VektorPipeline.renderTree(svgDocOf(clip, subject))
-        assertEquals(subject.nodeId, tree.hitTest(Point(17f, 40f)))
-        assertNull(tree.hitTest(Point(90f, 40f)))
+        val tree = VektorPipeline.renderTree(document = svgDocOf(clip, subject))
+        assertEquals(expected = subject.nodeId, actual = tree.hitTest(point = Point(x = 17f, y = 40f)))
+        assertNull(actual = tree.hitTest(point = Point(x = 90f, y = 40f)))
     }
 
     @Test
     fun `a text clip keeps the subject bounds for intrinsic size and replacement slots`() {
         val doc = svgDocOf(clip, subject)
-        val box = Rect(0f, 0f, 100f, 80f)
+        val box = Rect(x = 0f, y = 0f, width = 100f, height = 80f)
         val replacement = NodeId.mint()
         val above = NodeId.mint()
-        val tree = VektorPipeline.renderTree(doc)
-        assertEquals(box, VektorPipeline.intrinsicBounds(doc))
-        val replaced = tree.spliceSlots(listOf(SlotSplice(replacement, SpliceAnchor.Replace(subject.nodeId), 0, 0, unclipped = false)))
-        assertEquals(box, replaced.elementBoxes[replacement])
-        assertEquals(replacement, replaced.tree.hitTest(Point(17f, 40f)))
-        assertNull(replaced.tree.hitTest(Point(90f, 40f)))
-        val topped = tree.spliceSlots(listOf(SlotSplice(above, SpliceAnchor.TopOf(subject.nodeId), 0, 0, unclipped = false)))
-        assertTrue(topped.tree.anyNode { it is SlotMarker && it.nodeId == above })
+        val tree = VektorPipeline.renderTree(document = doc)
+        assertEquals(expected = box, actual = VektorPipeline.intrinsicBounds(document = doc))
+        val replaced =
+            tree.spliceSlots(
+                slots =
+                    listOf(
+                        element =
+                            SlotSplice(
+                                markerId = replacement,
+                                anchor = SpliceAnchor.Replace(target = subject.nodeId),
+                                order = 0,
+                                declarationIndex = 0,
+                                unclipped = false,
+                            ),
+                    ),
+            )
+        assertEquals(expected = box, actual = replaced.elementBoxes[replacement])
+        assertEquals(expected = replacement, actual = replaced.tree.hitTest(point = Point(x = 17f, y = 40f)))
+        assertNull(actual = replaced.tree.hitTest(point = Point(x = 90f, y = 40f)))
+        val topped =
+            tree.spliceSlots(
+                slots =
+                    listOf(
+                        element =
+                            SlotSplice(
+                                markerId = above,
+                                anchor = SpliceAnchor.TopOf(group = subject.nodeId),
+                                order = 0,
+                                declarationIndex = 0,
+                                unclipped = false,
+                            ),
+                    ),
+            )
+        assertTrue(actual = topped.tree.anyNode { it is SlotMarker && it.nodeId == above })
         assertFalse(
-            topped.tree.anyNode { it is Container && it.mask != null && it.children.anyNode { child -> child.nodeId == above } },
+            actual =
+                topped.tree.anyNode {
+                    it is Container && it.mask != null &&
+                        it.children.anyNode { child -> child.nodeId == above }
+                },
         )
     }
 
     @Test
     fun `copies of clip text and their mask wrappers stop at the reference budget`() {
         val issues = IssueRecorder()
-        val targets = Array(30) { subject.copy(nodeId = NodeId.mint(), id = null) }
-        val tree = VektorPipeline.renderTree(svgDocOf(clip, *targets), onIssue = issues::report, maxCreatedElements = 10)
+        val targets = Array(size = 30) { subject.copy(nodeId = NodeId.mint(), id = null) }
+        val tree =
+            VektorPipeline.renderTree(
+                document = svgDocOf(clip, *targets),
+                onIssue = issues::report,
+                maxCreatedElements = 10,
+            )
         var clipCount = 0
         tree.forEachNode { node ->
             if (node is Container && node.mask?.maskType == MaskType.ALPHA) {
                 clipCount++
             }
         }
-        issues.assertCount(1)
+        issues.assertCount(count = 1)
         issues.assertAny(severity = Severity.Error, messageContains = "maxCreatedElements")
-        assertTrue(clipCount in 1..6)
+        assertTrue(actual = clipCount in 1..6)
     }
 }

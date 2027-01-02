@@ -17,7 +17,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
 
 /** What the resolver of [withPictures] answers for every reference: its decoder needs no bytes. */
-private val NO_BYTES: ByteArray = ByteArray(0)
+private val NO_BYTES: ByteArray = ByteArray(size = 0)
 
 /**
  * The picture of a reference that is still loading. The renderer paints nothing for a key it does
@@ -49,17 +49,18 @@ internal class PictureLoad(
     ImageDecoder {
     private val rasterIssues: MutableList<SvgIssue> = mutableListOf()
     private val builtIn: ImageDecoder? =
-        warningImageDecoder({ issue ->
-            rasterIssues.add(issue)
+        warningImageDecoder(onIssue = { issue ->
+            rasterIssues.add(element = issue)
             onIssue(issue)
-        }, imageDecoder)
-    private val rasterDecoder: ImageDecoder = builtIn ?: requireNotNull(imageDecoder) { "custom decoder is required" }
+        }, decoder = imageDecoder)
+    private val rasterDecoder: ImageDecoder =
+        builtIn ?: requireNotNull(value = imageDecoder) { "custom decoder is required" }
     private val svgDecoder: ImageDecoder =
-        rasterizer.imageDecoder(assetResolver, budget, { issue ->
-            if (!rasterIssues.remove(issue)) {
+        rasterizer.imageDecoder(resolver = assetResolver, budget = budget, onIssue = { issue ->
+            if (!rasterIssues.remove(element = issue)) {
                 onIssue(issue)
             }
-        }, fontResolver, imageDecoder)
+        }, fontResolver = fontResolver, imageDecoder = imageDecoder)
     private val decoded: MutableMap<String, DecodedImage> = mutableMapOf()
     private var lastHref: String = ""
 
@@ -73,14 +74,14 @@ internal class PictureLoad(
 
     override suspend fun resolve(href: String): ByteArray? {
         lastHref = href
-        return assetResolver.resolve(href)
+        return assetResolver.resolve(href = href)
     }
 
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
         rasterIssues.clear()
         val picture =
-            rasterDecoder.decode(bytes) ?: if (builtIn != null) {
-                decodeSvg(bytes)
+            rasterDecoder.decode(bytes = bytes) ?: if (builtIn != null) {
+                decodeSvg(bytes = bytes)
             } else {
                 null
             } ?: return null
@@ -92,7 +93,7 @@ internal class PictureLoad(
         val dependedBefore = dependsOnFontResolver
         // Set before the drawing, which a throwing font resolver can end.
         dependsOnFontResolver = true
-        val picture = svgDecoder.decode(bytes)
+        val picture = svgDecoder.decode(bytes = bytes)
         dependsOnFontResolver = dependedBefore || picture != null
         return picture
     }
@@ -103,11 +104,17 @@ internal class PictureLoad(
  * loading, a stand-in that paints nothing. Returned as it is when it has no references.
  */
 internal fun SvgDocument.withPictures(byHref: Map<String, DecodedImage>): SvgDocument {
-    val pictures = KnownPictures(byHref)
+    val pictures = KnownPictures(byHref = byHref)
     var filled = this
     // Neither the resolver nor the decoder suspends, so the load ends inside startCoroutine.
-    suspend { loadAssets(this, pictures, pictures) }
-        .startCoroutine(Continuation(EmptyCoroutineContext) { result -> filled = result.getOrThrow() })
+    suspend { loadAssets(doc = this, resolver = pictures, decoder = pictures) }
+        .startCoroutine(
+            completion =
+                Continuation(context = EmptyCoroutineContext) { result ->
+                    filled =
+                        result.getOrThrow()
+                },
+        )
     return filled
 }
 

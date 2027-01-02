@@ -72,7 +72,13 @@ class AndroidShaderEffectTest {
                     Canvas(canvas),
                     Size(HARDWARE_PICTURE_SIDE.toFloat(), HARDWARE_PICTURE_SIDE.toFloat()),
                 ) {
-                    prepared.draw(this, Affine.identity(), textMeasurer = null, effects = effects, onIssue = issues::add)
+                    prepared.draw(
+                        this,
+                        Affine.identity(),
+                        textMeasurer = null,
+                        effects = effects,
+                        onIssue = issues::add,
+                    )
                 }
             }
             assertTrue(issues.any { it.message.contains("masked") })
@@ -147,7 +153,13 @@ class AndroidShaderEffectTest {
                         Canvas(canvas),
                         Size(HARDWARE_PICTURE_SIDE.toFloat(), HARDWARE_PICTURE_SIDE.toFloat()),
                     ) {
-                        prepared.draw(this, Affine.identity(), textMeasurer = null, effects = effects, onIssue = issues::add)
+                        prepared.draw(
+                            this,
+                            Affine.identity(),
+                            textMeasurer = null,
+                            effects = effects,
+                            onIssue = issues::add,
+                        )
                     }
                 }
             assertTrue(AndroidColor.red(picture.getPixel(100, 100)) > 230)

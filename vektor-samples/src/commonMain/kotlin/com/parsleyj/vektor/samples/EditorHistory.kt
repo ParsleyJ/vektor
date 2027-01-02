@@ -21,7 +21,12 @@ internal data class EditorHistory<T>(
         get() = index < entries.lastIndex
 
     /** The history with [snapshot] as the new present, discarding anything that could be redone. */
-    internal fun push(snapshot: T): EditorHistory<T> = EditorHistory(entries.subList(0, index + 1) + snapshot, index + 1)
+    internal fun push(snapshot: T): EditorHistory<T> =
+        EditorHistory(
+            entries =
+                entries.subList(fromIndex = 0, toIndex = index + 1) + snapshot,
+            index = index + 1,
+        )
 
     /** The history one snapshot earlier, or this one when there is nothing to undo. */
     internal fun undo(): EditorHistory<T> =
@@ -41,4 +46,4 @@ internal data class EditorHistory<T>(
 }
 
 /** A history holding only [initial], with nothing to undo or redo. */
-internal fun <T> historyOf(initial: T): EditorHistory<T> = EditorHistory(entries = listOf(initial), index = 0)
+internal fun <T> historyOf(initial: T): EditorHistory<T> = EditorHistory(entries = listOf(element = initial), index = 0)

@@ -37,12 +37,21 @@ class ArcToCubicTest {
             assertCircularFidelity(
                 x0 = 10f,
                 y0 = 0f,
-                arc = PathCommand.ArcTo(10f, 10f, 0f, largeArc = false, sweep = true, x = 0f, y = 10f),
+                arc =
+                    PathCommand.ArcTo(
+                        rx = 10f,
+                        ry = 10f,
+                        xAxisRotation = 0f,
+                        largeArc = false,
+                        sweep = true,
+                        x = 0f,
+                        y = 10f,
+                    ),
                 cx = 0f,
                 cy = 0f,
                 r = 10f,
             )
-        assertTrue(cubics.size == 1, "quarter turn fits one segment; got ${cubics.size}")
+        assertTrue(actual = cubics.size == 1, message = "quarter turn fits one segment; got ${cubics.size}")
     }
 
     @Test
@@ -51,12 +60,21 @@ class ArcToCubicTest {
             assertCircularFidelity(
                 x0 = 0f,
                 y0 = 0f,
-                arc = PathCommand.ArcTo(10f, 10f, 0f, largeArc = false, sweep = true, x = 20f, y = 0f),
+                arc =
+                    PathCommand.ArcTo(
+                        rx = 10f,
+                        ry = 10f,
+                        xAxisRotation = 0f,
+                        largeArc = false,
+                        sweep = true,
+                        x = 20f,
+                        y = 0f,
+                    ),
                 cx = 10f,
                 cy = 0f,
                 r = 10f,
             )
-        assertTrue(cubics.size == 2, "half turn needs two segments; got ${cubics.size}")
+        assertTrue(actual = cubics.size == 2, message = "half turn needs two segments; got ${cubics.size}")
     }
 
     @Test
@@ -66,12 +84,21 @@ class ArcToCubicTest {
             assertCircularFidelity(
                 x0 = 10f,
                 y0 = 0f,
-                arc = PathCommand.ArcTo(10f, 10f, 0f, largeArc = true, sweep = false, x = 0f, y = 10f),
+                arc =
+                    PathCommand.ArcTo(
+                        rx = 10f,
+                        ry = 10f,
+                        xAxisRotation = 0f,
+                        largeArc = true,
+                        sweep = false,
+                        x = 0f,
+                        y = 10f,
+                    ),
                 cx = 0f,
                 cy = 0f,
                 r = 10f,
             )
-        assertTrue(cubics.size == 3, "270° needs three segments; got ${cubics.size}")
+        assertTrue(actual = cubics.size == 3, message = "270° needs three segments; got ${cubics.size}")
     }
 
     @Test
@@ -79,7 +106,16 @@ class ArcToCubicTest {
         assertCircularFidelity(
             x0 = 0f,
             y0 = 0f,
-            arc = PathCommand.ArcTo(10f, 10f, 0f, largeArc = false, sweep = true, x = 20f, y = 0f),
+            arc =
+                PathCommand.ArcTo(
+                    rx = 10f,
+                    ry = 10f,
+                    xAxisRotation = 0f,
+                    largeArc = false,
+                    sweep = true,
+                    x = 20f,
+                    y = 0f,
+                ),
             cx = 10f,
             cy = 0f,
             r = 10f,
@@ -87,7 +123,16 @@ class ArcToCubicTest {
         assertCircularFidelity(
             x0 = 20f,
             y0 = 0f,
-            arc = PathCommand.ArcTo(10f, 10f, 0f, largeArc = false, sweep = true, x = 0f, y = 0f),
+            arc =
+                PathCommand.ArcTo(
+                    rx = 10f,
+                    ry = 10f,
+                    xAxisRotation = 0f,
+                    largeArc = false,
+                    sweep = true,
+                    x = 0f,
+                    y = 0f,
+                ),
             cx = 10f,
             cy = 0f,
             r = 10f,
@@ -101,21 +146,39 @@ class ArcToCubicTest {
         // land on opposite sides of the chord.
         val up =
             arcToCubics(
-                0f,
-                0f,
-                PathCommand.ArcTo(10f, 10f, 0f, largeArc = false, sweep = true, x = 20f, y = 0f),
+                x0 = 0f,
+                y0 = 0f,
+                arc =
+                    PathCommand.ArcTo(
+                        rx = 10f,
+                        ry = 10f,
+                        xAxisRotation = 0f,
+                        largeArc = false,
+                        sweep = true,
+                        x = 20f,
+                        y = 0f,
+                    ),
             )
         val down =
             arcToCubics(
-                0f,
-                0f,
-                PathCommand.ArcTo(10f, 10f, 0f, largeArc = false, sweep = false, x = 20f, y = 0f),
+                x0 = 0f,
+                y0 = 0f,
+                arc =
+                    PathCommand.ArcTo(
+                        rx = 10f,
+                        ry = 10f,
+                        xAxisRotation = 0f,
+                        largeArc = false,
+                        sweep = false,
+                        x = 20f,
+                        y = 0f,
+                    ),
             )
-        val upMid = Cubic(0f, 0f, up.first()).at(1f)
-        val downMid = Cubic(0f, 0f, down.first()).at(1f)
+        val upMid = Cubic(x0 = 0f, y0 = 0f, c = up.first()).at(t = 1f)
+        val downMid = Cubic(x0 = 0f, y0 = 0f, c = down.first()).at(t = 1f)
         assertTrue(
-            upMid.second * downMid.second < 0f,
-            "sweep variants must bulge to opposite sides; got $upMid vs $downMid",
+            actual = upMid.second * downMid.second < 0f,
+            message = "sweep variants must bulge to opposite sides; got $upMid vs $downMid",
         )
     }
 
@@ -124,32 +187,41 @@ class ArcToCubicTest {
         // Ellipse rx=20, ry=10 rotated 30°: verify samples satisfy the
         // rotated implicit equation within tolerance.
         val phi = (30.0 * PI / 180.0).toFloat()
-        val arc = PathCommand.ArcTo(20f, 10f, phi, largeArc = false, sweep = true, x = 25f, y = 5f)
-        val cubics = arcToCubics(0f, 0f, arc)
-        assertTrue(cubics.isNotEmpty())
+        val arc =
+            PathCommand.ArcTo(
+                rx = 20f,
+                ry = 10f,
+                xAxisRotation = phi,
+                largeArc = false,
+                sweep = true,
+                x = 25f,
+                y = 5f,
+            )
+        val cubics = arcToCubics(x0 = 0f, y0 = 0f, arc = arc)
+        assertTrue(actual = cubics.isNotEmpty())
         // Recover the center from the same parameterization the emitter
         // uses, then check the implicit ellipse equation at samples.
         val center =
-            arcCenterParameterization(0f, 0f, arc)
-        assertTrue(center != null, "legal arc must parameterize")
+            arcCenterParameterization(x0 = 0f, y0 = 0f, arc = arc)
+        assertTrue(actual = center != null, message = "legal arc must parameterize")
         var px = 0f
         var py = 0f
         for (cubic in cubics) {
-            val seg = Cubic(px, py, cubic)
+            val seg = Cubic(x0 = px, y0 = py, c = cubic)
             for (k in 0..SAMPLES) {
-                val point = seg.at(k / SAMPLES.toFloat())
+                val point = seg.at(t = k / SAMPLES.toFloat())
                 val sx = point.first
                 val sy = point.second
                 // Untranslate, unrotate, normalize by radii: must sit on
                 // the unit circle.
                 val dx = sx - center.cx
                 val dy = sy - center.cy
-                val lx = (cos(phi) * dx + sin(phi) * dy) / center.rx
-                val ly = (-sin(phi) * dx + cos(phi) * dy) / center.ry
-                val norm = sqrt(lx * lx + ly * ly)
+                val lx = (cos(x = phi) * dx + sin(x = phi) * dy) / center.rx
+                val ly = (-sin(x = phi) * dx + cos(x = phi) * dy) / center.ry
+                val norm = sqrt(x = lx * lx + ly * ly)
                 assertTrue(
-                    abs(norm - 1f) <= TOLERANCE_RATIO * 4f,
-                    "sample off the rotated ellipse: |$norm - 1|",
+                    actual = abs(x = norm - 1f) <= TOLERANCE_RATIO * 4f,
+                    message = "sample off the rotated ellipse: |$norm - 1|",
                 )
             }
             px = cubic.x
@@ -160,12 +232,40 @@ class ArcToCubicTest {
     @Test
     fun `degenerate radii emit no cubics`() {
         assertTrue(
-            arcToCubics(0f, 0f, PathCommand.ArcTo(0f, 10f, 0f, largeArc = false, sweep = true, x = 20f, y = 5f)).isEmpty(),
-            "zero radius lowers to a straight line (no cubics)",
+            actual =
+                arcToCubics(
+                    x0 = 0f,
+                    y0 = 0f,
+                    arc =
+                        PathCommand.ArcTo(
+                            rx = 0f,
+                            ry = 10f,
+                            xAxisRotation = 0f,
+                            largeArc = false,
+                            sweep = true,
+                            x = 20f,
+                            y = 5f,
+                        ),
+                ).isEmpty(),
+            message = "zero radius lowers to a straight line (no cubics)",
         )
         assertTrue(
-            arcToCubics(5f, 5f, PathCommand.ArcTo(10f, 10f, 0f, largeArc = false, sweep = true, x = 5f, y = 5f)).isEmpty(),
-            "coincident endpoints draw nothing",
+            actual =
+                arcToCubics(
+                    x0 = 5f,
+                    y0 = 5f,
+                    arc =
+                        PathCommand.ArcTo(
+                            rx = 10f,
+                            ry = 10f,
+                            xAxisRotation = 0f,
+                            largeArc = false,
+                            sweep = true,
+                            x = 5f,
+                            y = 5f,
+                        ),
+                ).isEmpty(),
+            message = "coincident endpoints draw nothing",
         )
     }
 
@@ -182,21 +282,23 @@ class ArcToCubicTest {
         cy: Float,
         r: Float,
     ): List<PathCommand.CubicTo> {
-        val cubics = arcToCubics(x0, y0, arc)
-        assertTrue(cubics.isNotEmpty(), "expected cubic segments")
+        val cubics = arcToCubics(x0 = x0, y0 = y0, arc = arc)
+        assertTrue(actual = cubics.isNotEmpty(), message = "expected cubic segments")
         var px = x0
         var py = y0
         val tolerance = TOLERANCE_RATIO * r
         for (cubic in cubics) {
-            val seg = Cubic(px, py, cubic)
+            val seg = Cubic(x0 = px, y0 = py, c = cubic)
             for (k in 0..SAMPLES) {
-                val point = seg.at(k / SAMPLES.toFloat())
+                val point = seg.at(t = k / SAMPLES.toFloat())
                 val sx = point.first
                 val sy = point.second
-                val radial = sqrt((sx - cx) * (sx - cx) + (sy - cy) * (sy - cy))
+                val radial = sqrt(x = (sx - cx) * (sx - cx) + (sy - cy) * (sy - cy))
                 assertTrue(
-                    abs(radial - r) <= tolerance,
-                    "sample $k of $cubic strays ${abs(radial - r)} from the circle (tolerance $tolerance)",
+                    actual = abs(x = radial - r) <= tolerance,
+                    message = "sample $k of $cubic strays ${abs(
+                        x = radial - r,
+                    )} from the circle (tolerance $tolerance)",
                 )
             }
             px = cubic.x
@@ -204,8 +306,8 @@ class ArcToCubicTest {
         }
         val last = cubics.last()
         assertTrue(
-            last.x == arc.x && last.y == arc.y,
-            "chain must land exactly on the authored endpoint; got (${last.x}, ${last.y})",
+            actual = last.x == arc.x && last.y == arc.y,
+            message = "chain must land exactly on the authored endpoint; got (${last.x}, ${last.y})",
         )
         return cubics
     }

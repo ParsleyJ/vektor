@@ -75,7 +75,7 @@ internal data class StyleDeclaration(
                 ofParent = { sizes.inherited.also { isMeasured = true } },
                 ofViewport = { sizes.viewport.also { isMeasured = true } },
             )
-        val read = reader.readDeclaredValue(property, value, asked)
+        val read = reader.readDeclaredValue(property = property, value = value, sizes = asked)
         if (!isMeasured) {
             declared = read
         }
@@ -83,10 +83,15 @@ internal data class StyleDeclaration(
     }
 
     /** The [value] as a colour, for an element without a [Style]; `null` when it is none. */
-    internal fun readColor(): Color? = (color ?: Parsed(parseSvgColor(value)).also { color = it }).value
+    internal fun readColor(): Color? = (color ?: Parsed(value = parseSvgColor(raw = value)).also { color = it }).value
 
     /** The [value] as an opacity, for an element without a [Style]; `null` when it is none. */
-    internal fun readOpacity(): Float? = (opacity ?: Parsed(parseSvgOpacity(value)).also { opacity = it }).value
+    internal fun readOpacity(): Float? =
+        (
+            opacity ?: Parsed(value = parseSvgOpacity(raw = value)).also {
+                opacity = it
+            }
+        ).value
 
     /** The result of a parse that was made, `null` too. */
     private class Parsed<T>(
@@ -109,4 +114,5 @@ internal data class StyleDeclaration(
  *
  * @param raw the raw `style` attribute value (already entity-decoded by [XmlPull]).
  */
-internal fun parseStyleDeclarations(raw: String): List<StyleDeclaration> = CssScanner(raw).readDeclarations(isBlock = false)
+internal fun parseStyleDeclarations(raw: String): List<StyleDeclaration> =
+    CssScanner(raw = raw).readDeclarations(isBlock = false)

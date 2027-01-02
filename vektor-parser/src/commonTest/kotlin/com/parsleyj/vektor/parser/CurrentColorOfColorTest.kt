@@ -19,11 +19,18 @@ class CurrentColorOfColorTest {
                 )
             for (content in contents) {
                 val expected =
-                    drawingOf(content.replace("color: currentColor", "color: red").replace("color=\"currentColor\"", "color=\"red\""))
-                assertEquals(expected, drawingOf(content), content)
+                    drawingOf(
+                        content =
+                            content
+                                .replace(
+                                    oldValue = "color: currentColor",
+                                    newValue = "color: red",
+                                ).replace(oldValue = "color=\"currentColor\"", newValue = "color=\"red\""),
+                    )
+                assertEquals(expected = expected, actual = drawingOf(content = content), message = content)
             }
         }
 
     private suspend fun drawingOf(content: String): String =
-        VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" color="red">$content</svg>""").doc.drawing()
+        VektorParser.parse(xml = """<svg xmlns="http://www.w3.org/2000/svg" color="red">$content</svg>""").doc.drawing()
 }

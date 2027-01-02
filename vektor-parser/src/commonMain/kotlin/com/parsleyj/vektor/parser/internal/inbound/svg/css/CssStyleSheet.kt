@@ -41,7 +41,13 @@ internal fun parseStyleSheet(
     media: MediaConditions,
     levelsLeft: Int,
     onTooDeep: () -> Unit,
-): List<CssRule> = StyleSheetReader(text, startOrder, media, onTooDeep).read(levelsLeft)
+): List<CssRule> =
+    StyleSheetReader(
+        text = text,
+        startOrder = startOrder,
+        media = media,
+        onTooDeep = onTooDeep,
+    ).read(levelsLeft = levelsLeft)
 
 /** Reads the rules of one style sheet, for [parseStyleSheet]. */
 private class StyleSheetReader(
@@ -50,11 +56,11 @@ private class StyleSheetReader(
     private val media: MediaConditions,
     private val onTooDeep: () -> Unit,
 ) {
-    private val scanner = CssScanner(text)
+    private val scanner = CssScanner(raw = text)
     private val rules = mutableListOf<CssRule>()
 
     fun read(levelsLeft: Int): List<CssRule> {
-        readRules(end = "", levelsLeft)
+        readRules(end = "", levelsLeft = levelsLeft)
         return rules
     }
 
@@ -71,13 +77,13 @@ private class StyleSheetReader(
                 } else {
                     "{$end"
                 }
-            val prelude = scanner.readUntil(preludeEnd, preserveWhitespace = !isAtRule)
+            val prelude = scanner.readUntil(delimiters = preludeEnd, preserveWhitespace = !isAtRule)
             when (scanner.readDelimiter()) {
                 '{' -> {
                     if (isAtRule) {
-                        readAtRuleBlock(prelude, levelsLeft)
+                        readAtRuleBlock(prelude = prelude, levelsLeft = levelsLeft)
                     } else {
-                        addRules(prelude, scanner.readDeclarations(isBlock = true))
+                        addRules(selectors = prelude, declarations = scanner.readDeclarations(isBlock = true))
                     }
                 }
 
@@ -92,15 +98,15 @@ private class StyleSheetReader(
         prelude: String,
         levelsLeft: Int,
     ) {
-        val isAllowed = media.allowBlock(prelude, scanner.isDataUriCut)
+        val isAllowed = media.allowBlock(prelude = prelude, followsDataUri = scanner.isDataUriCut)
         if (isAllowed && levelsLeft > 0) {
-            readRules(end = BLOCK_END, levelsLeft - 1)
+            readRules(end = BLOCK_END, levelsLeft = levelsLeft - 1)
             return
         }
         if (isAllowed) {
             onTooDeep()
         }
-        scanner.skipUntil(BLOCK_END)
+        scanner.skipUntil(delimiters = BLOCK_END)
         scanner.readDelimiter()
     }
 
@@ -108,10 +114,13 @@ private class StyleSheetReader(
         selectors: String,
         declarations: List<StyleDeclaration>,
     ) {
-        val list = CssScanner(selectors)
+        val list = CssScanner(raw = selectors)
         do {
-            val selector = list.readUntil(SELECTOR_END, preserveWhitespace = true)
-            parseComplexSelector(selector)?.let { rules += CssRule(it, declarations, startOrder + rules.size) }
+            val selector = list.readUntil(delimiters = SELECTOR_END, preserveWhitespace = true)
+            parseComplexSelector(selector = selector)?.let {
+                rules +=
+                    CssRule(selector = it, declarations = declarations, sourceOrder = startOrder + rules.size)
+            }
         } while (list.readDelimiter() != null)
     }
 }
@@ -124,7 +133,7 @@ private class StyleSheetReader(
  */
 private fun parseComplexSelector(selector: String): CssSelector? {
     // Tokenize the selector into simple-selector atoms and combinators.
-    val tokens = tokenizeSelectorTokens(selector)
+    val tokens = tokenizeSelectorTokens(selector = selector)
     if (tokens.isEmpty()) {
         return null
     }
@@ -155,7 +164,7 @@ private fun parseComplexSelector(selector: String): CssSelector? {
             }
 
             else -> {
-                compounds.add(Pair(pendingCombinator, token))
+                compounds.add(element = Pair(first = pendingCombinator, second = token))
                 pendingCombinator = null
             }
         }
@@ -166,15 +175,15 @@ private fun parseComplexSelector(selector: String): CssSelector? {
     }
 
     // The first compound has no leading combinator.
-    val firstCompound = parseCssCompoundSelector(compounds[0].second) ?: return null
-    var result: CssSelector = CssSelector.Compound(firstCompound)
+    val firstCompound = parseCssCompoundSelector(selector = compounds[0].second) ?: return null
+    var result: CssSelector = CssSelector.Compound(compound = firstCompound)
     for (idx in 1 until compounds.size) {
         val compound = compounds[idx]
         val combinator = compound.first
         val compText = compound.second
-        val right = parseCssCompoundSelector(compText) ?: return null
+        val right = parseCssCompoundSelector(selector = compText) ?: return null
         val comb = combinator ?: CssCombinator.Descendant
-        result = CssSelector.Complex(result, comb, right)
+        result = CssSelector.Complex(left = result, combinator = comb, right = right)
     }
     return result
 }
@@ -196,10 +205,10 @@ private fun tokenizeSelectorTokens(selector: String): List<String> {
         when {
             c == '>' || c == '+' -> {
                 if (acc.isNotEmpty()) {
-                    tokens.add(acc.toString())
+                    tokens.add(element = acc.toString())
                     acc.clear()
                 }
-                tokens.add(c.toString())
+                tokens.add(element = c.toString())
                 // Consume surrounding whitespace (don't emit a separate " " token).
                 i++
                 while (i < selector.length && selector[i].isWhitespace()) {
@@ -209,9 +218,9 @@ private fun tokenizeSelectorTokens(selector: String): List<String> {
 
             c.isWhitespace() -> {
                 if (acc.isNotEmpty()) {
-                    tokens.add(acc.toString())
+                    tokens.add(element = acc.toString())
                     acc.clear()
-                    tokens.add(" ")
+                    tokens.add(element = " ")
                 }
                 i++
                 while (i < selector.length && selector[i].isWhitespace()) {
@@ -221,18 +230,18 @@ private fun tokenizeSelectorTokens(selector: String): List<String> {
 
             c == '[' -> {
                 // Consume the entire [...] attribute selector as one token.
-                val end = closingBracketOf(selector, i)
+                val end = closingBracketOf(selector = selector, open = i)
                 if (end < 0) {
-                    acc.append(selector.substring(i))
+                    acc.append(selector.substring(startIndex = i))
                     i = selector.length
                 } else {
-                    acc.append(selector.substring(i, end + 1))
+                    acc.append(selector.substring(startIndex = i, endIndex = end + 1))
                     i = end + 1
                 }
             }
 
             c == '\\' -> {
-                val end = consumeCssEscape(selector, i)
+                val end = consumeCssEscape(text = selector, start = i)
                 acc.append(selector, i, end)
                 i = end
             }
@@ -244,7 +253,7 @@ private fun tokenizeSelectorTokens(selector: String): List<String> {
         }
     }
     if (acc.isNotEmpty()) {
-        tokens.add(acc.toString())
+        tokens.add(element = acc.toString())
     }
     return tokens
 }
@@ -271,19 +280,19 @@ private fun parseCssCompoundSelector(selector: String): CssCompoundSelector? {
         return null
     }
     if (selector == UNIVERSAL_SELECTOR) {
-        return CssCompoundSelector(listOf(UniversalSelector))
+        return CssCompoundSelector(parts = listOf(element = UniversalSelector))
     }
 
     val parts = mutableListOf<CssSimpleSelector>()
-    val scanner = SelectorScanner(selector)
+    val scanner = SelectorScanner(input = selector)
     while (scanner.hasMore()) {
         val part = scanner.nextSimpleSelector() ?: return null
-        parts.add(part)
+        parts.add(element = part)
     }
     return if (parts.isEmpty()) {
         null
     } else {
-        CssCompoundSelector(parts)
+        CssCompoundSelector(parts = parts)
     }
 }
 
@@ -318,7 +327,7 @@ private class SelectorScanner(
                 if (name.isEmpty()) {
                     null
                 } else {
-                    IdSelector(name)
+                    IdSelector(id = name)
                 }
             }
 
@@ -328,7 +337,7 @@ private class SelectorScanner(
                 if (name.isEmpty()) {
                     null
                 } else {
-                    ClassSelector(name)
+                    ClassSelector(className = name)
                 }
             }
 
@@ -347,7 +356,7 @@ private class SelectorScanner(
                 if (name.isEmpty()) {
                     null
                 } else {
-                    PseudoClassSelector(name)
+                    PseudoClassSelector(name = name)
                 }
             }
 
@@ -357,7 +366,7 @@ private class SelectorScanner(
                     if (name.isEmpty()) {
                         null
                     } else {
-                        TypeSelector(name)
+                        TypeSelector(tag = name)
                     }
                 } else {
                     null
@@ -371,30 +380,30 @@ private class SelectorScanner(
      * position (which must point at the `[`). Returns `null` on malformed input.
      */
     private fun readAttributeSelector(): AttributeSelector? {
-        val closeIdx = closingBracketOf(input, pos)
+        val closeIdx = closingBracketOf(selector = input, open = pos)
         pos++ // consume '['
         if (closeIdx < 0) {
             return null
         }
-        val body = input.substring(pos, closeIdx).trimStart()
+        val body = input.substring(startIndex = pos, endIndex = closeIdx).trimStart()
         pos = closeIdx + 1
         if (body.isEmpty()) {
             return null
         }
-        val eqIdx = body.indexOf('=')
+        val eqIdx = body.indexOf(char = '=')
         return if (eqIdx < 0) {
-            AttributeSelector(attr = decodeCssEscapes(body).trim(), op = AttrOp.Exists, value = null)
+            AttributeSelector(attr = decodeCssEscapes(text = body).trim(), op = AttrOp.Exists, value = null)
         } else {
             // [attr=value], or [attr~=value] etc. when '=' follows an operator char.
-            val op = OPERATOR_CHARS[body.getOrNull(eqIdx - 1)] ?: AttrOp.Equals
+            val op = OPERATOR_CHARS[body.getOrNull(index = eqIdx - 1)] ?: AttrOp.Equals
             val nameEnd =
                 if (op == AttrOp.Equals) {
                     eqIdx
                 } else {
                     eqIdx - 1
                 }
-            val attr = decodeCssEscapes(body.substring(0, nameEnd)).trim()
-            val value = readAttributeValue(body.substring(eqIdx + 1).trimStart()) ?: return null
+            val attr = decodeCssEscapes(text = body.substring(startIndex = 0, endIndex = nameEnd)).trim()
+            val value = readAttributeValue(raw = body.substring(startIndex = eqIdx + 1).trimStart()) ?: return null
             if (attr.isEmpty()) {
                 null
             } else {
@@ -406,25 +415,25 @@ private class SelectorScanner(
     /** Read a name at [pos], decoding escaped characters before matching. */
     private fun readName(): String {
         val start = pos
-        pos = identifierEnd(input, start)
-        return decodeCssEscapes(input.substring(start, pos))
+        pos = identifierEnd(text = input, start = start)
+        return decodeCssEscapes(text = input.substring(startIndex = start, endIndex = pos))
     }
 }
 
 private fun readAttributeValue(raw: String): String? {
     val first = raw.firstOrNull() ?: return null
     if (first in QUOTES) {
-        val end = endOfString(raw, start = 0, spansLines = false)
-        if (raw.getOrNull(end) != first || raw.substring(end + 1).isNotBlank()) {
+        val end = endOfString(text = raw, start = 0, spansLines = false)
+        if (raw.getOrNull(index = end) != first || raw.substring(startIndex = end + 1).isNotBlank()) {
             return null
         }
-        return decodeCssEscapes(raw.substring(1, end))
+        return decodeCssEscapes(text = raw.substring(startIndex = 1, endIndex = end))
     }
-    val end = identifierEnd(raw, start = 0)
-    if (end == 0 || raw.substring(end).isNotBlank()) {
+    val end = identifierEnd(text = raw, start = 0)
+    if (end == 0 || raw.substring(startIndex = end).isNotBlank()) {
         return null
     }
-    return decodeCssEscapes(raw.substring(0, end))
+    return decodeCssEscapes(text = raw.substring(startIndex = 0, endIndex = end))
 }
 
 /** CSS name characters and valid escapes, including whitespace consumed by a hex escape. */
@@ -441,10 +450,10 @@ private fun identifierEnd(
                 }
 
                 '\\' -> {
-                    if (cssNewlineLength(text, pos + 1) > 0) {
+                    if (cssNewlineLength(text = text, pos = pos + 1) > 0) {
                         return pos
                     }
-                    consumeCssEscape(text, pos)
+                    consumeCssEscape(text = text, start = pos)
                 }
 
                 else -> {
@@ -465,15 +474,15 @@ private fun closingBracketOf(
         val c = selector[pos]
         when {
             c in QUOTES -> {
-                val end = endOfString(selector, pos, spansLines = false)
-                if (selector.getOrNull(end) != c) {
+                val end = endOfString(text = selector, start = pos, spansLines = false)
+                if (selector.getOrNull(index = end) != c) {
                     return -1
                 }
                 pos = end + 1
             }
 
             c == '\\' -> {
-                pos = consumeCssEscape(selector, pos)
+                pos = consumeCssEscape(text = selector, start = pos)
             }
 
             c == ']' -> {

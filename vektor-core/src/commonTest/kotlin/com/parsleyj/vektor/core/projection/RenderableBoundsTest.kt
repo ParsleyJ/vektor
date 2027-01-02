@@ -39,9 +39,9 @@ import kotlin.test.assertEquals
  * the existing projection bounds tests.
  */
 class RenderableBoundsTest {
-    private val unitBox = Rect(0f, 0f, 1f, 1f)
-    private val emptyPath = PathData(persistentListOf())
-    private val blackFill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
+    private val unitBox = Rect(x = 0f, y = 0f, width = 1f, height = 1f)
+    private val emptyPath = PathData(commands = persistentListOf())
+    private val blackFill = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f))
 
     @Test
     fun `PathLike localBounds returns its stroke-outset bounds`() {
@@ -55,7 +55,7 @@ class RenderableBoundsTest {
                 stroke = null,
                 bounds = unitBox,
             )
-        assertEquals(unitBox, r.localBounds)
+        assertEquals(expected = unitBox, actual = r.localBounds)
     }
 
     @Test
@@ -67,20 +67,20 @@ class RenderableBoundsTest {
                 children = persistentListOf(),
                 bounds = unitBox,
             )
-        assertEquals(unitBox, r.localBounds)
+        assertEquals(expected = unitBox, actual = r.localBounds)
     }
 
     @Test
     fun `ImageLike localBounds returns its dst rect`() {
-        val dst = Rect(2f, 3f, 4f, 5f)
+        val dst = Rect(x = 2f, y = 3f, width = 4f, height = 5f)
         val r: Renderable =
             ImageLike(
                 nodeId = NodeId.mint(),
                 ctm = Affine.identity(),
-                source = ImageRef.Unresolved("about:blank"),
+                source = ImageRef.Unresolved(href = "about:blank"),
                 dst = dst,
             )
-        assertEquals(dst, r.localBounds)
+        assertEquals(expected = dst, actual = r.localBounds)
     }
 
     @Test
@@ -100,22 +100,22 @@ class RenderableBoundsTest {
                 node = node,
                 underlyingKind = SlotUnderlyingKind.Geometry,
             )
-        assertEquals(unitBox, r.localBounds)
+        assertEquals(expected = unitBox, actual = r.localBounds)
     }
 
     @Test
     fun `TextLike localBounds returns the estimate it was constructed with`() {
-        val estimate = Rect(-38f, -8f, 96f, 96f)
+        val estimate = Rect(x = -38f, y = -8f, width = 96f, height = 96f)
         val r: Renderable =
             TextLike(
                 nodeId = NodeId.mint(),
                 ctm = Affine.identity(),
-                anchor = Point(0f, 0f),
+                anchor = Point(x = 0f, y = 0f),
                 runs = persistentListOf(),
                 textAnchor = TextAnchor.START,
                 localBounds = estimate,
             )
-        assertEquals(estimate, r.localBounds)
+        assertEquals(expected = estimate, actual = r.localBounds)
     }
 
     @Test
@@ -127,8 +127,8 @@ class RenderableBoundsTest {
                 cy = 0f,
                 r = 1f,
             )
-        val textEstimate = Rect(-38f, -8f, 96f, 96f)
-        val imageDst = Rect(2f, 3f, 4f, 5f)
+        val textEstimate = Rect(x = -38f, y = -8f, width = 96f, height = 96f)
+        val imageDst = Rect(x = 2f, y = 3f, width = 4f, height = 5f)
         val variants: List<Renderable> =
             listOf(
                 PathLike(
@@ -149,13 +149,13 @@ class RenderableBoundsTest {
                 ImageLike(
                     nodeId = NodeId.mint(),
                     ctm = Affine.identity(),
-                    source = ImageRef.Unresolved("about:blank"),
+                    source = ImageRef.Unresolved(href = "about:blank"),
                     dst = imageDst,
                 ),
                 TextLike(
                     nodeId = NodeId.mint(),
                     ctm = Affine.identity(),
-                    anchor = Point(0f, 0f),
+                    anchor = Point(x = 0f, y = 0f),
                     runs = persistentListOf(),
                     textAnchor = TextAnchor.START,
                     localBounds = textEstimate,
@@ -182,7 +182,7 @@ class RenderableBoundsTest {
                     is TextLike -> r.localBounds
                     is SlotMarker -> r.bounds
                 }
-            assertEquals(expectedFromVariant, r.localBounds)
+            assertEquals(expected = expectedFromVariant, actual = r.localBounds)
         }
     }
 }

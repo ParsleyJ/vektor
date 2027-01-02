@@ -77,26 +77,26 @@ class FeConvolveMatrixProjectionTest {
                         y = 0f,
                         width = 10f,
                         height = 10f,
-                        style = Style(filter = FilterValue.Ref("conv")),
+                        style = Style(filter = FilterValue.Ref(id = "conv")),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
-        val effect = assertNotNull(wrapper.effect, "wrapper must carry a ConvolveMatrix effect")
-        val convEffect = assertIs<RenderEffectSpec.ConvolveMatrix>(effect.singleOp)
+        val wrapper = resolveWrapper(doc = doc)
+        val effect = assertNotNull(actual = wrapper.effect, message = "wrapper must carry a ConvolveMatrix effect")
+        val convEffect = assertIs<RenderEffectSpec.ConvolveMatrix>(value = effect.singleOp)
 
-        assertTrue(!convEffect.disabled, "disabled must be false when inError=false")
+        assertTrue(actual = !convEffect.disabled, message = "disabled must be false when inError=false")
         assertTrue(
-            abs(convEffect.divisor - 2f) <= 0.0001f,
-            "divisor must be 2; got ${convEffect.divisor}",
+            actual = abs(x = convEffect.divisor - 2f) <= 0.0001f,
+            message = "divisor must be 2; got ${convEffect.divisor}",
         )
         assertTrue(
-            abs(convEffect.bias - 0.1f) <= 0.0001f,
-            "bias must be 0.1; got ${convEffect.bias}",
+            actual = abs(x = convEffect.bias - 0.1f) <= 0.0001f,
+            message = "bias must be 0.1; got ${convEffect.bias}",
         )
-        assertIs<ConvolveEdgeMode.Wrap>(convEffect.edgeMode)
-        assertTrue(convEffect.preserveAlpha, "preserveAlpha must be true")
+        assertIs<ConvolveEdgeMode.Wrap>(value = convEffect.edgeMode)
+        assertTrue(actual = convEffect.preserveAlpha, message = "preserveAlpha must be true")
     }
 
     // ---- T2: bounds outset by kernel order (forward lock) -------------------
@@ -124,50 +124,53 @@ class FeConvolveMatrixProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.ConvolveMatrix(
-                                                orderX = order,
-                                                orderY = order,
-                                                kernel =
-                                                    persistentListOf(
-                                                        0f,
-                                                        0f,
-                                                        0f,
-                                                        0f,
-                                                        1f,
-                                                        0f,
-                                                        0f,
-                                                        0f,
-                                                        0f,
-                                                    ),
-                                                divisor = 1f,
-                                                bias = 0f,
-                                                targetX = 1,
-                                                targetY = 1,
-                                                edgeMode = ConvolveEdgeMode.Duplicate,
-                                                preserveAlpha = false,
-                                                inError = false,
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.ConvolveMatrix(
+                                                    orderX = order,
+                                                    orderY = order,
+                                                    kernel =
+                                                        persistentListOf(
+                                                            0f,
+                                                            0f,
+                                                            0f,
+                                                            0f,
+                                                            1f,
+                                                            0f,
+                                                            0f,
+                                                            0f,
+                                                            0f,
+                                                        ),
+                                                    divisor = 1f,
+                                                    bias = 0f,
+                                                    targetX = 1,
+                                                    targetY = 1,
+                                                    edgeMode = ConvolveEdgeMode.Duplicate,
+                                                    preserveAlpha = false,
+                                                    inError = false,
+                                                ),
                                             ),
-                                        ),
                                     ),
                             ),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
         val expectedWidth = origWidth + 2f * order
         val expectedHeight = origHeight + 2f * order
 
         assertTrue(
-            abs(wrapper.bounds.width - expectedWidth) <= 0.5f,
-            "bounds.width must be outset to $expectedWidth (orig $origWidth + 2×$order); " +
-                "got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - expectedWidth) <= 0.5f,
+            message =
+                "bounds.width must be outset to $expectedWidth (orig $origWidth + 2×$order); " +
+                    "got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - expectedHeight) <= 0.5f,
-            "bounds.height must be outset to $expectedHeight (orig $origHeight + 2×$order); " +
-                "got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - expectedHeight) <= 0.5f,
+            message =
+                "bounds.height must be outset to $expectedHeight (orig $origHeight + 2×$order); " +
+                    "got ${wrapper.bounds.height}",
         )
     }
 
@@ -198,35 +201,36 @@ class FeConvolveMatrixProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.ConvolveMatrix(
-                                                orderX = orderX,
-                                                orderY = orderY,
-                                                kernel = persistentListOf(0f, 0f, 1f, 0f, 0f),
-                                                divisor = 1f,
-                                                bias = 0f,
-                                                targetX = 2,
-                                                targetY = 0,
-                                                edgeMode = ConvolveEdgeMode.Duplicate,
-                                                preserveAlpha = false,
-                                                inError = false,
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.ConvolveMatrix(
+                                                    orderX = orderX,
+                                                    orderY = orderY,
+                                                    kernel = persistentListOf(0f, 0f, 1f, 0f, 0f),
+                                                    divisor = 1f,
+                                                    bias = 0f,
+                                                    targetX = 2,
+                                                    targetY = 0,
+                                                    edgeMode = ConvolveEdgeMode.Duplicate,
+                                                    preserveAlpha = false,
+                                                    inError = false,
+                                                ),
                                             ),
-                                        ),
                                     ),
                             ),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
 
         assertTrue(
-            abs(wrapper.bounds.width - (origWidth + 2f * orderX)) <= 0.5f,
-            "anisotropic: bounds.width must be outset by 2×$orderX; got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - (origWidth + 2f * orderX)) <= 0.5f,
+            message = "anisotropic: bounds.width must be outset by 2×$orderX; got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - (origHeight + 2f * orderY)) <= 0.5f,
-            "anisotropic: bounds.height must be outset by 2×$orderY; got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - (origHeight + 2f * orderY)) <= 0.5f,
+            message = "anisotropic: bounds.height must be outset by 2×$orderY; got ${wrapper.bounds.height}",
         )
     }
 
@@ -255,35 +259,36 @@ class FeConvolveMatrixProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.ConvolveMatrix(
-                                                orderX = 3,
-                                                orderY = 3,
-                                                kernel = persistentListOf(), // empty → in-error
-                                                divisor = 1f,
-                                                bias = 0f,
-                                                targetX = 1,
-                                                targetY = 1,
-                                                edgeMode = ConvolveEdgeMode.Duplicate,
-                                                preserveAlpha = false,
-                                                inError = true,
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.ConvolveMatrix(
+                                                    orderX = 3,
+                                                    orderY = 3,
+                                                    kernel = persistentListOf(), // empty → in-error
+                                                    divisor = 1f,
+                                                    bias = 0f,
+                                                    targetX = 1,
+                                                    targetY = 1,
+                                                    edgeMode = ConvolveEdgeMode.Duplicate,
+                                                    preserveAlpha = false,
+                                                    inError = true,
+                                                ),
                                             ),
-                                        ),
                                     ),
                             ),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
 
         assertTrue(
-            abs(wrapper.bounds.width - origWidth) <= 0.5f,
-            "in-error: bounds.width must not be outset; got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - origWidth) <= 0.5f,
+            message = "in-error: bounds.width must not be outset; got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - origHeight) <= 0.5f,
-            "in-error: bounds.height must not be outset; got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - origHeight) <= 0.5f,
+            message = "in-error: bounds.height must not be outset; got ${wrapper.bounds.height}",
         )
     }
 }
@@ -329,7 +334,7 @@ private fun docWithConvolve(
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(filter = FilterValue.Ref("conv")),
+                style = Style(filter = FilterValue.Ref(id = "conv")),
             )
         }
     }
@@ -339,12 +344,12 @@ private fun resolveWrapper(doc: SvgDocument): Container {
     val pg = BasicShapesProjectGeometry()
     val rootContainer =
         assertIs<Container>(
-            pg.projectUnculled(doc, NoopIssueSink).single(),
-            "root must project to a Container",
+            value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single(),
+            message = "root must project to a Container",
         )
     return assertIs<Container>(
-        rootContainer.children.single(),
-        "filtered rect must project to a wrapping Container",
+        value = rootContainer.children.single(),
+        message = "filtered rect must project to a wrapping Container",
     )
 }
 
@@ -352,4 +357,4 @@ private fun resolveWrapper(doc: SvgDocument): Container {
 private fun BasicShapesProjectGeometry.projectUnculled(
     doc: SvgDocument,
     onIssue: com.parsleyj.vektor.core.IssueSink,
-): List<Renderable> = this(doc, null, onIssue)
+): List<Renderable> = this(doc = doc, viewport = null, onIssue = onIssue)

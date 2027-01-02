@@ -30,22 +30,33 @@ import kotlin.test.assertTrue
 /** What [this] document draws, with absolute transforms, without fresh ids, signs of zero or groups that only place content. */
 internal fun SvgDocument.drawing(): String =
     VektorPipeline
-        .renderTree(this)
-        .drawing(Affine.identity())
-        .replace(Regex("NodeId\\(raw=-?\\d+\\)"), "NodeId")
-        .replace(Regex("-0(\\.0)?(?![\\d.])"), "0$1")
+        .renderTree(document = this)
+        .drawing(parent = Affine.identity())
+        .replace(regex = Regex(pattern = "NodeId\\(raw=-?\\d+\\)"), replacement = "NodeId")
+        .replace(regex = Regex(pattern = "-0(\\.0)?(?![\\d.])"), replacement = "0$1")
 
 private fun List<Renderable>.drawing(parent: Affine): String =
-    joinToString("") { node ->
+    joinToString(separator = "") { node ->
         val absolute = parent * node.ctm
         when (node) {
             is Container -> {
-                val children = node.children.drawing(absolute)
-                if (node == Container(node.nodeId, node.ctm, node.children, node.bounds)) {
+                val children = node.children.drawing(parent = absolute)
+                if (node ==
+                    Container(nodeId = node.nodeId, ctm = node.ctm, children = node.children, bounds = node.bounds)
+                ) {
                     children
                 } else {
-                    val mask = node.mask?.let { "${it.region} ${it.maskType} [${it.content.drawing(Affine.identity())}]" }
-                    "${node.copy(ctm = absolute, children = persistentListOf(), mask = null)} mask $mask {\n$children}\n"
+                    val mask =
+                        node.mask?.let {
+                            "${it.region} ${it.maskType} [${it.content.drawing(
+                                parent = Affine.identity(),
+                            )}]"
+                        }
+                    "${node.copy(
+                        ctm = absolute,
+                        children = persistentListOf(),
+                        mask = null,
+                    )} mask $mask {\n$children}\n"
                 }
             }
 
@@ -56,21 +67,25 @@ private fun List<Renderable>.drawing(parent: Affine): String =
             }
 
             is TextLike -> {
-                val paints = node.runs.flatMap { listOf(TextLinePaint(it.style.fill, it.style.stroke)) + it.style.textDecoration.paints }
+                val paints =
+                    node.runs.flatMap {
+                        listOf(element = TextLinePaint(fill = it.style.fill, stroke = it.style.stroke)) +
+                            it.style.textDecoration.paints
+                    }
                 val tiles = paints.flatMap { listOfNotNull(it.fill, it.stroke?.paint) }.map { it.tileDrawing() }
                 val runs = node.runs.map { it.copy(style = it.style.withoutTiles()) }
                 "${node.copy(ctm = absolute, runs = runs.toPersistentList())} tiles $tiles\n"
             }
 
             is ImageLike, is SlotMarker -> {
-                "${node.withCtm(absolute)}\n"
+                "${node.withCtm(ctm = absolute)}\n"
             }
         }
     }
 
 private fun ResolvedPaint.tileDrawing(): String =
     when (this) {
-        is ResolvedPaint.Pattern -> tile.drawing(Affine.identity())
+        is ResolvedPaint.Pattern -> tile.drawing(parent = Affine.identity())
         ResolvedPaint.None, is ResolvedPaint.Solid, is ResolvedPaint.Linear, is ResolvedPaint.Radial -> ""
     }
 
@@ -92,7 +107,8 @@ private fun ResolvedTextStyle.withoutTiles(): ResolvedTextStyle =
             ),
     )
 
-private fun TextLinePaint.withoutTiles(): TextLinePaint = copy(fill = fill.withoutTile(), stroke = stroke?.withoutTile())
+private fun TextLinePaint.withoutTiles(): TextLinePaint =
+    copy(fill = fill.withoutTile(), stroke = stroke?.withoutTile())
 
 private fun ResolvedStroke.withoutTile(): ResolvedStroke = copy(paint = paint.withoutTile())
 
@@ -116,40 +132,51 @@ class SvgWriterProjectionTest {
                   </g>
                 </svg>
                 """.trimIndent()
-            val result = roundTrip(xml)
-            val childTag = Regex("""<path\b[^>]*id="child"[^>]*>""").find(result.written)?.value
-            assertTrue(childTag != null && """marker-end="none"""" in childTag, result.written)
+            val result = roundTrip(xml = xml)
+            val childTag = Regex(pattern = """<path\b[^>]*id="child"[^>]*>""").find(input = result.written)?.value
+            assertTrue(actual = childTag != null && """marker-end="none"""" in childTag, message = result.written)
 
-            val unmarked = VektorParser.parse(xml.replace("""marker-end="url(#arrow)"""", "")).doc
-            val marked = VektorParser.parse(xml.replace("""marker-end="none"""", "")).doc
-            assertEquals(unmarked.drawing(), result.reparsed.drawing())
-            assertNotEquals(marked.drawing(), result.reparsed.drawing(), "the marker fixture must draw when inherited")
+            val unmarked =
+                VektorParser
+                    .parse(
+                        xml = xml.replace(oldValue = """marker-end="url(#arrow)"""", newValue = ""),
+                    ).doc
+            val marked = VektorParser.parse(xml = xml.replace(oldValue = """marker-end="none"""", newValue = "")).doc
+            assertEquals(expected = unmarked.drawing(), actual = result.reparsed.drawing())
+            assertNotEquals(
+                illegal = marked.drawing(),
+                actual = result.reparsed.drawing(),
+                message = "the marker fixture must draw when inherited",
+            )
         }
 
     @Test
     fun `random documents draw the same and write the same text again`() =
         runTest {
-            val random = Random(93471)
-            repeat(RANDOM_DOCUMENTS) {
-                checkDrawing(RandomSvg(random, hasUse = it % 2 == 0).document())
+            val random = Random(seed = 93471)
+            repeat(times = RANDOM_DOCUMENTS) {
+                checkDrawing(xml = RandomSvg(random = random, hasUse = it % 2 == 0).document())
             }
         }
 
     private suspend fun checkDrawing(xml: String) {
-        val original = VektorParser.parse(xml).doc
-        val written = writeSvg(original)
-        assertEquals(emptyList(), written.issues, xml)
-        val parsed = VektorParser.parse(written.svg).doc
-        assertEquals(original.drawing(), parsed.drawing(), "$xml\n${written.svg}")
-        assertEquals(written, writeSvg(parsed), xml)
+        val original = VektorParser.parse(xml = xml).doc
+        val written = writeSvg(doc = original)
+        assertEquals(expected = emptyList(), actual = written.issues, message = xml)
+        val parsed = VektorParser.parse(xml = written.svg).doc
+        assertEquals(expected = original.drawing(), actual = parsed.drawing(), message = "$xml\n${written.svg}")
+        assertEquals(expected = written, actual = writeSvg(doc = parsed), message = xml)
         if ("<use" !in xml && "<marker" !in xml) {
-            assertFalse(SVG_2_FORMS.containsMatchIn(written.svg), written.svg)
+            assertFalse(actual = SVG_2_FORMS.containsMatchIn(input = written.svg), message = written.svg)
         }
     }
 }
 
 /** Forms that SVG 1.1 lacks and that a document without `<use>` and markers never needs, next to an origin that stays a property. */
-private val SVG_2_FORMS = Regex("""<svg (?![^>]* transform-origin=)[^>]*transform=|(fill|stroke|stop-color)="(#[0-9a-f]{8}"|rgba\()""")
+private val SVG_2_FORMS =
+    Regex(
+        pattern = """<svg (?![^>]* transform-origin=)[^>]*transform=|(fill|stroke|stop-color)="(#[0-9a-f]{8}"|rgba\()""",
+    )
 
 private val PAINTS =
     listOf(
@@ -211,24 +238,28 @@ private class RandomSvg(
             "sRGB",
             "linearRGB",
             "inherit",
-        ).random(random)}">
+        ).random(random = random)}">
                     <stop offset="0" stop-color="${color()}" stop-opacity="${random.nextFloat()}"/>
                     <stop offset="1" stop-color="currentColor"/>
                 </linearGradient>
-                <pattern id="pattern" width="7" height="30%" patternTransform="${transform()}">${tree(1)}</pattern>
+                <pattern id="pattern" width="7" height="30%" patternTransform="${transform()}">${tree(
+            depth = 1,
+        )}</pattern>
                 <solidColor id="solid" solid-color="${color()}" solid-opacity="${random.nextFloat()}"/>
                 <clipPath id="clip"><circle r="9"/></clipPath>
                 ${marker()}
                 <filter id="filter" x="1" width="50%" filterUnits="userSpaceOnUse"><feFlood width="40%" flood-color="${color()}"/></filter>
-                <mask id="mask" ${style()}>${tree(1)}</mask>
-                <symbol id="symbol" viewBox="0 0 9 9" ${style()}>${tree(1)}</symbol>
+                <mask id="mask" ${style()}>${tree(depth = 1)}</mask>
+                <symbol id="symbol" viewBox="0 0 9 9" ${style()}>${tree(depth = 1)}</symbol>
             </defs>
-            ${tree(TREE_DEPTH)}
+            ${tree(depth = TREE_DEPTH)}
         </svg>"""
 
     private fun marker(): String =
         if (hasUse) {
-            """<marker id="marker" refX="1" markerWidth="4" markerHeight="25%" orient="auto" ${style()}>${tree(1)}</marker>"""
+            """<marker id="marker" refX="1" markerWidth="4" markerHeight="25%" orient="auto" ${style()}>${tree(
+                depth = 1,
+            )}</marker>"""
         } else {
             ""
         }
@@ -237,8 +268,8 @@ private class RandomSvg(
         if (depth == 0) {
             return leaf()
         }
-        val children = tree(depth - 1) + tree(depth - 1)
-        return when (random.nextInt(4)) {
+        val children = tree(depth = depth - 1) + tree(depth = depth - 1)
+        return when (random.nextInt(until = 4)) {
             0, 1 -> """<g ${id()} transform="${transform()}" ${origin()} ${style()} ${effects()}>$children</g>"""
             2 -> """<svg ${id()} ${size()} transform="${transform()}" ${origin()} ${style()} ${effects()}>$children</svg>"""
             else -> children
@@ -246,7 +277,7 @@ private class RandomSvg(
     }
 
     private fun leaf(): String =
-        when (random.nextInt(4)) {
+        when (random.nextInt(until = 4)) {
             0 -> "<text ${id()} ${origin()} ${style()}>a<tspan ${style()}>b<tspan ${style()}>c</tspan></tspan>d</text>"
             1 -> use()
             2 -> """<rect ${id()} width="3" height="4" transform="${transform()}" ${origin()} ${style()}/>"""
@@ -254,9 +285,11 @@ private class RandomSvg(
         }
 
     private fun use(): String {
-        val target = (List(ID_COUNT) { "n$it" } + "symbol").random(random)
+        val target = (List(size = ID_COUNT) { "n$it" } + "symbol").random(random = random)
         return if (hasUse) {
-            """<use ${id()} href="#$target" x="${random.nextInt(5)}" width="7" height="8" ${useTransform()} ${style()}/>"""
+            """<use ${id()} href="#$target" x="${random.nextInt(
+                until = 5,
+            )}" width="7" height="8" ${useTransform()} ${style()}/>"""
         } else {
             "<circle r=\"2\" ${style()}/>"
         }
@@ -264,14 +297,14 @@ private class RandomSvg(
 
     private fun markerReference(): String =
         if (hasUse && random.nextBoolean()) {
-            """marker-${listOf("start", "mid", "end").random(random)}="url(#marker)""""
+            """marker-${listOf("start", "mid", "end").random(random = random)}="url(#marker)""""
         } else {
             ""
         }
 
     /** With an origin only whole numbers: its sum with `x` is made in another order after writing, which can move the last digit. */
     private fun useTransform(): String =
-        if (random.nextInt(3) == 0) {
+        if (random.nextInt(until = 3) == 0) {
             "transform=\"matrix(0 2 -1 0 3 4)\" transform-origin=\"right 5px\""
         } else {
             "transform=\"${transform()}\""
@@ -282,7 +315,7 @@ private class RandomSvg(
     private fun size(): String =
         buildString {
             if (random.nextBoolean()) {
-                append("""x="${random.nextInt(10)}" y="${random.nextFloat()}" """)
+                append("""x="${random.nextInt(until = 10)}" y="${random.nextFloat()}" """)
             }
             if (random.nextBoolean()) {
                 append("""width="20" height="50%" """)
@@ -296,52 +329,68 @@ private class RandomSvg(
         }
 
     private fun transform(): String =
-        when (random.nextInt(3)) {
+        when (random.nextInt(until = 3)) {
             0 -> ""
 
-            1 -> "translate(${random.nextInt(-5, 6)} ${random.nextFloat()})"
+            1 -> "translate(${random.nextInt(from = -5, until = 6)} ${random.nextFloat()})"
 
             else -> "matrix(${random.nextFloat()} ${random.nextFloat()} ${-random.nextFloat()} ${random.nextFloat()} ${random.nextInt(
-                10,
+                until = 10,
             )} 0)"
         }
 
     private fun origin(): String =
-        if (random.nextInt(3) == 0) {
-            """transform-origin="${ORIGINS.random(random)}""""
+        if (random.nextInt(until = 3) == 0) {
+            """transform-origin="${ORIGINS.random(random = random)}""""
         } else {
             ""
         }
 
     private fun effects(): String =
-        when (random.nextInt(8)) {
+        when (random.nextInt(until = 8)) {
             0 -> "clip-path=\"url(#clip)\""
+
             1 -> "mask=\"url(#mask)\""
+
             2 -> "opacity=\"0.5\""
+
             3 -> "filter=\"url(#filter)\""
-            4 -> "clip-path=\"inset(5% 1px round 1px / 2px) ${listOf("view-box", "fill-box", "stroke-box").random(random)}\""
+
+            4 -> "clip-path=\"inset(5% 1px round 1px / 2px) ${listOf(
+                "view-box",
+                "fill-box",
+                "stroke-box",
+            ).random(random = random)}\""
+
             5 -> "clip=\"rect(1px, auto, 5%, 2px)\""
+
             else -> ""
         }
 
     private fun color(): String =
-        listOf("#336699", "#33669988", "rgba(9, 8, 7, 0.3)", "hsla(210, 50%, 50%, 0.3)", "currentColor").random(random)
+        listOf(
+            "#336699",
+            "#33669988",
+            "rgba(9, 8, 7, 0.3)",
+            "hsla(210, 50%, 50%, 0.3)",
+            "currentColor",
+        ).random(random = random)
 
     private fun style(): String =
         buildString {
-            if (random.nextInt(4) == 0) {
+            if (random.nextInt(until = 4) == 0) {
                 append("""color="${color()}" """)
             }
             for (property in listOf("fill", "stroke")) {
-                if (random.nextInt(3) == 0) {
-                    append("""$property="${PAINTS.random(random)}" """)
+                if (random.nextInt(until = 3) == 0) {
+                    append("""$property="${PAINTS.random(random = random)}" """)
                 }
-                if (random.nextInt(5) == 0) {
+                if (random.nextInt(until = 5) == 0) {
                     append("""$property-opacity="${random.nextFloat()}" """)
                 }
             }
-            if (random.nextInt(4) == 0) {
-                append("""style="${STYLES.random(random)}; ${STYLES.random(random)}" """)
+            if (random.nextInt(until = 4) == 0) {
+                append("""style="${STYLES.random(random = random)}; ${STYLES.random(random = random)}" """)
             }
         }
 }

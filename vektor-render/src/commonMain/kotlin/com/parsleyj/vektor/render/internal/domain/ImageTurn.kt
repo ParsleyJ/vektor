@@ -35,4 +35,8 @@ internal data class ImageTurn(
  * The turn that the EXIF [orientation] of a picture asks for, or `null` when it is shown as
  * stored: for orientation 1 and for any value that EXIF does not define.
  */
-internal fun imageTurnFor(orientation: Int): ImageTurn? = orientationTurns.getOrNull(orientation - FIRST_TURNED_ORIENTATION)
+internal fun imageTurnFor(orientation: Int): ImageTurn? =
+    orientationTurns.getOrNull(
+        index =
+            orientation - FIRST_TURNED_ORIENTATION,
+    )

@@ -34,96 +34,102 @@ class PathBoundsTest {
     fun `pathBounds pins covering-box behaviour across command kinds`() {
         val cases: List<Triple<String, PathData, Rect?>> =
             listOf(
-                Triple("empty path (no commands)", pd(), null),
-                Triple("close-only path", pd(PathCommand.Close), null),
+                Triple(first = "empty path (no commands)", second = pd(), third = null),
+                Triple(first = "close-only path", second = pd(PathCommand.Close), third = null),
                 Triple(
-                    "single MoveTo is a zero-area point",
-                    pd(PathCommand.MoveTo(3f, 7f)),
-                    Rect(3f, 7f, 0f, 0f),
+                    first = "single MoveTo is a zero-area point",
+                    second = pd(PathCommand.MoveTo(x = 3f, y = 7f)),
+                    third = Rect(x = 3f, y = 7f, width = 0f, height = 0f),
                 ),
                 Triple(
-                    "MoveTo + LineTo",
-                    pd(PathCommand.MoveTo(1f, 2f), PathCommand.LineTo(5f, 9f)),
-                    Rect(1f, 2f, 4f, 7f),
+                    first = "MoveTo + LineTo",
+                    second = pd(PathCommand.MoveTo(x = 1f, y = 2f), PathCommand.LineTo(x = 5f, y = 9f)),
+                    third = Rect(x = 1f, y = 2f, width = 4f, height = 7f),
                 ),
                 Triple(
-                    "multi-segment polyline",
-                    pd(
-                        PathCommand.MoveTo(0f, 0f),
-                        PathCommand.LineTo(10f, 0f),
-                        PathCommand.LineTo(10f, 5f),
-                        PathCommand.LineTo(0f, 5f),
-                    ),
-                    Rect(0f, 0f, 10f, 5f),
-                ),
-                Triple(
-                    "MoveTo-less LineTo defensively includes (0,0)",
-                    pd(PathCommand.LineTo(4f, 4f)),
-                    Rect(0f, 0f, 4f, 4f),
-                ),
-                Triple(
-                    "closed rect via MoveTo + Lines + Close",
-                    pd(
-                        PathCommand.MoveTo(2f, 2f),
-                        PathCommand.LineTo(8f, 2f),
-                        PathCommand.LineTo(8f, 6f),
-                        PathCommand.LineTo(2f, 6f),
-                        PathCommand.Close,
-                    ),
-                    Rect(2f, 2f, 6f, 4f),
-                ),
-                Triple(
-                    "cubic control points extend the box past the endpoints",
-                    pd(
-                        PathCommand.MoveTo(0f, 0f),
-                        PathCommand.CubicTo(0f, 20f, 20f, 20f, 10f, 0f),
-                    ),
-                    Rect(0f, 0f, 20f, 20f),
-                ),
-                Triple(
-                    "quad control point extends the box past the endpoints",
-                    pd(
-                        PathCommand.MoveTo(0f, 0f),
-                        PathCommand.QuadTo(10f, 30f, 20f, 0f),
-                    ),
-                    Rect(0f, 0f, 20f, 30f),
-                ),
-                Triple(
-                    "degenerate arc rx==0 contributes endpoints only",
-                    pd(
-                        PathCommand.MoveTo(0f, 0f),
-                        PathCommand.ArcTo(
-                            rx = 0f,
-                            ry = 5f,
-                            xAxisRotation = 0f,
-                            largeArc = false,
-                            sweep = true,
-                            x = 10f,
-                            y = 0f,
+                    first = "multi-segment polyline",
+                    second =
+                        pd(
+                            PathCommand.MoveTo(x = 0f, y = 0f),
+                            PathCommand.LineTo(x = 10f, y = 0f),
+                            PathCommand.LineTo(x = 10f, y = 5f),
+                            PathCommand.LineTo(x = 0f, y = 5f),
                         ),
-                    ),
-                    Rect(0f, 0f, 10f, 0f),
+                    third = Rect(x = 0f, y = 0f, width = 10f, height = 5f),
                 ),
                 Triple(
-                    "degenerate arc with coincident endpoints contributes that point only",
-                    pd(
-                        PathCommand.MoveTo(5f, 5f),
-                        PathCommand.ArcTo(
-                            rx = 4f,
-                            ry = 4f,
-                            xAxisRotation = 0f,
-                            largeArc = false,
-                            sweep = true,
-                            x = 5f,
-                            y = 5f,
+                    first = "MoveTo-less LineTo defensively includes (0,0)",
+                    second = pd(PathCommand.LineTo(x = 4f, y = 4f)),
+                    third = Rect(x = 0f, y = 0f, width = 4f, height = 4f),
+                ),
+                Triple(
+                    first = "closed rect via MoveTo + Lines + Close",
+                    second =
+                        pd(
+                            PathCommand.MoveTo(x = 2f, y = 2f),
+                            PathCommand.LineTo(x = 8f, y = 2f),
+                            PathCommand.LineTo(x = 8f, y = 6f),
+                            PathCommand.LineTo(x = 2f, y = 6f),
+                            PathCommand.Close,
                         ),
-                    ),
-                    Rect(5f, 5f, 0f, 0f),
+                    third = Rect(x = 2f, y = 2f, width = 6f, height = 4f),
+                ),
+                Triple(
+                    first = "cubic control points extend the box past the endpoints",
+                    second =
+                        pd(
+                            PathCommand.MoveTo(x = 0f, y = 0f),
+                            PathCommand.CubicTo(x1 = 0f, y1 = 20f, x2 = 20f, y2 = 20f, x = 10f, y = 0f),
+                        ),
+                    third = Rect(x = 0f, y = 0f, width = 20f, height = 20f),
+                ),
+                Triple(
+                    first = "quad control point extends the box past the endpoints",
+                    second =
+                        pd(
+                            PathCommand.MoveTo(x = 0f, y = 0f),
+                            PathCommand.QuadTo(x1 = 10f, y1 = 30f, x = 20f, y = 0f),
+                        ),
+                    third = Rect(x = 0f, y = 0f, width = 20f, height = 30f),
+                ),
+                Triple(
+                    first = "degenerate arc rx==0 contributes endpoints only",
+                    second =
+                        pd(
+                            PathCommand.MoveTo(x = 0f, y = 0f),
+                            PathCommand.ArcTo(
+                                rx = 0f,
+                                ry = 5f,
+                                xAxisRotation = 0f,
+                                largeArc = false,
+                                sweep = true,
+                                x = 10f,
+                                y = 0f,
+                            ),
+                        ),
+                    third = Rect(x = 0f, y = 0f, width = 10f, height = 0f),
+                ),
+                Triple(
+                    first = "degenerate arc with coincident endpoints contributes that point only",
+                    second =
+                        pd(
+                            PathCommand.MoveTo(x = 5f, y = 5f),
+                            PathCommand.ArcTo(
+                                rx = 4f,
+                                ry = 4f,
+                                xAxisRotation = 0f,
+                                largeArc = false,
+                                sweep = true,
+                                x = 5f,
+                                y = 5f,
+                            ),
+                        ),
+                    third = Rect(x = 5f, y = 5f, width = 0f, height = 0f),
                 ),
             )
 
         for (case in cases) {
-            assertEquals(case.third, pathBounds(case.second), case.first)
+            assertEquals(expected = case.third, actual = pathBounds(data = case.second), message = case.first)
         }
     }
 
@@ -140,25 +146,26 @@ class PathBoundsTest {
     fun `pathBounds covers the full ellipse extent of a real arc`() {
         val bounds =
             pathBounds(
-                pd(
-                    PathCommand.MoveTo(0f, 0f),
-                    PathCommand.ArcTo(
-                        rx = 10f,
-                        ry = 10f,
-                        xAxisRotation = 0f,
-                        largeArc = false,
-                        sweep = true,
-                        x = 20f,
-                        y = 0f,
+                data =
+                    pd(
+                        PathCommand.MoveTo(x = 0f, y = 0f),
+                        PathCommand.ArcTo(
+                            rx = 10f,
+                            ry = 10f,
+                            xAxisRotation = 0f,
+                            largeArc = false,
+                            sweep = true,
+                            x = 20f,
+                            y = 0f,
+                        ),
                     ),
-                ),
-            ).let(::assertNotNull)
+            ).let(block = ::assertNotNull)
 
-        assertCloseTo(0f, bounds.x, epsilon = 1e-3f, message = "left")
-        assertCloseTo(-10f, bounds.y, epsilon = 1e-3f, message = "top")
-        assertCloseTo(20f, bounds.right, epsilon = 1e-3f, message = "right")
-        assertCloseTo(10f, bounds.bottom, epsilon = 1e-3f, message = "bottom")
+        assertCloseTo(expected = 0f, actual = bounds.x, epsilon = 1e-3f, message = "left")
+        assertCloseTo(expected = -10f, actual = bounds.y, epsilon = 1e-3f, message = "top")
+        assertCloseTo(expected = 20f, actual = bounds.right, epsilon = 1e-3f, message = "right")
+        assertCloseTo(expected = 10f, actual = bounds.bottom, epsilon = 1e-3f, message = "bottom")
     }
 }
 
-private fun pd(vararg cmds: PathCommand): PathData = PathData(persistentListOf(*cmds))
+private fun pd(vararg cmds: PathCommand): PathData = PathData(commands = persistentListOf(*cmds))

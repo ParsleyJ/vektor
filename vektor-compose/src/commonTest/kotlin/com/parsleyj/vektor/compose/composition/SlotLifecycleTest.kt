@@ -39,12 +39,16 @@ class SlotLifecycleTest {
             val identities = mutableMapOf<String, Any>()
             var reversed by mutableStateOf(value = false)
             setContent {
-                Canvas100(BASE) {
-                    val keys = listOf("a", "b").let { choose(reversed, it.reversed(), it) }
+                Canvas100(svg = BASE) {
+                    val keys =
+                        listOf(
+                            "a",
+                            "b",
+                        ).let { choose(condition = reversed, whenTrue = it.reversed(), whenFalse = it) }
                     for (key in keys) {
                         key(key) {
-                            Slot(key, SlotPlacement.Above("base"), geometry = { GRID_BOX }) {
-                                RememberedIdentity(key, identities)
+                            Slot(key = key, placement = SlotPlacement.Above(id = "base"), geometry = { GRID_BOX }) {
+                                RememberedIdentity(name = key, identities = identities)
                             }
                         }
                     }
@@ -53,7 +57,7 @@ class SlotLifecycleTest {
             waitForIdle()
             reversed = true
             waitForIdle()
-            assertEquals(2, identities.size)
+            assertEquals(expected = 2, actual = identities.size)
         }
 
     /** A slot keeps its content state when its placement and order change, a new key gets fresh state. */
@@ -63,20 +67,41 @@ class SlotLifecycleTest {
             val identities = mutableMapOf<String, Any>()
             var moved by mutableStateOf(value = false)
             setContent {
-                Canvas100(BASE) {
-                    val placement = choose(moved, SlotPlacement.Top, SlotPlacement.Above("base"))
-                    Slot("a", placement, geometry = { GRID_BOX }, order = choose(moved, 3, 0)) {
-                        RememberedIdentity("a", identities)
+                Canvas100(svg = BASE) {
+                    val placement =
+                        choose(
+                            condition = moved,
+                            whenTrue = SlotPlacement.Top,
+                            whenFalse = SlotPlacement.Above(id = "base"),
+                        )
+                    Slot(key = "a", placement = placement, geometry = {
+                        GRID_BOX
+                    }, order = choose(condition = moved, whenTrue = 3, whenFalse = 0)) {
+                        RememberedIdentity(name = "a", identities = identities)
                     }
-                    Slot(choose(moved, "fresh", "b"), SlotPlacement.Top, geometry = { GRID_BOX }) {
-                        RememberedIdentity(choose(moved, "fresh", "b"), identities)
+                    Slot(
+                        key =
+                            choose(
+                                condition = moved,
+                                whenTrue = "fresh",
+                                whenFalse = "b",
+                            ),
+                        placement = SlotPlacement.Top,
+                        geometry = {
+                            GRID_BOX
+                        },
+                    ) {
+                        RememberedIdentity(
+                            name = choose(condition = moved, whenTrue = "fresh", whenFalse = "b"),
+                            identities = identities,
+                        )
                     }
                 }
             }
             waitForIdle()
             moved = true
             waitForIdle()
-            assertEquals(setOf("a", "b", "fresh"), identities.keys)
+            assertEquals(expected = setOf("a", "b", "fresh"), actual = identities.keys)
         }
 
     /** Emitting a slot adds it and stopping removes it. */
@@ -85,20 +110,36 @@ class SlotLifecycleTest {
         runComposeUiTest {
             var shown by mutableStateOf(value = false)
             setContent {
-                Canvas100(BASE) {
+                Canvas100(svg = BASE) {
                     if (shown) {
-                        Slot("s", SlotPlacement.Above("base"), geometry = { GRID_BOX }) { Fill(SlotBlue) }
+                        Slot(
+                            key = "s",
+                            placement = SlotPlacement.Above(id = "base"),
+                            geometry = { GRID_BOX },
+                        ) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
-            pixels("c").assertColorAt(50f, 50f, Color.Green, TOLERANCE, "before the slot is declared")
+            pixels(
+                tag = "c",
+            ).assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = Color.Green,
+                tolerance = TOLERANCE,
+                what = "before the slot is declared",
+            )
             shown = true
             waitForIdle()
-            pixels("c").assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "slot declared")
+            pixels(
+                tag = "c",
+            ).assertColorAt(x = 50f, y = 50f, expected = SlotBlue, tolerance = TOLERANCE, what = "slot declared")
             shown = false
             waitForIdle()
-            pixels("c").assertColorAt(50f, 50f, Color.Green, TOLERANCE, "slot removed")
+            pixels(
+                tag = "c",
+            ).assertColorAt(x = 50f, y = 50f, expected = Color.Green, tolerance = TOLERANCE, what = "slot removed")
         }
 
     /**
@@ -111,12 +152,23 @@ class SlotLifecycleTest {
             val instrumentation = VektorInstrumentation()
             var recoloured by mutableStateOf(value = false)
             setContent {
-                CompositionLocalProvider(LocalVektorInstrumentation provides instrumentation) {
-                    Canvas100(BASE) {
+                CompositionLocalProvider(value = LocalVektorInstrumentation provides instrumentation) {
+                    Canvas100(svg = BASE) {
                         for (row in 0 until GRID) {
                             for (column in 0 until GRID) {
-                                Slot(row * GRID + column, SlotPlacement.Top, geometry = { cell(column, row) }) {
-                                    Fill(choose(recoloured && row == 0 && column == 0, SlotBlue, cellColor(column, row)))
+                                Slot(
+                                    key = row * GRID + column,
+                                    placement = SlotPlacement.Top,
+                                    geometry = { cell(column = column, row = row) },
+                                ) {
+                                    Fill(
+                                        color =
+                                            choose(
+                                                condition = recoloured && row == 0 && column == 0,
+                                                whenTrue = SlotBlue,
+                                                whenFalse = cellColor(column = column, row = row),
+                                            ),
+                                    )
                                 }
                             }
                         }
@@ -124,19 +176,33 @@ class SlotLifecycleTest {
                 }
             }
             waitForIdle()
-            val px = pixels("c")
+            val px = pixels(tag = "c")
             for (row in 0 until GRID) {
                 for (column in 0 until GRID) {
-                    px.assertColorAt((column + 0.5f) * CELL, (row + 0.5f) * CELL, cellColor(column, row), TOLERANCE, "cell $column,$row")
+                    px.assertColorAt(
+                        x = (column + 0.5f) * CELL,
+                        y = (row + 0.5f) * CELL,
+                        expected = cellColor(column = column, row = row),
+                        tolerance = TOLERANCE,
+                        what = "cell $column,$row",
+                    )
                 }
             }
             val draws = instrumentation.templateDraws
             recoloured = true
             waitForIdle()
-            pixels("c").assertColorAt(CELL / 2f, CELL / 2f, SlotBlue, TOLERANCE, "recoloured cell")
+            pixels(
+                tag = "c",
+            ).assertColorAt(
+                x = CELL / 2f,
+                y = CELL / 2f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "recoloured cell",
+            )
             assertTrue(
-                instrumentation.templateDraws - draws <= 1,
-                "template draws after one content change: ${instrumentation.templateDraws - draws}",
+                actual = instrumentation.templateDraws - draws <= 1,
+                message = "template draws after one content change: ${instrumentation.templateDraws - draws}",
             )
         }
 
@@ -150,30 +216,50 @@ class SlotLifecycleTest {
             val instrumentation = VektorInstrumentation()
             var blueFirst by mutableStateOf(value = true)
             setContent {
-                CompositionLocalProvider(LocalVektorInstrumentation provides instrumentation) {
-                    Canvas100(BASE) {
+                CompositionLocalProvider(value = LocalVektorInstrumentation provides instrumentation) {
+                    Canvas100(svg = BASE) {
                         Slot(
-                            "blue",
-                            SlotPlacement.Above("base"),
+                            key = "blue",
+                            placement = SlotPlacement.Above(id = "base"),
                             geometry = { GRID_BOX },
-                            order = choose(blueFirst, 0, 1),
-                        ) { Fill(SlotBlue) }
+                            order = choose(condition = blueFirst, whenTrue = 0, whenFalse = 1),
+                        ) { Fill(color = SlotBlue) }
                         Slot(
-                            "red",
-                            SlotPlacement.Above("base"),
+                            key = "red",
+                            placement = SlotPlacement.Above(id = "base"),
                             geometry = { GRID_BOX },
-                            order = choose(blueFirst, 1, 0),
-                        ) { Fill(Color.Red) }
+                            order = choose(condition = blueFirst, whenTrue = 1, whenFalse = 0),
+                        ) { Fill(color = Color.Red) }
                     }
                 }
             }
             waitForIdle()
-            pixels("c").assertColorAt(50f, 50f, Color.Red, TOLERANCE, "red has the higher order")
+            pixels(
+                tag = "c",
+            ).assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = Color.Red,
+                tolerance = TOLERANCE,
+                what = "red has the higher order",
+            )
             val projections = instrumentation.projections
             blueFirst = false
             waitForIdle()
-            pixels("c").assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "blue has the higher order")
-            assertEquals(projections, instrumentation.projections, "projections across the order swap")
+            pixels(
+                tag = "c",
+            ).assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "blue has the higher order",
+            )
+            assertEquals(
+                expected = projections,
+                actual = instrumentation.projections,
+                message = "projections across the order swap",
+            )
         }
 
     /** A placement naming an element that does not exist places nothing and warns once. */
@@ -181,22 +267,28 @@ class SlotLifecycleTest {
     fun unknown_element_warns_once() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
-            var tick by mutableIntStateOf(0)
+            var tick by mutableIntStateOf(value = 0)
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(svg = BASE, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        check(tick >= 0)
-                        Slot("ghost", SlotPlacement.Above("nowhere"), geometry = { GRID_BOX }) { Fill(Color.Red) }
+                        check(value = tick >= 0)
+                        Slot(key = "ghost", placement = SlotPlacement.Above(id = "nowhere"), geometry = {
+                            GRID_BOX
+                        }) { Fill(color = Color.Red) }
                     }
                 }
             }
             waitForIdle()
-            repeat(3) {
+            repeat(times = 3) {
                 tick++
                 waitForIdle()
             }
             val warnings = issues.filter { it.severity == Severity.Warning && "nowhere" in it.message }
-            assertEquals(1, warnings.size, "one warning for the missing anchor; got $issues")
+            assertEquals(
+                expected = 1,
+                actual = warnings.size,
+                message = "one warning for the missing anchor; got $issues",
+            )
         }
 
     /** A placement naming a piece of a text says what the id names instead of denying that it exists. */
@@ -204,32 +296,37 @@ class SlotLifecycleTest {
     fun tspan_anchor_says_what_it_names() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
-            var tick by mutableIntStateOf(0)
+            var tick by mutableIntStateOf(value = 0)
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(svg = TEXT_PIECES, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        check(tick >= 0)
-                        Slot("a", SlotPlacement.Element("name")) { Fill(Color.Red) }
-                        Slot("b", SlotPlacement.TopOfGroup("link"), geometry = { GRID_BOX }) { Fill(Color.Red) }
-                        Slot("c", SlotPlacement.Above("line")) { Fill(Color.Red) }
-                        Slot("d", SlotPlacement.Below("nowhere")) { Fill(Color.Red) }
+                        check(value = tick >= 0)
+                        Slot(key = "a", placement = SlotPlacement.Element(id = "name")) { Fill(color = Color.Red) }
+                        Slot(
+                            key = "b",
+                            placement = SlotPlacement.TopOfGroup(id = "link"),
+                            geometry = { GRID_BOX },
+                        ) { Fill(color = Color.Red) }
+                        Slot(key = "c", placement = SlotPlacement.Above(id = "line")) { Fill(color = Color.Red) }
+                        Slot(key = "d", placement = SlotPlacement.Below(id = "nowhere")) { Fill(color = Color.Red) }
                     }
                 }
             }
             waitForIdle()
-            repeat(3) {
+            repeat(times = 3) {
                 tick++
                 waitForIdle()
             }
             val reason = "which is a <tspan> or <a> inside a <text>; slots stand only on elements, such as that <text>; it places nothing"
             assertEquals(
-                listOf(
-                    "slot 'a' names element id 'name', $reason",
-                    "slot 'b' names element id 'link', $reason",
-                    "slot 'c' has no geometry and no default box for element id 'line'; it is hidden",
-                    "slot 'd' names element id 'nowhere', which does not exist; it places nothing",
-                ),
-                issues.map { it.message },
+                expected =
+                    listOf(
+                        "slot 'a' names element id 'name', $reason",
+                        "slot 'b' names element id 'link', $reason",
+                        "slot 'c' has no geometry and no default box for element id 'line'; it is hidden",
+                        "slot 'd' names element id 'nowhere', which does not exist; it places nothing",
+                    ),
+                actual = issues.map { it.message },
             )
         }
 
@@ -238,24 +335,29 @@ class SlotLifecycleTest {
     fun missing_anchor_warns_once() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
-            var tick by mutableIntStateOf(0)
+            var tick by mutableIntStateOf(value = 0)
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(svg = WITH_DEFS, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        check(tick >= 0)
-                        Slot("hidden", SlotPlacement.Above("unpainted"), geometry = { GRID_BOX }) { Fill(Color.Red) }
+                        check(value = tick >= 0)
+                        Slot(key = "hidden", placement = SlotPlacement.Above(id = "unpainted"), geometry = {
+                            GRID_BOX
+                        }) { Fill(color = Color.Red) }
                     }
                 }
             }
             waitForIdle()
-            repeat(3) {
+            repeat(times = 3) {
                 tick++
                 waitForIdle()
             }
             val warnings = issues.filter { it.severity == Severity.Warning && "unpainted" in it.message }
             assertEquals(
-                listOf("slot 'hidden' names element id 'unpainted', which is not in the painted tree; it places nothing"),
-                warnings.map { it.message },
+                expected =
+                    listOf(
+                        element = "slot 'hidden' names element id 'unpainted', which is not in the painted tree; it places nothing",
+                    ),
+                actual = warnings.map { it.message },
             )
         }
 
@@ -264,28 +366,30 @@ class SlotLifecycleTest {
     fun anchor_inside_replaced_element_warns_once() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
-            var tick by mutableIntStateOf(0)
+            var tick by mutableIntStateOf(value = 0)
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(svg = NESTED, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        check(tick >= 0)
-                        Slot("outer", SlotPlacement.Element("group")) { Fill(SlotBlue) }
-                        Slot("inner", SlotPlacement.Element("child")) { Fill(Color.Red) }
+                        check(value = tick >= 0)
+                        Slot(key = "outer", placement = SlotPlacement.Element(id = "group")) { Fill(color = SlotBlue) }
+                        Slot(key = "inner", placement = SlotPlacement.Element(id = "child")) { Fill(color = Color.Red) }
                     }
                 }
             }
             waitForIdle()
-            repeat(2) {
+            repeat(times = 2) {
                 tick++
                 waitForIdle()
             }
             val warnings = issues.filter { it.severity == Severity.Warning && "'inner'" in it.message }
             assertEquals(
-                listOf(
-                    "slot 'inner' names element id 'child', which is inside element id 'group', " +
-                        "replaced by slot 'outer'; it places nothing",
-                ),
-                warnings.map { it.message },
+                expected =
+                    listOf(
+                        element =
+                            "slot 'inner' names element id 'child', which is inside element id 'group', " +
+                                "replaced by slot 'outer'; it places nothing",
+                    ),
+                actual = warnings.map { it.message },
             )
         }
 
@@ -294,31 +398,38 @@ class SlotLifecycleTest {
     fun top_of_replaced_group_warns_once_naming_every_replacing_slot() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
-            var tick by mutableIntStateOf(0)
+            var tick by mutableIntStateOf(value = 0)
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(svg = NESTED, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        check(tick >= 0)
-                        Slot("a", SlotPlacement.Element("group")) { Fill(SlotBlue) }
-                        Slot("b", SlotPlacement.Element("group")) { Fill(SlotBlue) }
-                        Slot("top", SlotPlacement.TopOfGroup("group"), geometry = { GRID_BOX }) { Fill(Color.Red) }
-                        Slot("deep", SlotPlacement.Above("child"), geometry = { GRID_BOX }) { Fill(Color.Red) }
+                        check(value = tick >= 0)
+                        Slot(key = "a", placement = SlotPlacement.Element(id = "group")) { Fill(color = SlotBlue) }
+                        Slot(key = "b", placement = SlotPlacement.Element(id = "group")) { Fill(color = SlotBlue) }
+                        Slot(key = "top", placement = SlotPlacement.TopOfGroup(id = "group"), geometry = {
+                            GRID_BOX
+                        }) { Fill(color = Color.Red) }
+                        Slot(
+                            key = "deep",
+                            placement = SlotPlacement.Above(id = "child"),
+                            geometry = { GRID_BOX },
+                        ) { Fill(color = Color.Red) }
                     }
                 }
             }
             waitForIdle()
-            repeat(2) {
+            repeat(times = 2) {
                 tick++
                 waitForIdle()
             }
             val warnings = issues.filter { it.severity == Severity.Warning && "places nothing" in it.message }
             assertEquals(
-                listOf(
-                    "slot 'top' names element id 'group', which is replaced by slot 'a', slot 'b'; it places nothing",
-                    "slot 'deep' names element id 'child', which is inside element id 'group', " +
-                        "replaced by slot 'a', slot 'b'; it places nothing",
-                ),
-                warnings.map { it.message },
+                expected =
+                    listOf(
+                        "slot 'top' names element id 'group', which is replaced by slot 'a', slot 'b'; it places nothing",
+                        "slot 'deep' names element id 'child', which is inside element id 'group', " +
+                            "replaced by slot 'a', slot 'b'; it places nothing",
+                    ),
+                actual = warnings.map { it.message },
             )
         }
 
@@ -327,22 +438,26 @@ class SlotLifecycleTest {
     fun missing_geometry_warns_once() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
-            var tick by mutableIntStateOf(0)
+            var tick by mutableIntStateOf(value = 0)
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(svg = BASE, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        check(tick >= 0)
-                        Slot("bare", SlotPlacement.Top) { Fill(Color.Red) }
+                        check(value = tick >= 0)
+                        Slot(key = "bare", placement = SlotPlacement.Top) { Fill(color = Color.Red) }
                     }
                 }
             }
             waitForIdle()
-            repeat(3) {
+            repeat(times = 3) {
                 tick++
                 waitForIdle()
             }
             val warnings = issues.filter { it.severity == Severity.Warning && "no geometry" in it.message }
-            assertEquals(1, warnings.size, "one warning for the missing geometry; got $issues")
+            assertEquals(
+                expected = 1,
+                actual = warnings.size,
+                message = "one warning for the missing geometry; got $issues",
+            )
         }
 
     /** The skew warning fires once per slot, not on every splice. */
@@ -352,29 +467,40 @@ class SlotLifecycleTest {
             val issues = mutableListOf<SvgIssue>()
             var extra by mutableStateOf(value = false)
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(
                         svg = SKEWED,
                         modifier = Modifier.fillMaxSize(),
                         onIssue = { issues += it },
                     ) {
-                        Slot("s", SlotPlacement.Element("target")) { Fill(Color.Red) }
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "target")) { Fill(color = Color.Red) }
                         if (extra) {
-                            Slot("x", SlotPlacement.Top, geometry = { GRID_BOX }) { Fill(SlotBlue) }
+                            Slot(
+                                key = "x",
+                                placement = SlotPlacement.Top,
+                                geometry = { GRID_BOX },
+                            ) { Fill(color = SlotBlue) }
                         }
                     }
                 }
             }
             waitForIdle()
-            repeat(2) {
+            repeat(times = 2) {
                 extra = !extra
                 waitForIdle()
                 extra = !extra
                 waitForIdle()
             }
             val warnings = issues.filter { it.severity == Severity.Warning && "skew" in it.message }
-            assertEquals(1, warnings.size, "one skew warning for the one skewed slot; got $issues")
-            assertTrue(warnings.single().message.contains("'s'"), "the warning names the slot key")
+            assertEquals(
+                expected = 1,
+                actual = warnings.size,
+                message = "one skew warning for the one skewed slot; got $issues",
+            )
+            assertTrue(
+                actual = warnings.single().message.contains(other = "'s'"),
+                message = "the warning names the slot key",
+            )
         }
 }
 
@@ -402,12 +528,22 @@ private const val TEXT_PIECES =
         """<text id="line" y="50"><a id="link" href="#x">To</a>""" +
         """<textPath href="#curve">Dear <tspan>you, <tspan id="name">Ada</tspan></tspan></textPath></text></svg>"""
 
-private val GRID_BOX = SlotGeometry(Rect(10f, 10f, 80f, 80f))
+private val GRID_BOX = SlotGeometry(box = Rect(x = 10f, y = 10f, width = 80f, height = 80f))
 
 private fun cell(
     column: Int,
     row: Int,
-): SlotGeometry = SlotGeometry(Rect(column * CELL + CELL_INSET, row * CELL + CELL_INSET, CELL - 2 * CELL_INSET, CELL - 2 * CELL_INSET))
+): SlotGeometry =
+    SlotGeometry(
+        box =
+            Rect(
+                x = column * CELL + CELL_INSET,
+                y = row * CELL + CELL_INSET,
+                width =
+                    CELL - 2 * CELL_INSET,
+                height = CELL - 2 * CELL_INSET,
+            ),
+    )
 
 private fun cellColor(
     column: Int,
@@ -421,8 +557,15 @@ private fun RememberedIdentity(
     identities: MutableMap<String, Any>,
 ) {
     val identity = remember { Any() }
-    assertSame(identities.getOrPut(name) { identity }, identity, "slot '$name' lost its remembered state")
-    Fill(Color.Red)
+    assertSame(
+        expected =
+            identities.getOrPut(key = name) {
+                identity
+            },
+        actual = identity,
+        message = "slot '$name' lost its remembered state",
+    )
+    Fill(color = Color.Red)
 }
 
 /** [whenTrue] if [condition] holds, else [whenFalse]. */

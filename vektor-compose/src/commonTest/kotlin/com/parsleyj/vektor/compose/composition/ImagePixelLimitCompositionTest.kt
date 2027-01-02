@@ -26,21 +26,23 @@ class ImagePixelLimitCompositionTest {
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
             val reads = mutableListOf<String>()
-            val document = VektorParser.parse(OUTER).doc
-            val resolver = resolver(reads)
+            val document = VektorParser.parse(xml = OUTER).doc
+            val resolver = resolver(reads = reads)
             setContent {
                 Vektor(
-                    document,
-                    Modifier.size(100.dp).testTag("drawing"),
+                    document = document,
+                    modifier = Modifier.size(size = 100.dp).testTag(tag = "drawing"),
                     assetResolver = resolver,
-                    imageDecoder = DefaultImageDecoder.withMaxPixels(2),
+                    imageDecoder = DefaultImageDecoder.withMaxPixels(maxPixels = 2),
                     onIssue = issues::add,
                 ) {}
             }
             waitForIdle()
-            assertEquals(1, issues.count { it.message.contains("decoder limit") })
-            assertTrue(reads.contains("inside"))
-            pixels("drawing").assertColorAt(75f, 50f, Color.Green, 0.1f, "nested svg")
+            assertEquals(expected = 1, actual = issues.count { it.message.contains(other = "decoder limit") })
+            assertTrue(actual = reads.contains(element = "inside"))
+            pixels(
+                tag = "drawing",
+            ).assertColorAt(x = 75f, y = 50f, expected = Color.Green, tolerance = 0.1f, what = "nested svg")
         }
 
     @Test
@@ -48,19 +50,21 @@ class ImagePixelLimitCompositionTest {
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
             val reads = mutableListOf<String>()
-            val resolver = resolver(reads)
+            val resolver = resolver(reads = reads)
             setContent {
                 Vektor(
-                    OUTER,
-                    Modifier.size(100.dp).testTag("drawing"),
+                    svg = OUTER,
+                    modifier = Modifier.size(size = 100.dp).testTag(tag = "drawing"),
                     assetResolver = resolver,
-                    imageDecoder = DefaultImageDecoder.withMaxPixels(2),
+                    imageDecoder = DefaultImageDecoder.withMaxPixels(maxPixels = 2),
                     onIssue = issues::add,
                 ) {}
             }
             waitForIdle()
-            assertEquals(1, issues.count { it.message.contains("decoder limit") })
-            pixels("drawing").assertColorAt(75f, 50f, Color.Green, 0.1f, "nested svg")
+            assertEquals(expected = 1, actual = issues.count { it.message.contains(other = "decoder limit") })
+            pixels(
+                tag = "drawing",
+            ).assertColorAt(x = 75f, y = 50f, expected = Color.Green, tolerance = 0.1f, what = "nested svg")
         }
 
     @Test
@@ -68,21 +72,27 @@ class ImagePixelLimitCompositionTest {
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
             val reads = mutableListOf<String>()
-            val document = VektorParser.parse(OUTER).doc
-            val resolver = resolver(reads)
+            val document = VektorParser.parse(xml = OUTER).doc
+            val resolver = resolver(reads = reads)
             setContent {
                 val painter =
                     rememberSvgPainter(
-                        document,
+                        document = document,
                         assetResolver = resolver,
-                        imageDecoder = DefaultImageDecoder.withMaxPixels(2),
+                        imageDecoder = DefaultImageDecoder.withMaxPixels(maxPixels = 2),
                     ) { issues += it }
-                Image(painter, contentDescription = null, modifier = Modifier.size(100.dp).testTag("drawing"))
+                Image(
+                    painter = painter,
+                    contentDescription = null,
+                    modifier = Modifier.size(size = 100.dp).testTag(tag = "drawing"),
+                )
             }
             waitForIdle()
-            assertEquals(1, issues.count { it.message.contains("decoder limit") })
-            assertTrue(reads.contains("inside"))
-            pixels("drawing").assertColorAt(75f, 50f, Color.Green, 0.1f, "nested svg")
+            assertEquals(expected = 1, actual = issues.count { it.message.contains(other = "decoder limit") })
+            assertTrue(actual = reads.contains(element = "inside"))
+            pixels(
+                tag = "drawing",
+            ).assertColorAt(x = 75f, y = 50f, expected = Color.Green, tolerance = 0.1f, what = "nested svg")
         }
 }
 
@@ -97,7 +107,7 @@ private const val SMALL_PNG: String =
 
 private fun resolver(reads: MutableList<String>): AssetResolver =
     AssetResolver { href ->
-        reads.add(href)
+        reads.add(element = href)
         if (href == "svg") {
             INNER.encodeToByteArray()
         } else {
@@ -107,6 +117,6 @@ private fun resolver(reads: MutableList<String>): AssetResolver =
                 } else {
                     SMALL_PNG
                 }
-            DataUriAssetResolver().resolve(data)
+            DataUriAssetResolver().resolve(href = data)
         }
     }

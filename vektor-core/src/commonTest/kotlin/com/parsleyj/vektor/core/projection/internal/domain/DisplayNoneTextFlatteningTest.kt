@@ -27,17 +27,23 @@ class DisplayNoneTextFlatteningTest {
             persistentListOf(
                 SvgTextRun.Tspan(
                     style = Style(display = Display.None),
-                    runs = persistentListOf(SvgTextRun.Text("hidden")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "hidden")),
                 ),
                 SvgTextRun.Tspan(
-                    runs = persistentListOf(SvgTextRun.Text("visible")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "visible")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = Style.INITIAL,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
         assertEquals(
-            listOf("visible"),
-            out.map { it.content },
-            "display:none tspan must be dropped from flattened runs; got ${out.map { it.content }}",
+            expected = listOf(element = "visible"),
+            actual = out.map { it.content },
+            message = "display:none tspan must be dropped from flattened runs; got ${out.map { it.content }}",
         )
     }
 }

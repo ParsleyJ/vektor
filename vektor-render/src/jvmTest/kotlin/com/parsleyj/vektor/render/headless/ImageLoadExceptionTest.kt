@@ -1,13 +1,12 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.RasterFontResolver
+import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.ImageFormat
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -20,6 +19,7 @@ import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
@@ -38,146 +38,270 @@ import kotlin.test.assertNull
  */
 class ImageLoadExceptionTest {
     private val cache = InMemoryDocumentProjectionCache()
-    private val rasterizer = VektorRasterizer(VektorParser.Default, VektorPipeline.Default, ComposeCanvasRenderer(), cache)
+    private val rasterizer =
+        VektorRasterizer(
+            parser = VektorParser.Default,
+            pipeline = VektorPipeline.Default,
+            treeRenderer = ComposeCanvasRenderer(),
+            projectionCache = cache,
+        )
 
     @Test
     fun `every entry point draws the rest and warns once`() {
         val offline = AssetResolver { throw IOException("offline") }
-        val doc = parsed(PICTURE_AND_RECT)
+        val doc = parsed(svg = PICTURE_AND_RECT)
         val entryPoints =
             mapOf<String, suspend (onIssue: (SvgIssue) -> Unit) -> Unit>(
-                "rasterize" to { rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = offline, onIssue = it) },
-                "rasterizeTo" to { rasterizer.rasterizeTo(doc, PixelSize(SIZE.width, SIZE.height), ImageFormat.PNG, assetResolver = offline, onIssue = it) },
-                "rasterizeToPng" to { rasterizer.rasterizeToPng(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = offline, onIssue = it) },
-                "rasterizeSvg" to { rasterizer.rasterizeSvg(PICTURE_AND_RECT, PixelSize(SIZE.width, SIZE.height), assetResolver = offline, onIssue = it) },
+                "rasterize" to
+                    {
+                        rasterizer.rasterize(
+                            document = doc,
+                            size = PixelSize(width = SIZE.width, height = SIZE.height),
+                            assetResolver = offline,
+                            onIssue = it,
+                        )
+                    },
+                "rasterizeTo" to
+                    {
+                        rasterizer.rasterizeTo(
+                            document = doc,
+                            size = PixelSize(width = SIZE.width, height = SIZE.height),
+                            format = ImageFormat.PNG,
+                            assetResolver = offline,
+                            onIssue = it,
+                        )
+                    },
+                "rasterizeToPng" to
+                    {
+                        rasterizer.rasterizeToPng(
+                            document = doc,
+                            size = PixelSize(width = SIZE.width, height = SIZE.height),
+                            assetResolver = offline,
+                            onIssue = it,
+                        )
+                    },
+                "rasterizeSvg" to
+                    {
+                        rasterizer.rasterizeSvg(
+                            xml = PICTURE_AND_RECT,
+                            size = PixelSize(width = SIZE.width, height = SIZE.height),
+                            assetResolver = offline,
+                            onIssue = it,
+                        )
+                    },
                 "rasterizeSvgTo" to {
-                    rasterizer.rasterizeSvgTo(PICTURE_AND_RECT, PixelSize(SIZE.width, SIZE.height), ImageFormat.PNG, assetResolver = offline, onIssue = it)
+                    rasterizer.rasterizeSvgTo(
+                        xml = PICTURE_AND_RECT,
+                        size = PixelSize(width = SIZE.width, height = SIZE.height),
+                        format = ImageFormat.PNG,
+                        assetResolver = offline,
+                        onIssue = it,
+                    )
                 },
-                "prepareSvg" to { rasterizer.prepareSvg(doc, offline, it) },
+                "prepareSvg" to { rasterizer.prepareSvg(document = doc, resolver = offline, onIssue = it) },
             )
         for (entryPoint in entryPoints) {
             val issues = mutableListOf<SvgIssue>()
             runBlocking { entryPoint.value { issues += it } }
-            assertEquals(listOf(OFFLINE_WARNING), issues.unresolved(), entryPoint.key)
+            assertEquals(
+                expected = listOf(element = OFFLINE_WARNING),
+                actual = issues.unresolved(),
+                message = entryPoint.key,
+            )
         }
     }
 
     @Test
     fun `a failed picture is asked for again until it works and is then remembered`() {
         val resolver = FlakyResolver(failures = 2)
-        val doc = parsed(PICTURE_AND_RECT)
+        val doc = parsed(svg = PICTURE_AND_RECT)
 
-        repeat(2) {
-            assertPicture(doc, resolver, expected = Color.White, warnings = listOf(OFFLINE_WARNING))
+        repeat(times = 2) {
+            assertPicture(
+                doc = doc,
+                resolver = resolver,
+                expected = Color.White,
+                warnings = listOf(element = OFFLINE_WARNING),
+            )
         }
-        assertPicture(doc, resolver, expected = Color.Red, warnings = emptyList())
-        assertPicture(doc, resolver, expected = Color.Red, warnings = emptyList())
-        assertEquals(3, resolver.calls, "the complete drawing comes from the cache")
+        assertPicture(doc = doc, resolver = resolver, expected = Color.Red, warnings = emptyList())
+        assertPicture(doc = doc, resolver = resolver, expected = Color.Red, warnings = emptyList())
+        assertEquals(expected = 3, actual = resolver.calls, message = "the complete drawing comes from the cache")
     }
 
     @Test
     fun `a failed picture inside an SVG picture warns and is asked for again`() {
         val resolver = FlakyResolver(failures = 1)
-        val doc = parsed(svgPicture(PICTURE_AND_RECT))
+        val doc = parsed(svg = svgPicture(svg = PICTURE_AND_RECT))
 
-        assertPicture(doc, resolver, expected = Color.White, warnings = listOf(OFFLINE_WARNING))
-        assertPicture(doc, resolver, expected = Color.Red, warnings = emptyList())
-        assertPicture(doc, resolver, expected = Color.Red, warnings = emptyList())
-        assertEquals(2, resolver.calls, "the complete drawing comes from the cache")
+        assertPicture(
+            doc = doc,
+            resolver = resolver,
+            expected = Color.White,
+            warnings = listOf(element = OFFLINE_WARNING),
+        )
+        assertPicture(doc = doc, resolver = resolver, expected = Color.Red, warnings = emptyList())
+        assertPicture(doc = doc, resolver = resolver, expected = Color.Red, warnings = emptyList())
+        assertEquals(expected = 2, actual = resolver.calls, message = "the complete drawing comes from the cache")
     }
 
     @Test
     fun `a failed picture two SVG pictures deep warns once and is asked for again`() {
         val resolver = FlakyResolver(failures = 1)
-        val doc = parsed(svgPicture(svgPicture(PICTURE_AND_RECT)))
+        val doc = parsed(svg = svgPicture(svg = svgPicture(svg = PICTURE_AND_RECT)))
 
-        assertPicture(doc, resolver, expected = Color.White, warnings = listOf(OFFLINE_WARNING))
-        assertPicture(doc, resolver, expected = Color.Red, warnings = emptyList())
+        assertPicture(
+            doc = doc,
+            resolver = resolver,
+            expected = Color.White,
+            warnings = listOf(element = OFFLINE_WARNING),
+        )
+        assertPicture(doc = doc, resolver = resolver, expected = Color.Red, warnings = emptyList())
     }
 
     @Test
     fun `only the failed picture inside an SVG picture is reported`() {
         // The unknown paint server warns inside the nested document; such issues stay dropped.
-        val nested = PICTURE_AND_RECT.replace("lime", "url(#missing) lime")
-        val doc = parsed(svgPicture(nested))
+        val nested = PICTURE_AND_RECT.replace(oldValue = "lime", newValue = "url(#missing) lime")
+        val doc = parsed(svg = svgPicture(svg = nested))
         val issues = mutableListOf<SvgIssue>()
-        runBlocking { rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = FlakyResolver(failures = 1), onIssue = { issues += it }) }
-        assertEquals(listOf(OFFLINE_WARNING), issues.map { it.message })
+        runBlocking {
+            rasterizer.rasterize(
+                document = doc,
+                size =
+                    PixelSize(
+                        width = SIZE.width,
+                        height = SIZE.height,
+                    ),
+                assetResolver = FlakyResolver(failures = 1),
+                onIssue = {
+                    issues +=
+                        it
+                },
+            )
+        }
+        assertEquals(expected = listOf(element = OFFLINE_WARNING), actual = issues.map { it.message })
     }
 
     @Test
     fun `a timeout inside the resolver leaves the picture out and is not remembered`() {
         val resolver = FlakyResolver(failures = 1) { withTimeout(timeMillis = 5) { awaitCancellation() } }
-        val doc = parsed(PICTURE_AND_RECT)
+        val doc = parsed(svg = PICTURE_AND_RECT)
 
         assertPicture(
-            doc,
-            resolver,
+            doc = doc,
+            resolver = resolver,
             expected = Color.White,
-            warnings = listOf("image href 'logo.png' did not resolve (Timed out waiting for 5 ms); leaving unresolved"),
+            warnings =
+                listOf(
+                    element = "image href 'logo.png' did not resolve (Timed out waiting for 5 ms); leaving unresolved",
+                ),
         )
-        assertPicture(doc, resolver, expected = Color.Red, warnings = emptyList())
+        assertPicture(doc = doc, resolver = resolver, expected = Color.Red, warnings = emptyList())
     }
 
     @Test
     fun `a timeout around the call ends it without a warning and stores nothing`() {
         val waiting = AssetResolver { awaitCancellation() }
-        val doc = parsed(PICTURE_AND_RECT)
+        val doc = parsed(svg = PICTURE_AND_RECT)
         val issues = mutableListOf<SvgIssue>()
         assertFailsWith<TimeoutCancellationException> {
             runBlocking {
-                withTimeout(timeMillis = 50) { rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = waiting, onIssue = { issues += it }) }
+                withTimeout(timeMillis = 50) {
+                    rasterizer.rasterize(
+                        document = doc,
+                        size =
+                            PixelSize(
+                                width = SIZE.width,
+                                height = SIZE.height,
+                            ),
+                        assetResolver = waiting,
+                        onIssue = {
+                            issues +=
+                                it
+                        },
+                    )
+                }
             }
         }
-        assertEquals(emptyList(), issues)
-        assertNull(cache.get(DocProjectionKey(doc, waiting, viewport = null)))
+        assertEquals(expected = emptyList(), actual = issues)
+        assertNull(actual = cache.get(key = DocProjectionKey(document = doc, resolverToken = waiting, viewport = null)))
     }
 
     @Test
     fun `a decoder that throws is tried again until it works and the drawing is then remembered`() {
         val decoder = FlakyDecoder()
         val resolver = FlakyResolver(failures = 0)
-        val doc = parsed(PICTURE_AND_RECT)
+        val doc = parsed(svg = PICTURE_AND_RECT)
         val issues = mutableListOf<SvgIssue>()
 
         runBlocking {
-            repeat(3) {
-                rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = resolver, imageDecoder = decoder, onIssue = { issues += it })
+            repeat(times = 3) {
+                rasterizer.rasterize(
+                    document = doc,
+                    size =
+                        PixelSize(
+                            width = SIZE.width,
+                            height = SIZE.height,
+                        ),
+                    assetResolver = resolver,
+                    imageDecoder = decoder,
+                    onIssue = {
+                        issues +=
+                            it
+                    },
+                )
             }
         }
         assertEquals(
-            listOf("image href 'logo.png' resolved but did not decode (bad data); leaving unresolved"),
-            issues.undecoded(),
+            expected =
+                listOf(
+                    element = "image href 'logo.png' resolved but did not decode (bad data); leaving unresolved",
+                ),
+            actual = issues.undecoded(),
         )
-        assertEquals(2, decoder.calls, "the complete drawing comes from the cache")
+        assertEquals(expected = 2, actual = decoder.calls, message = "the complete drawing comes from the cache")
     }
 
     @Test
     fun `an SVG picture whose own drawing throws is left out and tried again`() {
-        assertBrokenPictureLeftOut(parsed(PICTURE_AND_RECT))
+        assertBrokenPictureLeftOut(doc = parsed(svg = PICTURE_AND_RECT))
     }
 
     @Test
     fun `an SVG picture whose drawing throws inside another SVG picture warns once and is tried again`() {
-        assertBrokenPictureLeftOut(parsed(svgPicture(PICTURE_AND_RECT)))
+        assertBrokenPictureLeftOut(doc = parsed(svg = svgPicture(svg = PICTURE_AND_RECT)))
     }
 
     private fun assertBrokenPictureLeftOut(doc: SvgDocument) {
         val resolver = FlakyResolver(failures = 0, picture = BROKEN_SVG.encodeToByteArray())
-        repeat(2) {
+        repeat(times = 2) {
             val result =
                 runBlocking {
-                    rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), background = ArgbColor.WHITE, assetResolver = resolver, fontResolver = BROKEN_FONTS)
+                    rasterizer.rasterize(
+                        document = doc,
+                        size = PixelSize(width = SIZE.width, height = SIZE.height),
+                        background = ArgbColor.WHITE,
+                        assetResolver = resolver,
+                        fontResolver = BROKEN_FONTS,
+                    )
                 }
             val pixels = result.bitmap.toRasterPixelMap()
-            assertEquals(Color.White, pixels[16, 32], "the picture, on the left")
-            assertEquals(Color.Green, pixels[48, 32], "the rest of the drawing, on the right")
+            assertEquals(expected = Color.White, actual = pixels[16, 32], message = "the picture, on the left")
             assertEquals(
-                listOf("image href 'logo.png' resolved but did not decode (no font); leaving unresolved"),
-                result.issues.undecoded(),
+                expected = Color.Green,
+                actual = pixels[48, 32],
+                message = "the rest of the drawing, on the right",
+            )
+            assertEquals(
+                expected =
+                    listOf(
+                        element = "image href 'logo.png' resolved but did not decode (no font); leaving unresolved",
+                    ),
+                actual = result.issues.undecoded(),
             )
         }
-        assertEquals(2, resolver.calls, "the incomplete drawing is not remembered")
+        assertEquals(expected = 2, actual = resolver.calls, message = "the incomplete drawing is not remembered")
     }
 
     private fun assertPicture(
@@ -189,17 +313,30 @@ class ImageLoadExceptionTest {
         val live = mutableListOf<SvgIssue>()
         val result =
             runBlocking {
-                rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), background = ArgbColor.WHITE, assetResolver = resolver, onIssue = { live += it })
+                rasterizer.rasterize(
+                    document = doc,
+                    size =
+                        PixelSize(
+                            width = SIZE.width,
+                            height = SIZE.height,
+                        ),
+                    background = ArgbColor.WHITE,
+                    assetResolver = resolver,
+                    onIssue = {
+                        live +=
+                            it
+                    },
+                )
             }
         val pixels = result.bitmap.toRasterPixelMap()
-        assertEquals(expected, pixels[16, 32], "the picture, on the left")
-        assertEquals(Color.Green, pixels[48, 32], "the rest of the drawing, on the right")
-        assertEquals(warnings, live.unresolved())
-        assertEquals(live, result.issues)
+        assertEquals(expected = expected, actual = pixels[16, 32], message = "the picture, on the left")
+        assertEquals(expected = Color.Green, actual = pixels[48, 32], message = "the rest of the drawing, on the right")
+        assertEquals(expected = warnings, actual = live.unresolved())
+        assertEquals(expected = live, actual = result.issues)
     }
 }
 
-private val SIZE = IntSize(64, 64)
+private val SIZE = IntSize(width = 64, height = 64)
 
 private const val OFFLINE_WARNING = "image href 'logo.png' did not resolve (offline); leaving unresolved"
 
@@ -218,7 +355,7 @@ private const val BROKEN_SVG =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="8" height="8">""" +
         """<rect width="8" height="8" fill="red"/><text y="8" font-size="2" font-family="Brand">a</text></svg>"""
 
-private val BROKEN_FONTS = RasterFontResolver { _, _, _ -> error("no font") }
+private val BROKEN_FONTS = RasterFontResolver { _, _, _ -> error(message = "no font") }
 
 /** A document whose only content is [svg] as a full-size picture. */
 private fun svgPicture(svg: String): String {
@@ -227,7 +364,7 @@ private fun svgPicture(svg: String): String {
         """<image href="data:image/svg+xml;base64,$data" width="64" height="64"/></svg>"""
 }
 
-private fun parsed(svg: String): SvgDocument = runBlocking { VektorParser.parse(svg).doc }
+private fun parsed(svg: String): SvgDocument = runBlocking { VektorParser.parse(xml = svg).doc }
 
 private fun List<SvgIssue>.unresolved(): List<String> = map { it.message }.filter { "did not resolve" in it }
 
@@ -240,8 +377,8 @@ private class FlakyDecoder : ImageDecoder {
 
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
         calls++
-        check(calls > 1) { "bad data" }
-        return DefaultImageDecoder.decode(bytes)
+        check(value = calls > 1) { "bad data" }
+        return DefaultImageDecoder.decode(bytes = bytes)
     }
 }
 
@@ -255,8 +392,8 @@ private class FlakyResolver(
         private set
 
     override suspend fun resolve(href: String): ByteArray {
-        if (href.startsWith("data:")) {
-            return Base64.getDecoder().decode(href.substringAfter(','))
+        if (href.startsWith(prefix = "data:")) {
+            return Base64.getDecoder().decode(href.substringAfter(delimiter = ','))
         }
         calls++
         if (calls <= failures) {

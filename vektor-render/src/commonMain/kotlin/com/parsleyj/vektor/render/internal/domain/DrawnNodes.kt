@@ -19,19 +19,19 @@ internal fun List<Renderable>.forEachDrawnNode(action: (Renderable) -> Unit) {
         action(node)
         when (node) {
             is PathLike -> {
-                node.fill.forEachTileNode(action)
-                node.stroke?.paint?.forEachTileNode(action)
+                node.fill.forEachTileNode(action = action)
+                node.stroke?.paint?.forEachTileNode(action = action)
             }
 
             is Container -> {
-                node.viewportFill?.forEachTileNode(action)
+                node.viewportFill?.forEachTileNode(action = action)
             }
 
             is TextLike -> {
                 node.runs
                     .flatMap { it.style.paints() }
                     .distinct()
-                    .forEach { it.forEachTileNode(action) }
+                    .forEach { it.forEachTileNode(action = action) }
             }
 
             is ImageLike,
@@ -50,7 +50,7 @@ internal fun ResolvedTextStyle.paints(): List<ResolvedPaint> =
 private fun ResolvedPaint.forEachTileNode(action: (Renderable) -> Unit) {
     when (this) {
         is ResolvedPaint.Pattern -> {
-            tile.forEachDrawnNode(action)
+            tile.forEachDrawnNode(action = action)
         }
 
         ResolvedPaint.None,

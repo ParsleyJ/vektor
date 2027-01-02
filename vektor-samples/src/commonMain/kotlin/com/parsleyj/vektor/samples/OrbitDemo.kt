@@ -45,7 +45,7 @@ private const val ORBIT_MARS_CSS = "#e4572e"
 private const val ORBIT_RING_CSS = "#888899"
 private const val SPEED_LABEL = "Speed"
 
-private val ORBIT_CENTRE: Point = Point(ANIMATED_CANVAS_CENTRE, ANIMATED_CANVAS_CENTRE)
+private val ORBIT_CENTRE: Point = Point(x = ANIMATED_CANVAS_CENTRE, y = ANIMATED_CANVAS_CENTRE)
 
 /**
  * **Orbit & hierarchy** demo: an earth group orbits the sun and carries its
@@ -55,17 +55,17 @@ private val ORBIT_CENTRE: Point = Point(ANIMATED_CANVAS_CENTRE, ANIMATED_CANVAS_
  */
 @Composable
 internal fun OrbitHierarchyDemo() {
-    var scene by remember { mutableStateOf(buildOrbitScene()) }
-    var phase by remember { mutableFloatStateOf(0f) }
+    var scene by remember { mutableStateOf(value = buildOrbitScene()) }
+    var phase by remember { mutableFloatStateOf(value = 0f) }
     var playing by remember { mutableStateOf(value = true) }
-    var speed by remember { mutableFloatStateOf(ORBIT_SPEED_DEFAULT) }
+    var speed by remember { mutableFloatStateOf(value = ORBIT_SPEED_DEFAULT) }
     PlaybackFrames(playing = playing) { delta ->
-        phase = advancePhase(phase, delta, speed)
-        scene = applyOrbitFrame(scene, phase)
+        phase = advancePhase(phase = phase, deltaSeconds = delta, speed = speed)
+        scene = applyOrbitFrame(scene = scene, phase = phase)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(ANIMATED_CONTROL_GAP_DP.dp)) {
-        AnimatedCanvas(scene.doc)
-        SvgSourceBox(scene.doc)
+    Column(verticalArrangement = Arrangement.spacedBy(space = ANIMATED_CONTROL_GAP_DP.dp)) {
+        AnimatedCanvas(doc = scene.doc)
+        SvgSourceBox(document = scene.doc)
         PlayPauseButton(playing = playing) { playing = !playing }
         Text(text = SPEED_LABEL)
         Slider(
@@ -85,17 +85,18 @@ private class OrbitScene(
 )
 
 private fun buildOrbitScene(): OrbitScene {
-    val ringStyle = Style(stroke = Paint.Solid(color(ORBIT_RING_CSS)), strokeWidth = 1f, fill = Paint.None)
-    val earthPosition = orbitPoint(ORBIT_CENTRE, ORBIT_EARTH_ORBIT_RADIUS, 0f)
-    val moonPosition = orbitPoint(earthPosition, ORBIT_MOON_ORBIT_RADIUS, 0f)
-    val marsPosition = orbitPoint(ORBIT_CENTRE, ORBIT_MARS_ORBIT_RADIUS, 0f)
+    val ringStyle =
+        Style(stroke = Paint.Solid(color = color(css = ORBIT_RING_CSS)), strokeWidth = 1f, fill = Paint.None)
+    val earthPosition = orbitPoint(centre = ORBIT_CENTRE, radius = ORBIT_EARTH_ORBIT_RADIUS, angle = 0f)
+    val moonPosition = orbitPoint(centre = earthPosition, radius = ORBIT_MOON_ORBIT_RADIUS, angle = 0f)
+    val marsPosition = orbitPoint(centre = ORBIT_CENTRE, radius = ORBIT_MARS_ORBIT_RADIUS, angle = 0f)
 
     val sun =
         Build.circle(
             cx = ORBIT_CENTRE.x,
             cy = ORBIT_CENTRE.y,
             r = ORBIT_SUN_RADIUS,
-            style = Style(fill = Paint.Solid(color(ORBIT_SUN_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = ORBIT_SUN_CSS))),
         )
     val earthOrbit =
         Build.circle(cx = ORBIT_CENTRE.x, cy = ORBIT_CENTRE.y, r = ORBIT_EARTH_ORBIT_RADIUS, style = ringStyle)
@@ -108,21 +109,21 @@ private fun buildOrbitScene(): OrbitScene {
             cx = earthPosition.x,
             cy = earthPosition.y,
             r = ORBIT_EARTH_RADIUS,
-            style = Style(fill = Paint.Solid(color(ORBIT_EARTH_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = ORBIT_EARTH_CSS))),
         )
     val moonBody =
         Build.circle(
             cx = moonPosition.x,
             cy = moonPosition.y,
             r = ORBIT_MOON_RADIUS,
-            style = Style(fill = Paint.Solid(color(ORBIT_MOON_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = ORBIT_MOON_CSS))),
         )
     val marsBody =
         Build.circle(
             cx = marsPosition.x,
             cy = marsPosition.y,
             r = ORBIT_MARS_RADIUS,
-            style = Style(fill = Paint.Solid(color(ORBIT_MARS_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = ORBIT_MARS_CSS))),
         )
     val moonGroup = Build.g(children = persistentListOf<SvgNode>(moonBody))
     val earthGroup =
@@ -130,12 +131,18 @@ private fun buildOrbitScene(): OrbitScene {
     val marsGroup = Build.g(children = persistentListOf<SvgNode>(marsBody))
     val root =
         Build.svg(
-            viewBox = Rect(0f, 0f, ANIMATED_CANVAS_SIZE, ANIMATED_CANVAS_SIZE),
+            viewBox = Rect(x = 0f, y = 0f, width = ANIMATED_CANVAS_SIZE, height = ANIMATED_CANVAS_SIZE),
             children = persistentListOf<SvgNode>(earthOrbit, marsOrbit, sun, earthGroup, marsGroup),
         )
     return applyOrbitFrame(
-        OrbitScene(Build.document(root), earthGroup.nodeId, moonGroup.nodeId, marsGroup.nodeId),
-        0f,
+        scene =
+            OrbitScene(
+                doc = Build.document(root = root),
+                earthGroupId = earthGroup.nodeId,
+                moonGroupId = moonGroup.nodeId,
+                marsGroupId = marsGroup.nodeId,
+            ),
+        phase = 0f,
     )
 }
 
@@ -143,25 +150,41 @@ private fun applyOrbitFrame(
     scene: OrbitScene,
     phase: Float,
 ): OrbitScene {
-    val earthPosition = orbitPoint(ORBIT_CENTRE, ORBIT_EARTH_ORBIT_RADIUS, 0f)
+    val earthPosition = orbitPoint(centre = ORBIT_CENTRE, radius = ORBIT_EARTH_ORBIT_RADIUS, angle = 0f)
     val doc =
         scene.doc
             .set(
-                scene.earthGroupId,
-                Attributes.Transform,
-                Affine.rotate(orbitAngleRadians(phase, ORBIT_EARTH_PERIOD_SECONDS), ORBIT_CENTRE.x, ORBIT_CENTRE.y),
+                id = scene.earthGroupId,
+                attr = Attributes.Transform,
+                value =
+                    Affine.rotate(
+                        radians = orbitAngleRadians(phase = phase, periodSeconds = ORBIT_EARTH_PERIOD_SECONDS),
+                        cx = ORBIT_CENTRE.x,
+                        cy = ORBIT_CENTRE.y,
+                    ),
             ).set(
-                scene.moonGroupId,
-                Attributes.Transform,
-                Affine.rotate(
-                    orbitAngleRadians(phase, ORBIT_MOON_PERIOD_SECONDS),
-                    earthPosition.x,
-                    earthPosition.y,
-                ),
+                id = scene.moonGroupId,
+                attr = Attributes.Transform,
+                value =
+                    Affine.rotate(
+                        radians = orbitAngleRadians(phase = phase, periodSeconds = ORBIT_MOON_PERIOD_SECONDS),
+                        cx = earthPosition.x,
+                        cy = earthPosition.y,
+                    ),
             ).set(
-                scene.marsGroupId,
-                Attributes.Transform,
-                Affine.rotate(orbitAngleRadians(phase, ORBIT_MARS_PERIOD_SECONDS), ORBIT_CENTRE.x, ORBIT_CENTRE.y),
+                id = scene.marsGroupId,
+                attr = Attributes.Transform,
+                value =
+                    Affine.rotate(
+                        radians = orbitAngleRadians(phase = phase, periodSeconds = ORBIT_MARS_PERIOD_SECONDS),
+                        cx = ORBIT_CENTRE.x,
+                        cy = ORBIT_CENTRE.y,
+                    ),
             )
-    return OrbitScene(doc, scene.earthGroupId, scene.moonGroupId, scene.marsGroupId)
+    return OrbitScene(
+        doc = doc,
+        earthGroupId = scene.earthGroupId,
+        moonGroupId = scene.moonGroupId,
+        marsGroupId = scene.marsGroupId,
+    )
 }

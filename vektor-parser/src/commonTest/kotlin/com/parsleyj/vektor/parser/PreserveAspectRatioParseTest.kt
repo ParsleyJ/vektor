@@ -28,39 +28,39 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `svg preserveAspectRatio attribute is parsed and stored on the root`() =
         runTest {
-            val result = VektorParser.parse("""<svg preserveAspectRatio="xMaxYMax slice"/>""")
+            val result = VektorParser.parse(xml = """<svg preserveAspectRatio="xMaxYMax slice"/>""")
             assertEquals(
-                PreserveAspectRatio(ParAlignment.XMAX_YMAX, MeetOrSlice.SLICE),
-                result.doc.root.preserveAspectRatio,
-                "parsed value must be xMaxYMax SLICE",
+                expected = PreserveAspectRatio(align = ParAlignment.XMAX_YMAX, meetOrSlice = MeetOrSlice.SLICE),
+                actual = result.doc.root.preserveAspectRatio,
+                message = "parsed value must be xMaxYMax SLICE",
             )
-            assertTrue(result.issues.isEmpty(), "no issues expected for a valid attribute value")
+            assertTrue(actual = result.issues.isEmpty(), message = "no issues expected for a valid attribute value")
         }
 
     /** @covers SVG11.7.8.01 */
     @Test
     fun `svg without preserveAspectRatio attribute defaults to xMidYMid meet`() =
         runTest {
-            val result = VektorParser.parse("""<svg viewBox="0 0 100 100"/>""")
+            val result = VektorParser.parse(xml = """<svg viewBox="0 0 100 100"/>""")
             assertEquals(
-                PreserveAspectRatio.DEFAULT,
-                result.doc.root.preserveAspectRatio,
-                "absent attribute must produce the SVG spec default",
+                expected = PreserveAspectRatio.DEFAULT,
+                actual = result.doc.root.preserveAspectRatio,
+                message = "absent attribute must produce the SVG spec default",
             )
         }
 
     @Test
     fun `svg with invalid preserveAspectRatio value falls back to DEFAULT and records a warning`() =
         runTest {
-            val result = VektorParser.parse("""<svg preserveAspectRatio="not-a-value"/>""")
+            val result = VektorParser.parse(xml = """<svg preserveAspectRatio="not-a-value"/>""")
             assertEquals(
-                PreserveAspectRatio.DEFAULT,
-                result.doc.root.preserveAspectRatio,
-                "invalid value must fall back to DEFAULT",
+                expected = PreserveAspectRatio.DEFAULT,
+                actual = result.doc.root.preserveAspectRatio,
+                message = "invalid value must fall back to DEFAULT",
             )
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning && "preserveAspectRatio" in it.message },
-                "expected a Warning mentioning preserveAspectRatio; got ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Warning && "preserveAspectRatio" in it.message },
+                message = "expected a Warning mentioning preserveAspectRatio; got ${result.issues}",
             )
         }
 
@@ -68,10 +68,10 @@ class PreserveAspectRatioParseTest {
     fun `xMidYMid with no meet-or-slice token parses as MEET`() =
         runTest {
             // SVG spec: the meetOrSlice token is optional; omitting it defaults to meet.
-            val result = VektorParser.parse("""<svg preserveAspectRatio="xMidYMid"/>""")
+            val result = VektorParser.parse(xml = """<svg preserveAspectRatio="xMidYMid"/>""")
             assertEquals(
-                PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.MEET),
-                result.doc.root.preserveAspectRatio,
+                expected = PreserveAspectRatio(align = ParAlignment.XMID_YMID, meetOrSlice = MeetOrSlice.MEET),
+                actual = result.doc.root.preserveAspectRatio,
             )
         }
 
@@ -80,23 +80,23 @@ class PreserveAspectRatioParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet">
+                    xml = """<svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet">
                <circle cx="50" cy="50" r="10"/>
             </svg>""",
                 )
             assertEquals(
-                PreserveAspectRatio(ParAlignment.XMIN_YMIN, MeetOrSlice.MEET),
-                result.doc.root.preserveAspectRatio,
+                expected = PreserveAspectRatio(align = ParAlignment.XMIN_YMIN, meetOrSlice = MeetOrSlice.MEET),
+                actual = result.doc.root.preserveAspectRatio,
             )
             // Child parsing must be unaffected.
-            assertEquals(1, result.doc.root.children.size, "one child must be parsed")
+            assertEquals(expected = 1, actual = result.doc.root.children.size, message = "one child must be parsed")
         }
 
     @Test
     fun `none preserveAspectRatio parses to NONE alignment`() =
         runTest {
-            val result = VektorParser.parse("""<svg preserveAspectRatio="none"/>""")
-            assertEquals(ParAlignment.NONE, result.doc.root.preserveAspectRatio.align)
+            val result = VektorParser.parse(xml = """<svg preserveAspectRatio="none"/>""")
+            assertEquals(expected = ParAlignment.NONE, actual = result.doc.root.preserveAspectRatio.align)
         }
 
     // ---- Pin set A: each of the three copies (svg / symbol / image) still warns ----
@@ -106,21 +106,22 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `invalid preserveAspectRatio on symbol falls back to DEFAULT and warns`() =
         runTest {
-            val result = VektorParser.parse("""<svg><symbol id="s" preserveAspectRatio="bogus"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><symbol id="s" preserveAspectRatio="bogus"/></svg>""")
             val symbol =
                 assertIs<SvgSymbol>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             assertEquals(
-                PreserveAspectRatio.DEFAULT,
-                symbol.preserveAspectRatio,
-                "invalid value on <symbol> must fall back to DEFAULT",
+                expected = PreserveAspectRatio.DEFAULT,
+                actual = symbol.preserveAspectRatio,
+                message = "invalid value on <symbol> must fall back to DEFAULT",
             )
             assertEquals(
-                1,
-                result.issues.count { it.severity == Severity.Warning && "preserveAspectRatio" in it.message },
-                "exactly one preserveAspectRatio warning expected; got ${result.issues}",
+                expected = 1,
+                actual = result.issues.count { it.severity == Severity.Warning && "preserveAspectRatio" in it.message },
+                message = "exactly one preserveAspectRatio warning expected; got ${result.issues}",
             )
         }
 
@@ -128,21 +129,22 @@ class PreserveAspectRatioParseTest {
     fun `invalid preserveAspectRatio on image falls back to DEFAULT and warns`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><image href="icon.png" preserveAspectRatio="bogus"/></svg>""")
+                VektorParser.parse(xml = """<svg><image href="icon.png" preserveAspectRatio="bogus"/></svg>""")
             val img =
                 assertIs<SvgImage>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             assertEquals(
-                PreserveAspectRatio.DEFAULT,
-                img.preserveAspectRatio,
-                "invalid value on <image> must fall back to DEFAULT",
+                expected = PreserveAspectRatio.DEFAULT,
+                actual = img.preserveAspectRatio,
+                message = "invalid value on <image> must fall back to DEFAULT",
             )
             assertEquals(
-                1,
-                result.issues.count { it.severity == Severity.Warning && "preserveAspectRatio" in it.message },
-                "exactly one preserveAspectRatio warning expected; got ${result.issues}",
+                expected = 1,
+                actual = result.issues.count { it.severity == Severity.Warning && "preserveAspectRatio" in it.message },
+                message = "exactly one preserveAspectRatio warning expected; got ${result.issues}",
             )
         }
 
@@ -151,13 +153,14 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `invalid preserveAspectRatio warning uses the canonical treating-as-unset phrasing`() =
         runTest {
-            val result = VektorParser.parse("""<svg preserveAspectRatio="bogus"/>""")
+            val result = VektorParser.parse(xml = """<svg preserveAspectRatio="bogus"/>""")
             assertTrue(
-                result.issues.any {
-                    it.severity == Severity.Warning &&
-                        it.message == """could not parse preserveAspectRatio="bogus"; treating as unset"""
-                },
-                "expected the canonical readAttr phrasing for preserveAspectRatio; got ${result.issues}",
+                actual =
+                    result.issues.any {
+                        it.severity == Severity.Warning &&
+                            it.message == """could not parse preserveAspectRatio="bogus"; treating as unset"""
+                    },
+                message = "expected the canonical readAttr phrasing for preserveAspectRatio; got ${result.issues}",
             )
         }
 
@@ -166,15 +169,15 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `preserveAspectRatio inherit falls back to DEFAULT without warning`() =
         runTest {
-            val result = VektorParser.parse("""<svg preserveAspectRatio="inherit"/>""")
+            val result = VektorParser.parse(xml = """<svg preserveAspectRatio="inherit"/>""")
             assertEquals(
-                PreserveAspectRatio.DEFAULT,
-                result.doc.root.preserveAspectRatio,
-                "inherit unsets the read, so the caller-side DEFAULT applies",
+                expected = PreserveAspectRatio.DEFAULT,
+                actual = result.doc.root.preserveAspectRatio,
+                message = "inherit unsets the read, so the caller-side DEFAULT applies",
             )
             assertTrue(
-                result.issues.none { it.severity == Severity.Warning },
-                "inherit is legal and must not warn; got ${result.issues}",
+                actual = result.issues.none { it.severity == Severity.Warning },
+                message = "inherit is legal and must not warn; got ${result.issues}",
             )
         }
 }

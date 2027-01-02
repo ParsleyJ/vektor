@@ -26,27 +26,39 @@ class VisibilityParserTest {
 
     @Test
     fun `visibility hidden coerces to Hidden`() {
-        val result = parseSvgVisibility("hidden")
-        assertEquals(Visibility.Hidden, result, "\"hidden\" must coerce to Visibility.Hidden; got $result")
+        val result = parseSvgVisibility(raw = "hidden")
+        assertEquals(
+            expected = Visibility.Hidden,
+            actual = result,
+            message = "\"hidden\" must coerce to Visibility.Hidden; got $result",
+        )
     }
 
     @Test
     fun `visibility visible coerces to Visible`() {
-        val result = parseSvgVisibility("visible")
-        assertEquals(Visibility.Visible, result, "\"visible\" must coerce to Visibility.Visible; got $result")
+        val result = parseSvgVisibility(raw = "visible")
+        assertEquals(
+            expected = Visibility.Visible,
+            actual = result,
+            message = "\"visible\" must coerce to Visibility.Visible; got $result",
+        )
     }
 
     @Test
     fun `visibility collapse coerces to Hidden`() {
         // SVG spec: `collapse` behaves identically to `hidden` for non-row/column elements.
-        val result = parseSvgVisibility("collapse")
-        assertEquals(Visibility.Hidden, result, "\"collapse\" must coerce to Visibility.Hidden; got $result")
+        val result = parseSvgVisibility(raw = "collapse")
+        assertEquals(
+            expected = Visibility.Hidden,
+            actual = result,
+            message = "\"collapse\" must coerce to Visibility.Hidden; got $result",
+        )
     }
 
     @Test
     fun `unknown visibility keyword coerces to null`() {
-        val result = parseSvgVisibility("bogus")
-        assertNull(result, "an unknown visibility keyword must coerce to null (unset); got $result")
+        val result = parseSvgVisibility(raw = "bogus")
+        assertNull(actual = result, message = "an unknown visibility keyword must coerce to null (unset); got $result")
     }
 
     // =========================================================================
@@ -60,19 +72,20 @@ class VisibilityParserTest {
             // style="" declaration: visibility:hidden (wins, per CSS cascade)
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" visibility="visible" style="visibility:hidden"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" visibility="visible" style="visibility:hidden"/></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgRect>(result.doc.root.children[0]).style
+            val style = assertIs<SvgRect>(value = result.doc.root.children[0]).style
             assertEquals(
-                Visibility.Hidden,
-                style.visibility,
-                "style=\"visibility:hidden\" must win over visibility=\"visible\" presentation attribute; " +
-                    "got ${style.visibility}",
+                expected = Visibility.Hidden,
+                actual = style.visibility,
+                message =
+                    "style=\"visibility:hidden\" must win over visibility=\"visible\" presentation attribute; " +
+                        "got ${style.visibility}",
             )
         }
 }

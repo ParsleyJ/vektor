@@ -37,29 +37,58 @@ class ObjectBoundingBoxTest {
     /** @covers SVG11.15.5.02, SVG11.15.5.03 */
     @Test
     fun `a filter without a region gets the default one around the geometry of a stroked shape`() {
-        val filtered = drawn(Build.rect(20f, 20f, 100f, 50f, style = STROKED.copy(filter = FilterValue.Ref("f"))))
+        val filtered =
+            drawn(
+                node =
+                    Build.rect(
+                        x = 20f,
+                        y = 20f,
+                        width = 100f,
+                        height = 50f,
+                        style = STROKED.copy(filter = FilterValue.Ref(id = "f")),
+                    ),
+            )
 
-        assertEquals(AROUND, filtered.effect.let(::assertNotNull).region)
-        assertEquals(AROUND, filtered.bounds)
+        assertEquals(expected = AROUND, actual = filtered.effect.let(block = ::assertNotNull).region)
+        assertEquals(expected = AROUND, actual = filtered.bounds)
     }
 
     @Test
     fun `a filter on a group counts its lines and not their strokes`() {
-        val across = Build.line(0f, 10f, 100f, 10f, style = STROKED)
-        val down = Build.line(0f, 10f, 0f, 60f, style = STROKED)
+        val across = Build.line(x1 = 0f, y1 = 10f, x2 = 100f, y2 = 10f, style = STROKED)
+        val down = Build.line(x1 = 0f, y1 = 10f, x2 = 0f, y2 = 60f, style = STROKED)
 
-        val filtered = drawn(Build.g(persistentListOf(across, down), style = Style(filter = FilterValue.Ref("f"))))
+        val filtered =
+            drawn(
+                node =
+                    Build.g(
+                        children = persistentListOf(across, down),
+                        style = Style(filter = FilterValue.Ref(id = "f")),
+                    ),
+            )
 
-        assertEquals(Rect(-10f, 5f, 1.2f * 100f, 1.2f * 50f), filtered.effect.let(::assertNotNull).region)
+        assertEquals(
+            expected = Rect(x = -10f, y = 5f, width = 1.2f * 100f, height = 1.2f * 50f),
+            actual = filtered.effect.let(block = ::assertNotNull).region,
+        )
     }
 
     @Test
     fun `a filter on a group does not count how far the filter of a child spreads`() {
-        val child = Build.rect(0f, 0f, 100f, 50f, style = Style(filter = FilterValue.Ref("f")), transform = Affine.translate(20f, 20f))
+        val child =
+            Build.rect(
+                x = 0f,
+                y = 0f,
+                width = 100f,
+                height = 50f,
+                style = Style(filter = FilterValue.Ref(id = "f")),
+                transform = Affine.translate(tx = 20f, ty = 20f),
+            )
 
-        val filtered = drawn(Build.g(persistentListOf(child), style = Style(filter = FilterValue.Ref("f"))))
+        val filtered =
+            drawn(node = Build.g(children = persistentListOf(child), style = Style(filter = FilterValue.Ref(id = "f"))))
 
-        assertEquals(AROUND, filtered.effect.let(::assertNotNull).region)
+        assertEquals(expected = AROUND, actual = filtered.effect.let(block = ::assertNotNull).region)
     }
 
     @Test
@@ -69,14 +98,29 @@ class ObjectBoundingBoxTest {
                 id = "u",
                 primitives = BLUR,
                 filterUnits = FilterUnits.USER_SPACE_ON_USE,
-                width = Length(50f, LengthUnit.PERCENT),
+                width = Length(value = 50f, unit = LengthUnit.PERCENT),
             )
-        val rect = Build.rect(20f, 20f, 100f, 50f, style = Style(filter = FilterValue.Ref("u")))
-        val root = Build.svg(viewBox = Rect(0f, 0f, 400f, 300f), children = persistentListOf(filter, rect))
+        val rect =
+            Build.rect(
+                x = 20f,
+                y = 20f,
+                width = 100f,
+                height = 50f,
+                style = Style(filter = FilterValue.Ref(id = "u")),
+            )
+        val root =
+            Build.svg(
+                viewBox = Rect(x = 0f, y = 0f, width = 400f, height = 300f),
+                children = persistentListOf(filter, rect),
+            )
 
-        val tree = assertIs<Container>(VektorPipeline.renderTree(Build.document(root)).single())
+        val tree =
+            assertIs<Container>(value = VektorPipeline.renderTree(document = Build.document(root = root)).single())
 
-        assertEquals(Rect(-40f, -30f, 200f, 360f), assertIs<Container>(tree.children.single()).effect.let(::assertNotNull).region)
+        assertEquals(
+            expected = Rect(x = -40f, y = -30f, width = 200f, height = 360f),
+            actual = assertIs<Container>(value = tree.children.single()).effect.let(block = ::assertNotNull).region,
+        )
     }
 
     @Test
@@ -86,67 +130,116 @@ class ObjectBoundingBoxTest {
                 id = "u",
                 primitives = BLUR,
                 filterUnits = FilterUnits.USER_SPACE_ON_USE,
-                width = Length(50f, LengthUnit.PERCENT),
+                width = Length(value = 50f, unit = LengthUnit.PERCENT),
             )
-        val rect = Build.rect(20f, 20f, 100f, 50f, style = Style(filter = FilterValue.Ref("u")), id = "r")
+        val rect =
+            Build.rect(
+                x = 20f,
+                y = 20f,
+                width = 100f,
+                height = 50f,
+                style = Style(filter = FilterValue.Ref(id = "u")),
+                id = "r",
+            )
         val documents =
             listOf(400f, 80f).map { width ->
-                val place = NestedSvgViewport(Size(50f, 40f), Rect(0f, 0f, width, 40f), PreserveAspectRatio.DEFAULT, sizeAuthored = true)
+                val place =
+                    NestedSvgViewport(
+                        size = Size(width = 50f, height = 40f),
+                        viewBox = Rect(x = 0f, y = 0f, width = width, height = 40f),
+                        preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+                        sizeAuthored = true,
+                    )
                 Build.document(
-                    Build.svg(
-                        viewBox = Rect(0f, 0f, 400f, 300f),
-                        children = persistentListOf(filter, Build.viewportG(persistentListOf(rect), place, id = "nested")),
-                    ),
+                    root =
+                        Build.svg(
+                            viewBox = Rect(x = 0f, y = 0f, width = 400f, height = 300f),
+                            children =
+                                persistentListOf(
+                                    filter,
+                                    Build.viewportG(children = persistentListOf(rect), viewport = place, id = "nested"),
+                                ),
+                        ),
                 )
             }
 
-        val projection = projectEdit(ProjectionEdit(documents.first(), documents.last()))
+        val projection = projectEdit(edit = ProjectionEdit(before = documents.first(), after = documents.last()))
 
-        assertEquals(200f, filterRegion(projection.before).width)
-        assertEquals(40f, filterRegion(projection.after).width)
+        assertEquals(expected = 200f, actual = filterRegion(tree = projection.before).width)
+        assertEquals(expected = 40f, actual = filterRegion(tree = projection.after).width)
     }
 
     @Test
     fun `a mask measures the geometry of a stroked shape`() {
-        val masked = drawn(Build.rect(20f, 20f, 100f, 50f, style = STROKED.copy(mask = MaskValue.Ref("m"))))
+        val masked =
+            drawn(
+                node =
+                    Build.rect(
+                        x = 20f,
+                        y = 20f,
+                        width = 100f,
+                        height = 50f,
+                        style = STROKED.copy(mask = MaskValue.Ref(id = "m")),
+                    ),
+            )
 
-        assertEquals(AROUND, masked.mask.let(::assertNotNull).region)
+        assertEquals(expected = AROUND, actual = masked.mask.let(block = ::assertNotNull).region)
     }
 
     @Test
     fun `a clip path in bounding box units measures the geometry of a group`() {
-        val child = Build.rect(20f, 20f, 100f, 50f, style = STROKED)
+        val child = Build.rect(x = 20f, y = 20f, width = 100f, height = 50f, style = STROKED)
 
-        val clipped = drawn(Build.g(persistentListOf(child), style = Style(clipPath = ClipPathValue.Ref("c"))))
+        val clipped =
+            drawn(
+                node =
+                    Build.g(
+                        children = persistentListOf(child),
+                        style = Style(clipPath = ClipPathValue.Ref(id = "c")),
+                    ),
+            )
 
         val shape =
             clipped.clip
-                .let(::assertNotNull)
+                .let(block = ::assertNotNull)
                 .children
                 .single()
-        assertEquals(Rect(20f, 20f, 100f, 50f), shape.ctm.apply(Rect(0f, 0f, 1f, 1f)))
+        assertEquals(
+            expected = Rect(x = 20f, y = 20f, width = 100f, height = 50f),
+            actual = shape.ctm.apply(r = Rect(x = 0f, y = 0f, width = 1f, height = 1f)),
+        )
     }
 
     @Test
     fun `an element that its filter or mask leaves without a region gives a warning`() {
-        for (style in listOf(Style(filter = FilterValue.Ref("f")), Style(mask = MaskValue.Ref("m")))) {
+        for (style in listOf(Style(filter = FilterValue.Ref(id = "f")), Style(mask = MaskValue.Ref(id = "m")))) {
             val issues = mutableListOf<SvgIssue>()
 
-            drawn(Build.line(0f, 10f, 100f, 10f, style = style), onIssue = { issue -> issues += issue })
+            drawn(node = Build.line(x1 = 0f, y1 = 10f, x2 = 100f, y2 = 10f, style = style), onIssue = { issue ->
+                issues +=
+                    issue
+            })
 
-            assertTrue("has no area" in issues.single().message, issues.toString())
+            assertTrue(actual = "has no area" in issues.single().message, message = issues.toString())
         }
     }
 
     @Test
     fun `a filter without primitives leaves a straight line drawn and gives no warning`() {
         val issues = mutableListOf<SvgIssue>()
-        val line = Build.line(0f, 10f, 100f, 10f, style = Style(filter = FilterValue.Ref("empty")))
+        val line =
+            Build.line(
+                x1 = 0f,
+                y1 = 10f,
+                x2 = 100f,
+                y2 = 10f,
+                style = Style(filter = FilterValue.Ref(id = "empty")),
+            )
 
-        val group = drawn(Build.g(persistentListOf(line)), onIssue = { issue -> issues += issue })
+        val group = drawn(node = Build.g(children = persistentListOf(line)), onIssue = { issue -> issues += issue })
 
-        assertIs<PathLike>(group.children.single())
-        assertTrue(issues.isEmpty(), issues.toString())
+        assertIs<PathLike>(value = group.children.single())
+        assertTrue(actual = issues.isEmpty(), message = issues.toString())
     }
 
     /** The group that [node] is drawn as, next to a filter "f", a mask "m" and a clip path "c" in their default units. */
@@ -158,27 +251,40 @@ class ObjectBoundingBoxTest {
             persistentListOf(
                 Build.filter(id = "f", primitives = BLUR),
                 Build.filter(id = "empty", primitives = persistentListOf()),
-                Build.mask(persistentListOf(Build.rect(0f, 0f, 200f, 200f)), id = "m"),
-                Build.clipPath(persistentListOf(Build.rect(0f, 0f, 1f, 1f)), id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX),
+                Build.mask(
+                    children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 200f, height = 200f)),
+                    id = "m",
+                ),
+                Build.clipPath(
+                    children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f)),
+                    id = "c",
+                    units = ClipPathUnits.OBJECT_BOUNDING_BOX,
+                ),
                 node,
             )
         val root =
             assertIs<Container>(
-                VektorPipeline.renderTree(Build.document(Build.svg(viewBox = null, children = definitions)), onIssue = onIssue).single(),
+                value =
+                    VektorPipeline
+                        .renderTree(
+                            document = Build.document(root = Build.svg(viewBox = null, children = definitions)),
+                            onIssue = onIssue,
+                        ).single(),
             )
-        return assertIs<Container>(root.children.single())
+        return assertIs<Container>(value = root.children.single())
     }
 }
 
 private val BLUR: PersistentList<FilterPrimitive> = persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 1f))
 
 /** The default region of a filter or a mask: 10% more on each side of a box of 100 by 50 at 20, 20. */
-private val AROUND: Rect = Rect(10f, 15f, 1.2f * 100f, 1.2f * 50f)
+private val AROUND: Rect = Rect(x = 10f, y = 15f, width = 1.2f * 100f, height = 1.2f * 50f)
 
-private val STROKED: Style = Style(stroke = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)), strokeWidth = 10f)
+private val STROKED: Style =
+    Style(stroke = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)), strokeWidth = 10f)
 
 /** The region of the first filter in [tree], a chain of groups. */
 private fun filterRegion(tree: List<Renderable>): Rect {
-    val group = assertIs<Container>(tree.single())
-    return group.effect?.region ?: filterRegion(group.children)
+    val group = assertIs<Container>(value = tree.single())
+    return group.effect?.region ?: filterRegion(tree = group.children)
 }

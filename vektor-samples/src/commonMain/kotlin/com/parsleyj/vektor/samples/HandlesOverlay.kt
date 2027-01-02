@@ -69,7 +69,7 @@ private const val MIN_SCREEN_DETERMINANT: Float = 1e-7f
 private const val BODY_SLOP_FRACTION: Float = 0.25f
 
 /** A view with document space as screen space, for callers without a canvas (tests). */
-internal val DOCUMENT_HANDLE_VIEW: HandleView = HandleView(Affine.identity(), HANDLE_SLOP_DP)
+internal val DOCUMENT_HANDLE_VIEW: HandleView = HandleView(toScreen = Affine.identity(), slopPx = HANDLE_SLOP_DP)
 
 /** The selected shape's handles in canvas pixels under [toScreen], or none without a selection. */
 internal fun screenHandles(
@@ -77,9 +77,11 @@ internal fun screenHandles(
     toScreen: Affine,
 ): List<ScreenHandle> {
     val nodeId = state.selected ?: return emptyList()
-    val bounds = boundsOf(state, nodeId)
-    val placement = toScreen * state.edited.current.get(nodeId, Attributes.Transform)
-    return HandleKind.entries.map { kind -> ScreenHandle(kind, placement.apply(handleLocalPoint(bounds, kind))) }
+    val bounds = boundsOf(state = state, nodeId = nodeId)
+    val placement = toScreen * state.edited.current.get(id = nodeId, attr = Attributes.Transform)
+    return HandleKind.entries.map { kind ->
+        ScreenHandle(kind = kind, centre = placement.apply(p = handleLocalPoint(bounds = bounds, kind = kind)))
+    }
 }
 
 /**
@@ -96,19 +98,19 @@ internal fun pickHandle(
 ): HandleKind? {
     val toScreen = view.toScreen
     val determinant = toScreen.a * toScreen.d - toScreen.b * toScreen.c
-    if (!determinant.isFinite() || abs(determinant) < MIN_SCREEN_DETERMINANT) {
+    if (!determinant.isFinite() || abs(x = determinant) < MIN_SCREEN_DETERMINANT) {
         return null
     }
-    val pointer = toScreen.apply(position)
-    val handles = screenHandles(state, toScreen)
-    val nearest = handles.minByOrNull { handle -> handleDistance(handle.centre, pointer) } ?: return null
+    val pointer = toScreen.apply(p = position)
+    val handles = screenHandles(state = state, toScreen = toScreen)
+    val nearest = handles.minByOrNull { handle -> handleDistance(a = handle.centre, b = pointer) } ?: return null
     val slop =
         if (overBody) {
-            min(view.slopPx, shorterSide(handles) * BODY_SLOP_FRACTION)
+            min(a = view.slopPx, b = shorterSide(handles = handles) * BODY_SLOP_FRACTION)
         } else {
             view.slopPx
         }
-    if (handleDistance(nearest.centre, pointer) > slop) {
+    if (handleDistance(a = nearest.centre, b = pointer) > slop) {
         return null
     }
     return nearest.kind
@@ -117,17 +119,17 @@ internal fun pickHandle(
 /** The shorter side of the selection box drawn through [handles], in canvas pixels. */
 private fun shorterSide(handles: List<ScreenHandle>): Float {
     val corners = handles.associate { handle -> handle.kind to handle.centre }
-    val northWest = corners.getValue(HandleKind.NorthWest)
+    val northWest = corners.getValue(key = HandleKind.NorthWest)
     return min(
-        handleDistance(northWest, corners.getValue(HandleKind.NorthEast)),
-        handleDistance(northWest, corners.getValue(HandleKind.SouthWest)),
+        a = handleDistance(a = northWest, b = corners.getValue(key = HandleKind.NorthEast)),
+        b = handleDistance(a = northWest, b = corners.getValue(key = HandleKind.SouthWest)),
     )
 }
 
 private fun handleDistance(
     a: Point,
     b: Point,
-): Float = hypot(a.x - b.x, a.y - b.y)
+): Float = hypot(x = a.x - b.x, y = a.y - b.y)
 
 /**
  * The reactive canvas with the selection box and handles of [transform] drawn on top in screen space.
@@ -145,18 +147,23 @@ internal fun HandlesCanvas(
     isDragging: () -> Boolean,
     onPointerEvent: (SvgPointerEvent, HandleView) -> Unit,
 ) {
-    var canvasSize by remember { mutableStateOf(Size.Zero) }
-    val slopPx = with(LocalDensity.current) { HANDLE_SLOP_DP.dp.toPx() }
-    val toScreen = documentToCanvas(doc.root.viewBox, canvasSize, layoutDirection = LocalLayoutDirection.current)
-    val view = HandleView(toScreen, slopPx)
-    val dragging = rememberUpdatedState(isDragging)
+    var canvasSize by remember { mutableStateOf(value = Size.Zero) }
+    val slopPx = with(receiver = LocalDensity.current) { HANDLE_SLOP_DP.dp.toPx() }
+    val toScreen =
+        documentToCanvas(
+            viewBox = doc.root.viewBox,
+            canvasSize = canvasSize,
+            layoutDirection = LocalLayoutDirection.current,
+        )
+    val view = HandleView(toScreen = toScreen, slopPx = slopPx)
+    val dragging = rememberUpdatedState(newValue = isDragging)
     ReactiveCanvas(
         doc = doc,
-        modifier = Modifier.fillMaxWidth().pointerInput(Unit) { consumeWhileDragging(dragging) },
+        modifier = Modifier.fillMaxWidth().pointerInput(key1 = Unit) { consumeWhileDragging(dragging = dragging) },
         onPointerEvent = { event -> onPointerEvent(event, view) },
         overlay = {
             Canvas(modifier = Modifier.matchParentSize().onSizeChanged { size -> canvasSize = size.toSize() }) {
-                drawHandles(screenHandles(transform, view.toScreen))
+                drawHandles(handles = screenHandles(state = transform, toScreen = view.toScreen))
             }
         },
     )
@@ -168,7 +175,7 @@ private suspend fun PointerInputScope.consumeWhileDragging(dragging: State<() ->
         while (true) {
             val event = awaitPointerEvent()
             if (dragging.value()) {
-                consumePressed(event.changes)
+                consumePressed(changes = event.changes)
             }
         }
     }
@@ -188,19 +195,38 @@ private fun DrawScope.drawHandles(handles: List<ScreenHandle>) {
     if (handles.isEmpty()) {
         return
     }
-    val stroke = Color(HANDLE_STROKE_ARGB)
-    val corners = handles.filter { it.kind.xSign != 0 && it.kind.ySign != 0 }.map { Offset(it.centre.x, it.centre.y) }
-    drawPoints(corners + corners.first(), PointMode.Polygon, stroke, strokeWidth = HANDLE_STROKE_DP.dp.toPx())
+    val stroke = Color(color = HANDLE_STROKE_ARGB)
+    val corners =
+        handles
+            .filter {
+                it.kind.xSign != 0 && it.kind.ySign != 0
+            }.map { Offset(x = it.centre.x, y = it.centre.y) }
+    drawPoints(
+        points = corners + corners.first(),
+        pointMode = PointMode.Polygon,
+        color = stroke,
+        strokeWidth = HANDLE_STROKE_DP.dp.toPx(),
+    )
     val half = HANDLE_HALF_SIZE_DP.dp.toPx()
     for (handle in handles) {
-        val centre = Offset(handle.centre.x, handle.centre.y)
+        val centre = Offset(x = handle.centre.x, y = handle.centre.y)
         if (handle.kind == HandleKind.Rotate) {
-            drawCircle(Color.White, half, centre)
-            drawCircle(stroke, half, centre, style = Stroke(HANDLE_STROKE_DP.dp.toPx()))
+            drawCircle(color = Color.White, radius = half, center = centre)
+            drawCircle(
+                color = stroke,
+                radius = half,
+                center = centre,
+                style = Stroke(width = HANDLE_STROKE_DP.dp.toPx()),
+            )
         } else {
-            val topLeft = Offset(centre.x - half, centre.y - half)
-            drawRect(Color.White, topLeft, Size(half * 2f, half * 2f))
-            drawRect(stroke, topLeft, Size(half * 2f, half * 2f), style = Stroke(HANDLE_STROKE_DP.dp.toPx()))
+            val topLeft = Offset(x = centre.x - half, y = centre.y - half)
+            drawRect(color = Color.White, topLeft = topLeft, size = Size(width = half * 2f, height = half * 2f))
+            drawRect(
+                color = stroke,
+                topLeft = topLeft,
+                size = Size(width = half * 2f, height = half * 2f),
+                style = Stroke(width = HANDLE_STROKE_DP.dp.toPx()),
+            )
         }
     }
 }

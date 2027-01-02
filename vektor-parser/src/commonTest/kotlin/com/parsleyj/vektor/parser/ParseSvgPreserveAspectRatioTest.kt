@@ -32,76 +32,94 @@ class ParseSvgPreserveAspectRatioTest {
 
     @Test
     fun `none parses to NONE alignment`() {
-        val result = parseSvgPreserveAspectRatio("none")
+        val result = parseSvgPreserveAspectRatio(raw = "none")
         assertEquals(
-            PreserveAspectRatio(ParAlignment.NONE, MeetOrSlice.MEET),
-            result,
-            "\"none\" must parse to NONE alignment",
+            expected = PreserveAspectRatio(align = ParAlignment.NONE, meetOrSlice = MeetOrSlice.MEET),
+            actual = result,
+            message = "\"none\" must parse to NONE alignment",
         )
     }
 
     @Test
     fun `xMidYMid without trailing token defaults to meet`() {
-        val result = parseSvgPreserveAspectRatio("xMidYMid")
+        val result = parseSvgPreserveAspectRatio(raw = "xMidYMid")
         assertEquals(
-            PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.MEET),
-            result,
-            "omitting meetOrSlice must default to MEET per SVG spec",
+            expected = PreserveAspectRatio(align = ParAlignment.XMID_YMID, meetOrSlice = MeetOrSlice.MEET),
+            actual = result,
+            message = "omitting meetOrSlice must default to MEET per SVG spec",
         )
     }
 
     @Test
     fun `xMaxYMax slice parses correctly`() {
-        val result = parseSvgPreserveAspectRatio("xMaxYMax slice")
+        val result = parseSvgPreserveAspectRatio(raw = "xMaxYMax slice")
         assertEquals(
-            PreserveAspectRatio(ParAlignment.XMAX_YMAX, MeetOrSlice.SLICE),
-            result,
+            expected = PreserveAspectRatio(align = ParAlignment.XMAX_YMAX, meetOrSlice = MeetOrSlice.SLICE),
+            actual = result,
         )
     }
 
     @Test
     fun `xMinYMin meet parses correctly`() {
-        val result = parseSvgPreserveAspectRatio("xMinYMin meet")
+        val result = parseSvgPreserveAspectRatio(raw = "xMinYMin meet")
         assertEquals(
-            PreserveAspectRatio(ParAlignment.XMIN_YMIN, MeetOrSlice.MEET),
-            result,
+            expected = PreserveAspectRatio(align = ParAlignment.XMIN_YMIN, meetOrSlice = MeetOrSlice.MEET),
+            actual = result,
         )
     }
 
     @Test
     fun `xMinYMid parses to XMIN_YMID with implied MEET`() {
-        val result = parseSvgPreserveAspectRatio("xMinYMid")
-        assertEquals(PreserveAspectRatio(ParAlignment.XMIN_YMID, MeetOrSlice.MEET), result)
+        val result = parseSvgPreserveAspectRatio(raw = "xMinYMid")
+        assertEquals(
+            expected = PreserveAspectRatio(align = ParAlignment.XMIN_YMID, meetOrSlice = MeetOrSlice.MEET),
+            actual = result,
+        )
     }
 
     @Test
     fun `xMidYMin parses to XMID_YMIN with implied MEET`() {
-        val result = parseSvgPreserveAspectRatio("xMidYMin")
-        assertEquals(PreserveAspectRatio(ParAlignment.XMID_YMIN, MeetOrSlice.MEET), result)
+        val result = parseSvgPreserveAspectRatio(raw = "xMidYMin")
+        assertEquals(
+            expected = PreserveAspectRatio(align = ParAlignment.XMID_YMIN, meetOrSlice = MeetOrSlice.MEET),
+            actual = result,
+        )
     }
 
     @Test
     fun `xMaxYMin meet parses all nine alignment keywords`() {
-        val result = parseSvgPreserveAspectRatio("xMaxYMin meet")
-        assertEquals(PreserveAspectRatio(ParAlignment.XMAX_YMIN, MeetOrSlice.MEET), result)
+        val result = parseSvgPreserveAspectRatio(raw = "xMaxYMin meet")
+        assertEquals(
+            expected = PreserveAspectRatio(align = ParAlignment.XMAX_YMIN, meetOrSlice = MeetOrSlice.MEET),
+            actual = result,
+        )
     }
 
     @Test
     fun `xMinYMax slice parses correctly`() {
-        val result = parseSvgPreserveAspectRatio("xMinYMax slice")
-        assertEquals(PreserveAspectRatio(ParAlignment.XMIN_YMAX, MeetOrSlice.SLICE), result)
+        val result = parseSvgPreserveAspectRatio(raw = "xMinYMax slice")
+        assertEquals(
+            expected = PreserveAspectRatio(align = ParAlignment.XMIN_YMAX, meetOrSlice = MeetOrSlice.SLICE),
+            actual = result,
+        )
     }
 
     @Test
     fun `xMidYMax meet parses correctly`() {
-        val result = parseSvgPreserveAspectRatio("xMidYMax meet")
-        assertEquals(PreserveAspectRatio(ParAlignment.XMID_YMAX, MeetOrSlice.MEET), result)
+        val result = parseSvgPreserveAspectRatio(raw = "xMidYMax meet")
+        assertEquals(
+            expected = PreserveAspectRatio(align = ParAlignment.XMID_YMAX, meetOrSlice = MeetOrSlice.MEET),
+            actual = result,
+        )
     }
 
     @Test
     fun `xMaxYMid slice parses correctly`() {
-        val result = parseSvgPreserveAspectRatio("xMaxYMid slice")
-        assertEquals(PreserveAspectRatio(ParAlignment.XMAX_YMID, MeetOrSlice.SLICE), result)
+        val result = parseSvgPreserveAspectRatio(raw = "xMaxYMid slice")
+        assertEquals(
+            expected = PreserveAspectRatio(align = ParAlignment.XMAX_YMID, meetOrSlice = MeetOrSlice.SLICE),
+            actual = result,
+        )
     }
 
     @Test
@@ -109,11 +127,11 @@ class ParseSvgPreserveAspectRatioTest {
         // defer is consumed silently (its semantics are for <image> only
         // and are unimplemented; a warning is expected at the SvgParser
         // level but the grammar function itself must return a value).
-        val result = parseSvgPreserveAspectRatio("defer xMidYMid meet")
+        val result = parseSvgPreserveAspectRatio(raw = "defer xMidYMid meet")
         assertEquals(
-            PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.MEET),
-            result,
-            "defer prefix must be consumed; the align+meetOrSlice pair must be returned",
+            expected = PreserveAspectRatio(align = ParAlignment.XMID_YMID, meetOrSlice = MeetOrSlice.MEET),
+            actual = result,
+            message = "defer prefix must be consumed; the align+meetOrSlice pair must be returned",
         )
     }
 
@@ -121,47 +139,47 @@ class ParseSvgPreserveAspectRatioTest {
 
     @Test
     fun `garbage input returns null`() {
-        val result = parseSvgPreserveAspectRatio("garbage")
-        assertNull(result, "unrecognised alignment keyword must return null")
+        val result = parseSvgPreserveAspectRatio(raw = "garbage")
+        assertNull(actual = result, message = "unrecognised alignment keyword must return null")
     }
 
     @Test
     fun `xMidYMid with unrecognised meetOrSlice token returns null`() {
-        val result = parseSvgPreserveAspectRatio("xMidYMid stretch")
-        assertNull(result, "\"stretch\" is not a valid meetOrSlice token — must return null")
+        val result = parseSvgPreserveAspectRatio(raw = "xMidYMid stretch")
+        assertNull(actual = result, message = "\"stretch\" is not a valid meetOrSlice token — must return null")
     }
 
     @Test
     fun `empty string returns null`() {
-        val result = parseSvgPreserveAspectRatio("")
-        assertNull(result, "empty input must return null")
+        val result = parseSvgPreserveAspectRatio(raw = "")
+        assertNull(actual = result, message = "empty input must return null")
     }
 
     @Test
     fun `blank whitespace-only string returns null`() {
-        val result = parseSvgPreserveAspectRatio("   ")
-        assertNull(result, "whitespace-only input must return null")
+        val result = parseSvgPreserveAspectRatio(raw = "   ")
+        assertNull(actual = result, message = "whitespace-only input must return null")
     }
 
     @Test
     fun `alignment keywords are case-sensitive — lowercase xmidymid returns null`() {
         // SVG spec: align keywords are mixed-case (xMidYMid, xMinYMin, etc.)
         // The lowercase form must NOT be accepted.
-        val result = parseSvgPreserveAspectRatio("xmidymid")
-        assertNull(result, "alignment keywords are case-sensitive; lowercase must be rejected")
+        val result = parseSvgPreserveAspectRatio(raw = "xmidymid")
+        assertNull(actual = result, message = "alignment keywords are case-sensitive; lowercase must be rejected")
     }
 
     @Test
     fun `trailing tokens after meetOrSlice return null`() {
         // The grammar is [defer] <align> [<meetOrSlice>] — nothing may follow.
-        val result = parseSvgPreserveAspectRatio("xMidYMid meet extra")
-        assertNull(result, "trailing tokens after the grammar ends must invalidate the value")
+        val result = parseSvgPreserveAspectRatio(raw = "xMidYMid meet extra")
+        assertNull(actual = result, message = "trailing tokens after the grammar ends must invalidate the value")
     }
 
     @Test
     fun `alignment keywords are case-sensitive — uppercase NONE returns null`() {
         // Only the lowercase "none" is the valid SVG keyword.
-        val result = parseSvgPreserveAspectRatio("NONE")
-        assertNull(result, "NONE (uppercase) is not a valid alignment keyword")
+        val result = parseSvgPreserveAspectRatio(raw = "NONE")
+        assertNull(actual = result, message = "NONE (uppercase) is not a valid alignment keyword")
     }
 }

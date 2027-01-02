@@ -18,15 +18,16 @@ internal fun symbolElement(
     scope: WriteScope,
 ): XmlNode.Element =
     element(
-        "symbol",
-        s,
-        scope,
-        buildList {
-            attr("viewBox", s.viewBox?.let(::viewBox))
-            attr("preserveAspectRatio", preserveAspectRatio(s.preserveAspectRatio))
-        },
-        s.style,
-        children(s.children, scope),
+        name = "symbol",
+        node = s,
+        scope = scope,
+        attributes =
+            buildList {
+                attr(name = "viewBox", value = s.viewBox?.let(block = ::viewBox))
+                attr(name = "preserveAspectRatio", value = preserveAspectRatio(par = s.preserveAspectRatio))
+            },
+        style = s.style,
+        children = children(nodes = s.children, scope = scope),
     )
 
 internal fun clipPathElement(
@@ -36,9 +37,20 @@ internal fun clipPathElement(
     val units =
         when (c.clipPathUnits) {
             ClipPathUnits.USER_SPACE_ON_USE -> emptyList()
-            ClipPathUnits.OBJECT_BOUNDING_BOX -> listOf(XmlAttribute("clipPathUnits", BOUNDING_BOX))
+
+            ClipPathUnits.OBJECT_BOUNDING_BOX ->
+                listOf(
+                    element = XmlAttribute(name = "clipPathUnits", value = BOUNDING_BOX),
+                )
         }
-    return element("clipPath", c, scope, units, c.style, children(c.children, scope))
+    return element(
+        name = "clipPath",
+        node = c,
+        scope = scope,
+        attributes = units,
+        style = c.style,
+        children = children(nodes = c.children, scope = scope),
+    )
 }
 
 internal fun maskElement(
@@ -46,25 +58,26 @@ internal fun maskElement(
     scope: WriteScope,
 ): XmlNode.Element =
     element(
-        "mask",
-        m,
-        scope,
-        buildList {
-            when (m.maskUnits) {
-                MaskUnits.USER_SPACE_ON_USE -> attr("maskUnits", USER_SPACE)
-                MaskUnits.OBJECT_BOUNDING_BOX -> Unit
-            }
-            when (m.maskContentUnits) {
-                MaskContentUnits.USER_SPACE_ON_USE -> Unit
-                MaskContentUnits.OBJECT_BOUNDING_BOX -> attr("maskContentUnits", BOUNDING_BOX)
-            }
-            attr("x", m.x?.let(::length))
-            attr("y", m.y?.let(::length))
-            attr("width", m.width?.let(::length))
-            attr("height", m.height?.let(::length))
-        },
-        m.style,
-        children(m.children, scope),
+        name = "mask",
+        node = m,
+        scope = scope,
+        attributes =
+            buildList {
+                when (m.maskUnits) {
+                    MaskUnits.USER_SPACE_ON_USE -> attr(name = "maskUnits", value = USER_SPACE)
+                    MaskUnits.OBJECT_BOUNDING_BOX -> Unit
+                }
+                when (m.maskContentUnits) {
+                    MaskContentUnits.USER_SPACE_ON_USE -> Unit
+                    MaskContentUnits.OBJECT_BOUNDING_BOX -> attr(name = "maskContentUnits", value = BOUNDING_BOX)
+                }
+                attr(name = "x", value = m.x?.let(block = ::length))
+                attr(name = "y", value = m.y?.let(block = ::length))
+                attr(name = "width", value = m.width?.let(block = ::length))
+                attr(name = "height", value = m.height?.let(block = ::length))
+            },
+        style = m.style,
+        children = children(nodes = m.children, scope = scope),
     )
 
 internal fun markerElement(
@@ -72,30 +85,31 @@ internal fun markerElement(
     scope: WriteScope,
 ): XmlNode.Element =
     element(
-        "marker",
-        m,
-        scope,
-        buildList {
-            attr("refX", length(m.refX))
-            attr("refY", length(m.refY))
-            attr("markerWidth", length(m.markerWidth))
-            attr("markerHeight", length(m.markerHeight))
-            when (m.markerUnits) {
-                MarkerUnits.STROKE_WIDTH -> Unit
-                MarkerUnits.USER_SPACE_ON_USE -> attr("markerUnits", USER_SPACE)
-            }
-            attr("orient", orient(m.orient))
-            attr("viewBox", m.viewBox?.let(::viewBox))
-            attr("preserveAspectRatio", preserveAspectRatio(m.preserveAspectRatio))
-        },
-        m.style,
-        children(m.children, scope),
+        name = "marker",
+        node = m,
+        scope = scope,
+        attributes =
+            buildList {
+                attr(name = "refX", value = length(l = m.refX))
+                attr(name = "refY", value = length(l = m.refY))
+                attr(name = "markerWidth", value = length(l = m.markerWidth))
+                attr(name = "markerHeight", value = length(l = m.markerHeight))
+                when (m.markerUnits) {
+                    MarkerUnits.STROKE_WIDTH -> Unit
+                    MarkerUnits.USER_SPACE_ON_USE -> attr(name = "markerUnits", value = USER_SPACE)
+                }
+                attr(name = "orient", value = orient(o = m.orient))
+                attr(name = "viewBox", value = m.viewBox?.let(block = ::viewBox))
+                attr(name = "preserveAspectRatio", value = preserveAspectRatio(par = m.preserveAspectRatio))
+            },
+        style = m.style,
+        children = children(nodes = m.children, scope = scope),
     )
 
 private fun orient(o: MarkerOrient): String =
     when (o) {
-        MarkerOrient.Auto, MarkerOrient.AutoStartReverse -> keyword(o.toString())
-        is MarkerOrient.Angle -> num(o.degrees)
+        MarkerOrient.Auto, MarkerOrient.AutoStartReverse -> keyword(name = o.toString())
+        is MarkerOrient.Angle -> num(v = o.degrees)
     }
 
 internal fun viewElement(
@@ -103,14 +117,15 @@ internal fun viewElement(
     scope: WriteScope,
 ): XmlNode.Element =
     element(
-        "view",
-        v,
-        scope,
-        buildList {
-            attr("viewBox", v.viewBox?.let(::viewBox))
-            attr("preserveAspectRatio", preserveAspectRatio(v.preserveAspectRatio))
-        },
-        null,
+        name = "view",
+        node = v,
+        scope = scope,
+        attributes =
+            buildList {
+                attr(name = "viewBox", value = v.viewBox?.let(block = ::viewBox))
+                attr(name = "preserveAspectRatio", value = preserveAspectRatio(par = v.preserveAspectRatio))
+            },
+        style = null,
     )
 
 internal fun useElement(
@@ -118,15 +133,16 @@ internal fun useElement(
     scope: WriteScope,
 ): XmlNode.Element =
     element(
-        "use",
-        u,
-        scope,
-        buildList {
-            attr(XLINK_HREF_ATTRIBUTE, "$FRAGMENT_PREFIX${u.href}")
-            attr("x", num(u.x))
-            attr("y", num(u.y))
-            attr("width", u.width?.let(::num))
-            attr("height", u.height?.let(::num))
-        },
-        u.style,
+        name = "use",
+        node = u,
+        scope = scope,
+        attributes =
+            buildList {
+                attr(name = XLINK_HREF_ATTRIBUTE, value = "$FRAGMENT_PREFIX${u.href}")
+                attr(name = "x", value = num(v = u.x))
+                attr(name = "y", value = num(v = u.y))
+                attr(name = "width", value = u.width?.let(block = ::num))
+                attr(name = "height", value = u.height?.let(block = ::num))
+            },
+        style = u.style,
     )

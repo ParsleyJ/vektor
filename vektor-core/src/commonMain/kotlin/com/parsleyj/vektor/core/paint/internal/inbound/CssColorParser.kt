@@ -33,49 +33,49 @@ private const val ANGLE_UNIT_GRAD: String = "grad"
 private const val PERCENT_SUFFIX: String = "%"
 private const val NUMBER_CHARACTERS: String = "0123456789+-.eE"
 private const val ARGUMENT_WHITESPACE_PATTERN: String = "\\s+"
-private val ARGUMENT_WHITESPACE: Regex = Regex(ARGUMENT_WHITESPACE_PATTERN)
+private val ARGUMENT_WHITESPACE: Regex = Regex(pattern = ARGUMENT_WHITESPACE_PATTERN)
 
 internal fun parseHex(s: String): Color.Resolved? {
-    val hex = s.substring(1)
+    val hex = s.substring(startIndex = 1)
     return when (hex.length) {
         HEX_LENGTH_RGB -> {
-            val r = hexNibble(hex[0]) ?: return null
-            val g = hexNibble(hex[1]) ?: return null
-            val b = hexNibble(hex[2]) ?: return null
+            val r = hexNibble(c = hex[0]) ?: return null
+            val g = hexNibble(c = hex[1]) ?: return null
+            val b = hexNibble(c = hex[2]) ?: return null
             Color.Resolved(
-                (r * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
-                (g * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
-                (b * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
-                1f,
+                r = (r * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                g = (g * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                b = (b * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                a = 1f,
             )
         }
 
         HEX_LENGTH_RGBA -> {
-            val r = hexNibble(hex[0]) ?: return null
-            val g = hexNibble(hex[1]) ?: return null
-            val b = hexNibble(hex[2]) ?: return null
-            val a = hexNibble(hex[SHORT_HEX_ALPHA_INDEX]) ?: return null
+            val r = hexNibble(c = hex[0]) ?: return null
+            val g = hexNibble(c = hex[1]) ?: return null
+            val b = hexNibble(c = hex[2]) ?: return null
+            val a = hexNibble(c = hex[SHORT_HEX_ALPHA_INDEX]) ?: return null
             Color.Resolved(
-                (r * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
-                (g * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
-                (b * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
-                (a * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                r = (r * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                g = (g * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                b = (b * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                a = (a * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
             )
         }
 
         HEX_LENGTH_RRGGBB -> {
-            val r = hexByte(hex[0], hex[1]) ?: return null
-            val g = hexByteAt(hex, HEX_GREEN_BYTE_START) ?: return null
-            val b = hexByteAt(hex, HEX_BLUE_BYTE_START) ?: return null
-            Color.Resolved(r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX, 1f)
+            val r = hexByte(hi = hex[0], lo = hex[1]) ?: return null
+            val g = hexByteAt(hex = hex, start = HEX_GREEN_BYTE_START) ?: return null
+            val b = hexByteAt(hex = hex, start = HEX_BLUE_BYTE_START) ?: return null
+            Color.Resolved(r = r / CHANNEL_MAX, g = g / CHANNEL_MAX, b = b / CHANNEL_MAX, a = 1f)
         }
 
         HEX_LENGTH_RRGGBBAA -> {
-            val r = hexByte(hex[0], hex[1]) ?: return null
-            val g = hexByteAt(hex, HEX_GREEN_BYTE_START) ?: return null
-            val b = hexByteAt(hex, HEX_BLUE_BYTE_START) ?: return null
-            val a = hexByteAt(hex, HEX_ALPHA_BYTE_START) ?: return null
-            Color.Resolved(r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX, a / CHANNEL_MAX)
+            val r = hexByte(hi = hex[0], lo = hex[1]) ?: return null
+            val g = hexByteAt(hex = hex, start = HEX_GREEN_BYTE_START) ?: return null
+            val b = hexByteAt(hex = hex, start = HEX_BLUE_BYTE_START) ?: return null
+            val a = hexByteAt(hex = hex, start = HEX_ALPHA_BYTE_START) ?: return null
+            Color.Resolved(r = r / CHANNEL_MAX, g = g / CHANNEL_MAX, b = b / CHANNEL_MAX, a = a / CHANNEL_MAX)
         }
 
         else -> {
@@ -87,42 +87,47 @@ internal fun parseHex(s: String): Color.Resolved? {
 private fun hexByteAt(
     hex: String,
     start: Int,
-): Int? = hexByte(hex[start], hex[start + 1])
+): Int? = hexByte(hi = hex[start], lo = hex[start + 1])
 
 /** One hex digit (`0-9a-fA-F`) to its 0..15 value, or null. */
-internal fun hexNibble(c: Char): Int? = c.digitToIntOrNull(HEX_RADIX)
+internal fun hexNibble(c: Char): Int? = c.digitToIntOrNull(radix = HEX_RADIX)
 
 /** A two-hex-digit byte ([hi] high nibble, [lo] low) to its 0..255 value, or null. */
 internal fun hexByte(
     hi: Char,
     lo: Char,
 ): Int? {
-    val h = hexNibble(hi) ?: return null
-    val l = hexNibble(lo) ?: return null
+    val h = hexNibble(c = hi) ?: return null
+    val l = hexNibble(c = lo) ?: return null
     return (h shl HEX_NIBBLE_BITS) or l
 }
 
 /** An `rgb()` or `rgba()`, which are the same. */
 internal fun parseRgb(s: String): Color.Resolved? {
-    val args = parseColorArguments(s) ?: return null
-    val percentages = args.channels.count { it.endsWith(PERCENT_SUFFIX) }
+    val args = parseColorArguments(s = s) ?: return null
+    val percentages = args.channels.count { it.endsWith(suffix = PERCENT_SUFFIX) }
     if (args.hasCommas && percentages != 0 && percentages != CHANNEL_COUNT) {
         return null
     }
-    val r = parseColorChannel(args.channels[0]) ?: return null
-    val g = parseColorChannel(args.channels[1]) ?: return null
-    val b = parseColorChannel(args.channels[2]) ?: return null
-    return Color.Resolved(r, g, b, args.alpha)
+    val r = parseColorChannel(arg = args.channels[0]) ?: return null
+    val g = parseColorChannel(arg = args.channels[1]) ?: return null
+    val b = parseColorChannel(arg = args.channels[2]) ?: return null
+    return Color.Resolved(r = r, g = g, b = b, a = args.alpha)
 }
 
 /** An `hsl()` or `hsla()`, which are the same. */
 internal fun parseHsl(s: String): Color.Resolved? {
-    val args = parseColorArguments(s) ?: return null
-    val hue = parseHue(args.channels[0]) ?: return null
-    val sat = parsePercent(args.channels[1]) ?: return null
-    val light = parsePercent(args.channels[2]) ?: return null
-    val rgb = hslToRgb(hue, sat.coerceIn(0f, 1f), light.coerceIn(0f, 1f))
-    return Color.Resolved(rgb.red, rgb.green, rgb.blue, args.alpha)
+    val args = parseColorArguments(s = s) ?: return null
+    val hue = parseHue(arg = args.channels[0]) ?: return null
+    val sat = parsePercent(arg = args.channels[1]) ?: return null
+    val light = parsePercent(arg = args.channels[2]) ?: return null
+    val rgb =
+        hslToRgb(
+            hueDeg = hue,
+            sat = sat.coerceIn(minimumValue = 0f, maximumValue = 1f),
+            light = light.coerceIn(minimumValue = 0f, maximumValue = 1f),
+        )
+    return Color.Resolved(r = rgb.red, g = rgb.green, b = rgb.blue, a = args.alpha)
 }
 
 /** The [CHANNEL_COUNT] channels of a color function as written, and its alpha. */
@@ -134,23 +139,23 @@ private class ColorArguments(
 
 /** The arguments of `f(a, b, c)`, `f(a, b, c, alpha)`, `f(a b c)` or `f(a b c / alpha)`; `null` for another form. */
 private fun parseColorArguments(s: String): ColorArguments? {
-    val open = s.indexOf('(')
-    val close = s.lastIndexOf(')')
+    val open = s.indexOf(char = '(')
+    val close = s.lastIndexOf(char = ')')
     if (open < 0 || close <= open) {
         return null
     }
-    val inner = s.substring(open + 1, close)
+    val inner = s.substring(startIndex = open + 1, endIndex = close)
     val hasCommas = ',' in inner
     val channels: List<String>
     val alphas: List<String>
     if (hasCommas) {
         val parts = inner.split(',').map { it.trim() }
-        channels = parts.take(CHANNEL_COUNT)
-        alphas = parts.drop(CHANNEL_COUNT)
+        channels = parts.take(n = CHANNEL_COUNT)
+        alphas = parts.drop(n = CHANNEL_COUNT)
     } else {
         val parts = inner.split('/').map { it.trim() }
-        channels = parts.first().split(ARGUMENT_WHITESPACE)
-        alphas = parts.drop(1)
+        channels = parts.first().split(regex = ARGUMENT_WHITESPACE)
+        alphas = parts.drop(n = 1)
     }
     if (channels.size != CHANNEL_COUNT || alphas.size > 1) {
         return null
@@ -159,67 +164,76 @@ private fun parseColorArguments(s: String): ColorArguments? {
         if (alphas.isEmpty()) {
             1f
         } else {
-            parseAlpha(alphas.single()) ?: return null
+            parseAlpha(arg = alphas.single()) ?: return null
         }
-    return ColorArguments(channels, alpha, hasCommas)
+    return ColorArguments(channels = channels, alpha = alpha, hasCommas = hasCommas)
 }
 
 /** [text] as a finite CSS number; `toFloatOrNull` alone also accepts `1f`, `0x1p3` and, as infinity, `1e999`. */
 private fun parseNumber(text: String): Float? =
     if (text.trim().all { it in NUMBER_CHARACTERS }) {
-        finiteOrNull(text.toFloatOrNull())
+        finiteOrNull(value = text.toFloatOrNull())
     } else {
         null
     }
 
 // A Float on JS keeps double precision, so judge the 32-bit value.
 private fun finiteOrNull(value: Float?): Float? =
-    if (value != null && Float.fromBits(value.toRawBits()).isFinite()) {
+    if (value != null && Float.fromBits(bits = value.toRawBits()).isFinite()) {
         value
     } else {
         null
     }
 
 internal fun parseColorChannel(arg: String): Float? =
-    if (arg.endsWith(PERCENT_SUFFIX)) {
-        parsePercent(arg)
+    if (arg.endsWith(suffix = PERCENT_SUFFIX)) {
+        parsePercent(arg = arg)
     } else {
-        parseNumber(arg)?.let { it / CHANNEL_MAX }
+        parseNumber(text = arg)?.let { it / CHANNEL_MAX }
     }
 
 internal fun parseAlpha(arg: String): Float? =
-    if (arg.endsWith(PERCENT_SUFFIX)) {
-        parsePercent(arg)
+    if (arg.endsWith(suffix = PERCENT_SUFFIX)) {
+        parsePercent(arg = arg)
     } else {
-        parseNumber(arg)
+        parseNumber(text = arg)
     }
 
 internal fun parsePercent(arg: String): Float? {
-    if (!arg.endsWith(PERCENT_SUFFIX)) {
+    if (!arg.endsWith(suffix = PERCENT_SUFFIX)) {
         return null
     }
-    return parseNumber(arg.dropLast(1))?.let { it / PERCENT_SCALE }
+    return parseNumber(text = arg.dropLast(n = 1))?.let { it / PERCENT_SCALE }
 }
 
 internal fun parseHue(arg: String): Float? {
     val numStr =
         when {
-            arg.endsWith(ANGLE_UNIT_DEG) -> arg.removeSuffix(ANGLE_UNIT_DEG)
+            arg.endsWith(suffix = ANGLE_UNIT_DEG) -> arg.removeSuffix(suffix = ANGLE_UNIT_DEG)
 
             // Before `rad`, which it ends with.
-            arg.endsWith(ANGLE_UNIT_GRAD) -> return parseNumber(arg.removeSuffix(ANGLE_UNIT_GRAD))?.let { it * DEGREES_PER_GRAD }
-
-            arg.endsWith(ANGLE_UNIT_RAD) -> return parseNumber(arg.removeSuffix(ANGLE_UNIT_RAD))?.let {
-                finiteOrNull(it * DEGREES_PER_HALF_TURN / kotlin.math.PI.toFloat())
+            arg.endsWith(
+                suffix = ANGLE_UNIT_GRAD,
+            ) -> return parseNumber(text = arg.removeSuffix(suffix = ANGLE_UNIT_GRAD))?.let {
+                it *
+                    DEGREES_PER_GRAD
             }
 
-            arg.endsWith(ANGLE_UNIT_TURN) -> return parseNumber(arg.removeSuffix(ANGLE_UNIT_TURN))?.let {
-                finiteOrNull(it * DEGREES_PER_TURN)
+            arg.endsWith(
+                suffix = ANGLE_UNIT_RAD,
+            ) -> return parseNumber(text = arg.removeSuffix(suffix = ANGLE_UNIT_RAD))?.let {
+                finiteOrNull(value = it * DEGREES_PER_HALF_TURN / kotlin.math.PI.toFloat())
+            }
+
+            arg.endsWith(
+                suffix = ANGLE_UNIT_TURN,
+            ) -> return parseNumber(text = arg.removeSuffix(suffix = ANGLE_UNIT_TURN))?.let {
+                finiteOrNull(value = it * DEGREES_PER_TURN)
             }
 
             else -> arg
         }
-    return parseNumber(numStr)
+    return parseNumber(text = numStr)
 }
 
 private data class Rgb(
@@ -241,9 +255,9 @@ private fun hslToRgb(
             light + sat - light * sat
         }
     val p = 2f * light - q
-    val r = hueToChannel(p, q, h + ONE_THIRD)
-    val g = hueToChannel(p, q, h)
-    val b = hueToChannel(p, q, h - ONE_THIRD)
+    val r = hueToChannel(p = p, q = q, tIn = h + ONE_THIRD)
+    val g = hueToChannel(p = p, q = q, tIn = h)
+    val b = hueToChannel(p = p, q = q, tIn = h - ONE_THIRD)
     return Rgb(red = r, green = g, blue = b)
 }
 

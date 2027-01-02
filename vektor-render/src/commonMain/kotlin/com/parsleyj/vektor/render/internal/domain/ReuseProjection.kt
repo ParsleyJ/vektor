@@ -30,9 +30,9 @@ internal class ReuseProjection(
         fontResolver: Any?,
         onIssue: (SvgIssue) -> Unit,
     ): List<Renderable>? {
-        val kept = cache.get(key, fontResolver) ?: return null
-        kept.issues.forEach(onIssue)
-        droppedEffects.report(kept.tree, onIssue)
+        val kept = cache.get(key = key, fontResolver = fontResolver) ?: return null
+        kept.issues.forEach(action = onIssue)
+        droppedEffects.report(tree = kept.tree, onIssue = onIssue)
         return kept.tree
     }
 }

@@ -39,19 +39,20 @@ class SkippedClipChildWarningTest {
                 Build.use(href = "indirect", id = "useOfUse"),
                 Build.use(href = "indirectShape", id = "useOfUseShape"),
                 group(id = "notAllowed"),
-                Build.image(href = ImageRef.Unresolved("missing.png"), width = 8f, height = 8f, id = "image"),
+                Build.image(href = ImageRef.Unresolved(href = "missing.png"), width = 8f, height = 8f, id = "image"),
             )
 
-        assertTrue(issues.all { issue -> issue.severity == Severity.Warning })
+        assertTrue(actual = issues.all { issue -> issue.severity == Severity.Warning })
         assertEquals(
-            setOf("useOfGroup", "useOfUse", "useOfUseShape", "notAllowed", "image"),
-            issues
-                .filter {
-                    it.message.startsWith(
-                        "<clipPath>",
-                    )
-                }.map { it.message.substringAfter("child \"").substringBefore('"') }
-                .toSet(),
+            expected = setOf("useOfGroup", "useOfUse", "useOfUseShape", "notAllowed", "image"),
+            actual =
+                issues
+                    .filter {
+                        it.message.startsWith(
+                            prefix = "<clipPath>",
+                        )
+                    }.map { it.message.substringAfter(delimiter = "child \"").substringBefore(delimiter = '"') }
+                    .toSet(),
         )
     }
 
@@ -60,23 +61,31 @@ class SkippedClipChildWarningTest {
         val issues = issuesOf(group(id = "one"), group(id = null), group(id = null), userCount = 3)
 
         assertEquals(
-            listOf(
-                "<clipPath> \"c\" ignores its group child \"one\": only shapes and text can clip",
-                "<clipPath> \"c\" ignores its group child: only shapes and text can clip",
-                "<clipPath> \"c\" ignores its group child: only shapes and text can clip",
-            ),
-            issues.map { issue -> issue.message },
+            expected =
+                listOf(
+                    "<clipPath> \"c\" ignores its group child \"one\": only shapes and text can clip",
+                    "<clipPath> \"c\" ignores its group child: only shapes and text can clip",
+                    "<clipPath> \"c\" ignores its group child: only shapes and text can clip",
+                ),
+            actual = issues.map { issue -> issue.message },
         )
     }
 
     @Test
     fun `a child is reported once however many elements a pattern with the clipPath paints`() {
-        val tile = Build.rect(0f, 0f, 9f, 9f, style = Style(clipPath = ClipPathValue.Ref("c")))
-        val side = Length(10f, LengthUnit.USER)
-        val painted = Style(fill = Paint.Ref("p", fallback = null), stroke = Paint.Ref("p", fallback = null))
+        val tile =
+            Build.rect(
+                x = 0f,
+                y = 0f,
+                width = 9f,
+                height = 9f,
+                style = Style(clipPath = ClipPathValue.Ref(id = "c")),
+            )
+        val side = Length(value = 10f, unit = LengthUnit.USER)
+        val painted = Style(fill = Paint.Ref(id = "p", fallback = null), stroke = Paint.Ref(id = "p", fallback = null))
         val document =
             svgDocOf(
-                Build.clipPath(persistentListOf(group(id = "one")), id = "c"),
+                Build.clipPath(children = persistentListOf(group(id = "one")), id = "c"),
                 Build.pattern(
                     id = "p",
                     tile = persistentListOf(tile),
@@ -84,43 +93,57 @@ class SkippedClipChildWarningTest {
                     height = side,
                     patternUnits = PatternUnits.USER_SPACE_ON_USE,
                 ),
-                Build.rect(0f, 0f, 60f, 60f, style = painted),
-                Build.rect(0f, 0f, 50f, 50f, style = painted),
+                Build.rect(x = 0f, y = 0f, width = 60f, height = 60f, style = painted),
+                Build.rect(x = 0f, y = 0f, width = 50f, height = 50f, style = painted),
             )
 
         assertEquals(
-            listOf("<clipPath> \"c\" ignores its group child \"one\": only shapes and text can clip"),
-            issuesOf(document).map { issue -> issue.message },
+            expected =
+                listOf(
+                    element = "<clipPath> \"c\" ignores its group child \"one\": only shapes and text can clip",
+                ),
+            actual = issuesOf(document = document).map { issue -> issue.message },
         )
     }
 
     /** The other user of the `<clipPath>` keeps its projection, and that brings the warning too. */
     @Test
     fun `an edit of one of two elements that use the clipPath leaves one warning`() {
-        val warning = listOf("<clipPath> \"c\" ignores its group child \"one\": only shapes and text can clip")
+        val warning =
+            listOf(element = "<clipPath> \"c\" ignores its group child \"one\": only shapes and text can clip")
         val document = documentOf(group(id = "one"), userCount = 2)
 
-        assertEquals(warning, issuesOf(document).map { it.message })
-        for (style in listOf(Style(clipPath = ClipPathValue.Ref("c"), opacity = 0.5f), Style())) {
-            assertEquals(warning, issuesOf(document.set("user0", Attributes.Style, style)).map { it.message })
+        assertEquals(expected = warning, actual = issuesOf(document = document).map { it.message })
+        for (style in listOf(Style(clipPath = ClipPathValue.Ref(id = "c"), opacity = 0.5f), Style())) {
+            assertEquals(
+                expected = warning,
+                actual =
+                    issuesOf(
+                        document = document.set(svgId = "user0", attr = Attributes.Style, value = style),
+                    ).map {
+                        it.message
+                    },
+            )
         }
     }
 
     @Test
     fun `ids in the warning are cut to 60 characters`() {
-        val issue = issuesOf(group(id = "w".repeat(500)), clipId = "c".repeat(500)).single()
+        val issue = issuesOf(group(id = "w".repeat(n = 500)), clipId = "c".repeat(n = 500)).single()
 
         assertEquals(
-            "<clipPath> \"${"c".repeat(60)}\" ignores its group child \"${"w".repeat(60)}\": only shapes and text can clip",
-            issue.message,
+            expected = "<clipPath> \"${"c".repeat(
+                n = 60,
+            )}\" ignores its group child \"${"w".repeat(n = 60)}\": only shapes and text can clip",
+            actual = issue.message,
         )
     }
 
     @Test
     fun `a child without an id is reported without one`() {
         assertEquals(
-            listOf("<clipPath> \"c\" ignores its group child: only shapes and text can clip"),
-            issuesOf(group(id = null)).map { issue -> issue.message },
+            expected = listOf(element = "<clipPath> \"c\" ignores its group child: only shapes and text can clip"),
+            actual = issuesOf(group(id = null)).map { issue -> issue.message },
         )
     }
 
@@ -129,17 +152,18 @@ class SkippedClipChildWarningTest {
         val hidden = Style(visibility = Visibility.Hidden)
         val gone = Style(display = Display.None)
 
-        assertEquals(emptyList(), issuesOf())
+        assertEquals(expected = emptyList(), actual = issuesOf())
         assertEquals(
-            emptyList(),
-            issuesOf(
-                text(id = "none", style = gone),
-                text(id = "hidden", style = hidden),
-                text(id = "empty", content = ""),
-                Build.g(persistentListOf(), id = "emptyGroup"),
-                Build.g(persistentListOf(text(id = "inside")), style = hidden, id = "hiddenGroup"),
-                Build.title("a title"),
-            ),
+            expected = emptyList(),
+            actual =
+                issuesOf(
+                    text(id = "none", style = gone),
+                    text(id = "hidden", style = hidden),
+                    text(id = "empty", content = ""),
+                    Build.g(children = persistentListOf(), id = "emptyGroup"),
+                    Build.g(children = persistentListOf(text(id = "inside")), style = hidden, id = "hiddenGroup"),
+                    Build.title(text = "a title"),
+                ),
         )
     }
 }
@@ -148,18 +172,23 @@ private fun text(
     id: String?,
     content: String = "AB",
     style: Style = Style(),
-): SvgNode = Build.text(x = 0f, y = 60f, runs = persistentListOf(SvgTextRun.Text(content)), style = style, id = id)
+): SvgNode =
+    Build.text(x = 0f, y = 60f, runs = persistentListOf(SvgTextRun.Text(content = content)), style = style, id = id)
 
-private fun group(id: String?): SvgNode = Build.g(persistentListOf(Build.circle(cx = 1f, cy = 1f, r = 1f)), id = id)
+private fun group(id: String?): SvgNode =
+    Build.g(children = persistentListOf(Build.circle(cx = 1f, cy = 1f, r = 1f)), id = id)
 
 /** The issues of [userCount] rects clipped by one `<clipPath>` with [clipChildren]. */
 private fun issuesOf(
     vararg clipChildren: SvgNode,
     clipId: String = "c",
     userCount: Int = 1,
-): List<SvgIssue> = issuesOf(documentOf(*clipChildren, clipId = clipId, userCount = userCount))
+): List<SvgIssue> = issuesOf(document = documentOf(*clipChildren, clipId = clipId, userCount = userCount))
 
-private fun issuesOf(document: SvgDocument): List<SvgIssue> = buildList { VektorPipeline.renderTree(document, onIssue = ::add) }
+private fun issuesOf(document: SvgDocument): List<SvgIssue> =
+    buildList {
+        VektorPipeline.renderTree(document = document, onIssue = ::add)
+    }
 
 private fun documentOf(
     vararg clipChildren: SvgNode,
@@ -168,14 +197,26 @@ private fun documentOf(
 ): SvgDocument =
     svgDocOf(
         Build.defs(
-            persistentListOf(
-                text(id = "t"),
-                Build.g(persistentListOf(Build.circle(cx = 1f, cy = 1f, r = 1f)), id = "g"),
-                Build.circle(cx = 1f, cy = 1f, r = 1f, id = "shape"),
-                Build.use(href = "t", id = "indirect"),
-                Build.use(href = "shape", id = "indirectShape"),
-            ),
+            children =
+                persistentListOf(
+                    text(id = "t"),
+                    Build.g(children = persistentListOf(Build.circle(cx = 1f, cy = 1f, r = 1f)), id = "g"),
+                    Build.circle(cx = 1f, cy = 1f, r = 1f, id = "shape"),
+                    Build.use(href = "t", id = "indirect"),
+                    Build.use(href = "shape", id = "indirectShape"),
+                ),
         ),
-        Build.clipPath(persistentListOf(*clipChildren), id = clipId),
-        *Array(userCount) { index -> Build.rect(0f, 0f, 60f, 60f, style = Style(clipPath = ClipPathValue.Ref(clipId)), id = "user$index") },
+        Build.clipPath(children = persistentListOf(*clipChildren), id = clipId),
+        *Array(
+            size = userCount,
+        ) { index ->
+            Build.rect(
+                x = 0f,
+                y = 0f,
+                width = 60f,
+                height = 60f,
+                style = Style(clipPath = ClipPathValue.Ref(id = clipId)),
+                id = "user$index",
+            )
+        },
     )

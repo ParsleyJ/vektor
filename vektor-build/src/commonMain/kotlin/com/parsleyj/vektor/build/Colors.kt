@@ -19,7 +19,7 @@ public fun rgb(
     r: Int,
     g: Int,
     b: Int,
-): Color.Resolved = Color.Resolved(r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX, 1f)
+): Color.Resolved = Color.Resolved(r = r / CHANNEL_MAX, g = g / CHANNEL_MAX, b = b / CHANNEL_MAX, a = 1f)
 
 /**
  * Constructs a [Color.Resolved] from 0..255 integer RGB channels and a 0..1 alpha.
@@ -32,7 +32,7 @@ public fun rgba(
     g: Int,
     b: Int,
     a: Float,
-): Color.Resolved = Color.Resolved(r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX, a)
+): Color.Resolved = Color.Resolved(r = r / CHANNEL_MAX, g = g / CHANNEL_MAX, b = b / CHANNEL_MAX, a = a)
 
 /**
  * Parses a hex color string, tolerating a missing leading `#`.
@@ -45,13 +45,15 @@ public fun rgba(
  */
 public fun hex(value: String): Color =
     requireNotNull(
-        Color.parse(
-            if (value.startsWith(HEX_PREFIX)) {
-                value
-            } else {
-                HEX_PREFIX + value
-            },
-        ),
+        value =
+            Color.parse(
+                input =
+                    if (value.startsWith(prefix = HEX_PREFIX)) {
+                        value
+                    } else {
+                        HEX_PREFIX + value
+                    },
+            ),
     ) {
         "not a valid hex color: $value"
     }
@@ -66,4 +68,5 @@ public fun hex(value: String): Color =
  * Throws [IllegalArgumentException] on unparseable input — use [Color.parse]
  * directly if you need a nullable result instead.
  */
-public fun color(css: String): Color = requireNotNull(Color.parse(css)) { "not a valid CSS color: $css" }
+public fun color(css: String): Color =
+    requireNotNull(value = Color.parse(input = css)) { "not a valid CSS color: $css" }

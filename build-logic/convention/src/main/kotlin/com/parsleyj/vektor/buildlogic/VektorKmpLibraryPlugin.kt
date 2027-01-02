@@ -35,7 +35,7 @@ public class VektorKmpLibraryPlugin : Plugin<Project> {
                         testTask { task ->
                             task.useKarma { karma ->
                                 karma.useChromeHeadless()
-                                karma.useConfigDirectory(rootProject.file("config/karma"))
+                                karma.useConfigDirectory(dir = rootProject.file("config/karma"))
                             }
                         }
                     }
@@ -47,7 +47,7 @@ public class VektorKmpLibraryPlugin : Plugin<Project> {
                         testTask { task ->
                             task.useKarma { karma ->
                                 karma.useChromeHeadless()
-                                karma.useConfigDirectory(rootProject.file("config/karma"))
+                                karma.useConfigDirectory(dir = rootProject.file("config/karma"))
                             }
                         }
                     }

@@ -26,7 +26,7 @@ public class TransformScope internal constructor() {
  */
 public fun transform(block: context(TransformScope) () -> Unit): Affine {
     val scope = TransformScope()
-    with(scope) { block() }
+    with(receiver = scope) { block() }
     return scope.current
 }
 
@@ -43,7 +43,7 @@ public fun translate(
     tx: Float,
     ty: Float,
 ) {
-    scope.current = scope.current * Affine.translate(tx, ty)
+    scope.current = scope.current * Affine.translate(tx = tx, ty = ty)
 }
 
 /**
@@ -55,7 +55,7 @@ public fun translate(
  */
 context(scope: TransformScope)
 public fun scale(s: Float) {
-    scope.current = scope.current * Affine.scale(s, s)
+    scope.current = scope.current * Affine.scale(sx = s, sy = s)
 }
 
 /**
@@ -70,7 +70,7 @@ public fun scale(
     sx: Float,
     sy: Float,
 ) {
-    scope.current = scope.current * Affine.scale(sx, sy)
+    scope.current = scope.current * Affine.scale(sx = sx, sy = sy)
 }
 
 /**
@@ -83,7 +83,7 @@ public fun scale(
  */
 context(scope: TransformScope)
 public fun rotate(radians: Float) {
-    scope.current = scope.current * Affine.rotate(radians)
+    scope.current = scope.current * Affine.rotate(radians = radians)
 }
 
 /**
@@ -101,7 +101,7 @@ public fun rotate(
     cx: Float,
     cy: Float,
 ) {
-    scope.current = scope.current * Affine.rotate(radians, cx, cy)
+    scope.current = scope.current * Affine.rotate(radians = radians, cx = cx, cy = cy)
 }
 
 /**
@@ -114,7 +114,7 @@ public fun rotate(
  */
 context(scope: TransformScope)
 public fun skewX(radians: Float) {
-    scope.current = scope.current * Affine.skewX(radians)
+    scope.current = scope.current * Affine.skewX(radians = radians)
 }
 
 /**
@@ -127,7 +127,7 @@ public fun skewX(radians: Float) {
  */
 context(scope: TransformScope)
 public fun skewY(radians: Float) {
-    scope.current = scope.current * Affine.skewY(radians)
+    scope.current = scope.current * Affine.skewY(radians = radians)
 }
 
 /**
@@ -149,5 +149,5 @@ public fun matrix(
     e: Float,
     f: Float,
 ) {
-    scope.current = scope.current * Affine.matrix(a, b, c, d, e, f)
+    scope.current = scope.current * Affine.matrix(a = a, b = b, c = c, d = d, e = e, f = f)
 }

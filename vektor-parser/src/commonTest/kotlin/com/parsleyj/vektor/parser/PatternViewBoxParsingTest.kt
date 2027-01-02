@@ -28,50 +28,77 @@ class PatternViewBoxParsingTest {
     @Test
     fun `a pattern with a viewBox is accepted`() =
         runTest {
-            assertEquals(emptyList(), VektorParser.parse("""<svg><pattern id="p" width="9" height="9" viewBox="0 0 1 1"/></svg>""").issues)
-            assertEquals(emptyList(), VektorParser.parse("""<svg><pattern id="p" width="9" height="9"/></svg>""").issues)
+            assertEquals(
+                expected = emptyList(),
+                actual =
+                    VektorParser
+                        .parse(
+                            xml = """<svg><pattern id="p" width="9" height="9" viewBox="0 0 1 1"/></svg>""",
+                        ).issues,
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = VektorParser.parse(xml = """<svg><pattern id="p" width="9" height="9"/></svg>""").issues,
+            )
         }
 
     @Test
     fun `pattern viewport attributes round trip including an explicit default`() =
         runTest {
             for (par in listOf("xMaxYMin slice", "xMidYMid meet")) {
-                val original = VektorParser.parse("""<svg><pattern id="p" viewBox="1 2 3 4" preserveAspectRatio="$par"/></svg>""")
-                val pattern = assertIs<SvgPattern>(original.doc.getElementById("p"))
-                assertEquals(Rect(1f, 2f, 3f, 4f), pattern.viewBox)
+                val original =
+                    VektorParser.parse(
+                        xml = """<svg><pattern id="p" viewBox="1 2 3 4" preserveAspectRatio="$par"/></svg>""",
+                    )
+                val pattern = assertIs<SvgPattern>(value = original.doc.getElementById(svgId = "p"))
+                assertEquals(expected = Rect(x = 1f, y = 2f, width = 3f, height = 4f), actual = pattern.viewBox)
                 val expected =
                     if (par == "xMidYMid meet") {
                         PreserveAspectRatio.DEFAULT
                     } else {
-                        PreserveAspectRatio(ParAlignment.XMAX_YMIN, MeetOrSlice.SLICE)
+                        PreserveAspectRatio(align = ParAlignment.XMAX_YMIN, meetOrSlice = MeetOrSlice.SLICE)
                     }
-                assertEquals(expected, pattern.preserveAspectRatio)
-                val written = writeSvg(original.doc).svg
-                val restored = assertIs<SvgPattern>(VektorParser.parse(written).doc.getElementById("p"))
-                assertEquals(pattern.viewBox, restored.viewBox)
-                assertEquals(pattern.preserveAspectRatio, restored.preserveAspectRatio)
+                assertEquals(expected = expected, actual = pattern.preserveAspectRatio)
+                val written = writeSvg(doc = original.doc).svg
+                val restored =
+                    assertIs<SvgPattern>(value = VektorParser.parse(xml = written).doc.getElementById(svgId = "p"))
+                assertEquals(expected = pattern.viewBox, actual = restored.viewBox)
+                assertEquals(expected = pattern.preserveAspectRatio, actual = restored.preserveAspectRatio)
             }
         }
 
     @Test
     fun `invalid pattern viewport attributes warn and remain unset`() =
         runTest {
-            val result = VektorParser.parse("""<svg><pattern id="p" viewBox="bad" preserveAspectRatio="bad"/></svg>""")
-            val pattern = assertIs<SvgPattern>(result.doc.getElementById("p"))
-            assertNull(pattern.viewBox)
-            assertNull(pattern.preserveAspectRatio)
-            assertEquals(2, result.issues.count { it.severity == Severity.Warning })
-            assertTrue(result.issues.any { "viewBox" in it.message })
-            assertTrue(result.issues.any { "preserveAspectRatio" in it.message })
+            val result =
+                VektorParser.parse(
+                    xml = """<svg><pattern id="p" viewBox="bad" preserveAspectRatio="bad"/></svg>""",
+                )
+            val pattern = assertIs<SvgPattern>(value = result.doc.getElementById(svgId = "p"))
+            assertNull(actual = pattern.viewBox)
+            assertNull(actual = pattern.preserveAspectRatio)
+            assertEquals(expected = 2, actual = result.issues.count { it.severity == Severity.Warning })
+            assertTrue(actual = result.issues.any { "viewBox" in it.message })
+            assertTrue(actual = result.issues.any { "preserveAspectRatio" in it.message })
         }
 
     @Test
     fun `a negative pattern viewBox size warns and stays unset`() =
         runTest {
-            val result = VektorParser.parse("""<svg><pattern id="p" width="9" height="9" viewBox="0 0 -10 10"/></svg>""")
-            val pattern = assertIs<SvgPattern>(result.doc.getElementById("p"))
-            assertNull(pattern.viewBox)
-            assertEquals(1, result.issues.count { it.severity == Severity.Warning && "viewBox" in it.message })
+            val result =
+                VektorParser.parse(
+                    xml = """<svg><pattern id="p" width="9" height="9" viewBox="0 0 -10 10"/></svg>""",
+                )
+            val pattern = assertIs<SvgPattern>(value = result.doc.getElementById(svgId = "p"))
+            assertNull(actual = pattern.viewBox)
+            assertEquals(
+                expected = 1,
+                actual =
+                    result.issues.count {
+                        it.severity == Severity.Warning &&
+                            "viewBox" in it.message
+                    },
+            )
         }
 
     @Test
@@ -80,28 +107,46 @@ class PatternViewBoxParsingTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg><pattern id="p" width="1" height="1" viewBox="0 0 10 10"><rect width="10" height="10"/></pattern>""" +
-                            """<rect id="shape" x="2" y="3" width="40" height="20" fill="url(#p)"/></svg>""",
+                        xml =
+                            """<svg><pattern id="p" width="1" height="1" viewBox="0 0 10 10"><rect width="10" height="10"/></pattern>""" +
+                                """<rect id="shape" x="2" y="3" width="40" height="20" fill="url(#p)"/></svg>""",
                     ).doc
-            val pattern = assertIs<SvgPattern>(doc.getElementById("p"))
+            val pattern = assertIs<SvgPattern>(value = doc.getElementById(svgId = "p"))
             val edited =
                 doc.replace(
-                    pattern.nodeId,
-                    Build.pattern(
-                        id = "p",
-                        tile = pattern.tile,
-                        width = pattern.width,
-                        height = pattern.height,
-                        viewBox = Rect(0f, 0f, 20f, 10f),
-                        preserveAspectRatio = PreserveAspectRatio.DEFAULT,
-                    ),
+                    nodeId = pattern.nodeId,
+                    new =
+                        Build.pattern(
+                            id = "p",
+                            tile = pattern.tile,
+                            width = pattern.width,
+                            height = pattern.height,
+                            viewBox = Rect(x = 0f, y = 0f, width = 20f, height = 10f),
+                            preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+                        ),
                 )
-            val shape = requireNotNull(edited.getElementById("shape"))
-            val tree = VektorPipeline.renderTree(edited)
-            assertEquals(shape.nodeId, tree.hitTest(Point(10f, 10f)))
+            val shape = requireNotNull(value = edited.getElementById(svgId = "shape"))
+            val tree = VektorPipeline.renderTree(document = edited)
+            assertEquals(expected = shape.nodeId, actual = tree.hitTest(point = Point(x = 10f, y = 10f)))
             val slot = NodeId.mint()
-            val replaced = tree.spliceSlots(listOf(SlotSplice(slot, SpliceAnchor.Replace(shape.nodeId), 0, 0, unclipped = false)))
-            assertEquals(Rect(2f, 3f, 40f, 20f), replaced.elementBoxes[slot])
-            assertEquals(slot, replaced.tree.hitTest(Point(10f, 10f)))
+            val replaced =
+                tree.spliceSlots(
+                    slots =
+                        listOf(
+                            element =
+                                SlotSplice(
+                                    markerId = slot,
+                                    anchor = SpliceAnchor.Replace(target = shape.nodeId),
+                                    order = 0,
+                                    declarationIndex = 0,
+                                    unclipped = false,
+                                ),
+                        ),
+                )
+            assertEquals(
+                expected = Rect(x = 2f, y = 3f, width = 40f, height = 20f),
+                actual = replaced.elementBoxes[slot],
+            )
+            assertEquals(expected = slot, actual = replaced.tree.hitTest(point = Point(x = 10f, y = 10f)))
         }
 }

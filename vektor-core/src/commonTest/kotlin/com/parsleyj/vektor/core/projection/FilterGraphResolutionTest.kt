@@ -42,15 +42,19 @@ class FilterGraphResolutionTest {
     private class CollectingIssueSink {
         val issues: MutableList<SvgIssue> = mutableListOf()
 
-        fun asIssueSink() = IssueSink { issues.add(it) }
+        fun asIssueSink() = IssueSink { issues.add(element = it) }
     }
 
     @Test
     fun `empty inline primitive list resolves to null`() {
-        val scope = projectionTestScope(emptyDoc())
+        val scope = projectionTestScope(doc = emptyDoc())
         assertNull(
-            FilterProjection.project(scope, FilterValue.Inline(persistentListOf())),
-            "an empty primitive list must resolve to no graph at all",
+            actual =
+                FilterProjection.project(
+                    scope = scope,
+                    filter = FilterValue.Inline(primitives = persistentListOf()),
+                ),
+            message = "an empty primitive list must resolve to no graph at all",
         )
     }
 
@@ -63,10 +67,10 @@ class FilterGraphResolutionTest {
                 FilterPrimitive.Offset(dx = 3f, dy = 4f),
                 FilterPrimitive.GaussianBlur(stdDeviation = 1f),
             )
-        assertEquals(3, graph.nodes.size)
-        assertEquals(FilterInputSpec.SourceGraphic, graph.nodes[0].inputs.single())
-        assertEquals(FilterInputSpec.Node(0), graph.nodes[1].inputs.single())
-        assertEquals(FilterInputSpec.Node(1), graph.nodes[2].inputs.single())
+        assertEquals(expected = 3, actual = graph.nodes.size)
+        assertEquals(expected = FilterInputSpec.SourceGraphic, actual = graph.nodes[0].inputs.single())
+        assertEquals(expected = FilterInputSpec.Node(index = 0), actual = graph.nodes[1].inputs.single())
+        assertEquals(expected = FilterInputSpec.Node(index = 1), actual = graph.nodes[2].inputs.single())
     }
 
     /** @covers SVG11.15.7.02.02 */
@@ -79,9 +83,9 @@ class FilterGraphResolutionTest {
                 FilterPrimitive.GaussianBlur(stdDeviation = 1f, input = "blurred"),
             )
         assertEquals(
-            FilterInputSpec.Node(0),
-            graph.nodes[2].inputs.single(),
-            "in=\"blurred\" must resolve to node 0, skipping the intermediate offset",
+            expected = FilterInputSpec.Node(index = 0),
+            actual = graph.nodes[2].inputs.single(),
+            message = "in=\"blurred\" must resolve to node 0, skipping the intermediate offset",
         )
     }
 
@@ -95,9 +99,9 @@ class FilterGraphResolutionTest {
                 FilterPrimitive.GaussianBlur(stdDeviation = 1f, input = "x"),
             )
         assertEquals(
-            FilterInputSpec.Node(1),
-            graph.nodes[2].inputs.single(),
-            "in=\"x\" must resolve to the LATEST earlier definition (node 1, not node 0)",
+            expected = FilterInputSpec.Node(index = 1),
+            actual = graph.nodes[2].inputs.single(),
+            message = "in=\"x\" must resolve to the LATEST earlier definition (node 1, not node 0)",
         )
     }
 
@@ -114,11 +118,11 @@ class FilterGraphResolutionTest {
                 onIssue = sink.asIssueSink(),
             )
         assertEquals(
-            FilterInputSpec.SourceGraphic,
-            graph.nodes[0].inputs.single(),
-            "a forward reference must fall back to the first-primitive default (SourceGraphic)",
+            expected = FilterInputSpec.SourceGraphic,
+            actual = graph.nodes[0].inputs.single(),
+            message = "a forward reference must fall back to the first-primitive default (SourceGraphic)",
         )
-        assertTrue(sink.issues.isNotEmpty(), "a forward/unknown in reference must record a Warning")
+        assertTrue(actual = sink.issues.isNotEmpty(), message = "a forward/unknown in reference must record a Warning")
     }
 
     @Test
@@ -128,8 +132,8 @@ class FilterGraphResolutionTest {
                 FilterPrimitive.GaussianBlur(stdDeviation = 2f, input = "SourceAlpha"),
                 FilterPrimitive.Offset(dx = 1f, dy = 1f, input = "SourceGraphic"),
             )
-        assertEquals(FilterInputSpec.SourceAlpha, graph.nodes[0].inputs.single())
-        assertEquals(FilterInputSpec.SourceGraphic, graph.nodes[1].inputs.single())
+        assertEquals(expected = FilterInputSpec.SourceAlpha, actual = graph.nodes[0].inputs.single())
+        assertEquals(expected = FilterInputSpec.SourceGraphic, actual = graph.nodes[1].inputs.single())
     }
 
     @Test
@@ -147,16 +151,20 @@ class FilterGraphResolutionTest {
                 onIssue = sink.asIssueSink(),
             )
         assertEquals(
-            FilterInputSpec.SourceGraphic,
-            graph.nodes[0].inputs.single(),
-            "BackgroundImage on the first primitive must fall back to SourceGraphic",
+            expected = FilterInputSpec.SourceGraphic,
+            actual = graph.nodes[0].inputs.single(),
+            message = "BackgroundImage on the first primitive must fall back to SourceGraphic",
         )
         assertEquals(
-            FilterInputSpec.Node(0),
-            graph.nodes[1].inputs.single(),
-            "BackgroundAlpha on a later primitive must fall back to the previous node",
+            expected = FilterInputSpec.Node(index = 0),
+            actual = graph.nodes[1].inputs.single(),
+            message = "BackgroundAlpha on a later primitive must fall back to the previous node",
         )
-        assertEquals(2, sink.issues.size, "each background input must record its own Warning")
+        assertEquals(
+            expected = 2,
+            actual = sink.issues.size,
+            message = "each background input must record its own Warning",
+        )
     }
 
     @Test
@@ -169,11 +177,11 @@ class FilterGraphResolutionTest {
                 onIssue = sink.asIssueSink(),
             )
         assertEquals(
-            FilterInputSpec.Node(0),
-            graph.nodes[1].inputs.single(),
-            "an unknown name on a non-first primitive must fall back to the previous node",
+            expected = FilterInputSpec.Node(index = 0),
+            actual = graph.nodes[1].inputs.single(),
+            message = "an unknown name on a non-first primitive must fall back to the previous node",
         )
-        assertTrue(sink.issues.isNotEmpty(), "an unknown in name must record a Warning")
+        assertTrue(actual = sink.issues.isNotEmpty(), message = "an unknown in name must record a Warning")
     }
 
     /** @covers SVG11.15.9.02 */
@@ -189,9 +197,17 @@ class FilterGraphResolutionTest {
                 ),
             )
         val blend = graph.nodes[1]
-        assertEquals(2, blend.inputs.size, "a two-input primitive must carry two resolved inputs")
-        assertEquals(FilterInputSpec.SourceGraphic, blend.inputs[0], "in resolves first")
-        assertEquals(FilterInputSpec.Node(0), blend.inputs[1], "in2 resolves the named result")
+        assertEquals(
+            expected = 2,
+            actual = blend.inputs.size,
+            message = "a two-input primitive must carry two resolved inputs",
+        )
+        assertEquals(expected = FilterInputSpec.SourceGraphic, actual = blend.inputs[0], message = "in resolves first")
+        assertEquals(
+            expected = FilterInputSpec.Node(index = 0),
+            actual = blend.inputs[1],
+            message = "in2 resolves the named result",
+        )
     }
 
     @Test
@@ -202,8 +218,16 @@ class FilterGraphResolutionTest {
                 FilterPrimitive.Composite(operator = com.parsleyj.vektor.core.model.CompositeOperator.Over),
             )
         val composite = graph.nodes[1]
-        assertEquals(FilterInputSpec.Node(0), composite.inputs[0], "unset in defaults to the previous node")
-        assertEquals(FilterInputSpec.Node(0), composite.inputs[1], "unset in2 follows the same §9.6 default")
+        assertEquals(
+            expected = FilterInputSpec.Node(index = 0),
+            actual = composite.inputs[0],
+            message = "unset in defaults to the previous node",
+        )
+        assertEquals(
+            expected = FilterInputSpec.Node(index = 0),
+            actual = composite.inputs[1],
+            message = "unset in2 follows the same §9.6 default",
+        )
     }
 
     /** @covers SVG11.15.19.01 */
@@ -218,11 +242,11 @@ class FilterGraphResolutionTest {
                 ),
             )
         val merge = graph.nodes[2]
-        assertEquals(3, merge.inputs.size)
-        assertEquals(FilterInputSpec.Node(0), merge.inputs[0])
-        assertEquals(FilterInputSpec.Node(1), merge.inputs[1])
-        assertEquals(FilterInputSpec.SourceGraphic, merge.inputs[2])
-        assertIs<RenderEffectSpec.Merge>(merge.op)
+        assertEquals(expected = 3, actual = merge.inputs.size)
+        assertEquals(expected = FilterInputSpec.Node(index = 0), actual = merge.inputs[0])
+        assertEquals(expected = FilterInputSpec.Node(index = 1), actual = merge.inputs[1])
+        assertEquals(expected = FilterInputSpec.SourceGraphic, actual = merge.inputs[2])
+        assertIs<RenderEffectSpec.Merge>(value = merge.op)
     }
 
     @Test
@@ -235,8 +259,16 @@ class FilterGraphResolutionTest {
                     yChannelSelector = com.parsleyj.vektor.core.model.DisplacementChannel.G,
                 ),
             )
-        val outset = FilterProjection.outsetBounds(Rect(0f, 0f, 100f, 100f), graph)
-        assertEquals(Rect(-10f, -10f, 120f, 120f), outset, "max displacement is scale/2 per axis")
+        val outset =
+            FilterProjection.outsetBounds(
+                bounds = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                graph = graph,
+            )
+        assertEquals(
+            expected = Rect(x = -10f, y = -10f, width = 120f, height = 120f),
+            actual = outset,
+            message = "max displacement is scale/2 per axis",
+        )
     }
 
     /** @covers SVG11.15.5.01, SVG11.15.5.02, SVG11.15.5.03 */
@@ -249,36 +281,42 @@ class FilterGraphResolutionTest {
                     persistentListOf<FilterPrimitive>(FilterPrimitive.GaussianBlur(stdDeviation = 2f)),
                 x =
                     com.parsleyj.vektor.core.geometry
-                        .Length(-0.2f, com.parsleyj.vektor.core.geometry.LengthUnit.USER),
+                        .Length(value = -0.2f, unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER),
                 width =
                     com.parsleyj.vektor.core.geometry
-                        .Length(140f, com.parsleyj.vektor.core.geometry.LengthUnit.PERCENT),
+                        .Length(value = 140f, unit = com.parsleyj.vektor.core.geometry.LengthUnit.PERCENT),
             )
         val doc =
             com.parsleyj.vektor.Build.document(
-                com.parsleyj.vektor.Build
-                    .svg(viewBox = null, children = persistentListOf(filter)),
+                root =
+                    com.parsleyj.vektor.Build
+                        .svg(viewBox = null, children = persistentListOf(filter)),
             )
-        val scope = projectionTestScope(doc)
+        val scope = projectionTestScope(doc = doc)
         val graph =
             FilterProjection
                 .project(
-                    scope,
-                    com.parsleyj.vektor.core.style.FilterValue
-                        .Ref("f"),
-                    subjectBounds = Rect(10f, 20f, 100f, 50f),
-                ).let(::assertNotNull)
-        val region = graph.region.let(::assertNotNull)
-        assertEquals(10f + -0.2f * 100f, region.x, "OBB x is a bbox fraction offset from bbox.x")
-        assertEquals(1.4f * 100f, region.width, "OBB width %: 140% of bbox width")
-        assertEquals(20f - 0.1f * 50f, region.y, "unset y takes the −10% default")
-        assertEquals(1.2f * 50f, region.height, "unset height takes the 120% default")
+                    scope = scope,
+                    filter =
+                        com.parsleyj.vektor.core.style.FilterValue
+                            .Ref(id = "f"),
+                    subjectBounds = Rect(x = 10f, y = 20f, width = 100f, height = 50f),
+                ).let(block = ::assertNotNull)
+        val region = graph.region.let(block = ::assertNotNull)
+        assertEquals(
+            expected = 10f + -0.2f * 100f,
+            actual = region.x,
+            message = "OBB x is a bbox fraction offset from bbox.x",
+        )
+        assertEquals(expected = 1.4f * 100f, actual = region.width, message = "OBB width %: 140% of bbox width")
+        assertEquals(expected = 20f - 0.1f * 50f, actual = region.y, message = "unset y takes the −10% default")
+        assertEquals(expected = 1.2f * 50f, actual = region.height, message = "unset height takes the 120% default")
     }
 
     @Test
     fun `a huge filter region keeps its right edge beyond the element`() {
-        val start = Length(-5e37f, LengthUnit.USER)
-        val size = Length(1e38f, LengthUnit.USER)
+        val start = Length(value = -5e37f, unit = LengthUnit.USER)
+        val size = Length(value = 1e38f, unit = LengthUnit.USER)
         val filter =
             Build.filter(
                 id = "f",
@@ -289,12 +327,15 @@ class FilterGraphResolutionTest {
                 height = size,
                 filterUnits = FilterUnits.USER_SPACE_ON_USE,
             )
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(filter)))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(filter)))
         val graph =
             FilterProjection
-                .project(projectionTestScope(doc), FilterValue.Ref("f"), subjectBounds = Rect(0f, 0f, 200f, 100f))
-                .let(::assertNotNull)
-        assertEquals(Rect(-1e18f, -1e18f, 2e18f, 2e18f), graph.region)
+                .project(
+                    scope = projectionTestScope(doc = doc),
+                    filter = FilterValue.Ref(id = "f"),
+                    subjectBounds = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
+                ).let(block = ::assertNotNull)
+        assertEquals(expected = Rect(x = -1e18f, y = -1e18f, width = 2e18f, height = 2e18f), actual = graph.region)
     }
 
     /** @covers SVG11.15.3.01, SVG11.15.3.02 */
@@ -308,21 +349,23 @@ class FilterGraphResolutionTest {
             )
         val doc =
             com.parsleyj.vektor.Build.document(
-                com.parsleyj.vektor.Build
-                    .svg(viewBox = null, children = persistentListOf(filter)),
+                root =
+                    com.parsleyj.vektor.Build
+                        .svg(viewBox = null, children = persistentListOf(filter)),
             )
-        val scope = projectionTestScope(doc)
+        val scope = projectionTestScope(doc = doc)
         val graph =
             FilterProjection
                 .project(
-                    scope,
-                    com.parsleyj.vektor.core.style.FilterValue
-                        .Ref("f"),
-                    subjectBounds = Rect(0f, 0f, 200f, 100f),
-                ).let(::assertNotNull)
-        val offset = assertIs<RenderEffectSpec.Offset>(graph.nodes.single().op)
-        assertEquals(50f, offset.dx, "dx scales by bbox width (0.25 × 200)")
-        assertEquals(50f, offset.dy, "dy scales by bbox height (0.5 × 100)")
+                    scope = scope,
+                    filter =
+                        com.parsleyj.vektor.core.style.FilterValue
+                            .Ref(id = "f"),
+                    subjectBounds = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
+                ).let(block = ::assertNotNull)
+        val offset = assertIs<RenderEffectSpec.Offset>(value = graph.nodes.single().op)
+        assertEquals(expected = 50f, actual = offset.dx, message = "dx scales by bbox width (0.25 × 200)")
+        assertEquals(expected = 50f, actual = offset.dy, message = "dy scales by bbox height (0.5 × 100)")
     }
 
     /** @covers SVG11.15.3.02 */
@@ -345,7 +388,12 @@ class FilterGraphResolutionTest {
                 id = "f",
                 primitives =
                     persistentListOf<FilterPrimitive>(
-                        FilterPrimitive.DiffuseLighting(surfaceScale = 1f, diffuseConstant = 1f, lightingColor = WHITE, light = point),
+                        FilterPrimitive.DiffuseLighting(
+                            surfaceScale = 1f,
+                            diffuseConstant = 1f,
+                            lightingColor = WHITE,
+                            light = point,
+                        ),
                         FilterPrimitive.SpecularLighting(
                             surfaceScale = 1f,
                             specularConstant = 1f,
@@ -356,17 +404,23 @@ class FilterGraphResolutionTest {
                     ),
                 primitiveUnits = FilterUnits.OBJECT_BOUNDING_BOX,
             )
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(filter)))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(filter)))
 
         val graph =
             FilterProjection
-                .project(projectionTestScope(doc), FilterValue.Ref("f"), subjectBounds = Rect(30f, 40f, 100f, 100f))
-                .let(::assertNotNull)
+                .project(
+                    scope = projectionTestScope(doc = doc),
+                    filter = FilterValue.Ref(id = "f"),
+                    subjectBounds = Rect(x = 30f, y = 40f, width = 100f, height = 100f),
+                ).let(block = ::assertNotNull)
 
-        assertEquals(LightSource.Point(x = 80f, y = 65f, z = 10f), assertIs<RenderEffectSpec.DiffuseLighting>(graph.nodes[0].op).light)
         assertEquals(
-            spot.copy(x = 80f, y = 40f, z = 10f, pointsAtX = 130f, pointsAtY = 90f, pointsAtZ = 0f),
-            assertIs<RenderEffectSpec.SpecularLighting>(graph.nodes[1].op).light,
+            expected = LightSource.Point(x = 80f, y = 65f, z = 10f),
+            actual = assertIs<RenderEffectSpec.DiffuseLighting>(value = graph.nodes[0].op).light,
+        )
+        assertEquals(
+            expected = spot.copy(x = 80f, y = 40f, z = 10f, pointsAtX = 130f, pointsAtY = 90f, pointsAtZ = 0f),
+            actual = assertIs<RenderEffectSpec.SpecularLighting>(value = graph.nodes[1].op).light,
         )
     }
 
@@ -375,7 +429,7 @@ class FilterGraphResolutionTest {
     fun `generator subregion default is the whole region not the chained input`() {
         val red =
             com.parsleyj.vektor.core.paint.Color
-                .Resolved(1f, 0f, 0f, 1f)
+                .Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
         val filter =
             com.parsleyj.vektor.Build.filter(
                 id = "f",
@@ -388,19 +442,25 @@ class FilterGraphResolutionTest {
                                 com.parsleyj.vektor.core.model.FilterSubregion(
                                     x =
                                         com.parsleyj.vektor.core.geometry
-                                            .Length(50f, com.parsleyj.vektor.core.geometry.LengthUnit.USER),
+                                            .Length(
+                                                value = 50f,
+                                                unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                            ),
                                     y =
                                         com.parsleyj.vektor.core.geometry
-                                            .Length(50f, com.parsleyj.vektor.core.geometry.LengthUnit.USER),
+                                            .Length(
+                                                value = 50f,
+                                                unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                            ),
                                     width =
                                         com.parsleyj.vektor.core.geometry.Length(
-                                            10f,
-                                            com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                            value = 10f,
+                                            unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
                                         ),
                                     height =
                                         com.parsleyj.vektor.core.geometry.Length(
-                                            10f,
-                                            com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                            value = 10f,
+                                            unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
                                         ),
                                 ),
                         ),
@@ -410,36 +470,45 @@ class FilterGraphResolutionTest {
             )
         val doc =
             com.parsleyj.vektor.Build.document(
-                com.parsleyj.vektor.Build
-                    .svg(viewBox = null, children = persistentListOf(filter)),
+                root =
+                    com.parsleyj.vektor.Build
+                        .svg(viewBox = null, children = persistentListOf(filter)),
             )
-        val scope = projectionTestScope(doc)
+        val scope = projectionTestScope(doc = doc)
         val graph =
             FilterProjection
                 .project(
-                    scope,
-                    com.parsleyj.vektor.core.style.FilterValue
-                        .Ref("f"),
-                    subjectBounds = Rect(0f, 0f, 100f, 100f),
-                ).let(::assertNotNull)
-        assertEquals(Rect(50f, 50f, 10f, 10f), graph.nodes[0].subregion, "authored subregion resolves")
-        assertNull(graph.nodes[1].subregion, "a generator's default subregion is the whole region (no crop)")
+                    scope = scope,
+                    filter =
+                        com.parsleyj.vektor.core.style.FilterValue
+                            .Ref(id = "f"),
+                    subjectBounds = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                ).let(block = ::assertNotNull)
+        assertEquals(
+            expected = Rect(x = 50f, y = 50f, width = 10f, height = 10f),
+            actual = graph.nodes[0].subregion,
+            message = "authored subregion resolves",
+        )
         assertNull(
-            graph.nodes[2].subregion,
-            "the offset chains from the second flood, whose effective subregion is the whole region → no crop",
+            actual = graph.nodes[1].subregion,
+            message = "a generator's default subregion is the whole region (no crop)",
+        )
+        assertNull(
+            actual = graph.nodes[2].subregion,
+            message = "the offset chains from the second flood, whose effective subregion is the whole region → no crop",
         )
     }
 
     @Test
     fun `singleOp unwraps a one-node graph and is null for chains`() {
         val single = resolve(FilterPrimitive.GaussianBlur(stdDeviation = 2f))
-        assertIs<RenderEffectSpec.Blur>(single.singleOp)
+        assertIs<RenderEffectSpec.Blur>(value = single.singleOp)
         val chain =
             resolve(
                 FilterPrimitive.GaussianBlur(stdDeviation = 2f),
                 FilterPrimitive.Offset(dx = 1f, dy = 1f),
             )
-        assertNull(chain.singleOp, "singleOp must be null for a multi-node graph")
+        assertNull(actual = chain.singleOp, message = "singleOp must be null for a multi-node graph")
     }
 
     @Test
@@ -451,40 +520,49 @@ class FilterGraphResolutionTest {
                 FilterPrimitive.GaussianBlur(stdDeviation = 5f),
                 FilterPrimitive.Offset(dx = 10f, dy = 0f),
             )
-        val bounds = Rect(0f, 0f, 100f, 100f)
-        val outset = FilterProjection.outsetBounds(bounds, graph)
-        assertEquals(-25f, outset.x, "x must be outset by 15 (blur) + 10 (offset)")
-        assertEquals(-15f, outset.y, "y must be outset by 15 (blur) + 0 (offset)")
-        assertEquals(150f, outset.width, "width must grow by 2×25")
-        assertEquals(130f, outset.height, "height must grow by 2×15")
+        val bounds = Rect(x = 0f, y = 0f, width = 100f, height = 100f)
+        val outset = FilterProjection.outsetBounds(bounds = bounds, graph = graph)
+        assertEquals(expected = -25f, actual = outset.x, message = "x must be outset by 15 (blur) + 10 (offset)")
+        assertEquals(expected = -15f, actual = outset.y, message = "y must be outset by 15 (blur) + 0 (offset)")
+        assertEquals(expected = 150f, actual = outset.width, message = "width must grow by 2×25")
+        assertEquals(expected = 130f, actual = outset.height, message = "height must grow by 2×15")
     }
 
     @Test
     fun `outsetBounds for a single node matches the pre-graph per-effect outset`() {
         val graph = resolve(FilterPrimitive.GaussianBlur(stdDeviation = 5f))
-        val outset = FilterProjection.outsetBounds(Rect(0f, 0f, 100f, 100f), graph)
-        assertEquals(Rect(-15f, -15f, 130f, 130f), outset, "single blur must outset by exactly 3σ per side")
+        val outset =
+            FilterProjection.outsetBounds(
+                bounds = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                graph = graph,
+            )
+        assertEquals(
+            expected = Rect(x = -15f, y = -15f, width = 130f, height = 130f),
+            actual = outset,
+            message = "single blur must outset by exactly 3σ per side",
+        )
     }
 
     private fun resolve(
         vararg primitives: FilterPrimitive,
         onIssue: IssueSink = NoopIssueSink,
     ): FilterGraphSpec {
-        val scope = projectionTestScope(emptyDoc(), onIssue = onIssue)
+        val scope = projectionTestScope(doc = emptyDoc(), onIssue = onIssue)
         return FilterProjection
             .project(
                 scope = scope,
-                filter = FilterValue.Inline(persistentListOf(*primitives)),
-            ).let(::assertNotNull)
+                filter = FilterValue.Inline(primitives = persistentListOf(*primitives)),
+            ).let(block = ::assertNotNull)
     }
 }
 
-private val WHITE: Color.Resolved = Color.Resolved(1f, 1f, 1f, 1f)
+private val WHITE: Color.Resolved = Color.Resolved(r = 1f, g = 1f, b = 1f, a = 1f)
 
 /** A minimal empty document for Inline resolution (no index lookups involved). */
 private fun emptyDoc() =
     com.parsleyj.vektor.Build
         .document(
-            com.parsleyj.vektor.Build
-                .svg(viewBox = null, children = persistentListOf()),
+            root =
+                com.parsleyj.vektor.Build
+                    .svg(viewBox = null, children = persistentListOf()),
         )

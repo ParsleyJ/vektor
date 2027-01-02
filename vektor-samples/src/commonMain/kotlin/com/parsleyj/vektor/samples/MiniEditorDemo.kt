@@ -58,9 +58,9 @@ internal data class EditorSwatch(
  */
 @Composable
 internal fun MiniEditorDemo() {
-    var state by remember { mutableStateOf(initialMiniEditorState()) }
+    var state by remember { mutableStateOf(value = initialMiniEditorState()) }
     val doc = state.transform.edited.current
-    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
         EditorToolbar(state = state, onChange = { step -> state = step(state) })
         HandlesCanvas(
             doc = doc,
@@ -70,11 +70,11 @@ internal fun MiniEditorDemo() {
                 event,
                 view,
                 ->
-                state = reduceMiniEditor(state, event, view)
+                state = reduceMiniEditor(state = state, event = event, view = view)
             },
         )
         Text(text = MINI_EDITOR_HINT, style = MaterialTheme.typography.bodySmall)
-        SvgSourceBox(doc)
+        SvgSourceBox(document = doc)
     }
 }
 
@@ -90,25 +90,25 @@ private fun EditorToolbar(
 ) {
     val hasSelection = state.transform.selected != null
     Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp / 2),
+        modifier = Modifier.horizontalScroll(state = rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp / 2),
     ) {
-        ToolButton(TOOLBAR_LABEL_SELECT, selected = state.armed == null) {
-            onChange { editor -> armEditorTool(editor, null) }
+        ToolButton(label = TOOLBAR_LABEL_SELECT, selected = state.armed == null) {
+            onChange { editor -> armEditorTool(state = editor, kind = null) }
         }
-        ToolButton(TOOLBAR_LABEL_ADD_RECT, selected = state.armed == EditorShapeKind.Rectangle) {
-            onChange { editor -> armEditorTool(editor, EditorShapeKind.Rectangle) }
+        ToolButton(label = TOOLBAR_LABEL_ADD_RECT, selected = state.armed == EditorShapeKind.Rectangle) {
+            onChange { editor -> armEditorTool(state = editor, kind = EditorShapeKind.Rectangle) }
         }
-        ToolButton(TOOLBAR_LABEL_ADD_ELLIPSE, selected = state.armed == EditorShapeKind.Ellipse) {
-            onChange { editor -> armEditorTool(editor, EditorShapeKind.Ellipse) }
+        ToolButton(label = TOOLBAR_LABEL_ADD_ELLIPSE, selected = state.armed == EditorShapeKind.Ellipse) {
+            onChange { editor -> armEditorTool(state = editor, kind = EditorShapeKind.Ellipse) }
         }
-        ActionButton(TOOLBAR_LABEL_DELETE, enabled = hasSelection) { onChange(::deleteSelected) }
-        ActionButton(TOOLBAR_LABEL_DUPLICATE, enabled = hasSelection) { onChange(::duplicateSelected) }
-        ActionButton(TOOLBAR_LABEL_UNDO, enabled = state.history.canUndo) { onChange(::undoEditor) }
-        ActionButton(TOOLBAR_LABEL_REDO, enabled = state.history.canRedo) { onChange(::redoEditor) }
+        ActionButton(label = TOOLBAR_LABEL_DELETE, enabled = hasSelection) { onChange(::deleteSelected) }
+        ActionButton(label = TOOLBAR_LABEL_DUPLICATE, enabled = hasSelection) { onChange(::duplicateSelected) }
+        ActionButton(label = TOOLBAR_LABEL_UNDO, enabled = state.history.canUndo) { onChange(::undoEditor) }
+        ActionButton(label = TOOLBAR_LABEL_REDO, enabled = state.history.canRedo) { onChange(::redoEditor) }
         editorSwatches().forEach { swatch ->
-            SwatchButton(swatch, enabled = hasSelection) {
-                onChange { editor -> setSelectedFill(editor, swatch.css) }
+            SwatchButton(swatch = swatch, enabled = hasSelection) {
+                onChange { editor -> setSelectedFill(state = editor, css = swatch.css) }
             }
         }
     }
@@ -154,9 +154,9 @@ private fun SwatchButton(
     Box(
         modifier =
             Modifier
-                .size(SWATCH_SIZE_DP.dp)
-                .clip(CircleShape)
-                .background(Color(swatch.argb).copy(alpha = alpha))
+                .size(size = SWATCH_SIZE_DP.dp)
+                .clip(shape = CircleShape)
+                .background(color = Color(color = swatch.argb).copy(alpha = alpha))
                 .clickable(enabled = enabled, onClick = onClick),
     )
 }

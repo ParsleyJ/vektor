@@ -17,26 +17,26 @@ import kotlin.test.assertNotNull
 class BuildSourceGuardTest {
     @Test
     fun `Build source has no banned operators`() {
-        val source = findSourceFile("Build.kt").let(::assertNotNull)
-        assertBannedOperatorsAbsent(source, "Build.kt")
+        val source = findSourceFile(fileName = "Build.kt").let(block = ::assertNotNull)
+        assertBannedOperatorsAbsent(source = source, fileName = "Build.kt")
     }
 
     @Test
     fun `BuildDsl source has no banned operators`() {
-        val source = findSourceFile("BuildDsl.kt").let(::assertNotNull)
-        assertBannedOperatorsAbsent(source, "BuildDsl.kt")
+        val source = findSourceFile(fileName = "BuildDsl.kt").let(block = ::assertNotNull)
+        assertBannedOperatorsAbsent(source = source, fileName = "BuildDsl.kt")
     }
 
     @Test
     fun `PathBuild source has no banned operators`() {
-        val source = findSourceFile("PathBuild.kt").let(::assertNotNull)
-        assertBannedOperatorsAbsent(source, "PathBuild.kt")
+        val source = findSourceFile(fileName = "PathBuild.kt").let(block = ::assertNotNull)
+        assertBannedOperatorsAbsent(source = source, fileName = "PathBuild.kt")
     }
 
     @Test
     fun `SvgEdits source has no banned operators`() {
-        val source = findSourceFile("SvgEdits.kt").let(::assertNotNull)
-        assertBannedOperatorsAbsent(source, "SvgEdits.kt")
+        val source = findSourceFile(fileName = "SvgEdits.kt").let(block = ::assertNotNull)
+        assertBannedOperatorsAbsent(source = source, fileName = "SvgEdits.kt")
     }
 }
 
@@ -44,8 +44,8 @@ private fun assertBannedOperatorsAbsent(
     source: String,
     fileName: String,
 ) {
-    assertFalse(source.contains("!!"), "$fileName must not use the !! operator")
-    assertFalse(source.contains(" as? "), "$fileName must not narrow with as?")
+    assertFalse(actual = source.contains(other = "!!"), message = "$fileName must not use the !! operator")
+    assertFalse(actual = source.contains(other = " as? "), message = "$fileName must not narrow with as?")
 }
 
 /**

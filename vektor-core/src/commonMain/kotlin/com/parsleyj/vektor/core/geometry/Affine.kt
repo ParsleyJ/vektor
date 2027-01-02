@@ -74,10 +74,10 @@ public data class Affine(
     public fun decompose(): Decomposition {
         val tx = e
         val ty = f
-        val sx = sqrt(a * a + b * b)
-        val rotation = atan2(b, a)
-        val cosR = cos(rotation)
-        val sinR = sin(rotation)
+        val sx = sqrt(x = a * a + b * b)
+        val rotation = atan2(y = b, x = a)
+        val cosR = cos(x = rotation)
+        val sinR = sin(x = rotation)
         val rotC = c * cosR + d * sinR
         val rotD = -c * sinR + d * cosR
         val sy = rotD
@@ -87,14 +87,20 @@ public data class Affine(
             } else {
                 0f
             }
-        return Decomposition(Point(tx, ty), rotation, sx, sy, skewX)
+        return Decomposition(
+            translate = Point(x = tx, y = ty),
+            rotation = rotation,
+            scaleX = sx,
+            scaleY = sy,
+            skewX = skewX,
+        )
     }
 
     /** Apply this transform to a [Point], returning the transformed point. */
     public fun apply(p: Point): Point {
         val nx = a * p.x + c * p.y + e
         val ny = b * p.x + d * p.y + f
-        return Point(nx, ny)
+        return Point(x = nx, y = ny)
     }
 
     /**
@@ -107,33 +113,33 @@ public data class Affine(
      * one.
      */
     public fun apply(r: Rect): Rect {
-        val p0 = apply(Point(r.x, r.y))
-        val p1 = apply(Point(r.right, r.y))
-        val p2 = apply(Point(r.right, r.bottom))
-        val p3 = apply(Point(r.x, r.bottom))
-        val minX = minOf(p0.x, p1.x, p2.x, p3.x)
-        val maxX = maxOf(p0.x, p1.x, p2.x, p3.x)
-        val minY = minOf(p0.y, p1.y, p2.y, p3.y)
-        val maxY = maxOf(p0.y, p1.y, p2.y, p3.y)
-        return Rect(minX, minY, maxX - minX, maxY - minY)
+        val p0 = apply(p = Point(x = r.x, y = r.y))
+        val p1 = apply(p = Point(x = r.right, y = r.y))
+        val p2 = apply(p = Point(x = r.right, y = r.bottom))
+        val p3 = apply(p = Point(x = r.x, y = r.bottom))
+        val minX = minOf(a = p0.x, p1.x, p2.x, p3.x)
+        val maxX = maxOf(a = p0.x, p1.x, p2.x, p3.x)
+        val minY = minOf(a = p0.y, p1.y, p2.y, p3.y)
+        val maxY = maxOf(a = p0.y, p1.y, p2.y, p3.y)
+        return Rect(x = minX, y = minY, width = maxX - minX, height = maxY - minY)
     }
 
     /** Factory helpers for the common SVG transform primitives. */
     public companion object {
         /** The identity transform: leaves every point unchanged. */
-        public fun identity(): Affine = Affine(1f, 0f, 0f, 1f, 0f, 0f)
+        public fun identity(): Affine = Affine(a = 1f, b = 0f, c = 0f, d = 1f, e = 0f, f = 0f)
 
         /** A pure translation by ([tx], [ty]). */
         public fun translate(
             tx: Float,
             ty: Float,
-        ): Affine = Affine(1f, 0f, 0f, 1f, tx, ty)
+        ): Affine = Affine(a = 1f, b = 0f, c = 0f, d = 1f, e = tx, f = ty)
 
         /** A pure axis-aligned scale by ([sx], [sy]) about the origin. */
         public fun scale(
             sx: Float,
             sy: Float,
-        ): Affine = Affine(sx, 0f, 0f, sy, 0f, 0f)
+        ): Affine = Affine(a = sx, b = 0f, c = 0f, d = sy, e = 0f, f = 0f)
 
         /**
          * A rotation by [radians] about the pivot ([cx], [cy]).
@@ -147,20 +153,20 @@ public data class Affine(
             cx: Float = 0f,
             cy: Float = 0f,
         ): Affine {
-            val co = cos(radians)
-            val si = sin(radians)
-            val rotateOrigin = Affine(co, si, -si, co, 0f, 0f)
+            val co = cos(x = radians)
+            val si = sin(x = radians)
+            val rotateOrigin = Affine(a = co, b = si, c = -si, d = co, e = 0f, f = 0f)
             if (cx == 0f && cy == 0f) {
                 return rotateOrigin
             }
-            return translate(cx, cy) * rotateOrigin * translate(-cx, -cy)
+            return translate(tx = cx, ty = cy) * rotateOrigin * translate(tx = -cx, ty = -cy)
         }
 
         /** A horizontal skew (shear along the X axis) by [radians]. */
-        public fun skewX(radians: Float): Affine = Affine(1f, 0f, tan(radians), 1f, 0f, 0f)
+        public fun skewX(radians: Float): Affine = Affine(a = 1f, b = 0f, c = tan(x = radians), d = 1f, e = 0f, f = 0f)
 
         /** A vertical skew (shear along the Y axis) by [radians]. */
-        public fun skewY(radians: Float): Affine = Affine(1f, tan(radians), 0f, 1f, 0f, 0f)
+        public fun skewY(radians: Float): Affine = Affine(a = 1f, b = tan(x = radians), c = 0f, d = 1f, e = 0f, f = 0f)
 
         /**
          * Construct directly from the six SVG `matrix(...)` components.
@@ -174,7 +180,7 @@ public data class Affine(
             d: Float,
             e: Float,
             f: Float,
-        ): Affine = Affine(a, b, c, d, e, f)
+        ): Affine = Affine(a = a, b = b, c = c, d = d, e = e, f = f)
     }
 }
 

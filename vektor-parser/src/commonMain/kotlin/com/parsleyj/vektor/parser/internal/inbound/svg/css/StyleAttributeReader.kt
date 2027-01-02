@@ -40,9 +40,9 @@ internal class StyleAttributeReader(
         if (declarations.isEmpty()) {
             return presentation
         }
-        val folder = DeclarationFolder(presentation, tag, this, sizes)
+        val folder = DeclarationFolder(style = presentation, tag = tag, reader = this, sizes = sizes)
         for (declaration in declarations) {
-            folder.fold(declaration, warn)
+            folder.fold(declaration = declaration, warn = warn)
         }
         return folder.result().style
     }
@@ -55,9 +55,16 @@ internal class StyleAttributeReader(
             return null
         }
         val presentation =
-            authored?.let { readPresentationProperty(Style(), styleHandlersByName.getValue(FILTER_COLOR_SPACE_PROPERTY), it, FontSizes()) }
+            authored?.let {
+                readPresentationProperty(
+                    style = Style(),
+                    handler = styleHandlersByName.getValue(key = FILTER_COLOR_SPACE_PROPERTY),
+                    raw = it,
+                    sizes = FontSizes(),
+                )
+            }
                 ?: Style()
-        return readInlineOnto(presentation, relevant, tag = null).colorInterpolationLinear
+        return readInlineOnto(presentation = presentation, declarations = relevant, tag = null).colorInterpolationLinear
     }
 
     /**
@@ -76,7 +83,7 @@ internal class StyleAttributeReader(
                 continue
             }
             val raw = attribute(handler.cssName) ?: continue
-            style = readPresentationProperty(style, handler, raw, sizes)
+            style = readPresentationProperty(style = style, handler = handler, raw = raw, sizes = sizes)
         }
         return style
     }
@@ -91,7 +98,7 @@ internal class StyleAttributeReader(
      */
     internal fun readInlineDeclarations(): List<StyleDeclaration> {
         val styleRaw = attribute("style") ?: return emptyList()
-        return parseStyleDeclarations(styleRaw)
+        return parseStyleDeclarations(raw = styleRaw)
     }
 
     // Package-internal accessor for the DeclarationFolder.
@@ -103,8 +110,9 @@ internal class StyleAttributeReader(
         value: String,
         sizes: FontSizes,
     ): DeclaredValue {
-        val whole = withEndClosed(value)
-        return lookupStyleHandler(property)?.read?.invoke(whole, sizes) ?: readNodeLevelValue(property, whole, sizes)
+        val whole = withEndClosed(value = value)
+        return lookupStyleHandler(cssName = property)?.read?.invoke(whole, sizes)
+            ?: readNodeLevelValue(property = property, raw = whole, sizes = sizes)
     }
 
     private fun readPresentationProperty(
@@ -113,7 +121,7 @@ internal class StyleAttributeReader(
         raw: String,
         sizes: FontSizes,
     ): Style =
-        when (val value = handler.read(withEndClosed(raw), sizes)) {
+        when (val value = handler.read(withEndClosed(value = raw), sizes)) {
             is DeclaredValue.StyleChange -> {
                 value.applyTo(style)
             }
@@ -161,5 +169,6 @@ private val RESET_KEYWORDS = RESET_KEYWORD_NAMES.split(' ')
  */
 internal fun clearsProperty(raw: String): Boolean {
     val keyword = raw.trim()
-    return keyword.equals(INHERIT_KEYWORD, ignoreCase = true) || RESET_KEYWORDS.any { keyword.equals(it, ignoreCase = true) }
+    return keyword.equals(other = INHERIT_KEYWORD, ignoreCase = true) ||
+        RESET_KEYWORDS.any { keyword.equals(other = it, ignoreCase = true) }
 }

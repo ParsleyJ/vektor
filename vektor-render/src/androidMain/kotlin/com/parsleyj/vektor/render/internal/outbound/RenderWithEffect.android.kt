@@ -98,18 +98,49 @@ internal actual fun renderWithEffect(
     if (shader != null) {
         val registered = pass.effects.entries[shader.effect]
         if (registered == null) {
-            pass.onIssue(SvgIssue(Severity.Warning, "unknown shader effect '${shader.effect}'", null))
+            pass.onIssue(
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "unknown shader effect '${shader.effect}'",
+                    source = null,
+                ),
+            )
         } else if (pass.inputs.masked && !scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
-            pass.onIssue(SvgIssue(Severity.Warning, "shader effect is masked and cannot run on Android; it draws without the effect", null))
-        } else if (!canRunAndroidShader(Build.VERSION.SDK_INT, scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated)) {
-            pass.onIssue(SvgIssue(Severity.Warning, "shader effects require API 33 and a hardware canvas", null))
+            pass.onIssue(
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "shader effect is masked and cannot run on Android; it draws without the effect",
+                    source = null,
+                ),
+            )
+        } else if (!canRunAndroidShader(
+                apiLevel = Build.VERSION.SDK_INT,
+                hardwareAccelerated = scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated,
+            )
+        ) {
+            pass.onIssue(
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "shader effects require API 33 and a hardware canvas",
+                    source = null,
+                ),
+            )
         } else {
             val drawn =
-                renderAndroidShader(scope, registered, opacity, pass) {
-                    when (triageEffect(planned)) {
+                renderAndroidShader(scope = scope, effect = registered, opacity = opacity, pass = pass) {
+                    when (triageEffect(effect = planned)) {
                         EffectTriage.Unfiltered -> drawChildren()
+
                         EffectTriage.Suppressed -> Unit
-                        EffectTriage.Filtered -> renderCropped(this, bounds, planned, 1f, drawChildren)
+
+                        EffectTriage.Filtered ->
+                            renderCropped(
+                                scope = this,
+                                bounds = bounds,
+                                effect = planned,
+                                opacity = 1f,
+                                drawChildren = drawChildren,
+                            )
                     }
                 }
             if (drawn) {
@@ -117,9 +148,9 @@ internal actual fun renderWithEffect(
             }
         }
     }
-    when (triageEffect(planned)) {
+    when (triageEffect(effect = planned)) {
         EffectTriage.Unfiltered -> {
-            drawUnfiltered(scope, bounds, opacity, drawChildren)
+            drawUnfiltered(scope = scope, bounds = bounds, opacity = opacity, drawChildren = drawChildren)
         }
 
         // SVG §15.13: the whole filtered element is fully transparent — nothing is drawn.
@@ -128,7 +159,13 @@ internal actual fun renderWithEffect(
         }
 
         EffectTriage.Filtered -> {
-            renderCropped(scope, bounds, planned, opacity, drawChildren)
+            renderCropped(
+                scope = scope,
+                bounds = bounds,
+                effect = planned,
+                opacity = opacity,
+                drawChildren = drawChildren,
+            )
         }
     }
 }
@@ -148,7 +185,7 @@ private fun drawUnfiltered(
         return
     }
     val canvas = scope.drawContext.canvas
-    canvas.saveLayer(bounds.toComposeRect(), Paint().apply { alpha = opacity })
+    canvas.saveLayer(bounds = bounds.toComposeRect(), paint = Paint().apply { alpha = opacity })
     try {
         scope.drawChildren()
     } finally {
@@ -169,17 +206,30 @@ private fun renderCropped(
 ) {
     val last = effect.nodes.last()
     val drawInput: DrawScope.() -> Unit =
-        if (finalNodeReadsSourceAlpha(effect)) {
-            { drawFiltered(this, bounds, ColorFilter.tint(ComposeColor.Black, BlendMode.SrcIn), drawChildren) }
+        if (finalNodeReadsSourceAlpha(effect = effect)) {
+            {
+                drawFiltered(
+                    scope = this,
+                    bounds = bounds,
+                    filter = ColorFilter.tint(color = ComposeColor.Black, blendMode = BlendMode.SrcIn),
+                    drawChildren = drawChildren,
+                )
+            }
         } else {
             drawChildren
         }
     val crop = last.subregion
-    if (crop == null || isDisabledPassThrough(last.op) || finalNodeRendersUnfiltered(last.op)) {
-        renderFinalNode(scope, bounds, last.op, opacity, drawInput)
+    if (crop == null || isDisabledPassThrough(op = last.op) || finalNodeRendersUnfiltered(op = last.op)) {
+        renderFinalNode(scope = scope, bounds = bounds, lastOp = last.op, opacity = opacity, drawChildren = drawInput)
     } else if (crop.width > 0f && crop.height > 0f) {
-        scope.clipRect(crop.x, crop.y, crop.x + crop.width, crop.y + crop.height) {
-            renderFinalNode(this, bounds, last.op, opacity, drawInput)
+        scope.clipRect(left = crop.x, top = crop.y, right = crop.x + crop.width, bottom = crop.y + crop.height) {
+            renderFinalNode(
+                scope = this,
+                bounds = bounds,
+                lastOp = last.op,
+                opacity = opacity,
+                drawChildren = drawInput,
+            )
         }
     }
 }
@@ -197,49 +247,91 @@ private fun renderFinalNode(
 ) {
     // Disable guards from before graph lowering, preserved for the final node: blur with
     // σ ≤ 0 and morphology with any radius ≤ 0 pass the source through unchanged.
-    if (isDisabledPassThrough(lastOp)) {
-        drawUnfiltered(scope, bounds, opacity, drawChildren)
+    if (isDisabledPassThrough(op = lastOp)) {
+        drawUnfiltered(scope = scope, bounds = bounds, opacity = opacity, drawChildren = drawChildren)
         return
     }
     val hardwareAccelerated = scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated
-    val plan = planAndroidEffect(lastOp, bounds, hardwareAccelerated, Build.VERSION.SDK_INT)
+    val plan =
+        planAndroidEffect(
+            effect = lastOp,
+            bounds = bounds,
+            hardwareAccelerated = hardwareAccelerated,
+            apiLevel = Build.VERSION.SDK_INT,
+        )
     when (plan) {
         is AndroidEffectPlan.RenderNode -> {
-            renderViaRenderNode(scope, bounds, plan, opacity, drawChildren)
+            renderViaRenderNode(
+                scope = scope,
+                bounds = bounds,
+                plan = plan,
+                opacity = opacity,
+                drawChildren = drawChildren,
+            )
         }
 
         is AndroidEffectPlan.OffscreenFallback -> {
-            renderViaOffscreenFallback(scope, bounds, plan, opacity, drawChildren)
+            renderViaOffscreenFallback(
+                scope = scope,
+                bounds = bounds,
+                plan = plan,
+                opacity = opacity,
+                drawChildren = drawChildren,
+            )
         }
 
         is AndroidEffectPlan.Flood -> {
-            renderViaFlood(scope, bounds, plan, opacity, drawChildren)
+            renderViaFlood(scope = scope, bounds = bounds, plan = plan, opacity = opacity, drawChildren = drawChildren)
         }
 
         is AndroidEffectPlan.ColorMatrix -> {
-            renderViaColorMatrix(scope, bounds, plan, opacity, drawChildren)
+            renderViaColorMatrix(
+                scope = scope,
+                bounds = bounds,
+                plan = plan,
+                opacity = opacity,
+                drawChildren = drawChildren,
+            )
         }
 
         is AndroidEffectPlan.ComponentTransfer -> {
-            renderViaComponentTransfer(scope, bounds, plan, opacity, drawChildren)
+            renderViaComponentTransfer(
+                scope = scope,
+                bounds = bounds,
+                plan = plan,
+                opacity = opacity,
+                drawChildren = drawChildren,
+            )
         }
 
         is AndroidEffectPlan.Offset -> {
-            renderViaOffset(scope, bounds, plan, opacity, drawChildren)
+            renderViaOffset(scope = scope, bounds = bounds, plan = plan, opacity = opacity, drawChildren = drawChildren)
         }
 
         is AndroidEffectPlan.Morphology -> {
-            renderViaMorphology(scope, bounds, plan, opacity, drawChildren)
+            renderViaMorphology(
+                scope = scope,
+                bounds = bounds,
+                plan = plan,
+                opacity = opacity,
+                drawChildren = drawChildren,
+            )
         }
 
         is AndroidEffectPlan.ConvolveMatrix -> {
-            renderViaConvolveMatrix(scope, bounds, plan, opacity, drawChildren)
+            renderViaConvolveMatrix(
+                scope = scope,
+                bounds = bounds,
+                plan = plan,
+                opacity = opacity,
+                drawChildren = drawChildren,
+            )
         }
 
         AndroidEffectPlan.Unsupported -> {
             // Two/N-input graph ops: documented
             // degraded output on Android — render the children unfiltered.
-            drawUnfiltered(scope, bounds, opacity, drawChildren)
+            drawUnfiltered(scope = scope, bounds = bounds, opacity = opacity, drawChildren = drawChildren)
         }
     }
 }
@@ -265,7 +357,7 @@ private fun renderViaFlood(
     drawChildren: DrawScope.() -> Unit,
 ) {
     val c = plan.color
-    val argb = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
+    val argb = Color.Resolved(r = c.r, g = c.g, b = c.b, a = c.a * opacity).toArgb()
     scope.drawContext.canvas.nativeCanvas.drawRect(
         bounds.x,
         bounds.y,
@@ -308,7 +400,7 @@ private fun renderViaConvolveMatrix(
     drawChildren: DrawScope.() -> Unit,
 ) {
     // Not implemented yet: no convolution applied yet — render unfiltered. See TODO above.
-    drawUnfiltered(scope, bounds, opacity, drawChildren)
+    drawUnfiltered(scope = scope, bounds = bounds, opacity = opacity, drawChildren = drawChildren)
 }
 
 /**
@@ -341,7 +433,7 @@ private fun renderViaMorphology(
     drawChildren: DrawScope.() -> Unit,
 ) {
     // Not implemented yet: no erode/dilate applied yet — render unfiltered. See TODO above.
-    drawUnfiltered(scope, bounds, opacity, drawChildren)
+    drawUnfiltered(scope = scope, bounds = bounds, opacity = opacity, drawChildren = drawChildren)
 }
 
 /**
@@ -369,7 +461,7 @@ private fun renderViaOffset(
     drawChildren: DrawScope.() -> Unit,
 ) {
     // Not implemented yet: no translation applied yet — render unfiltered. See TODO above.
-    drawUnfiltered(scope, bounds, opacity, drawChildren)
+    drawUnfiltered(scope = scope, bounds = bounds, opacity = opacity, drawChildren = drawChildren)
 }
 
 /**
@@ -399,7 +491,7 @@ private fun renderViaComponentTransfer(
     drawChildren: DrawScope.() -> Unit,
 ) {
     // Not implemented yet: no per-channel LUT application yet — render unfiltered. See TODO above.
-    drawUnfiltered(scope, bounds, opacity, drawChildren)
+    drawUnfiltered(scope = scope, bounds = bounds, opacity = opacity, drawChildren = drawChildren)
 }
 
 /**
@@ -419,8 +511,13 @@ private fun renderViaColorMatrix(
     for (i in MATRIX_ROW - 1 until matrix.size step MATRIX_ROW) {
         matrix[i] *= CHANNEL_MAX
     }
-    drawUnfiltered(scope, bounds, opacity) {
-        drawFiltered(this, bounds, ColorFilter.colorMatrix(ColorMatrix(matrix)), drawChildren)
+    drawUnfiltered(scope = scope, bounds = bounds, opacity = opacity) {
+        drawFiltered(
+            scope = this,
+            bounds = bounds,
+            filter = ColorFilter.colorMatrix(colorMatrix = ColorMatrix(values = matrix)),
+            drawChildren = drawChildren,
+        )
     }
 }
 
@@ -432,7 +529,7 @@ private fun drawFiltered(
     drawChildren: DrawScope.() -> Unit,
 ) {
     val canvas = scope.drawContext.canvas
-    canvas.saveLayer(bounds.toComposeRect(), Paint().apply { colorFilter = filter })
+    canvas.saveLayer(bounds = bounds.toComposeRect(), paint = Paint().apply { colorFilter = filter })
     try {
         scope.drawChildren()
     } finally {
@@ -461,11 +558,18 @@ private fun renderViaRenderNode(
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         // Safety guard: the plan should never be RenderNode on pre-S, but
         // if it somehow is (e.g. test injection), fall through unfiltered.
-        drawUnfiltered(scope, bounds, opacity, drawChildren)
+        drawUnfiltered(scope = scope, bounds = bounds, opacity = opacity, drawChildren = drawChildren)
         return
     }
 
-    val geom = deviceEffectLayerGeometry(scope, bounds, plan.blurRadiusX, plan.blurRadiusY, plan.shadow)
+    val geom =
+        deviceEffectLayerGeometry(
+            scope = scope,
+            bounds = bounds,
+            sigmaX = plan.blurRadiusX,
+            sigmaY = plan.blurRadiusY,
+            shadow = plan.shadow,
+        )
 
     // The RenderNode covers only the effect bounds at device resolution: origin
     // is (0,0), extent is (bitmapWidth × bitmapHeight). The composite offset is
@@ -476,14 +580,19 @@ private fun renderViaRenderNode(
 
     val recordingCanvas = node.beginRecording()
     try {
-        drawEffectLayerContent(scope, geom, Canvas(recordingCanvas), drawChildren)
+        drawEffectLayerContent(
+            scope = scope,
+            geom = geom,
+            target = Canvas(c = recordingCanvas),
+            drawContent = drawChildren,
+        )
     } finally {
         node.endRecording()
     }
 
-    node.setRenderEffect(androidRenderEffectFor(plan, geom))
+    node.setRenderEffect(androidRenderEffectFor(plan = plan, geom = geom))
 
-    drawEffectLayer(scope, geom) { canvas -> canvas.drawRenderNode(node) }
+    drawEffectLayer(scope = scope, geom = geom) { canvas -> canvas.drawRenderNode(node) }
 }
 
 /**
@@ -500,8 +609,8 @@ private fun androidRenderEffectFor(
 ): android.graphics.RenderEffect {
     val blurEffect =
         android.graphics.RenderEffect.createBlurEffect(
-            blurRadiusFor(geom.blurX(plan.blurRadiusX)),
-            blurRadiusFor(geom.blurY(plan.blurRadiusY)),
+            blurRadiusFor(sigma = geom.blurX(sigma = plan.blurRadiusX)),
+            blurRadiusFor(sigma = geom.blurY(sigma = plan.blurRadiusY)),
             android.graphics.Shader.TileMode.DECAL,
         )
     val shadow = plan.shadow ?: return blurEffect
@@ -528,7 +637,11 @@ private fun androidRenderEffectFor(
             android.graphics.RenderEffect.createColorFilterEffect(colorFilter, blurEffect)
         }
     val offsetShadow =
-        android.graphics.RenderEffect.createOffsetEffect(geom.deviceX(shadow.dx), geom.deviceY(shadow.dy), tintedBlur)
+        android.graphics.RenderEffect.createOffsetEffect(
+            geom.deviceX(userLength = shadow.dx),
+            geom.deviceY(userLength = shadow.dy),
+            tintedBlur,
+        )
 
     // Blend the un-effected source on top of the shadow layer.
     val sourceEffect = android.graphics.RenderEffect.createOffsetEffect(0f, 0f)
@@ -556,27 +669,46 @@ private fun renderViaOffscreenFallback(
     opacity: Float,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    val geom = deviceEffectLayerGeometry(scope, bounds, plan.blurRadiusX, plan.blurRadiusY, plan.shadow)
+    val geom =
+        deviceEffectLayerGeometry(
+            scope = scope,
+            bounds = bounds,
+            sigmaX = plan.blurRadiusX,
+            sigmaY = plan.blurRadiusY,
+            shadow = plan.shadow,
+        )
     val w = geom.bitmapWidth
     val h = geom.bitmapHeight
 
     // Render the children into an offscreen bitmap at device resolution. The
     // record offset and scale place a child at container-local (bounds.x + cx,
     // bounds.y + cy) at bitmap-local (cx * scaleX, cy * scaleY).
-    val offscreen = ImageBitmap(w, h, ImageBitmapConfig.Argb8888)
-    drawEffectLayerContent(scope, geom, Canvas(offscreen), drawChildren)
+    val offscreen = ImageBitmap(width = w, height = h, config = ImageBitmapConfig.Argb8888)
+    drawEffectLayerContent(scope = scope, geom = geom, target = Canvas(image = offscreen), drawContent = drawChildren)
 
     val shadow = plan.shadow
     if (shadow != null) {
-        drawDropShadowFallback(scope, geom, offscreen, plan, shadow, opacity)
+        drawDropShadowFallback(
+            scope = scope,
+            geom = geom,
+            source = offscreen,
+            plan = plan,
+            shadow = shadow,
+            opacity = opacity,
+        )
     } else {
-        blur(offscreen.asAndroidBitmap(), geom.blurX(plan.blurRadiusX), geom.blurY(plan.blurRadiusY))
-        compositeAt(scope, geom, offscreen, opacity)
+        blur(
+            bitmap = offscreen.asAndroidBitmap(),
+            sigmaX = geom.blurX(sigma = plan.blurRadiusX),
+            sigmaY = geom.blurY(sigma = plan.blurRadiusY),
+        )
+        compositeAt(scope = scope, geom = geom, bitmap = offscreen, opacity = opacity)
     }
 }
 
 /** The radius for `createBlurEffect` that the platform turns back into [sigma]. */
-private fun blurRadiusFor(sigma: Float): Float = ((sigma - SIGMA_AT_ZERO_RADIUS) / SIGMA_PER_RADIUS).coerceAtLeast(MIN_BLUR_RADIUS)
+private fun blurRadiusFor(sigma: Float): Float =
+    ((sigma - SIGMA_AT_ZERO_RADIUS) / SIGMA_PER_RADIUS).coerceAtLeast(minimumValue = MIN_BLUR_RADIUS)
 
 /** Blurs [bitmap] in place. The blur sees premultiplied pixels, so transparent ones don't darken the edge. */
 private fun blur(
@@ -584,9 +716,9 @@ private fun blur(
     sigmaX: Float,
     sigmaY: Float,
 ) {
-    val pixels = IntArray(bitmap.width * bitmap.height)
+    val pixels = IntArray(size = bitmap.width * bitmap.height)
     bitmap.copyPixelsToBuffer(IntBuffer.wrap(pixels))
-    gaussianBlur(pixels, bitmap.width, bitmap.height, sigmaX, sigmaY)
+    gaussianBlur(pixels = pixels, width = bitmap.width, height = bitmap.height, sigmaX = sigmaX, sigmaY = sigmaY)
     bitmap.copyPixelsFromBuffer(IntBuffer.wrap(pixels))
 }
 
@@ -604,23 +736,29 @@ private fun drawDropShadowFallback(
     shadow: ShadowGeometry,
     opacity: Float,
 ) {
-    val sigmaX = geom.blurX(plan.blurRadiusX)
-    val sigmaY = geom.blurY(plan.blurRadiusY)
-    val dx = geom.deviceX(shadow.dx)
-    val dy = geom.deviceY(shadow.dy)
-    val extraX = min(ceil(abs(dx)).toInt(), blurReach(sigmaX))
-    val extraY = min(ceil(abs(dy)).toInt(), blurReach(sigmaY))
-    val origin = Offset(ceil(dx).coerceIn(0f, extraX.toFloat()), ceil(dy).coerceIn(0f, extraY.toFloat()))
-    val blurred = ImageBitmap(source.width + extraX, source.height + extraY, ImageBitmapConfig.Argb8888)
-    Canvas(blurred).drawImage(source, origin, Paint())
-    blur(blurred.asAndroidBitmap(), sigmaX, sigmaY)
+    val sigmaX = geom.blurX(sigma = plan.blurRadiusX)
+    val sigmaY = geom.blurY(sigma = plan.blurRadiusY)
+    val dx = geom.deviceX(userLength = shadow.dx)
+    val dy = geom.deviceY(userLength = shadow.dy)
+    val extraX = min(a = ceil(x = abs(x = dx)).toInt(), b = blurReach(sigma = sigmaX))
+    val extraY = min(a = ceil(x = abs(x = dy)).toInt(), b = blurReach(sigma = sigmaY))
+    val origin =
+        Offset(
+            x = ceil(x = dx).coerceIn(minimumValue = 0f, maximumValue = extraX.toFloat()),
+            y = ceil(x = dy).coerceIn(minimumValue = 0f, maximumValue = extraY.toFloat()),
+        )
+    val blurred =
+        ImageBitmap(width = source.width + extraX, height = source.height + extraY, config = ImageBitmapConfig.Argb8888)
+    Canvas(image = blurred).drawImage(image = source, topLeftOffset = origin, paint = Paint())
+    blur(bitmap = blurred.asAndroidBitmap(), sigmaX = sigmaX, sigmaY = sigmaY)
     val behind =
         Paint().apply {
-            colorFilter = ColorFilter.tint(ComposeColor(shadow.color.toArgb()), BlendMode.SrcIn)
+            colorFilter =
+                ColorFilter.tint(color = ComposeColor(color = shadow.color.toArgb()), blendMode = BlendMode.SrcIn)
             blendMode = BlendMode.DstOver
         }
-    Canvas(source).drawImage(blurred, Offset(dx, dy) - origin, behind)
-    compositeAt(scope, geom, source, opacity)
+    Canvas(image = source).drawImage(image = blurred, topLeftOffset = Offset(x = dx, y = dy) - origin, paint = behind)
+    compositeAt(scope = scope, geom = geom, bitmap = source, opacity = opacity)
 }
 
 /** Draw [bitmap] (device-resolution pixels) at the layer's layout position at [opacity] into [scope]. */
@@ -632,8 +770,8 @@ private fun compositeAt(
 ) {
     val paint =
         android.graphics.Paint().apply {
-            alpha = (opacity.coerceIn(0f, 1f) * CHANNEL_MAX + 0.5f).toInt()
+            alpha = (opacity.coerceIn(minimumValue = 0f, maximumValue = 1f) * CHANNEL_MAX + 0.5f).toInt()
             isFilterBitmap = isFilterBitmap || geom.isReduced
         }
-    drawEffectLayer(scope, geom) { canvas -> canvas.drawBitmap(bitmap.asAndroidBitmap(), 0f, 0f, paint) }
+    drawEffectLayer(scope = scope, geom = geom) { canvas -> canvas.drawBitmap(bitmap.asAndroidBitmap(), 0f, 0f, paint) }
 }

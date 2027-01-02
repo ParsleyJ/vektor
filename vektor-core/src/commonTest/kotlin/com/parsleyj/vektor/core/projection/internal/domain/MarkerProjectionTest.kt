@@ -48,11 +48,11 @@ class MarkerProjectionTest {
 
         fun asIssueSink() =
             com.parsleyj.vektor.core
-                .IssueSink { issues.add(it) }
+                .IssueSink { issues.add(element = it) }
     }
 
     /** A standard 200×200 viewport used across all tests. */
-    private val viewport = Rect(0f, 0f, 200f, 200f)
+    private val viewport = Rect(x = 0f, y = 0f, width = 200f, height = 200f)
 
     /**
      * L-shaped path: three authored vertices at (0,0), (10,0), (10,10).
@@ -60,11 +60,12 @@ class MarkerProjectionTest {
      */
     private val lPath =
         PathData(
-            persistentListOf(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
-                PathCommand.LineTo(10f, 10f),
-            ),
+            commands =
+                persistentListOf(
+                    PathCommand.MoveTo(x = 0f, y = 0f),
+                    PathCommand.LineTo(x = 10f, y = 0f),
+                    PathCommand.LineTo(x = 10f, y = 10f),
+                ),
         )
 
     /**
@@ -72,10 +73,11 @@ class MarkerProjectionTest {
      */
     private val twoVertexPath =
         PathData(
-            persistentListOf(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
-            ),
+            commands =
+                persistentListOf(
+                    PathCommand.MoveTo(x = 0f, y = 0f),
+                    PathCommand.LineTo(x = 10f, y = 0f),
+                ),
         )
 
     /** @covers SVG11.11.6.2.09, SVG11.11.6.3.01 */
@@ -88,11 +90,15 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerStart(),
-                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = sink.asIssueSink()),
             )
 
-        assertEquals(1, result.size, "marker-start on 3-vertex path must produce exactly 1 instance (the start vertex)")
-        assertIs<SvgG>(result.single(), "the synthesised instance must be an SvgG")
+        assertEquals(
+            expected = 1,
+            actual = result.size,
+            message = "marker-start on 3-vertex path must produce exactly 1 instance (the start vertex)",
+        )
+        assertIs<SvgG>(value = result.single(), message = "the synthesised instance must be an SvgG")
     }
 
     /** @covers SVG11.11.6.3.02 */
@@ -105,11 +111,15 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerEnd(),
-                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = sink.asIssueSink()),
             )
 
-        assertEquals(1, result.size, "marker-end on 3-vertex path must produce exactly 1 instance (the end vertex)")
-        assertIs<SvgG>(result.single(), "the synthesised instance must be an SvgG")
+        assertEquals(
+            expected = 1,
+            actual = result.size,
+            message = "marker-end on 3-vertex path must produce exactly 1 instance (the end vertex)",
+        )
+        assertIs<SvgG>(value = result.single(), message = "the synthesised instance must be an SvgG")
     }
 
     @Test
@@ -121,11 +131,15 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerMid(),
-                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = sink.asIssueSink()),
             )
 
-        assertEquals(1, result.size, "marker-mid on 3-vertex path must produce exactly 1 instance (the interior vertex at (10,0))")
-        assertIs<SvgG>(result.single(), "the synthesised instance must be an SvgG")
+        assertEquals(
+            expected = 1,
+            actual = result.size,
+            message = "marker-mid on 3-vertex path must produce exactly 1 instance (the interior vertex at (10,0))",
+        )
+        assertIs<SvgG>(value = result.single(), message = "the synthesised instance must be an SvgG")
     }
 
     /** @covers SVG11.11.6.3.03 */
@@ -138,13 +152,13 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = twoVertexPath,
                 resolvedStyle = styleWithMarkerMid(),
-                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = sink.asIssueSink()),
             )
 
         assertEquals(
-            0,
-            result.size,
-            "marker-mid on a 2-vertex path has no interior vertex — must produce 0 instances",
+            expected = 0,
+            actual = result.size,
+            message = "marker-mid on a 2-vertex path has no interior vertex — must produce 0 instances",
         )
     }
 
@@ -157,15 +171,15 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithAllMarkers(),
-                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = sink.asIssueSink()),
             )
 
         assertEquals(
-            3,
-            result.size,
-            "marker-start+mid+end on 3-vertex path must produce exactly 3 instances (one per vertex)",
+            expected = 3,
+            actual = result.size,
+            message = "marker-start+mid+end on 3-vertex path must produce exactly 3 instances (one per vertex)",
         )
-        result.forEach { assertIs<SvgG>(it, "every synthesised instance must be an SvgG") }
+        result.forEach { assertIs<SvgG>(value = it, message = "every synthesised instance must be an SvgG") }
     }
 
     @Test
@@ -177,15 +191,15 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerStart(),
-                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = sink.asIssueSink()),
             )
 
         val instance =
-            result.let(::assertNotNull).let {
-                assertEquals(1, it.size, "expected exactly 1 start instance")
+            result.let(block = ::assertNotNull).let {
+                assertEquals(expected = 1, actual = it.size, message = "expected exactly 1 start instance")
                 it.single()
             }
-        val g = assertIs<SvgG>(instance, "instance must be an SvgG")
+        val g = assertIs<SvgG>(value = instance, message = "instance must be an SvgG")
 
         // The CTM must not be the identity: the start vertex is at (0,0) and
         // the marker definition lives at the marker's local origin, so the
@@ -200,14 +214,14 @@ class MarkerProjectionTest {
         val t = g.transform
         // Translation components must match vertex (0,0)
         assertEquals(
-            0f,
-            t.e,
+            expected = 0f,
+            actual = t.e,
             absoluteTolerance = 0.01f,
             message = "start instance x-translation must be ≈ vertex.x = 0",
         )
         assertEquals(
-            0f,
-            t.f,
+            expected = 0f,
+            actual = t.f,
             absoluteTolerance = 0.01f,
             message = "start instance y-translation must be ≈ vertex.y = 0",
         )
@@ -226,24 +240,24 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerEnd(),
-                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = sink.asIssueSink()),
             )
 
-        assertEquals(1, result.size, "expected exactly 1 end instance")
-        val g = assertIs<SvgG>(result.single(), "instance must be an SvgG")
+        assertEquals(expected = 1, actual = result.size, message = "expected exactly 1 end instance")
+        val g = assertIs<SvgG>(value = result.single(), message = "instance must be an SvgG")
         val t = g.transform
 
         // End vertex of lPath is at (10,10). With scale=1 and orient=0 the
         // translation component directly encodes the vertex.
         assertEquals(
-            10f,
-            t.e,
+            expected = 10f,
+            actual = t.e,
             absoluteTolerance = 0.01f,
             message = "end instance x-translation must be ≈ vertex.x = 10",
         )
         assertEquals(
-            10f,
-            t.f,
+            expected = 10f,
+            actual = t.f,
             absoluteTolerance = 0.01f,
             message = "end instance y-translation must be ≈ vertex.y = 10",
         )
@@ -265,15 +279,25 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = twoVertexPath,
                 resolvedStyle = styleWithMarkerEnd(strokeWidth = 4f),
-                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = sink.asIssueSink()),
             )
 
-        val g = assertIs<SvgG>(result.single(), "instance must be an SvgG")
+        val g = assertIs<SvgG>(value = result.single(), message = "instance must be an SvgG")
         // The instance CTM maps marker CONTENT (viewBox) coords → user space.
         // Applying it to (refX, refY) must land on the END vertex (10, 0).
-        val anchored = g.transform.apply(Point(9f, 5f))
-        assertEquals(10f, anchored.x, absoluteTolerance = 0.01f, message = "refX must anchor onto vertex.x=10")
-        assertEquals(0f, anchored.y, absoluteTolerance = 0.01f, message = "refY must anchor onto vertex.y=0")
+        val anchored = g.transform.apply(p = Point(x = 9f, y = 5f))
+        assertEquals(
+            expected = 10f,
+            actual = anchored.x,
+            absoluteTolerance = 0.01f,
+            message = "refX must anchor onto vertex.x=10",
+        )
+        assertEquals(
+            expected = 0f,
+            actual = anchored.y,
+            absoluteTolerance = 0.01f,
+            message = "refY must anchor onto vertex.y=0",
+        )
     }
 
     // =========================================================================
@@ -292,11 +316,11 @@ class MarkerProjectionTest {
                     defs {
                         marker(
                             id = "m",
-                            markerWidth = Length(7f, LengthUnit.USER),
-                            markerHeight = Length(10f, LengthUnit.USER),
+                            markerWidth = Length(value = 7f, unit = LengthUnit.USER),
+                            markerHeight = Length(value = 10f, unit = LengthUnit.USER),
                             markerUnits = MarkerUnits.USER_SPACE_ON_USE,
-                            orient = MarkerOrient.Angle(0f),
-                            viewBox = Rect(3f, 6f, 14f, 20f),
+                            orient = MarkerOrient.Angle(degrees = 0f),
+                            viewBox = Rect(x = 3f, y = 6f, width = 14f, height = 20f),
                         ) {
                             rect(x = 3f, y = 6f, width = 14f, height = 20f)
                         }
@@ -314,11 +338,31 @@ class MarkerProjectionTest {
                 onIssue = sink.asIssueSink(),
             )
 
-        val clipBox = tagged.single().clipBox.let(::assertNotNull)
-        assertEquals(3f, clipBox.x, absoluteTolerance = 0.001f, message = "clip x must be the viewBox min-x (content space)")
-        assertEquals(6f, clipBox.y, absoluteTolerance = 0.001f, message = "clip y must be the viewBox min-y (content space)")
-        assertEquals(14f, clipBox.width, absoluteTolerance = 0.001f, message = "clip width must be the viewBox width (content space)")
-        assertEquals(20f, clipBox.height, absoluteTolerance = 0.001f, message = "clip height must be the viewBox height (content space)")
+        val clipBox = tagged.single().clipBox.let(block = ::assertNotNull)
+        assertEquals(
+            expected = 3f,
+            actual = clipBox.x,
+            absoluteTolerance = 0.001f,
+            message = "clip x must be the viewBox min-x (content space)",
+        )
+        assertEquals(
+            expected = 6f,
+            actual = clipBox.y,
+            absoluteTolerance = 0.001f,
+            message = "clip y must be the viewBox min-y (content space)",
+        )
+        assertEquals(
+            expected = 14f,
+            actual = clipBox.width,
+            absoluteTolerance = 0.001f,
+            message = "clip width must be the viewBox width (content space)",
+        )
+        assertEquals(
+            expected = 20f,
+            actual = clipBox.height,
+            absoluteTolerance = 0.001f,
+            message = "clip height must be the viewBox height (content space)",
+        )
     }
 
     // =========================================================================
@@ -344,8 +388,12 @@ class MarkerProjectionTest {
                 onIssue = sink.asIssueSink(),
             )
 
-        val clipBox = tagged.single().clipBox.let(::assertNotNull)
-        assertEquals(Rect(0f, 0f, 3f, 3f), clipBox, "no-viewBox marker clip must be the untransformed viewport box")
+        val clipBox = tagged.single().clipBox.let(block = ::assertNotNull)
+        assertEquals(
+            expected = Rect(x = 0f, y = 0f, width = 3f, height = 3f),
+            actual = clipBox,
+            message = "no-viewBox marker clip must be the untransformed viewport box",
+        )
     }
 
     // =========================================================================
@@ -367,20 +415,38 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = twoVertexPath,
                 resolvedStyle = styleStrokeWidth,
-                references = ReferenceResolution(docStrokeWidth, emptySet(), sink.asIssueSink()),
+                references =
+                    ReferenceResolution(
+                        doc = docStrokeWidth,
+                        visited = emptySet(),
+                        onIssue = sink.asIssueSink(),
+                    ),
             )
         val resultUs =
             MarkerProjection.expand(
                 shapePath = twoVertexPath,
                 resolvedStyle = styleUserSpace,
-                references = ReferenceResolution(docUserSpace, emptySet(), sink.asIssueSink()),
+                references =
+                    ReferenceResolution(
+                        doc = docUserSpace,
+                        visited = emptySet(),
+                        onIssue = sink.asIssueSink(),
+                    ),
             )
 
-        assertEquals(1, resultSw.size, "STROKE_WIDTH marker must produce 1 start instance")
-        assertEquals(1, resultUs.size, "USER_SPACE_ON_USE marker must produce 1 start instance")
+        assertEquals(
+            expected = 1,
+            actual = resultSw.size,
+            message = "STROKE_WIDTH marker must produce 1 start instance",
+        )
+        assertEquals(
+            expected = 1,
+            actual = resultUs.size,
+            message = "USER_SPACE_ON_USE marker must produce 1 start instance",
+        )
 
-        val gSw = assertIs<SvgG>(resultSw.single())
-        val gUs = assertIs<SvgG>(resultUs.single())
+        val gSw = assertIs<SvgG>(value = resultSw.single())
+        val gUs = assertIs<SvgG>(value = resultUs.single())
 
         // With strokeWidth=4 and STROKE_WIDTH units, scale factor = 4.
         // With USER_SPACE_ON_USE, scale factor = 1 (regardless of strokeWidth).
@@ -390,9 +456,10 @@ class MarkerProjectionTest {
         val scaleUs = gUs.transform.a * gUs.transform.d
 
         assertTrue(
-            scaleSw > scaleUs + 0.5f,
-            "STROKE_WIDTH=4 instance scale (a*d=$scaleSw) must exceed USER_SPACE_ON_USE scale (a*d=$scaleUs) " +
-                "— strokeWidth scaling must produce a larger transform",
+            actual = scaleSw > scaleUs + 0.5f,
+            message =
+                "STROKE_WIDTH=4 instance scale (a*d=$scaleSw) must exceed USER_SPACE_ON_USE scale (a*d=$scaleUs) " +
+                    "— strokeWidth scaling must produce a larger transform",
         )
     }
 
@@ -409,18 +476,28 @@ class MarkerProjectionTest {
             MarkerProjection.expand(
                 shapePath = lPath,
                 resolvedStyle = styleWithAllMarkers(),
-                references = ReferenceResolution(doc, setOf("m"), sink.asIssueSink()), // "m" is already in the cycle-guard set
+                references =
+                    ReferenceResolution(
+                        doc = doc,
+                        visited = setOf(element = "m"),
+                        onIssue = sink.asIssueSink(),
+                    ),
+                // "m" is already in the cycle-guard set
             )
 
-        assertEquals(0, result.size, "a visited marker must produce no instances (cycle guard)")
+        assertEquals(
+            expected = 0,
+            actual = result.size,
+            message = "a visited marker must produce no instances (cycle guard)",
+        )
         assertTrue(
-            sink.issues.isNotEmpty(),
-            "a cycle-guarded marker drop must emit at least one issue to the sink",
+            actual = sink.issues.isNotEmpty(),
+            message = "a cycle-guarded marker drop must emit at least one issue to the sink",
         )
         val issue = sink.issues.first()
         assertTrue(
-            issue.severity == Severity.Error || issue.severity == Severity.Warning,
-            "the cycle-guard issue severity must be Error or Warning, was ${issue.severity}",
+            actual = issue.severity == Severity.Error || issue.severity == Severity.Warning,
+            message = "the cycle-guard issue severity must be Error or Warning, was ${issue.severity}",
         )
     }
 
@@ -430,34 +507,39 @@ class MarkerProjectionTest {
         val sink = CollectingIssueSink()
 
         // Use a two-vertex path so we get exactly start + end, no mid.
-        val style = ResolvedStyle(Style(markerStart = "m", markerEnd = "m", strokeWidth = 1f))
+        val style = ResolvedStyle(style = Style(markerStart = "m", markerEnd = "m", strokeWidth = 1f))
 
         val result =
             MarkerProjection.expand(
                 shapePath = twoVertexPath,
                 resolvedStyle = style,
-                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = sink.asIssueSink()),
             )
 
-        assertEquals(2, result.size, "marker-start + marker-end must produce exactly 2 instances")
+        assertEquals(
+            expected = 2,
+            actual = result.size,
+            message = "marker-start + marker-end must produce exactly 2 instances",
+        )
 
-        val startInstance = assertIs<SvgG>(result[0], "first instance must be an SvgG")
-        val endInstance = assertIs<SvgG>(result[1], "second instance must be an SvgG")
+        val startInstance = assertIs<SvgG>(value = result[0], message = "first instance must be an SvgG")
+        val endInstance = assertIs<SvgG>(value = result[1], message = "second instance must be an SvgG")
 
         // Collect all NodeIds from each instance's descendant subtree.
-        val startIds = collectAllNodeIds(startInstance)
-        val endIds = collectAllNodeIds(endInstance)
+        val startIds = collectAllNodeIds(root = startInstance)
+        val endIds = collectAllNodeIds(root = endInstance)
 
         // Verify neither set is empty (each must have at least the <rect> child).
-        assertTrue(startIds.isNotEmpty(), "start instance must contain at least one descendant node")
-        assertTrue(endIds.isNotEmpty(), "end instance must contain at least one descendant node")
+        assertTrue(actual = startIds.isNotEmpty(), message = "start instance must contain at least one descendant node")
+        assertTrue(actual = endIds.isNotEmpty(), message = "end instance must contain at least one descendant node")
 
         // After reident, the two sets of ids must be completely disjoint.
         val intersection = startIds intersect endIds
         assertTrue(
-            intersection.isEmpty(),
-            "start and end instances must have disjoint NodeId sets after reident; " +
-                "collision on: $intersection",
+            actual = intersection.isEmpty(),
+            message =
+                "start and end instances must have disjoint NodeId sets after reident; " +
+                    "collision on: $intersection",
         )
     }
 
@@ -485,13 +567,13 @@ class MarkerProjectionTest {
                         markerUnits = markerUnits,
                         markerWidth =
                             com.parsleyj.vektor.core.geometry.Length(
-                                3f,
-                                com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                value = 3f,
+                                unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
                             ),
                         markerHeight =
                             com.parsleyj.vektor.core.geometry.Length(
-                                3f,
-                                com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                value = 3f,
+                                unit = com.parsleyj.vektor.core.geometry.LengthUnit.USER,
                             ),
                     ) {
                         rect(x = 0f, y = 0f, width = 3f, height = 3f)
@@ -523,13 +605,13 @@ class MarkerProjectionTest {
                 defs {
                     marker(
                         id = "m",
-                        refX = Length(9f, LengthUnit.USER),
-                        refY = Length(5f, LengthUnit.USER),
-                        markerWidth = Length(6f, LengthUnit.USER),
-                        markerHeight = Length(6f, LengthUnit.USER),
+                        refX = Length(value = 9f, unit = LengthUnit.USER),
+                        refY = Length(value = 5f, unit = LengthUnit.USER),
+                        markerWidth = Length(value = 6f, unit = LengthUnit.USER),
+                        markerHeight = Length(value = 6f, unit = LengthUnit.USER),
                         markerUnits = MarkerUnits.STROKE_WIDTH,
-                        orient = MarkerOrient.Angle(0f),
-                        viewBox = Rect(0f, 0f, 10f, 10f),
+                        orient = MarkerOrient.Angle(degrees = 0f),
+                        viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
                     ) {
                         rect(x = 0f, y = 0f, width = 10f, height = 10f)
                     }
@@ -540,7 +622,8 @@ class MarkerProjectionTest {
     /**
      * A [ResolvedStyle] with only [markerStart] set to "m".
      */
-    private fun styleWithMarkerStart(strokeWidth: Float = 1f) = ResolvedStyle(Style(markerStart = "m", strokeWidth = strokeWidth))
+    private fun styleWithMarkerStart(strokeWidth: Float = 1f) =
+        ResolvedStyle(style = Style(markerStart = "m", strokeWidth = strokeWidth))
 
     // =========================================================================
     // T6 — markerUnits scaling: STROKE_WIDTH=4 vs USER_SPACE_ON_USE differ in scale
@@ -549,7 +632,8 @@ class MarkerProjectionTest {
     /**
      * A [ResolvedStyle] with only [markerEnd] set to "m".
      */
-    private fun styleWithMarkerEnd(strokeWidth: Float = 1f) = ResolvedStyle(Style(markerEnd = "m", strokeWidth = strokeWidth))
+    private fun styleWithMarkerEnd(strokeWidth: Float = 1f) =
+        ResolvedStyle(style = Style(markerEnd = "m", strokeWidth = strokeWidth))
 
     // =========================================================================
     // T7 — recursion guard: already-visited marker id → emptyList() + issue emitted
@@ -558,7 +642,8 @@ class MarkerProjectionTest {
     /**
      * A [ResolvedStyle] with only [markerMid] set to "m".
      */
-    private fun styleWithMarkerMid(strokeWidth: Float = 1f) = ResolvedStyle(Style(markerMid = "m", strokeWidth = strokeWidth))
+    private fun styleWithMarkerMid(strokeWidth: Float = 1f) =
+        ResolvedStyle(style = Style(markerMid = "m", strokeWidth = strokeWidth))
 
     // =========================================================================
     // T8 — fresh NodeIds: start and end instances from the same marker have distinct
@@ -569,7 +654,7 @@ class MarkerProjectionTest {
      * A [ResolvedStyle] with all three marker properties set to "m".
      */
     private fun styleWithAllMarkers(strokeWidth: Float = 1f) =
-        ResolvedStyle(Style(markerStart = "m", markerMid = "m", markerEnd = "m", strokeWidth = strokeWidth))
+        ResolvedStyle(style = Style(markerStart = "m", markerMid = "m", markerEnd = "m", strokeWidth = strokeWidth))
 
     // =========================================================================
     // Private helper: collect all NodeIds in a subtree (including the root node).
@@ -577,7 +662,7 @@ class MarkerProjectionTest {
 
     private fun collectAllNodeIds(root: SvgNode): Set<Long> {
         val ids = mutableSetOf<Long>()
-        collectNodeIdsRecursive(root, ids)
+        collectNodeIdsRecursive(node = root, acc = ids)
         return ids
     }
 
@@ -585,10 +670,10 @@ class MarkerProjectionTest {
         node: SvgNode,
         acc: MutableSet<Long>,
     ) {
-        acc.add(node.nodeId.raw)
+        acc.add(element = node.nodeId.raw)
         if (node is SvgContainer) {
             for (child in node.children) {
-                collectNodeIdsRecursive(child, acc)
+                collectNodeIdsRecursive(node = child, acc = acc)
             }
         }
     }

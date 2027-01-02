@@ -38,7 +38,7 @@ import org.jetbrains.skia.Rect as SkiaRect
 private const val FAR_CULL: Float = 1e9f
 
 /** The cull rect given to every backdrop recording: unbounded, the crop is applied at raster time. */
-private val UNBOUNDED_CULL: SkiaRect = SkiaRect.makeLTRB(-FAR_CULL, -FAR_CULL, FAR_CULL, FAR_CULL)
+private val UNBOUNDED_CULL: SkiaRect = SkiaRect.makeLTRB(l = -FAR_CULL, t = -FAR_CULL, r = FAR_CULL, b = FAR_CULL)
 
 internal actual fun platformBackdropRecorder(): BackdropRecorder? = SkikoBackdropRecorder
 
@@ -55,14 +55,19 @@ private object SkikoBackdropRecorder : BackdropRecorder {
         // cutoff, so the picture holds exactly what the root drew before the
         // reader.
         val recorder = PictureRecorder()
-        val canvas = recorder.beginRecording(UNBOUNDED_CULL)
-        canvas.setMatrix(request.baseTransform.toMatrix33())
-        CanvasDrawScope().draw(outer, outer.layoutDirection, canvas.asComposeCanvas(), outer.size) {
+        val canvas = recorder.beginRecording(bounds = UNBOUNDED_CULL)
+        canvas.setMatrix(matrix = request.baseTransform.toMatrix33())
+        CanvasDrawScope().draw(
+            density = outer,
+            layoutDirection = outer.layoutDirection,
+            canvas = canvas.asComposeCanvas(),
+            size = outer.size,
+        ) {
             drawPrefix(this)
         }
         val picture = recorder.finishRecordingAsPicture()
         try {
-            return rasterizeBackdrop(picture, request)
+            return rasterizeBackdrop(picture = picture, request = request)
         } finally {
             picture.close()
         }
@@ -83,46 +88,51 @@ private fun rasterizeBackdrop(
     request: BackdropRequest,
 ): BackdropBinding {
     val deviceCrop = request.deviceBounds
-    val originX = floor(deviceCrop.x).toInt()
-    val originY = floor(deviceCrop.y).toInt()
-    val width = ceil(deviceCrop.right).toInt() - originX
-    val height = ceil(deviceCrop.bottom).toInt() - originY
+    val originX = floor(x = deviceCrop.x).toInt()
+    val originY = floor(x = deviceCrop.y).toInt()
+    val width = ceil(x = deviceCrop.right).toInt() - originX
+    val height = ceil(x = deviceCrop.bottom).toInt() - originY
     // Bitmap pixel (0, 0) is device (originX, originY).
-    val deviceToBitmap = Affine.translate(-originX.toFloat(), -originY.toFloat())
-    val bitmap = ImageBitmap(width, height, ImageBitmapConfig.Argb8888)
-    val canvas = Canvas(bitmap)
+    val deviceToBitmap = Affine.translate(tx = -originX.toFloat(), ty = -originY.toFloat())
+    val bitmap = ImageBitmap(width = width, height = height, config = ImageBitmapConfig.Argb8888)
+    val canvas = Canvas(image = bitmap)
     try {
         val raster = canvas.skiaCanvas
-        raster.setMatrix((deviceToBitmap * request.cropTransform).toMatrix33())
-        raster.clipRect(request.crop.toSkiaRect())
-        raster.setMatrix(deviceToBitmap.toMatrix33())
-        raster.drawPicture(picture)
+        raster.setMatrix(matrix = (deviceToBitmap * request.cropTransform).toMatrix33())
+        raster.clipRect(r = request.crop.toSkiaRect())
+        raster.setMatrix(matrix = deviceToBitmap.toMatrix33())
+        raster.drawPicture(picture = picture)
     } finally {
         canvas.release()
     }
     // Immutable: the image shares the pixels instead of copying them.
-    val image = bitmap.asSkiaBitmap().setImmutable().use { Image.makeFromBitmap(it) }
+    val image = bitmap.asSkiaBitmap().setImmutable().use { Image.makeFromBitmap(bitmap = it) }
     // Image pixel (i, j) is device (originX + i, originY + j), so the matrix
     // into the reader's layer space first moves by the raster origin.
-    val localMatrix = request.pictureToReader * Affine.translate(originX.toFloat(), originY.toFloat())
+    val localMatrix = request.pictureToReader * Affine.translate(tx = originX.toFloat(), ty = originY.toFloat())
     val shader =
         image.use {
-            it.makeShader(FilterTileMode.DECAL, FilterTileMode.DECAL, SamplingMode.LINEAR, localMatrix.toMatrix33())
+            it.makeShader(
+                tmx = FilterTileMode.DECAL,
+                tmy = FilterTileMode.DECAL,
+                sampling = SamplingMode.LINEAR,
+                localMatrix = localMatrix.toMatrix33(),
+            )
         }
     // The filter's output crop is the crop region re-expressed in the reader's
     // layer space, the space the runtime shader evaluates its children in.
-    val outputCrop = request.pictureToReader.apply(deviceCrop)
+    val outputCrop = request.pictureToReader.apply(r = deviceCrop)
     val cropIRect =
         IRect.makeLTRB(
-            floor(outputCrop.x).toInt(),
-            floor(outputCrop.y).toInt(),
-            ceil(outputCrop.right).toInt(),
-            ceil(outputCrop.bottom).toInt(),
+            l = floor(x = outputCrop.x).toInt(),
+            t = floor(x = outputCrop.y).toInt(),
+            r = ceil(x = outputCrop.right).toInt(),
+            b = ceil(x = outputCrop.bottom).toInt(),
         )
     // Each factory keeps its own reference to its input, so this side's
     // references close as soon as the next filter holds them.
     return shader.use { bound ->
-        BackdropBinding(ImageFilter.makeShader(bound, crop = cropIRect))
+        BackdropBinding(filter = ImageFilter.makeShader(shader = bound, crop = cropIRect))
     }
 }
 
@@ -136,4 +146,4 @@ internal actual class BackdropBinding(
 }
 
 /** This rect as a Skia rect. */
-private fun Rect.toSkiaRect(): SkiaRect = SkiaRect.makeLTRB(x, y, x + width, y + height)
+private fun Rect.toSkiaRect(): SkiaRect = SkiaRect.makeLTRB(l = x, t = y, r = x + width, b = y + height)

@@ -9,4 +9,4 @@ import com.parsleyj.vektor.render.internal.outbound.PathTranslator
  * clipped element: the union of its children's fill regions intersected with its chained
  * clip. A fresh [Path] on every call, safe to mutate.
  */
-public fun ClipDefinition.toPath(): Path = PathTranslator().buildClipRegion(this)
+public fun ClipDefinition.toPath(): Path = PathTranslator().buildClipRegion(definition = this)

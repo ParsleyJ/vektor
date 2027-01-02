@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,11 +26,14 @@ class FeBlendRenderTest {
                             </filter>
                             <rect width="200" height="100" filter="url(#f)" fill="#00f"/>
                         </svg>""",
-                    size = PixelSize(400, 200),
+                    size = PixelSize(width = 400, height = 200),
                     background = ArgbColor.TRANSPARENT,
                 )
             }.bitmap.toRasterPixelMap()
-        val painted = (0 until pixels.height).sumOf { y -> (0 until pixels.width).count { x -> pixels[x, y].alpha > 0f } }
-        assertEquals(60 * 200, painted)
+        val painted =
+            (0 until pixels.height).sumOf { y ->
+                (0 until pixels.width).count { x -> pixels[x, y].alpha > 0f }
+            }
+        assertEquals(expected = 60 * 200, actual = painted)
     }
 }

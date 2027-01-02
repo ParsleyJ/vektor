@@ -34,13 +34,13 @@ class BackdropRootProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(enableBackground = EnableBackground.New(null)) {
+                    g(enableBackground = EnableBackground.New(region = null)) {
                         rect(x = 0f, y = 0f, width = 10f, height = 10f, effect = "tint")
                     }
                 }
             }
-        val group = assertIs<Container>(renderRoot(doc).children.single())
-        assertEquals(BackdropRoot(null), group.backdropRoot)
+        val group = assertIs<Container>(value = renderRoot(doc = doc).children.single())
+        assertEquals(expected = BackdropRoot(region = null), actual = group.backdropRoot)
     }
 
     @Test
@@ -48,13 +48,13 @@ class BackdropRootProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(enableBackground = EnableBackground.New(null)) {
+                    g(enableBackground = EnableBackground.New(region = null)) {
                         rect(x = 0f, y = 0f, width = 10f, height = 10f)
                     }
                 }
             }
-        val group = assertIs<Container>(renderRoot(doc).children.single())
-        assertNull(group.backdropRoot)
+        val group = assertIs<Container>(value = renderRoot(doc = doc).children.single())
+        assertNull(actual = group.backdropRoot)
     }
 
     @Test
@@ -62,17 +62,21 @@ class BackdropRootProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(enableBackground = EnableBackground.New(null)) {
-                        g(enableBackground = EnableBackground.New(null)) {
+                    g(enableBackground = EnableBackground.New(region = null)) {
+                        g(enableBackground = EnableBackground.New(region = null)) {
                             rect(x = 0f, y = 0f, width = 10f, height = 10f, effect = "tint")
                         }
                     }
                 }
             }
-        val outer = assertIs<Container>(renderRoot(doc).children.single())
-        val inner = assertIs<Container>(outer.children.single())
-        assertEquals(BackdropRoot(null), inner.backdropRoot, "the inner candidate has the reader below it")
-        assertNull(outer.backdropRoot, "the reader belongs to the nearer inner root, not the outer")
+        val outer = assertIs<Container>(value = renderRoot(doc = doc).children.single())
+        val inner = assertIs<Container>(value = outer.children.single())
+        assertEquals(
+            expected = BackdropRoot(region = null),
+            actual = inner.backdropRoot,
+            message = "the inner candidate has the reader below it",
+        )
+        assertNull(actual = outer.backdropRoot, message = "the reader belongs to the nearer inner root, not the outer")
     }
 
     @Test
@@ -80,18 +84,18 @@ class BackdropRootProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(enableBackground = EnableBackground.New(null)) {
+                    g(enableBackground = EnableBackground.New(region = null)) {
                         rect(x = 0f, y = 0f, width = 10f, height = 10f, effect = "outer-reader")
-                        g(enableBackground = EnableBackground.New(null)) {
+                        g(enableBackground = EnableBackground.New(region = null)) {
                             rect(x = 0f, y = 0f, width = 10f, height = 10f, effect = "inner-reader")
                         }
                     }
                 }
             }
-        val outer = assertIs<Container>(renderRoot(doc).children.single())
-        val inner = assertIs<Container>(outer.children[1])
-        assertEquals(BackdropRoot(null), outer.backdropRoot)
-        assertEquals(BackdropRoot(null), inner.backdropRoot)
+        val outer = assertIs<Container>(value = renderRoot(doc = doc).children.single())
+        val inner = assertIs<Container>(value = outer.children[1])
+        assertEquals(expected = BackdropRoot(region = null), actual = outer.backdropRoot)
+        assertEquals(expected = BackdropRoot(region = null), actual = inner.backdropRoot)
     }
 
     @Test
@@ -99,14 +103,17 @@ class BackdropRootProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(enableBackground = EnableBackground.New(null), effect = "ripple") {
+                    g(enableBackground = EnableBackground.New(region = null), effect = "ripple") {
                         rect(x = 0f, y = 0f, width = 10f, height = 10f)
                     }
                 }
             }
-        val group = assertIs<Container>(renderRoot(doc).children.single())
-        assertIs<RenderEffectSpec.Shader>(assertNotNull(group.effect).nodes.single().op)
-        assertNull(group.backdropRoot, "the container's own step reads the nearest root above it, never itself")
+        val group = assertIs<Container>(value = renderRoot(doc = doc).children.single())
+        assertIs<RenderEffectSpec.Shader>(value = assertNotNull(actual = group.effect).nodes.single().op)
+        assertNull(
+            actual = group.backdropRoot,
+            message = "the container's own step reads the nearest root above it, never itself",
+        )
     }
 
     @Test
@@ -114,28 +121,28 @@ class BackdropRootProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(enableBackground = EnableBackground.New(null), effect = "ripple") {
+                    g(enableBackground = EnableBackground.New(region = null), effect = "ripple") {
                         rect(x = 0f, y = 0f, width = 10f, height = 10f, effect = "tint")
                     }
                 }
             }
-        val group = assertIs<Container>(renderRoot(doc).children.single())
-        assertEquals(BackdropRoot(null), group.backdropRoot)
+        val group = assertIs<Container>(value = renderRoot(doc = doc).children.single())
+        assertEquals(expected = BackdropRoot(region = null), actual = group.backdropRoot)
     }
 
     @Test
     fun `the new region is carried in the container's user space`() {
-        val region = Rect(1f, 2f, 30f, 40f)
+        val region = Rect(x = 1f, y = 2f, width = 30f, height = 40f)
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(enableBackground = EnableBackground.New(region)) {
+                    g(enableBackground = EnableBackground.New(region = region)) {
                         rect(x = 0f, y = 0f, width = 10f, height = 10f, effect = "tint")
                     }
                 }
             }
-        val group = assertIs<Container>(renderRoot(doc).children.single())
-        assertEquals(region, assertNotNull(group.backdropRoot).region)
+        val group = assertIs<Container>(value = renderRoot(doc = doc).children.single())
+        assertEquals(expected = region, actual = assertNotNull(actual = group.backdropRoot).region)
     }
 
     @Test
@@ -148,13 +155,13 @@ class BackdropRootProjectionTest {
                             rect(x = 0f, y = 0f, width = 10f, height = 10f, effect = "tint")
                         }
                     }
-                    g(enableBackground = EnableBackground.New(null)) {
+                    g(enableBackground = EnableBackground.New(region = null)) {
                         use(href = "target")
                     }
                 }
             }
-        val group = assertIs<Container>(renderRoot(doc).children.single())
-        assertEquals(BackdropRoot(null), group.backdropRoot)
+        val group = assertIs<Container>(value = renderRoot(doc = doc).children.single())
+        assertEquals(expected = BackdropRoot(region = null), actual = group.backdropRoot)
     }
 
     @Test
@@ -162,17 +169,21 @@ class BackdropRootProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(enableBackground = EnableBackground.New(null)) {
+                    g(enableBackground = EnableBackground.New(region = null)) {
                         g {
                             rect(x = 0f, y = 0f, width = 10f, height = 10f, effect = "tint")
                         }
                     }
                 }
             }
-        val outer = assertIs<Container>(renderRoot(doc).children.single())
-        val inner = assertIs<Container>(outer.children.single())
-        assertNull(inner.backdropRoot, "the child did not inherit new, so it is no candidate")
-        assertEquals(BackdropRoot(null), outer.backdropRoot, "the reader belongs to the outer candidate")
+        val outer = assertIs<Container>(value = renderRoot(doc = doc).children.single())
+        val inner = assertIs<Container>(value = outer.children.single())
+        assertNull(actual = inner.backdropRoot, message = "the child did not inherit new, so it is no candidate")
+        assertEquals(
+            expected = BackdropRoot(region = null),
+            actual = outer.backdropRoot,
+            message = "the reader belongs to the outer candidate",
+        )
     }
 
     @Test
@@ -185,21 +196,25 @@ class BackdropRootProjectionTest {
                             rect(x = 0f, y = 0f, width = 5f, height = 5f, effect = "tint")
                         }
                     }
-                    g(enableBackground = EnableBackground.New(null)) {
+                    g(enableBackground = EnableBackground.New(region = null)) {
                         rect(
                             x = 0f,
                             y = 0f,
                             width = 10f,
                             height = 10f,
-                            style = Style(clipPath = ClipPathValue.Ref("clip")),
+                            style = Style(clipPath = ClipPathValue.Ref(id = "clip")),
                         )
                     }
                 }
             }
-        val group = assertIs<Container>(renderRoot(doc).children.single())
-        assertNull(group.backdropRoot, "shader effects inside clip paths are ignored, so nothing reads below")
+        val group = assertIs<Container>(value = renderRoot(doc = doc).children.single())
+        assertNull(
+            actual = group.backdropRoot,
+            message = "shader effects inside clip paths are ignored, so nothing reads below",
+        )
     }
 
     /** Project [doc] through the full pipeline and return the root [Container]. */
-    private fun renderRoot(doc: SvgDocument): Container = assertIs<Container>(VektorPipeline.renderTree(doc).single())
+    private fun renderRoot(doc: SvgDocument): Container =
+        assertIs<Container>(value = VektorPipeline.renderTree(document = doc).single())
 }

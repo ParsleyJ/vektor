@@ -78,7 +78,7 @@ internal class GradientResolveContext(
 internal fun gradientSolid(
     stop: ResolvedStop,
     alpha: Float,
-): ResolvedPaint.Solid = ResolvedPaint.Solid(stop.color.copy(a = stop.color.a * alpha))
+): ResolvedPaint.Solid = ResolvedPaint.Solid(color = stop.color.copy(a = stop.color.a * alpha))
 
 /**
  * Resolve a gradient coordinate [l] against [viewportRef] under
@@ -96,7 +96,7 @@ private fun resolveGradientLength(
             GradientUnits.OBJECT_BOUNDING_BOX -> 1f
             GradientUnits.USER_SPACE_ON_USE -> viewportRef
         }
-    return l.resolve(LengthContext(viewportRefLength = ref, fontSize = DEFAULT_FONT_SIZE)).drawableCoordinate()
+    return l.resolve(ctx = LengthContext(viewportRefLength = ref, fontSize = DEFAULT_FONT_SIZE)).drawableCoordinate()
 }
 
 /**
@@ -109,7 +109,12 @@ private fun gradientCoord(
     defaultPercent: Float,
     viewportRef: Float,
     units: GradientUnits,
-): Float = resolveGradientLength(length ?: Length(defaultPercent, LengthUnit.PERCENT), viewportRef, units)
+): Float =
+    resolveGradientLength(
+        l = length ?: Length(value = defaultPercent, unit = LengthUnit.PERCENT),
+        viewportRef = viewportRef,
+        units = units,
+    )
 
 /** The focal point, or `null` when it coincides with [center] (no focal offset). */
 private fun offCenterFocal(
@@ -154,16 +159,22 @@ internal sealed interface GradientTemplate {
         internal fun resolveLinear(ctx: GradientResolveContext): ResolvedPaint {
             val from =
                 Point(
-                    gradientCoord(x1, 0f, ctx.refW, ctx.units),
-                    gradientCoord(y1, 0f, ctx.refH, ctx.units),
+                    x = gradientCoord(length = x1, defaultPercent = 0f, viewportRef = ctx.refW, units = ctx.units),
+                    y = gradientCoord(length = y1, defaultPercent = 0f, viewportRef = ctx.refH, units = ctx.units),
                 )
             val to =
                 Point(
-                    gradientCoord(x2, DEFAULT_GRADIENT_END_PERCENT, ctx.refW, ctx.units),
-                    gradientCoord(y2, 0f, ctx.refH, ctx.units),
+                    x =
+                        gradientCoord(
+                            length = x2,
+                            defaultPercent = DEFAULT_GRADIENT_END_PERCENT,
+                            viewportRef = ctx.refW,
+                            units = ctx.units,
+                        ),
+                    y = gradientCoord(length = y2, defaultPercent = 0f, viewportRef = ctx.refH, units = ctx.units),
                 )
             if (from == to) {
-                return gradientSolid(ctx.resolvedStops.last(), ctx.alpha)
+                return gradientSolid(stop = ctx.resolvedStops.last(), alpha = ctx.alpha)
             }
             return ResolvedPaint.Linear(
                 from = from,
@@ -199,24 +210,43 @@ internal sealed interface GradientTemplate {
          * radius`) → Solid of the last stop.
          */
         internal fun resolveRadial(ctx: GradientResolveContext): ResolvedPaint {
-            val radius = gradientCoord(r, DEFAULT_GRADIENT_RADIUS_PERCENT, ctx.refDiag, ctx.units)
+            val radius =
+                gradientCoord(
+                    length = r,
+                    defaultPercent = DEFAULT_GRADIENT_RADIUS_PERCENT,
+                    viewportRef = ctx.refDiag,
+                    units = ctx.units,
+                )
             if (radius < 0f) {
                 ctx.onIssue.report(
-                    SvgIssue(
-                        Severity.Warning,
-                        "radialGradient url(#${ctx.refId.issueValue()}) has a negative radius; painting nothing",
-                        null,
-                    ),
+                    issue =
+                        SvgIssue(
+                            severity = Severity.Warning,
+                            message = "radialGradient url(#${ctx.refId.issueValue()}) has a negative radius; painting nothing",
+                            source = null,
+                        ),
                 )
                 return ResolvedPaint.None
             }
             if (radius == 0f) {
-                return gradientSolid(ctx.resolvedStops.last(), ctx.alpha)
+                return gradientSolid(stop = ctx.resolvedStops.last(), alpha = ctx.alpha)
             }
             val center =
                 Point(
-                    gradientCoord(cx, DEFAULT_GRADIENT_CENTER_PERCENT, ctx.refW, ctx.units),
-                    gradientCoord(cy, DEFAULT_GRADIENT_CENTER_PERCENT, ctx.refH, ctx.units),
+                    x =
+                        gradientCoord(
+                            length = cx,
+                            defaultPercent = DEFAULT_GRADIENT_CENTER_PERCENT,
+                            viewportRef = ctx.refW,
+                            units = ctx.units,
+                        ),
+                    y =
+                        gradientCoord(
+                            length = cy,
+                            defaultPercent = DEFAULT_GRADIENT_CENTER_PERCENT,
+                            viewportRef = ctx.refH,
+                            units = ctx.units,
+                        ),
                 )
             // fx/fy default to the CENTER (not a fixed percentage).
             val focal =
@@ -227,20 +257,41 @@ internal sealed interface GradientTemplate {
 
                     else -> {
                         offCenterFocal(
-                            Point(
-                                fx?.let { resolveGradientLength(it, ctx.refW, ctx.units) } ?: center.x,
-                                fy?.let { resolveGradientLength(it, ctx.refH, ctx.units) } ?: center.y,
-                            ),
-                            center,
+                            focal =
+                                Point(
+                                    x =
+                                        fx?.let {
+                                            resolveGradientLength(
+                                                l = it,
+                                                viewportRef = ctx.refW,
+                                                units = ctx.units,
+                                            )
+                                        }
+                                            ?: center.x,
+                                    y =
+                                        fy?.let {
+                                            resolveGradientLength(
+                                                l = it,
+                                                viewportRef = ctx.refH,
+                                                units = ctx.units,
+                                            )
+                                        }
+                                            ?: center.y,
+                                ),
+                            center = center,
                         )
                     }
                 }
             // SVG2 focal radius; negative is invalid and means unset.
             // Concentric equal circles cannot shade — degenerate like
             // r == 0, so the last stop pads everything.
-            val focalRadius = (fr?.let { resolveGradientLength(it, ctx.refDiag, ctx.units) } ?: 0f).coerceAtLeast(0f)
+            val focalRadius =
+                (
+                    fr?.let { resolveGradientLength(l = it, viewportRef = ctx.refDiag, units = ctx.units) }
+                        ?: 0f
+                ).coerceAtLeast(minimumValue = 0f)
             if (focal == null && focalRadius == radius) {
-                return gradientSolid(ctx.resolvedStops.last(), ctx.alpha)
+                return gradientSolid(stop = ctx.resolvedStops.last(), alpha = ctx.alpha)
             }
             return ResolvedPaint.Radial(
                 center = center,
@@ -336,7 +387,7 @@ private class GradientChainAccumulator {
                     y1 = y1 ?: node.y1
                     x2 = x2 ?: node.x2
                     y2 = y2 ?: node.y2
-                    mergeSharedInto(shared, node)
+                    mergeSharedInto(acc = shared, node = node)
                 }
 
                 is SvgRadialGradient -> {
@@ -346,7 +397,7 @@ private class GradientChainAccumulator {
                     fx = fx ?: node.fx
                     fy = fy ?: node.fy
                     fr = fr ?: node.fr
-                    mergeSharedInto(shared, node)
+                    mergeSharedInto(acc = shared, node = node)
                 }
             }
         first = false
@@ -361,9 +412,29 @@ private class GradientChainAccumulator {
     fun toTemplate(): GradientTemplate {
         val mergedStops = shared.stops ?: persistentListOf()
         return if (startIsLinear) {
-            GradientTemplate.Linear(x1, y1, x2, y2, shared.units, shared.gradientTransform, shared.spread, mergedStops)
+            GradientTemplate.Linear(
+                x1 = x1,
+                y1 = y1,
+                x2 = x2,
+                y2 = y2,
+                units = shared.units,
+                gradientTransform = shared.gradientTransform,
+                spread = shared.spread,
+                stops = mergedStops,
+            )
         } else {
-            GradientTemplate.Radial(cx, cy, r, fx, fy, fr, shared.units, shared.gradientTransform, shared.spread, mergedStops)
+            GradientTemplate.Radial(
+                cx = cx,
+                cy = cy,
+                r = r,
+                fx = fx,
+                fy = fy,
+                fr = fr,
+                units = shared.units,
+                gradientTransform = shared.gradientTransform,
+                spread = shared.spread,
+                stops = mergedStops,
+            )
         }
     }
 }
@@ -397,12 +468,12 @@ internal fun mergeChain(
     while (node != null) {
         val nextHref: String? =
             when (node) {
-                is SvgLinearGradient -> acc.merge(node)
-                is SvgRadialGradient -> acc.merge(node)
+                is SvgLinearGradient -> acc.merge(node = node)
+                is SvgRadialGradient -> acc.merge(node = node)
             }
         node =
-            if (nextHref != null && seen.add(nextHref)) {
-                doc.gradientById(nextHref)
+            if (nextHref != null && seen.add(element = nextHref)) {
+                doc.gradientById(svgId = nextHref)
             } else {
                 null
             }

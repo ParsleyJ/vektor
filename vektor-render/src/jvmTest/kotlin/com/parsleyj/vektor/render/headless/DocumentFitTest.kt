@@ -48,21 +48,21 @@ class DocumentFitTest {
                         y = 0f,
                         width = 10f,
                         height = 10f,
-                        style = Style(fill = Paint.Solid(TestColors.RED)),
+                        style = Style(fill = Paint.Solid(color = TestColors.RED)),
                     )
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc, IntSize(20, 20))
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc, size = IntSize(width = 20, height = 20))
 
         val insidePx = pixels[5, 5]
         assertTrue(
-            insidePx.red > 0.5f && insidePx.green < 0.2f && insidePx.blue < 0.2f,
-            "expected red fill at (5,5) inside the unscaled rect, got $insidePx",
+            actual = insidePx.red > 0.5f && insidePx.green < 0.2f && insidePx.blue < 0.2f,
+            message = "expected red fill at (5,5) inside the unscaled rect, got $insidePx",
         )
         val outsidePx = pixels[15, 15]
         assertTrue(
-            outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
-            "expected white background at (15,15) outside the unscaled rect, got $outsidePx",
+            actual = outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
+            message = "expected white background at (15,15) outside the unscaled rect, got $outsidePx",
         )
     }
 
@@ -74,9 +74,9 @@ class DocumentFitTest {
     fun `viewBoxFit with default PAR scales uniformly — resvg canonical 200-into-500 case`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 200f))
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f))
             }
-        val fit = documentFit(doc, 500, 500)
+        val fit = documentFit(document = doc, width = 500, height = 500)
         assertAffine(a = 2.5f, b = 0f, c = 0f, d = 2.5f, e = 0f, f = 0f, actual = fit, label = "default-PAR")
     }
 
@@ -90,11 +90,15 @@ class DocumentFitTest {
         val doc =
             Build.document {
                 svg(
-                    viewBox = Rect(0f, 0f, 100f, 50f),
-                    preserveAspectRatio = PreserveAspectRatio(ParAlignment.XMIN_YMIN, MeetOrSlice.SLICE),
+                    viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 50f),
+                    preserveAspectRatio =
+                        PreserveAspectRatio(
+                            align = ParAlignment.XMIN_YMIN,
+                            meetOrSlice = MeetOrSlice.SLICE,
+                        ),
                 )
             }
-        val fit = documentFit(doc, 200, 200)
+        val fit = documentFit(document = doc, width = 200, height = 200)
         assertAffine(a = 4f, b = 0f, c = 0f, d = 4f, e = 0f, f = 0f, actual = fit, label = "xMinYMin-slice")
     }
 
@@ -112,32 +116,32 @@ class DocumentFitTest {
         val fillColor = TestColors.RED // opaque red
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     rect(
                         x = 0f,
                         y = 0f,
                         width = 32f,
                         height = 64f,
-                        style = Style(fill = Paint.Solid(fillColor)),
+                        style = Style(fill = Paint.Solid(color = fillColor)),
                     )
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc, IntSize(128, 128))
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc, size = IntSize(width = 128, height = 128))
 
         // Pixel inside the scaled rect (x=40, y=64 in the 128×128 output):
         //   canvas x=40 corresponds to viewBox x=20 (inside the 0..32 rect). Fill expected.
         val insidePx = pixels[40, 64]
         assertTrue(
-            insidePx.red > 0.5f && insidePx.green < 0.2f && insidePx.blue < 0.2f,
-            "expected red fill at (40,64) inside the scaled rect, got $insidePx",
+            actual = insidePx.red > 0.5f && insidePx.green < 0.2f && insidePx.blue < 0.2f,
+            message = "expected red fill at (40,64) inside the scaled rect, got $insidePx",
         )
 
         // Pixel outside the rect (x=90, y=64):
         //   canvas x=90 corresponds to viewBox x=45 (outside the 0..32 rect). Background expected.
         val outsidePx = pixels[90, 64]
         assertTrue(
-            outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
-            "expected white background at (90,64) outside the scaled rect, got $outsidePx",
+            actual = outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
+            message = "expected white background at (90,64) outside the scaled rect, got $outsidePx",
         )
     }
 
@@ -159,12 +163,12 @@ class DocumentFitTest {
             } else {
                 "[$label] "
             }
-        assertClose(a, actual.a, "${pfx}a")
-        assertClose(b, actual.b, "${pfx}b")
-        assertClose(c, actual.c, "${pfx}c")
-        assertClose(d, actual.d, "${pfx}d")
-        assertClose(e, actual.e, "${pfx}e")
-        assertClose(f, actual.f, "${pfx}f")
+        assertClose(expected = a, actual = actual.a, message = "${pfx}a")
+        assertClose(expected = b, actual = actual.b, message = "${pfx}b")
+        assertClose(expected = c, actual = actual.c, message = "${pfx}c")
+        assertClose(expected = d, actual = actual.d, message = "${pfx}d")
+        assertClose(expected = e, actual = actual.e, message = "${pfx}e")
+        assertClose(expected = f, actual = actual.f, message = "${pfx}f")
     }
 
     // ---- end-to-end: rasterize obeys viewBox scaling --------------------------------
@@ -174,10 +178,11 @@ class DocumentFitTest {
         actual: Float,
         message: String,
     ) {
-        if (abs(expected - actual) > epsilon) {
+        if (abs(x = expected - actual) > epsilon) {
             fail(
-                "$message: expected <$expected> close to <$actual> within <$epsilon>" +
-                    " (diff=${abs(expected - actual)})",
+                message =
+                    "$message: expected <$expected> close to <$actual> within <$epsilon>" +
+                        " (diff=${abs(x = expected - actual)})",
             )
         }
     }
@@ -189,6 +194,10 @@ private fun documentFit(
     width: Int,
     height: Int,
 ): Affine {
-    val viewBox = requireNotNull(document.root.viewBox) { "the test document declares a viewBox" }
-    return viewBoxFit(viewBox, Size(width.toFloat(), height.toFloat()), document.root.preserveAspectRatio)
+    val viewBox = requireNotNull(value = document.root.viewBox) { "the test document declares a viewBox" }
+    return viewBoxFit(
+        viewBox = viewBox,
+        canvas = Size(width = width.toFloat(), height = height.toFloat()),
+        par = document.root.preserveAspectRatio,
+    )
 }

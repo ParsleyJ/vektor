@@ -67,13 +67,15 @@ internal fun drawTextNode(
     // stacking path; the horizontal pen walk is untouched.
     val lines =
         if (node.writingMode == WritingMode.HORIZONTAL_TB) {
-            horizontalLines(layoutText(node, measurer, session.fontResolver))
+            horizontalLines(layout = layoutText(node = node, measurer = measurer, fontResolver = session.fontResolver))
         } else {
-            verticalLines(layoutVerticalText(node, measurer, session.fontResolver))
+            verticalLines(
+                chunks = layoutVerticalText(node = node, measurer = measurer, fontResolver = session.fontResolver),
+            )
         }
-    scope.applyCtm(node.ctm) {
-        withClip(node.clip, session.paths) {
-            LetterPainter(node, lines, replaceInk).paint(this)
+    scope.applyCtm(transform = node.ctm) {
+        withClip(clip = node.clip, paths = session.paths) {
+            LetterPainter(node = node, lines = lines, replaceInk = replaceInk).paint(scope = this)
         }
     }
 }
@@ -95,7 +97,11 @@ internal class PlacedLine(
     internal val box: Rect get() = boxWith(reach = 0f)
 
     /** A box around all that is drawn as [fillOrOutline]. */
-    internal fun inkBox(fillOrOutline: DrawStyle): Rect = boxWith(reach = INK_REACH_EM * style.fontSize + outlineReach(fillOrOutline))
+    internal fun inkBox(fillOrOutline: DrawStyle): Rect =
+        boxWith(
+            reach =
+                INK_REACH_EM * style.fontSize + outlineReach(style = fillOrOutline),
+        )
 
     /** Draw the part of the line that [ink] is for. Plain lines cost no transform. */
     internal fun draw(
@@ -103,7 +109,7 @@ internal class PlacedLine(
         ink: Ink,
     ) {
         if (turn == 0f && stretch == 1f) {
-            scope.drawInPlace(ink)
+            scope.drawInPlace(ink = ink)
         } else {
             scope.withTransform(
                 transformBlock = {
@@ -115,7 +121,7 @@ internal class PlacedLine(
                     }
                 },
             ) {
-                drawInPlace(ink)
+                drawInPlace(ink = ink)
             }
         }
     }
@@ -128,32 +134,32 @@ internal class PlacedLine(
                 width = (line.advance + 2 * reach) * stretch,
                 height = line.ascent + line.descent + 2 * reach,
             )
-        return Affine.rotate(turn / DEGREES_PER_RADIAN, pivot.x, pivot.y).apply(flat)
+        return Affine.rotate(radians = turn / DEGREES_PER_RADIAN, cx = pivot.x, cy = pivot.y).apply(r = flat)
     }
 
     private fun DrawScope.drawInPlace(ink: Ink) {
         when (ink.part) {
             TextPart.UNDERLINE -> {
-                drawDecoration(ink, middle = start.y + style.fontSize * UNDERLINE_DEPTH)
+                drawDecoration(ink = ink, middle = start.y + style.fontSize * UNDERLINE_DEPTH)
             }
 
             TextPart.OVERLINE -> {
-                drawDecoration(ink, middle = start.y - line.ascent)
+                drawDecoration(ink = ink, middle = start.y - line.ascent)
             }
 
             TextPart.LETTERS -> {
                 // In the layout box the glyphs' baseline is painted at the ascent rounded to a whole unit.
-                val paintedBaseline = floor(line.ascent + 0.5f)
+                val paintedBaseline = floor(x = line.ascent + 0.5f)
                 drawText(
                     textLayoutResult = line.layout,
                     color = ink.color,
-                    topLeft = start - Offset(line.left, paintedBaseline),
+                    topLeft = start - Offset(x = line.left, y = paintedBaseline),
                     drawStyle = ink.style,
                 )
             }
 
             TextPart.LINE_THROUGH -> {
-                drawDecoration(ink, middle = start.y - line.ascent * LINE_THROUGH_HEIGHT)
+                drawDecoration(ink = ink, middle = start.y - line.ascent * LINE_THROUGH_HEIGHT)
             }
         }
     }
@@ -170,8 +176,8 @@ internal class PlacedLine(
         val thickness = style.fontSize * DECORATION_THICKNESS
         drawRect(
             color = ink.color,
-            topLeft = Offset(start.x, middle - thickness / 2f),
-            size = Size(decorationWidth, thickness),
+            topLeft = Offset(x = start.x, y = middle - thickness / 2f),
+            size = Size(width = decorationWidth, height = thickness),
             style = ink.style,
         )
     }
@@ -181,18 +187,26 @@ private fun horizontalLines(layout: TextLayout): List<PlacedLine> =
     layout.chunks.flatMap { chunk ->
         chunk.runs.flatMap { placed ->
             if (placed.run.textPath != null) {
-                placed.pathGlyphs.map { lineOnPath(placed.run.style, it, placed.run.rotate ?: 0f) }
+                placed.pathGlyphs.map {
+                    lineOnPath(
+                        style = placed.run.style,
+                        glyph = it,
+                        rotate =
+                            placed.run.rotate ?: 0f,
+                    )
+                }
             } else {
                 // A per-character rotate spins the glyph about its pen point, leaving the pen advance
                 // untouched per SVG 1.1 §10.5; a spacingAndGlyphs textLength stretches it from there.
                 listOf(
-                    PlacedLine(
-                        style = placed.run.style,
-                        line = placed.line,
-                        start = Offset(placed.penX + chunk.anchorShift, placed.penY),
-                        stretch = placed.scaleX,
-                        turn = placed.run.rotate ?: 0f,
-                    ),
+                    element =
+                        PlacedLine(
+                            style = placed.run.style,
+                            line = placed.line,
+                            start = Offset(x = placed.penX + chunk.anchorShift, y = placed.penY),
+                            stretch = placed.scaleX,
+                            turn = placed.run.rotate ?: 0f,
+                        ),
                 )
             }
         }
@@ -208,10 +222,11 @@ private fun lineOnPath(
     glyph: PathPlacedGlyph,
     rotate: Float,
 ): PlacedLine {
-    val middle = Offset(glyph.point.x, glyph.point.y)
+    val middle = Offset(x = glyph.point.x, y = glyph.point.y)
     if (rotate != 0f) {
         val halfAdvance = glyph.glyphAdvance / 2f
-        val start = middle - Offset(cos(glyph.angleRad) * halfAdvance, sin(glyph.angleRad) * halfAdvance)
+        val start =
+            middle - Offset(x = cos(x = glyph.angleRad) * halfAdvance, y = sin(x = glyph.angleRad) * halfAdvance)
         return PlacedLine(
             style = style,
             line = glyph.line,
@@ -223,7 +238,7 @@ private fun lineOnPath(
     return PlacedLine(
         style = style,
         line = glyph.line,
-        start = middle - Offset(glyph.glyphAdvance / 2f, 0f),
+        start = middle - Offset(x = glyph.glyphAdvance / 2f, y = 0f),
         turn = glyph.angleRad * DEGREES_PER_RADIAN,
         pivot = middle,
         decorationWidth = glyph.advance,
@@ -231,7 +246,7 @@ private fun lineOnPath(
 }
 
 private fun verticalLines(chunks: List<VerticalTextChunk>): List<PlacedLine> =
-    chunks.flatMap { chunk -> chunk.glyphs.map { stackedLine(it, it.y + chunk.anchorShift) } }
+    chunks.flatMap { chunk -> chunk.glyphs.map { stackedLine(g = it, y = it.y + chunk.anchorShift) } }
 
 /**
  * The glyph [g] of a vertical-writing-mode [TextLike], as [layoutVerticalText]
@@ -250,9 +265,9 @@ private fun stackedLine(
         PlacedLine(
             style = g.run.style,
             line = g.line,
-            start = Offset(g.x - g.line.advance / 2f, y + g.line.baselineAscent),
+            start = Offset(x = g.x - g.line.advance / 2f, y = y + g.line.baselineAscent),
             turn = rotate,
-            pivot = Offset(g.x, y + g.run.style.fontSize / 2f),
+            pivot = Offset(x = g.x, y = y + g.run.style.fontSize / 2f),
         )
     } else {
         // The baseline half of (ascent − descent) past the pen puts the glyph's CENTRAL baseline
@@ -261,9 +276,9 @@ private fun stackedLine(
         PlacedLine(
             style = g.run.style,
             line = g.line,
-            start = Offset(g.x, y + (g.line.baselineAscent - g.line.baselineDescent) / 2f),
+            start = Offset(x = g.x, y = y + (g.line.baselineAscent - g.line.baselineDescent) / 2f),
             turn = VERTICAL_TEXT_ANGLE + rotate,
-            pivot = Offset(g.x, y),
+            pivot = Offset(x = g.x, y = y),
         )
     }
 }

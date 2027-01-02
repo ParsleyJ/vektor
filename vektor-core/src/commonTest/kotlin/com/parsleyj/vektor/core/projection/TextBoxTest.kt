@@ -43,127 +43,230 @@ import kotlin.test.assertTrue
 class TextBoxTest {
     @Test
     fun `the geometry box lies on the side of the start that the anchor and the direction give`() {
-        val anchored = { anchor: TextAnchor -> text("abcd", style = TEN.copy(textAnchor = anchor)) }
-        val rightToLeft = { anchor: TextAnchor -> text("abcd", style = TEN.copy(textAnchor = anchor, direction = Direction.RTL)) }
+        val anchored = { anchor: TextAnchor -> text(content = "abcd", style = TEN.copy(textAnchor = anchor)) }
+        val rightToLeft = { anchor: TextAnchor ->
+            text(content = "abcd", style = TEN.copy(textAnchor = anchor, direction = Direction.RTL))
+        }
 
-        assertRectCloseTo(Rect(100f, 40f, 40f, 13f), geometryOf(anchored(TextAnchor.START)))
-        assertRectCloseTo(Rect(80f, 40f, 40f, 13f), geometryOf(anchored(TextAnchor.MIDDLE)))
-        assertRectCloseTo(Rect(60f, 40f, 40f, 13f), geometryOf(anchored(TextAnchor.END)))
-        assertRectCloseTo(Rect(60f, 40f, 40f, 13f), geometryOf(rightToLeft(TextAnchor.START)))
-        assertRectCloseTo(Rect(100f, 40f, 40f, 13f), geometryOf(rightToLeft(TextAnchor.END)))
+        assertRectCloseTo(
+            expected = Rect(x = 100f, y = 40f, width = 40f, height = 13f),
+            actual = geometryOf(text = anchored(TextAnchor.START)),
+        )
+        assertRectCloseTo(
+            expected = Rect(x = 80f, y = 40f, width = 40f, height = 13f),
+            actual = geometryOf(text = anchored(TextAnchor.MIDDLE)),
+        )
+        assertRectCloseTo(
+            expected = Rect(x = 60f, y = 40f, width = 40f, height = 13f),
+            actual = geometryOf(text = anchored(TextAnchor.END)),
+        )
+        assertRectCloseTo(
+            expected = Rect(x = 60f, y = 40f, width = 40f, height = 13f),
+            actual = geometryOf(text = rightToLeft(TextAnchor.START)),
+        )
+        assertRectCloseTo(
+            expected = Rect(x = 100f, y = 40f, width = 40f, height = 13f),
+            actual = geometryOf(text = rightToLeft(TextAnchor.END)),
+        )
     }
 
     @Test
     fun `a line that begins with a y alone has its own anchor`() {
         val centred = TEN.copy(textAnchor = TextAnchor.MIDDLE)
-        val second = SvgTextRun.Tspan(runs = persistentListOf(plain("ef")), y = 70f)
-        val text = Build.text(x = 100f, y = 50f, runs = persistentListOf(plain("abcd"), second), style = centred)
+        val second = SvgTextRun.Tspan(runs = persistentListOf(plain(content = "ef")), y = 70f)
+        val text =
+            Build.text(
+                x = 100f,
+                y = 50f,
+                runs = persistentListOf(plain(content = "abcd"), second),
+                style = centred,
+            )
 
         // "abcd" from 80 to 120, and "ef" around the pen, which stands at 140.
-        assertRectCloseTo(Rect(80f, 40f, 70f, 33f), geometryOf(text))
+        assertRectCloseTo(
+            expected = Rect(x = 80f, y = 40f, width = 70f, height = 33f),
+            actual = geometryOf(text = text),
+        )
     }
 
     @Test
     fun `the geometry box of vertical text goes down from the start and has the column in its middle`() {
         val vertical = TEN.copy(writingMode = WritingMode.VERTICAL_RL)
 
-        assertRectCloseTo(Rect(93.5f, 50f, 13f, 40f), geometryOf(text("abcd", style = vertical)))
+        assertRectCloseTo(
+            expected = Rect(x = 93.5f, y = 50f, width = 13f, height = 40f),
+            actual = geometryOf(text = text(content = "abcd", style = vertical)),
+        )
         // Each letter has a line of its own there, so spacing never takes the pen back.
-        assertRectCloseTo(Rect(93.5f, 50f, 13f, 32.5f), geometryOf(text("abcd", style = vertical.copy(letterSpacing = -48f))))
+        assertRectCloseTo(
+            expected = Rect(x = 93.5f, y = 50f, width = 13f, height = 32.5f),
+            actual = geometryOf(text = text(content = "abcd", style = vertical.copy(letterSpacing = -48f))),
+        )
     }
 
     @Test
     fun `the geometry box has the letter spacing between the letters and none after the last one`() {
-        assertRectCloseTo(Rect(100f, 40f, 130f, 13f), geometryOf(text("abcd", style = TEN.copy(letterSpacing = 30f))))
+        assertRectCloseTo(
+            expected = Rect(x = 100f, y = 40f, width = 130f, height = 13f),
+            actual = geometryOf(text = text(content = "abcd", style = TEN.copy(letterSpacing = 30f))),
+        )
     }
 
     @Test
     fun `the geometry box reaches back as far as negative spacing takes narrow letters`() {
         val spaced = TEN.copy(letterSpacing = -20f)
 
-        assertRectCloseTo(Rect(100f - 4f * 17.5f, 40f, 80f, 13f), geometryOf(text("abcde", style = spaced)))
-        assertRectCloseTo(Rect(100f, 40f, 97.5f, 13f), geometryOf(text("abcde", style = spaced.copy(direction = Direction.RTL))))
-        assertRectCloseTo(Rect(100f - 2f * 43f, 40f, 106f, 13f), geometryOf(text("a b c", style = TEN.copy(wordSpacing = -48f))))
+        assertRectCloseTo(
+            expected = Rect(x = 100f - 4f * 17.5f, y = 40f, width = 80f, height = 13f),
+            actual = geometryOf(text = text(content = "abcde", style = spaced)),
+        )
+        assertRectCloseTo(
+            expected = Rect(x = 100f, y = 40f, width = 97.5f, height = 13f),
+            actual = geometryOf(text = text(content = "abcde", style = spaced.copy(direction = Direction.RTL))),
+        )
+        assertRectCloseTo(
+            expected = Rect(x = 100f - 2f * 43f, y = 40f, width = 106f, height = 13f),
+            actual = geometryOf(text = text(content = "a b c", style = TEN.copy(wordSpacing = -48f))),
+        )
     }
 
     @Test
     fun `the geometry box follows a named baseline and a baseline shift`() {
-        val hanging = text("abcd", style = TEN.copy(dominantBaseline = DominantBaseline.TEXT_BEFORE_EDGE))
-        val central = text("abcd", style = TEN.copy(dominantBaseline = DominantBaseline.CENTRAL))
+        val hanging = text(content = "abcd", style = TEN.copy(dominantBaseline = DominantBaseline.TEXT_BEFORE_EDGE))
+        val central = text(content = "abcd", style = TEN.copy(dominantBaseline = DominantBaseline.CENTRAL))
         val raised =
             SvgTextRun.Tspan(
-                style = Style(baselineShift = BaselineShift.Length(4f)),
-                runs = persistentListOf(SvgTextRun.Text("abcd")),
+                style = Style(baselineShift = BaselineShift.Length(userUnits = 4f)),
+                runs = persistentListOf(SvgTextRun.Text(content = "abcd")),
             )
 
-        assertRectCloseTo(Rect(100f, 50f, 40f, 13f), geometryOf(hanging))
-        assertRectCloseTo(Rect(100f, 43.5f, 40f, 13f), geometryOf(central))
-        assertRectCloseTo(Rect(100f, 36f, 40f, 13f), geometryOf(lines(raised)))
+        assertRectCloseTo(
+            expected = Rect(x = 100f, y = 50f, width = 40f, height = 13f),
+            actual = geometryOf(text = hanging),
+        )
+        assertRectCloseTo(
+            expected = Rect(x = 100f, y = 43.5f, width = 40f, height = 13f),
+            actual = geometryOf(text = central),
+        )
+        assertRectCloseTo(
+            expected = Rect(x = 100f, y = 36f, width = 40f, height = 13f),
+            actual = geometryOf(text = lines(raised)),
+        )
     }
 
     @Test
     fun `the geometry box holds a letter that turns about its pen`() {
-        val turned = text("a", rotate = 90f)
-        val stretched = text("a", rotate = 90f, textLength = 130f, lengthAdjust = LengthAdjust.SPACING_AND_GLYPHS)
+        val turned = text(content = "a", rotate = 90f)
+        val stretched =
+            text(content = "a", rotate = 90f, textLength = 130f, lengthAdjust = LengthAdjust.SPACING_AND_GLYPHS)
 
-        assertRectCloseTo(Rect(97f, 50f, 13f, 10f), geometryOf(turned))
-        assertRectCloseTo(Rect(97f, 50f, 13f, 130f), geometryOf(stretched))
+        assertRectCloseTo(
+            expected = Rect(x = 97f, y = 50f, width = 13f, height = 10f),
+            actual = geometryOf(text = turned),
+        )
+        assertRectCloseTo(
+            expected = Rect(x = 97f, y = 50f, width = 13f, height = 130f),
+            actual = geometryOf(text = stretched),
+        )
     }
 
     @Test
     fun `a letter that turns after it was stretched stays inside the bounds`() {
-        val stretched = text("a", rotate = 90f, textLength = 130f, lengthAdjust = LengthAdjust.SPACING_AND_GLYPHS)
+        val stretched =
+            text(content = "a", rotate = 90f, textLength = 130f, lengthAdjust = LengthAdjust.SPACING_AND_GLYPHS)
 
-        assertTrue(boundsOf(stretched).bottom >= 50f + 130f, "${boundsOf(stretched)}")
+        assertTrue(actual = boundsOf(text = stretched).bottom >= 50f + 130f, message = "${boundsOf(text = stretched)}")
     }
 
     @Test
     fun `letters that walk back past the start stay inside the bounds`() {
-        val spaced = boundsOf(text("abcde", style = TEN.copy(letterSpacing = -48f)))
-        val words = boundsOf(text("a b c", style = TEN.copy(wordSpacing = -48f)))
+        val spaced = boundsOf(text = text(content = "abcde", style = TEN.copy(letterSpacing = -48f)))
+        val words = boundsOf(text = text(content = "a b c", style = TEN.copy(wordSpacing = -48f)))
 
-        assertTrue(spaced.x <= 100f - 4f * 48f, "$spaced")
-        assertTrue(words.x <= 100f - 2f * 48f, "$words")
+        assertTrue(actual = spaced.x <= 100f - 4f * 48f, message = "$spaced")
+        assertTrue(actual = words.x <= 100f - 2f * 48f, message = "$words")
     }
 
     @Test
     fun `a text length is exact and stands at its place on the line`() {
         for (adjust in LengthAdjust.entries) {
-            val inTheMiddle = lines(plain("ab"), long("cd", 100f, adjust), plain("ef"))
-            val twoInARow = lines(long("ab", 100f, adjust), long("cd", 50f, adjust))
+            val inTheMiddle =
+                lines(
+                    plain(content = "ab"),
+                    long(content = "cd", length = 100f, adjust = adjust),
+                    plain(content = "ef"),
+                )
+            val twoInARow =
+                lines(
+                    long(content = "ab", length = 100f, adjust = adjust),
+                    long(content = "cd", length = 50f, adjust = adjust),
+                )
 
-            assertRectCloseTo(Rect(100f, 40f, 20f + 100f + 20f, 13f), geometryOf(inTheMiddle), label = "$adjust")
-            assertRectCloseTo(Rect(100f, 40f, 100f + 50f, 13f), geometryOf(twoInARow), label = "$adjust")
-            assertTrue(boundsOf(twoInARow).right >= 100f + 100f + 50f, "$adjust ${boundsOf(twoInARow)}")
+            assertRectCloseTo(
+                expected = Rect(x = 100f, y = 40f, width = 20f + 100f + 20f, height = 13f),
+                actual = geometryOf(text = inTheMiddle),
+                label = "$adjust",
+            )
+            assertRectCloseTo(
+                expected = Rect(x = 100f, y = 40f, width = 100f + 50f, height = 13f),
+                actual = geometryOf(text = twoInARow),
+                label = "$adjust",
+            )
+            assertTrue(
+                actual = boundsOf(text = twoInARow).right >= 100f + 100f + 50f,
+                message = "$adjust ${boundsOf(text = twoInARow)}",
+            )
         }
     }
 
     @Test
     fun `a text length on the last of ten lines leaves the box of the first nine alone`() {
-        val nine = List(9) { line -> SvgTextRun.Tspan(x = 5000f, y = 20f * line, runs = persistentListOf(SvgTextRun.Text("abcd"))) }
-        val last = SvgTextRun.Tspan(x = 0f, y = 200f, runs = persistentListOf(SvgTextRun.Text("abcd")))
+        val nine =
+            List(
+                size = 9,
+            ) { line ->
+                SvgTextRun.Tspan(
+                    x = 5000f,
+                    y = 20f * line,
+                    runs = persistentListOf(SvgTextRun.Text(content = "abcd")),
+                )
+            }
+        val last = SvgTextRun.Tspan(x = 0f, y = 200f, runs = persistentListOf(SvgTextRun.Text(content = "abcd")))
         val natural = lines(*nine.toTypedArray(), last)
-        val stretched = lines(*nine.toTypedArray(), last.copy(textLength = Length(1000f, LengthUnit.USER)))
+        val stretched =
+            lines(*nine.toTypedArray(), last.copy(textLength = Length(value = 1000f, unit = LengthUnit.USER)))
 
-        assertEquals(boundsOf(natural).right, boundsOf(stretched).right)
-        assertEquals(5040f, geometryOf(stretched).right)
-        assertRectCloseTo(geometryOf(natural), geometryOf(stretched))
+        assertEquals(expected = boundsOf(text = natural).right, actual = boundsOf(text = stretched).right)
+        assertEquals(expected = 5040f, actual = geometryOf(text = stretched).right)
+        assertRectCloseTo(expected = geometryOf(text = natural), actual = geometryOf(text = stretched))
     }
 
     @Test
     fun `text on a path counts how far dy moves it from the path`() {
-        val away = SvgTextRun.Tspan(dy = 40f, runs = persistentListOf(SvgTextRun.Text("ab")))
+        val away = SvgTextRun.Tspan(dy = 40f, runs = persistentListOf(SvgTextRun.Text(content = "ab")))
         val back = away.copy(dy = -30f)
         val onPath = SvgTextRun.TextPath(href = "p", runs = persistentListOf(away, away, back))
         val next =
             SvgTextRun.TextPath(
                 href = "p",
-                runs = persistentListOf(SvgTextRun.Tspan(dy = 5f, runs = persistentListOf(SvgTextRun.Text("ab")))),
+                runs =
+                    persistentListOf(
+                        SvgTextRun.Tspan(dy = 5f, runs = persistentListOf(SvgTextRun.Text(content = "ab"))),
+                    ),
             )
 
-        assertRectCloseTo(Rect(200f - 90f, 300f - 90f, 100f + 180f, 180f), geometryOf(lines(onPath)))
-        assertRectCloseTo(Rect(200f - 15f, 300f - 15f, 100f + 30f, 30f), geometryOf(lines(next)))
-        assertTrue(boundsOf(lines(onPath)).bottom >= 300f + 80f + 10f, "${boundsOf(lines(onPath))}")
+        assertRectCloseTo(
+            expected = Rect(x = 200f - 90f, y = 300f - 90f, width = 100f + 180f, height = 180f),
+            actual = geometryOf(text = lines(onPath)),
+        )
+        assertRectCloseTo(
+            expected = Rect(x = 200f - 15f, y = 300f - 15f, width = 100f + 30f, height = 30f),
+            actual = geometryOf(text = lines(next)),
+        )
+        assertTrue(
+            actual = boundsOf(text = lines(onPath)).bottom >= 300f + 80f + 10f,
+            message = "${boundsOf(text = lines(onPath))}",
+        )
     }
 
     @Test
@@ -171,74 +274,102 @@ class TextBoxTest {
         val onPath =
             SvgTextRun.TextPath(
                 href = "p",
-                runs = persistentListOf(SvgTextRun.Tspan(x = 700f, runs = persistentListOf(SvgTextRun.Text("ab")))),
+                runs =
+                    persistentListOf(
+                        SvgTextRun.Tspan(x = 700f, runs = persistentListOf(SvgTextRun.Text(content = "ab"))),
+                    ),
             )
 
-        assertEquals(740f, geometryOf(lines(onPath, plain("cd"))).right)
-        assertTrue(boundsOf(lines(onPath, plain("cd"))).right >= 740f)
+        assertEquals(expected = 740f, actual = geometryOf(text = lines(onPath, plain(content = "cd"))).right)
+        assertTrue(actual = boundsOf(text = lines(onPath, plain(content = "cd"))).right >= 740f)
     }
 
     @Test
     fun `a clip path in bounding box units measures the geometry box of a text`() {
-        assertRectCloseTo(LINK, geometryOf(text("link")))
+        assertRectCloseTo(expected = LINK, actual = geometryOf(text = text(content = "link")))
     }
 
     @Test
     fun `a clip path in bounding box units measures the geometry box of a text in a group`() {
-        val group = drawn(Build.g(persistentListOf(text("link")), style = Style(clipPath = ClipPathValue.Ref("c"))))
+        val group =
+            drawn(
+                node =
+                    Build.g(
+                        children = persistentListOf(text(content = "link")),
+                        style = Style(clipPath = ClipPathValue.Ref(id = "c")),
+                    ),
+            )
 
-        assertRectCloseTo(LINK, unitBoxOf(asContainer(group).clip))
+        assertRectCloseTo(expected = LINK, actual = unitBoxOf(clip = asContainer(node = group).clip))
     }
 
     @Test
     fun `a mask and a filter measure the geometry box of a text`() {
-        val around = Rect(96f, 38.7f, 1.2f * 40f, 1.2f * 13f)
-        val masked = asContainer(drawn(text("link", style = TEN.copy(mask = MaskValue.Ref("m")))))
-        val filtered = asContainer(drawn(text("link", style = TEN.copy(filter = FilterValue.Ref("f")))))
+        val around = Rect(x = 96f, y = 38.7f, width = 1.2f * 40f, height = 1.2f * 13f)
+        val masked =
+            asContainer(node = drawn(node = text(content = "link", style = TEN.copy(mask = MaskValue.Ref(id = "m")))))
+        val filtered =
+            asContainer(
+                node = drawn(node = text(content = "link", style = TEN.copy(filter = FilterValue.Ref(id = "f")))),
+            )
 
-        assertRectCloseTo(around, masked.mask?.region.let(::assertNotNull))
-        assertRectCloseTo(around, filtered.effect?.region.let(::assertNotNull))
+        assertRectCloseTo(expected = around, actual = masked.mask?.region.let(block = ::assertNotNull))
+        assertRectCloseTo(expected = around, actual = filtered.effect?.region.let(block = ::assertNotNull))
     }
 
     @Test
     fun `the slot of a text and of the group around it has the geometry box`() {
-        val text = drawn(text("link"))
-        val group = drawn(Build.g(persistentListOf(text("link"))))
+        val text = drawn(node = text(content = "link"))
+        val group = drawn(node = Build.g(children = persistentListOf(text(content = "link"))))
 
-        assertRectCloseTo(LINK, slotBoxOf(text))
-        assertRectCloseTo(LINK, slotBoxOf(group))
+        assertRectCloseTo(expected = LINK, actual = slotBoxOf(node = text))
+        assertRectCloseTo(expected = LINK, actual = slotBoxOf(node = group))
     }
 
     @Test
     fun `a text is hit inside its geometry box only`() {
-        val text = drawn(text("link"))
-        val hit = { x: Float, y: Float -> listOf(text).hitTest(Point(x, y)) }
+        val text = drawn(node = text(content = "link"))
+        val hit = { x: Float, y: Float -> listOf(element = text).hitTest(point = Point(x = x, y = y)) }
 
-        assertEquals(text.nodeId, hit(101f, 41f))
-        assertEquals(text.nodeId, hit(139f, 52f))
-        assertNull(hit(95f, 45f), "left of the start")
-        assertNull(hit(120f, 35f), "above the letters")
-        assertNull(hit(120f, 58f), "below the letters")
+        assertEquals(expected = text.nodeId, actual = hit(101f, 41f))
+        assertEquals(expected = text.nodeId, actual = hit(139f, 52f))
+        assertNull(actual = hit(95f, 45f), message = "left of the start")
+        assertNull(actual = hit(120f, 35f), message = "above the letters")
+        assertNull(actual = hit(120f, 58f), message = "below the letters")
     }
 
-    private fun boundsOf(text: SvgText): Rect = asTextLike(drawn(text)).localBounds
+    private fun boundsOf(text: SvgText): Rect = asTextLike(node = drawn(node = text)).localBounds
 
     /** The geometry box of [text], read from a clip path that is one bounding box large. */
     private fun geometryOf(text: SvgText): Rect =
-        unitBoxOf(asTextLike(drawn(text.copy(style = text.style.copy(clipPath = ClipPathValue.Ref("c"))))).clip)
+        unitBoxOf(
+            clip =
+                asTextLike(
+                    node = drawn(node = text.copy(style = text.style.copy(clipPath = ClipPathValue.Ref(id = "c")))),
+                ).clip,
+        )
 
     private fun unitBoxOf(clip: ClipDefinition?): Rect =
         clip
-            .let(::assertNotNull)
+            .let(block = ::assertNotNull)
             .children
             .single()
             .ctm
-            .apply(Rect(0f, 0f, 1f, 1f))
+            .apply(r = Rect(x = 0f, y = 0f, width = 1f, height = 1f))
 
     private fun slotBoxOf(node: Renderable): Rect {
         val slot = NodeId.mint()
-        val splice = SlotSplice(slot, SpliceAnchor.Replace(node.nodeId), order = 0, declarationIndex = 0, unclipped = false)
-        return listOf(node).spliceSlots(listOf(splice)).elementBoxes[slot].let(::assertNotNull)
+        val splice =
+            SlotSplice(
+                markerId = slot,
+                anchor = SpliceAnchor.Replace(target = node.nodeId),
+                order = 0,
+                declarationIndex = 0,
+                unclipped = false,
+            )
+        return listOf(
+            element = node,
+        ).spliceSlots(slots = listOf(element = splice)).elementBoxes[slot].let(block = ::assertNotNull)
     }
 
     /** What [node] is drawn as, next to a filter "f", a mask "m", a clip path "c" and a path "p". */
@@ -246,13 +377,24 @@ class TextBoxTest {
         val definitions =
             persistentListOf(
                 Build.filter(id = "f", primitives = persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 1f))),
-                Build.mask(persistentListOf(Build.rect(0f, 0f, 200f, 200f)), id = "m"),
-                Build.clipPath(persistentListOf(Build.rect(0f, 0f, 1f, 1f)), id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX),
-                Build.defs(persistentListOf(Build.path(LINE, id = "p"))),
+                Build.mask(
+                    children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 200f, height = 200f)),
+                    id = "m",
+                ),
+                Build.clipPath(
+                    children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f)),
+                    id = "c",
+                    units = ClipPathUnits.OBJECT_BOUNDING_BOX,
+                ),
+                Build.defs(children = persistentListOf(Build.path(d = LINE, id = "p"))),
                 node,
             )
-        val root = VektorPipeline.renderTree(Build.document(Build.svg(viewBox = null, children = definitions))).single()
-        return asContainer(root).children.single()
+        val root =
+            VektorPipeline
+                .renderTree(
+                    document = Build.document(root = Build.svg(viewBox = null, children = definitions)),
+                ).single()
+        return asContainer(node = root).children.single()
     }
 
     private fun text(
@@ -265,17 +407,17 @@ class TextBoxTest {
         Build.text(
             x = 100f,
             y = 50f,
-            runs = persistentListOf(SvgTextRun.Text(content)),
+            runs = persistentListOf(SvgTextRun.Text(content = content)),
             style = style,
-            rotate = listOfNotNull(rotate).toPersistentList(),
-            textLength = textLength?.let { length -> Length(length, LengthUnit.USER) },
+            rotate = listOfNotNull(element = rotate).toPersistentList(),
+            textLength = textLength?.let { length -> Length(value = length, unit = LengthUnit.USER) },
             lengthAdjust = lengthAdjust,
         )
 
     private fun lines(vararg runs: SvgTextRun): SvgText =
         Build.text(x = 100f, y = 50f, runs = runs.toList().toPersistentList(), style = TEN)
 
-    private fun plain(content: String): SvgTextRun = SvgTextRun.Text(content)
+    private fun plain(content: String): SvgTextRun = SvgTextRun.Text(content = content)
 
     private fun long(
         content: String,
@@ -283,8 +425,8 @@ class TextBoxTest {
         adjust: LengthAdjust,
     ): SvgTextRun =
         SvgTextRun.Tspan(
-            runs = persistentListOf(SvgTextRun.Text(content)),
-            textLength = Length(length, LengthUnit.USER),
+            runs = persistentListOf(SvgTextRun.Text(content = content)),
+            textLength = Length(value = length, unit = LengthUnit.USER),
             lengthAdjust = adjust,
         )
 }
@@ -292,6 +434,9 @@ class TextBoxTest {
 private val TEN: Style = Style(fontSize = 10f)
 
 /** The geometry box of "link" at 100, 50. */
-private val LINK: Rect = Rect(100f, 40f, 40f, 13f)
+private val LINK: Rect = Rect(x = 100f, y = 40f, width = 40f, height = 13f)
 
-private val LINE: PathData = PathData(persistentListOf(PathCommand.MoveTo(200f, 300f), PathCommand.LineTo(300f, 300f)))
+private val LINE: PathData =
+    PathData(
+        commands = persistentListOf(PathCommand.MoveTo(x = 200f, y = 300f), PathCommand.LineTo(x = 300f, y = 300f)),
+    )

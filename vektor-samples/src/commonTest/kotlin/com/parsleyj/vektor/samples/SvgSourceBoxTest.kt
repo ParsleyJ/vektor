@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 class SvgSourceBoxTest {
     @Test
     fun source_is_an_svg_root_element() {
-        assertTrue(buildPlaygroundDocument().toSvgSource().startsWith("<svg"))
+        assertTrue(actual = buildPlaygroundDocument().toSvgSource().startsWith(prefix = "<svg"))
     }
 
     @Test
@@ -21,14 +21,14 @@ class SvgSourceBoxTest {
                 "  <circle id=\"playgroundSibling\" cx=\"160\" cy=\"160\" r=\"22\" fill=\"#9aa5b1\"/>",
                 "</svg>",
             ).joinToString(separator = "\n")
-        assertEquals(expected, buildPlaygroundDocument().toSvgSource())
+        assertEquals(expected = expected, actual = buildPlaygroundDocument().toSvgSource())
     }
 
     @Test
     fun source_follows_a_document_edit() {
         val before = buildPlaygroundDocument().toSvgSource()
-        val after = buildPlaygroundDocument().withStrokeWidth(8f).toSvgSource()
-        assertNotEquals(before, after)
-        assertTrue("stroke-width" in after)
+        val after = buildPlaygroundDocument().withStrokeWidth(width = 8f).toSvgSource()
+        assertNotEquals(illegal = before, actual = after)
+        assertTrue(actual = "stroke-width" in after)
     }
 }

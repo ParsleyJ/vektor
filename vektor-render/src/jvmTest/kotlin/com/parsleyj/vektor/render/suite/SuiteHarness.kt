@@ -1,11 +1,10 @@
 package com.parsleyj.vektor.render.suite
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
-import com.parsleyj.vektor.render.toComposeBitmap
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -13,6 +12,7 @@ import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.render.ssim.WINDOW_SIZE
 import com.parsleyj.vektor.render.ssim.ssim
+import com.parsleyj.vektor.render.toComposeBitmap
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Codec
@@ -81,7 +81,7 @@ fun runSuite(
     target: String = "jvm",
     fontResolver: RasterFontResolver? = null,
 ): SuiteResult {
-    require(suiteRoot.exists() && suiteRoot.isDirectory()) {
+    require(value = suiteRoot.exists() && suiteRoot.isDirectory()) {
         "suite root $suiteRoot does not exist or is not a directory; " +
             "did you run `git submodule update --init --recursive`?"
     }
@@ -90,10 +90,10 @@ fun runSuite(
         Files.walk(suiteRoot).use { stream ->
             stream
                 .asSequence()
-                .filter { it.isRegularFile() && it.extension.equals("svg", ignoreCase = true) }
+                .filter { it.isRegularFile() && it.extension.equals(other = "svg", ignoreCase = true) }
                 .toList()
         }
-    require(svgFiles.isNotEmpty()) {
+    require(value = svgFiles.isNotEmpty()) {
         "no .svg fixtures under $suiteRoot; " +
             "did you run `git submodule update --init --recursive`?"
     }
@@ -103,7 +103,15 @@ fun runSuite(
     var asserted = 0
 
     for (svgPath in svgFiles) {
-        when (val outcome = evaluateFixture(svgPath, suiteRoot, manifest, fontResolver)) {
+        when (
+            val outcome =
+                evaluateFixture(
+                    svgPath = svgPath,
+                    suiteRoot = suiteRoot,
+                    manifest = manifest,
+                    fontResolver = fontResolver,
+                )
+        ) {
             FixtureOutcome.Skipped -> {}
 
             is FixtureOutcome.DimensionMismatch -> {
@@ -116,8 +124,13 @@ fun runSuite(
 
             is FixtureOutcome.Asserted -> {
                 asserted++
-                scores += FixtureScore(outcome.relPath, outcome.score, outcome.policy.thresholdFor(target))
-                outcome.checkPolicy(target)?.let { failures += it }
+                scores +=
+                    FixtureScore(
+                        relPath = outcome.relPath,
+                        score = outcome.score,
+                        floor = outcome.policy.thresholdFor(target = target),
+                    )
+                outcome.checkPolicy(target = target)?.let { failures += it }
             }
         }
     }
@@ -149,53 +162,54 @@ private fun evaluateFixture(
     manifest: Manifest,
     fontResolver: RasterFontResolver?,
 ): FixtureOutcome {
-    val relPath = svgPath.relativeTo(suiteRoot).toString()
+    val relPath = svgPath.relativeTo(base = suiteRoot).toString()
     val pngPath: Path = svgPath.resolveSibling("${svgPath.nameWithoutExtension}.png")
     if (!pngPath.exists()) {
         return FixtureOutcome.Skipped
     }
 
-    val policy = manifest.policyFor(relPath)
+    val policy = manifest.policyFor(relativePath = relPath)
     if (policy !is EntryPolicy.WithThreshold) {
         return FixtureOutcome.Skipped
     }
 
-    val expected = loadPng(pngPath)
+    val expected = loadPng(path = pngPath)
     val actual =
         runBlocking {
-            val parsed = VektorParser.parse(svgPath.readText())
+            val parsed = VektorParser.parse(xml = svgPath.readText())
             VektorRasterizer
                 .rasterize(
-                    parsed.doc,
-                    PixelSize(expected.width, expected.height),
+                    document = parsed.doc,
+                    size = PixelSize(width = expected.width, height = expected.height),
                     // File hrefs in structure/image resolve against the
                     // fixture's own directory, like resvg's harness.
                     assetResolver =
                         DataUriAssetResolver().chain(
-                            AssetResolver { href ->
-                                runCatching { Files.readAllBytes(svgPath.parent.resolve(href)) }.getOrNull()
-                            },
+                            other =
+                                AssetResolver { href ->
+                                    runCatching { Files.readAllBytes(svgPath.parent.resolve(href)) }.getOrNull()
+                                },
                         ),
                     fontResolver = fontResolver,
                 ).bitmap
         }
     if (actual.size.width != expected.width || actual.size.height != expected.height) {
         return FixtureOutcome.DimensionMismatch(
-            "$relPath: rendered ${actual.size.width}x${actual.size.height} vs expected ${expected.width}x${expected.height}",
+            message = "$relPath: rendered ${actual.size.width}x${actual.size.height} vs expected ${expected.width}x${expected.height}",
         )
     }
     if (expected.width < WINDOW_SIZE || expected.height < WINDOW_SIZE) {
         return FixtureOutcome.TooSmall(
-            "$relPath: ${expected.width}x${expected.height} is below the SSIM window ($WINDOW_SIZE)",
+            message = "$relPath: ${expected.width}x${expected.height} is below the SSIM window ($WINDOW_SIZE)",
         )
     }
 
-    val score = ssim(actual.toComposeBitmap(), expected)
-    return FixtureOutcome.Asserted(relPath, score, policy)
+    val score = ssim(a = actual.toComposeBitmap(), b = expected)
+    return FixtureOutcome.Asserted(relPath = relPath, score = score, policy = policy)
 }
 
 private fun FixtureOutcome.Asserted.checkPolicy(target: String): String? {
-    val threshold = policy.thresholdFor(target)
+    val threshold = policy.thresholdFor(target = target)
     return when (policy) {
         is EntryPolicy.Pass -> {
             if (score < threshold) {
@@ -226,11 +240,16 @@ private fun FixtureOutcome.Asserted.checkPolicy(target: String): String? {
  */
 internal fun loadPng(path: Path): ImageBitmap {
     val bitmap = Bitmap()
-    Data.makeFromBytes(Files.readAllBytes(path)).use { data ->
-        Codec.makeFromData(data).use { codec ->
-            val target = ImageInfo.makeN32(codec.width, codec.height, ColorAlphaType.UNPREMUL)
-            check(bitmap.allocPixels(target)) { "no memory for the pixels of $path" }
-            codec.readPixels(bitmap)
+    Data.makeFromBytes(bytes = Files.readAllBytes(path)).use { data ->
+        Codec.makeFromData(data = data).use { codec ->
+            val target =
+                ImageInfo.makeN32(
+                    width = codec.width,
+                    height = codec.height,
+                    alphaType = ColorAlphaType.UNPREMUL,
+                )
+            check(value = bitmap.allocPixels(imageInfo = target)) { "no memory for the pixels of $path" }
+            codec.readPixels(bitmap = bitmap)
         }
     }
     return bitmap.asComposeImageBitmap()

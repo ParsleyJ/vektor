@@ -29,7 +29,7 @@ class PathLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `length of empty path is zero`() {
-        assertEquals(0f, pd().length())
+        assertEquals(expected = 0f, actual = pd().length())
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ class PathLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `length of single MoveTo is zero`() {
-        assertEquals(0f, pd(PathCommand.MoveTo(0f, 0f)).length())
+        assertEquals(expected = 0f, actual = pd(PathCommand.MoveTo(x = 0f, y = 0f)).length())
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -45,7 +45,7 @@ class PathLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `length of Close-only path is zero`() {
-        assertEquals(0f, pd(PathCommand.Close).length())
+        assertEquals(expected = 0f, actual = pd(PathCommand.Close).length())
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -55,10 +55,10 @@ class PathLengthTest {
     fun `length of 3-4-5 diagonal LineTo is 5`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(3f, 4f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 3f, y = 4f),
             )
-        assertCloseTo(5f, path.length(), epsilon = 1e-4f)
+        assertCloseTo(expected = 5f, actual = path.length(), epsilon = 1e-4f)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -69,12 +69,12 @@ class PathLengthTest {
     fun `length of three-segment polyline sums each segment`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
-                PathCommand.LineTo(10f, 5f),
-                PathCommand.LineTo(0f, 5f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 5f),
+                PathCommand.LineTo(x = 0f, y = 5f),
             )
-        assertCloseTo(25f, path.length(), epsilon = 1e-4f)
+        assertCloseTo(expected = 25f, actual = path.length(), epsilon = 1e-4f)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -85,13 +85,13 @@ class PathLengthTest {
     fun `length of closed square includes the closing segment`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
-                PathCommand.LineTo(10f, 10f),
-                PathCommand.LineTo(0f, 10f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 10f),
+                PathCommand.LineTo(x = 0f, y = 10f),
                 PathCommand.Close,
             )
-        assertCloseTo(40f, path.length(), epsilon = 1e-4f)
+        assertCloseTo(expected = 40f, actual = path.length(), epsilon = 1e-4f)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -104,11 +104,11 @@ class PathLengthTest {
     fun `length of MoveTo LineTo Close totals both drawn segments`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(3f, 4f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 3f, y = 4f),
                 PathCommand.Close,
             )
-        assertCloseTo(10f, path.length(), epsilon = 1e-3f)
+        assertCloseTo(expected = 10f, actual = path.length(), epsilon = 1e-3f)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -116,8 +116,8 @@ class PathLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `length of MoveTo-less LineTo uses 0 0 as default cursor`() {
-        val path = pd(PathCommand.LineTo(3f, 4f))
-        assertCloseTo(5f, path.length(), epsilon = 1e-4f)
+        val path = pd(PathCommand.LineTo(x = 3f, y = 4f))
+        assertCloseTo(expected = 5f, actual = path.length(), epsilon = 1e-4f)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -132,7 +132,7 @@ class PathLengthTest {
     fun `length of semicircle arc equals pi times radius`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
                 PathCommand.ArcTo(
                     rx = 10f,
                     ry = 10f,
@@ -144,7 +144,7 @@ class PathLengthTest {
                 ),
             )
         val expected = (PI * 10.0).toFloat()
-        assertCloseTo(expected, path.length(), epsilon = 1e-2f)
+        assertCloseTo(expected = expected, actual = path.length(), epsilon = 1e-2f)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -156,7 +156,7 @@ class PathLengthTest {
     fun `length of two semicircle arcs equals full circumference`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
                 PathCommand.ArcTo(
                     rx = 10f,
                     ry = 10f,
@@ -177,7 +177,7 @@ class PathLengthTest {
                 ),
             )
         val expected = (2.0 * PI * 10.0).toFloat()
-        assertCloseTo(expected, path.length(), epsilon = 2e-2f)
+        assertCloseTo(expected = expected, actual = path.length(), epsilon = 2e-2f)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -188,10 +188,10 @@ class PathLengthTest {
     fun `length of collinear QuadTo equals the straight-line distance`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.QuadTo(10f, 0f, 20f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.QuadTo(x1 = 10f, y1 = 0f, x = 20f, y = 0f),
             )
-        assertCloseTo(20f, path.length(), epsilon = 1e-2f)
+        assertCloseTo(expected = 20f, actual = path.length(), epsilon = 1e-2f)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -202,10 +202,10 @@ class PathLengthTest {
     fun `length of collinear CubicTo equals the straight-line distance`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.CubicTo(0f, 0f, 10f, 0f, 10f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.CubicTo(x1 = 0f, y1 = 0f, x2 = 10f, y2 = 0f, x = 10f, y = 0f),
             )
-        assertCloseTo(10f, path.length(), epsilon = 1e-2f)
+        assertCloseTo(expected = 10f, actual = path.length(), epsilon = 1e-2f)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -225,11 +225,11 @@ class PathLengthTest {
     fun `length of symmetric quadratic arch is approximately 14_785`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.QuadTo(5f, 10f, 10f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.QuadTo(x1 = 5f, y1 = 10f, x = 10f, y = 0f),
             )
         // GREEN VERIFY: pin is 14.785f from numeric integration; confirm geometry
-        assertCloseTo(14.785f, path.length(), epsilon = 1e-2f)
+        assertCloseTo(expected = 14.785f, actual = path.length(), epsilon = 1e-2f)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -242,7 +242,7 @@ class PathLengthTest {
     fun `length of degenerate arc with rx=0 equals chord distance`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
                 PathCommand.ArcTo(
                     rx = 0f,
                     ry = 5f,
@@ -253,8 +253,8 @@ class PathLengthTest {
                     y = 0f,
                 ),
             )
-        assertCloseTo(10f, path.length(), epsilon = 1e-3f)
+        assertCloseTo(expected = 10f, actual = path.length(), epsilon = 1e-3f)
     }
 }
 
-private fun pd(vararg cmds: PathCommand): PathData = PathData(persistentListOf(*cmds))
+private fun pd(vararg cmds: PathCommand): PathData = PathData(commands = persistentListOf(*cmds))

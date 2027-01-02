@@ -29,12 +29,16 @@ private const val IRREGULAR_TILE_ID: String = "tile3"
 /** Slots over the board: the template's slate rings are drawn above the tile slots, and taps still reach the tiles. */
 @Composable
 internal fun RingOverTileDemo() {
-    var taps by remember { mutableIntStateOf(0) }
-    DemoColumn("Tap a tile, also on its slate ring: the ring is drawn over the tile, and the 'tile taps' count goes up.") {
+    var taps by remember { mutableIntStateOf(value = 0) }
+    DemoColumn(
+        caption = "Tap a tile, also on its slate ring: the ring is drawn over the tile, and the 'tile taps' count goes up.",
+    ) {
         Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.boardFrame()) {
-            TileSlots { tile -> TileFill(tile.color, Modifier.clickable { taps++ }, label = tile.id) }
+            TileSlots { tile ->
+                TileFill(color = tile.color, modifier = Modifier.clickable { taps++ }, label = tile.id)
+            }
         }
-        Text("tile taps: $taps")
+        Text(text = "tile taps: $taps")
     }
 }
 
@@ -42,13 +46,13 @@ internal fun RingOverTileDemo() {
 @Composable
 internal fun MultiplyShadingDemo() {
     var multiply by remember { mutableStateOf(value = true) }
-    DemoColumn("Flip the switch: the shadow over the tiles beneath the band, appears and disappears.") {
-        LabeledSwitch("Multiply the band shade", multiply) { multiply = it }
+    DemoColumn(caption = "Flip the switch: the shadow over the tiles beneath the band, appears and disappears.") {
+        LabeledSwitch(label = "Multiply the band shade", checked = multiply) { multiply = it }
         Vektor(
-            svg = shadingSvg(multiply),
+            svg = shadingSvg(multiply = multiply),
             modifier = Modifier.boardFrame(),
         ) {
-            TileSlots { tile -> TileFill(tile.color) }
+            TileSlots { tile -> TileFill(color = tile.color) }
         }
     }
 }
@@ -59,15 +63,15 @@ internal fun ClipCornersDemo() {
     var crop by remember { mutableStateOf(value = false) }
     val viewState = rememberVektorViewState()
     DemoColumn(
-        "Pinch to zoom on the board: the notched and rounded corners stay smooth. Switch on Crop mode: tile 3 spills past its frame.",
+        caption = "Pinch to zoom on the board: the notched and rounded corners stay smooth. Switch on Crop mode: tile 3 spills past its frame.",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LabeledSwitch("Crop mode (no clipping)", crop) { crop = it }
-            Button(onClick = { viewState.viewTransform = Affine.identity() }) { Text("Reset zoom") }
+            LabeledSwitch(label = "Crop mode (no clipping)", checked = crop) { crop = it }
+            Button(onClick = { viewState.viewTransform = Affine.identity() }) { Text(text = "Reset zoom") }
         }
         Vektor(
             svg = REFERENCE_BOARD_SVG,
-            modifier = Modifier.boardFrame().panZoomGestures(viewState),
+            modifier = Modifier.boardFrame().panZoomGestures(viewState = viewState),
             viewState = viewState,
         ) {
             TileSlots(clippingOf = { tile ->
@@ -81,12 +85,15 @@ internal fun ClipCornersDemo() {
             }) { tile ->
                 if (tile.id == IRREGULAR_TILE_ID) {
                     Box(
-                        Modifier
-                            .requiredSize(OVERSIZE_DP.dp)
-                            .background(Brush.linearGradient(listOf(tile.color, Color.Red, Color.Blue))),
+                        modifier =
+                            Modifier
+                                .requiredSize(size = OVERSIZE_DP.dp)
+                                .background(
+                                    brush = Brush.linearGradient(colors = listOf(tile.color, Color.Red, Color.Blue)),
+                                ),
                     )
                 } else {
-                    TileFill(tile.color)
+                    TileFill(color = tile.color)
                 }
             }
         }

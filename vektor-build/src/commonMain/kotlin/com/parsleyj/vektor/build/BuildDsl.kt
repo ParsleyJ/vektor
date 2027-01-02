@@ -71,9 +71,9 @@ public fun svg(
     enableBackground: EnableBackground? = null,
     block: context(ContainerScope) () -> Unit = {},
 ) {
-    check(doc.root == null) { "document supports a single root <svg>" }
+    check(value = doc.root == null) { "document supports a single root <svg>" }
     val inner = ContainerScope()
-    with(inner) { block() }
+    with(receiver = inner) { block() }
     doc.root =
         SvgSvg(
             nodeId = NodeId.mint(),
@@ -106,7 +106,7 @@ public class ContainerScope internal constructor() {
     private val children: MutableList<SvgNode> = mutableListOf()
 
     internal fun appendChild(child: SvgNode) {
-        children.add(child)
+        children.add(element = child)
     }
 
     internal fun childrenSnapshot(): PersistentList<SvgNode> = children.toPersistentList()
@@ -127,16 +127,16 @@ public fun image(
     effect: String? = null,
 ): SvgImage =
     image(
-        ImageRef.Unresolved(href),
-        x,
-        y,
-        width,
-        height,
-        preserveAspectRatio,
-        style,
-        transform,
-        id,
-        effect,
+        href = ImageRef.Unresolved(href = href),
+        x = x,
+        y = y,
+        width = width,
+        height = height,
+        preserveAspectRatio = preserveAspectRatio,
+        style = style,
+        transform = transform,
+        id = id,
+        effect = effect,
     )
 
 /**
@@ -148,7 +148,7 @@ public class TextScope internal constructor() {
     private val runs: MutableList<SvgTextRun> = mutableListOf()
 
     internal fun appendRun(run: SvgTextRun) {
-        runs.add(run)
+        runs.add(element = run)
     }
 
     internal fun runsSnapshot(): PersistentList<SvgTextRun> = runs.toPersistentList()
@@ -157,7 +157,7 @@ public class TextScope internal constructor() {
 /** Append literal character data to a [TextScope]. */
 context(scope: TextScope)
 public operator fun String.unaryPlus() {
-    scope.appendRun(SvgTextRun.Text(this))
+    scope.appendRun(run = SvgTextRun.Text(content = this))
 }
 
 /** Append a `<tspan>` run with its own pen controls and style layer. */
@@ -171,16 +171,17 @@ public fun tspan(
     block: context(TextScope) () -> Unit = {},
 ) {
     val inner = TextScope()
-    with(inner) { block() }
+    with(receiver = inner) { block() }
     scope.appendRun(
-        SvgTextRun.Tspan(
-            x = x,
-            y = y,
-            dx = dx,
-            dy = dy,
-            runs = inner.runsSnapshot(),
-            style = style,
-        ),
+        run =
+            SvgTextRun.Tspan(
+                x = x,
+                y = y,
+                dx = dx,
+                dy = dy,
+                runs = inner.runsSnapshot(),
+                style = style,
+            ),
     )
 }
 
@@ -202,7 +203,7 @@ public class GradientScope internal constructor() {
         val floor = stops.lastOrNull()?.offset ?: 0f
         stops +=
             SvgStop(
-                offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
+                offset = offset.coerceIn(minimumValue = 0f, maximumValue = 1f).coerceAtLeast(minimumValue = floor),
                 stopColor = color,
                 stopOpacity = opacity,
             )
@@ -218,5 +219,5 @@ public fun stop(
     color: Color,
     opacity: Float = 1f,
 ) {
-    scope.appendStop(offset, color, opacity)
+    scope.appendStop(offset = offset, color = color, opacity = opacity)
 }

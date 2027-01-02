@@ -8,17 +8,16 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.graphics.Color as ComposeColor
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.core.ProjectionCache
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.ProjectionCache
 import com.parsleyj.vektor.core.TextMeasureCache
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.viewBoxFit
@@ -44,9 +43,9 @@ import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.ShaderEffects
 import com.parsleyj.vektor.render.imageDecoder
+import com.parsleyj.vektor.render.internal.di.nestedSvgParser
 import com.parsleyj.vektor.render.internal.di.projectDocument
 import com.parsleyj.vektor.render.internal.di.reuseProjection
-import com.parsleyj.vektor.render.internal.di.nestedSvgParser
 import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
@@ -58,6 +57,7 @@ import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
 import com.parsleyj.vektor.render.internal.domain.forEachDrawnNode
 import com.parsleyj.vektor.render.internal.domain.inverseFit
+import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.LoadFailures
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
@@ -66,18 +66,18 @@ import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
 import com.parsleyj.vektor.render.internal.outbound.RenderTextMeasureCache
 import com.parsleyj.vektor.render.internal.outbound.TreeRenderer
 import com.parsleyj.vektor.render.internal.outbound.asComposeFontResolver
-import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives
-import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
-import com.parsleyj.vektor.render.projectionCache
-import com.parsleyj.vektor.render.textMeasureCache
+import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives
 import com.parsleyj.vektor.render.prepareSvgUnloaded
+import com.parsleyj.vektor.render.projectionCache
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 import com.parsleyj.vektor.render.shaderEffectsOf
+import com.parsleyj.vektor.render.textMeasureCache
 import com.parsleyj.vektor.render.warningImageDecoder
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.unit.Density as ComposeDensity
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
@@ -115,11 +115,12 @@ public open class VektorRasterizer internal constructor(
 ) {
     private val reuseProjection = reuseProjection()
     internal val projectDocument: ProjectDocument = projectDocument()
+
     // Built once per rasterizer, so a cache hit allocates no projector.
-    internal val treeProjector: TreeProjector = PipelineTreeProjector(pipeline, projectionHolder)
+    internal val treeProjector: TreeProjector = PipelineTreeProjector(pipeline = pipeline, cache = projectionHolder)
 
     // Built once per rasterizer: the nested-SVG parser port every decoder shares.
-    internal val nestedParser: NestedSvgParser = nestedSvgParser(this)
+    internal val nestedParser: NestedSvgParser = nestedSvgParser(rasterizer = this)
 
     /**
      * Creates a rasterizer owning its caches unless holders are supplied.
@@ -130,12 +131,12 @@ public open class VektorRasterizer internal constructor(
         projectionCache: ProjectionCache = projectionCache(),
         textMeasureCache: TextMeasureCache = textMeasureCache(),
     ) : this(
-        VektorParser.Default,
-        VektorPipeline.Default,
-        ComposeCanvasRenderer(),
-        documentsOf(projectionCache),
+        parser = VektorParser.Default,
+        pipeline = VektorPipeline.Default,
+        treeRenderer = ComposeCanvasRenderer(),
+        projectionCache = documentsOf(projectionCache = projectionCache),
         projectionHolder = projectionCache,
-        textHolder = checkedTextMeasureCache(textMeasureCache),
+        textHolder = checkedTextMeasureCache(textMeasureCache = textMeasureCache),
     )
 
     /**
@@ -193,7 +194,7 @@ public open class VektorRasterizer internal constructor(
     public suspend fun rasterize(
         document: SvgDocument,
         size: PixelSize,
-        density: Density = Density(1f),
+        density: Density = Density(density = 1f),
         background: ArgbColor = ArgbColor.TRANSPARENT,
         padding: Insets = Insets.ZERO,
         viewId: String? = null,
@@ -246,111 +247,153 @@ public open class VektorRasterizer internal constructor(
         effects: ShaderEffects,
         timeSeconds: Float,
     ): RasterizeResult {
-        val budget = sharedBudget ?: CreationBudget(maxCreatedElements)
-        val collector = IssueCollector(onIssue)
-        val geo = computeOutputGeometry(size, density, padding)
+        val budget = sharedBudget ?: CreationBudget(maxCreatedElements = maxCreatedElements)
+        val collector = IssueCollector(forward = onIssue)
+        val geo = computeOutputGeometry(size = size, density = density, padding = padding)
         val bitmap =
             ImageBitmap(
                 width = geo.pixelWidth,
                 height = geo.pixelHeight,
                 config = ImageBitmapConfig.Argb8888,
             )
-        val canvas = Canvas(bitmap)
+        val canvas = Canvas(image = bitmap)
         canvas.drawRect(
             left = 0f,
             top = 0f,
             right = geo.pixelWidth.toFloat(),
             bottom = geo.pixelHeight.toFloat(),
-            paint = Paint().apply { color = ComposeColor(background.argb) },
+            paint = Paint().apply { color = ComposeColor(color = background.argb) },
         )
         if (geo.fitWidth <= 0f || geo.fitHeight <= 0f) {
             collector.report(
-                SvgIssue(
-                    Severity.Warning,
-                    "padding exceeds canvas dimensions; no content drawn",
-                    null,
-                ),
+                issue =
+                    SvgIssue(
+                        severity = Severity.Warning,
+                        message = "padding exceeds canvas dimensions; no content drawn",
+                        source = null,
+                    ),
             )
-            return RasterizeResult(RasterImageImpl(bitmap), collector.issues)
+            return RasterizeResult(bitmap = RasterImageImpl(bitmap = bitmap), issues = collector.issues)
         }
         // Prepare-time, once per call (never inside the draw block), through
         // the projection cache; the dropped-effect diagnosis runs on hit and miss.
-        val cacheKey = DocProjectionKey(document, assetResolver, viewport = null, imageDecoder, maxCreatedElements)
+        val cacheKey =
+            DocProjectionKey(
+                document = document,
+                resolverToken = assetResolver,
+                viewport = null,
+                decoderToken = imageDecoder,
+                maxCreatedElements = maxCreatedElements,
+            )
         currentCoroutineContext().ensureActive()
         val tree =
-            reuseProjection(projectionCache, cacheKey, fontResolverToken, collector::report) ?: run {
-                // SVG-in-image: the default decoder falls back to
-                // parsing + off-screen rasterizing SVG payloads, up to a depth.
-                val failures = LoadFailures()
-                val pictures =
-                    EmbeddedPictureCount(
-                        budget,
-                        onIssue = collector::report,
-                        onLoadFailure = { issue ->
-                            failures.noteNested()
-                            collector.report(issue)
-                        },
-                    )
-                val builtIn = warningImageDecoder(collector::report, imageDecoder)
-                val svgDecoder = builtIn?.let { svgAwareDecoder(this, it, assetResolver, composeFontResolver, pictures) }
-                val loaded =
-                    loadAssets(
-                        document,
-                        failures.watch(assetResolver),
-                        failures.watch(svgDecoder ?: requireNotNull(imageDecoder) { "custom decoder is required" }),
-                        collector::report,
-                    )
-                val store =
-                    if (failures.hasAny) {
-                        null
-                    } else {
-                        ProjectionStore(
-                            cache = projectionCache,
-                            key = cacheKey,
-                            dependsOnFonts = svgDecoder?.decodedSvg == true,
-                            fontResolver = fontResolverToken,
-                            loadIssues = collector.issues,
+            reuseProjection(
+                cache = projectionCache,
+                key = cacheKey,
+                fontResolver = fontResolverToken,
+                onIssue = collector::report,
+            )
+                ?: run {
+                    // SVG-in-image: the default decoder falls back to
+                    // parsing + off-screen rasterizing SVG payloads, up to a depth.
+                    val failures = LoadFailures()
+                    val pictures =
+                        EmbeddedPictureCount(
+                            budget = budget,
+                            onIssue = collector::report,
+                            onLoadFailure = { issue ->
+                                failures.noteNested()
+                                collector.report(issue = issue)
+                            },
                         )
-                    }
-                currentCoroutineContext().ensureActive()
-                projectDocument(loaded, treeProjector, budget, collector::report, store)
-            }
+                    val builtIn = warningImageDecoder(onIssue = collector::report, decoder = imageDecoder)
+                    val svgDecoder =
+                        builtIn?.let {
+                            svgAwareDecoder(
+                                rasterizer = this,
+                                platform = it,
+                                resolver = assetResolver,
+                                fontResolver = composeFontResolver,
+                                pictures = pictures,
+                            )
+                        }
+                    val loaded =
+                        loadAssets(
+                            doc = document,
+                            resolver = failures.watch(resolver = assetResolver),
+                            decoder =
+                                failures.watch(
+                                    decoder =
+                                        svgDecoder
+                                            ?: requireNotNull(value = imageDecoder) { "custom decoder is required" },
+                                ),
+                            onIssue = collector::report,
+                        )
+                    val store =
+                        if (failures.hasAny) {
+                            null
+                        } else {
+                            ProjectionStore(
+                                cache = projectionCache,
+                                key = cacheKey,
+                                dependsOnFonts = svgDecoder?.decodedSvg == true,
+                                fontResolver = fontResolverToken,
+                                loadIssues = collector.issues,
+                            )
+                        }
+                    currentCoroutineContext().ensureActive()
+                    projectDocument(
+                        document = loaded,
+                        projector = treeProjector,
+                        budget = budget,
+                        onIssue = collector::report,
+                        store = store,
+                    )
+                }
         val measurer = textMeasurer()
         if (measurer == null && tree.containsText()) {
             collector.report(
-                SvgIssue(
-                    Severity.Warning,
-                    "no headless TextMeasurer on this platform; text elements are skipped " +
-                        "(the Vektor composable renders them via rememberTextMeasurer)",
-                    null,
-                ),
+                issue =
+                    SvgIssue(
+                        severity = Severity.Warning,
+                        message =
+                            "no headless TextMeasurer on this platform; text elements are skipped " +
+                                "(the Vektor composable renders them via rememberTextMeasurer)",
+                        source = null,
+                    ),
             )
         }
         if (composeFontResolver != null && measurer != null) {
-            reportUnresolvedFonts(tree, composeFontResolver, collector::report)
+            reportUnresolvedFonts(tree = tree, fontResolver = composeFontResolver, onIssue = collector::report)
         }
         currentCoroutineContext().ensureActive()
-        val fit = headlessContentFit(document, geo, density, resolveViewById(document, viewId))
+        val fit =
+            headlessContentFit(
+                document = document,
+                geo = geo,
+                density = density,
+                viewOverride = resolveViewById(document = document, viewId = viewId),
+            )
         CanvasDrawScope().draw(
-            density = ComposeDensity(density.density),
+            density = ComposeDensity(density = density.density),
             layoutDirection = LayoutDirection.Ltr,
             canvas = canvas,
-            size = Size(geo.pixelWidth.toFloat(), geo.pixelHeight.toFloat()),
+            size = Size(width = geo.pixelWidth.toFloat(), height = geo.pixelHeight.toFloat()),
         ) {
             treeRenderer.draw(
                 scope = this,
-                tree = pipeline.toCanvas(tree, fit),
+                tree = pipeline.toCanvas(tree = tree, fit = fit),
                 textMeasurer = measurer,
                 fontResolver = composeFontResolver,
                 slotPainter = null,
                 initialAmbientScale = 1f,
                 effects = effects,
                 onIssue = collector::report,
-                canvasToDocument = inverseFit(fit),
+                canvasToDocument = inverseFit(fit = fit),
                 timeSeconds = timeSeconds,
             )
         }
-        return RasterizeResult(RasterImageImpl(bitmap), collector.issues)
+        return RasterizeResult(bitmap = RasterImageImpl(bitmap = bitmap), issues = collector.issues)
     }
 
     /**
@@ -374,7 +417,7 @@ public open class VektorRasterizer internal constructor(
         size: PixelSize,
         format: ImageFormat,
         quality: Int = MAX_QUALITY,
-        density: Density = Density(1f),
+        density: Density = Density(density = 1f),
         background: ArgbColor = ArgbColor.TRANSPARENT,
         padding: Insets = Insets.ZERO,
         assetResolver: AssetResolver = DataUriAssetResolver(),
@@ -398,7 +441,7 @@ public open class VektorRasterizer internal constructor(
             imageDecoder = imageDecoder,
             effects = effects,
             timeSeconds = timeSeconds,
-        ).bitmap.encode(format, quality).toByteArray()
+        ).bitmap.encode(format = format, quality = quality).toByteArray()
 
     /**
      * Rasterize [document] (see [rasterize] for parameter semantics) and
@@ -419,7 +462,7 @@ public open class VektorRasterizer internal constructor(
     public suspend fun rasterizeToPng(
         document: SvgDocument,
         size: PixelSize,
-        density: Density = Density(1f),
+        density: Density = Density(density = 1f),
         background: ArgbColor = ArgbColor.TRANSPARENT,
         padding: Insets = Insets.ZERO,
         assetResolver: AssetResolver = DataUriAssetResolver(),
@@ -443,7 +486,7 @@ public open class VektorRasterizer internal constructor(
             imageDecoder = imageDecoder,
             effects = effects,
             timeSeconds = timeSeconds,
-        ).bitmap.encode(ImageFormat.PNG).toByteArray()
+        ).bitmap.encode(format = ImageFormat.PNG).toByteArray()
 
     /**
      * Fold parse and rasterize into a single call — the shortest path from raw SVG markup
@@ -490,7 +533,7 @@ public open class VektorRasterizer internal constructor(
     public suspend fun rasterizeSvg(
         xml: String,
         size: PixelSize,
-        density: Density = Density(1f),
+        density: Density = Density(density = 1f),
         background: ArgbColor = ArgbColor.TRANSPARENT,
         padding: Insets = Insets.ZERO,
         assetResolver: AssetResolver = DataUriAssetResolver(),
@@ -503,11 +546,11 @@ public open class VektorRasterizer internal constructor(
         timeSeconds: Float = 0f,
         onIssue: (SvgIssue) -> Unit = {},
     ): RasterizeResult {
-        val parsed = parser.parse(xml, strict = strict, unknown = unknown)
+        val parsed = parser.parse(xml = xml, strict = strict, unknown = unknown)
         // Replay parse issues into onIssue in causal order, before any render
         // issue fires. Do NOT pass these through rasterize's IssueCollector —
         // that would double-report them.
-        parsed.issues.forEach(onIssue)
+        parsed.issues.forEach(action = onIssue)
         val rendered =
             rasterize(
                 document = parsed.doc,
@@ -524,7 +567,7 @@ public open class VektorRasterizer internal constructor(
                 timeSeconds = timeSeconds,
             )
         // Parse issues prepend render issues (causal order).
-        return RasterizeResult(rendered.bitmap, parsed.issues + rendered.issues)
+        return RasterizeResult(bitmap = rendered.bitmap, issues = parsed.issues + rendered.issues)
     }
 
     /**
@@ -569,7 +612,7 @@ public open class VektorRasterizer internal constructor(
         size: PixelSize,
         format: ImageFormat,
         quality: Int = MAX_QUALITY,
-        density: Density = Density(1f),
+        density: Density = Density(density = 1f),
         background: ArgbColor = ArgbColor.TRANSPARENT,
         padding: Insets = Insets.ZERO,
         assetResolver: AssetResolver = DataUriAssetResolver(),
@@ -597,7 +640,7 @@ public open class VektorRasterizer internal constructor(
             imageDecoder = imageDecoder,
             effects = effects,
             timeSeconds = timeSeconds,
-        ).bitmap.encode(format, quality).toByteArray()
+        ).bitmap.encode(format = format, quality = quality).toByteArray()
 
     /**
      * Prepare [document] for drawing: resolve `<image>` assets through [resolver]
@@ -632,13 +675,43 @@ public open class VektorRasterizer internal constructor(
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
     ): PreparedSvg {
-        val budget = CreationBudget(maxCreatedElements)
-        val pictures = EmbeddedPictureCount(budget, onIssue)
-        val builtIn = warningImageDecoder(onIssue, imageDecoder)
-        val decoder = builtIn?.let { svgAwareDecoder(this, it, resolver, fontResolver, pictures) }
-        val loaded = loadAssets(document, resolver, decoder ?: requireNotNull(imageDecoder) { "custom decoder is required" }, onIssue)
-        val tree = projectDocument(loaded, treeProjector, budget, onIssue, store = null)
-        return PreparedSvg(this, loaded.root.viewBox, tree, loaded, dependsOnFontResolver = decoder?.decodedSvg == true)
+        val budget = CreationBudget(maxCreatedElements = maxCreatedElements)
+        val pictures = EmbeddedPictureCount(budget = budget, onIssue = onIssue)
+        val builtIn = warningImageDecoder(onIssue = onIssue, decoder = imageDecoder)
+        val decoder =
+            builtIn?.let {
+                svgAwareDecoder(
+                    rasterizer = this,
+                    platform = it,
+                    resolver = resolver,
+                    fontResolver = fontResolver,
+                    pictures = pictures,
+                )
+            }
+        val loaded =
+            loadAssets(
+                doc = document,
+                resolver = resolver,
+                decoder =
+                    decoder ?: requireNotNull(value = imageDecoder) { "custom decoder is required" },
+                onIssue = onIssue,
+            )
+        val tree =
+            projectDocument(
+                document = loaded,
+                projector = treeProjector,
+                budget = budget,
+                onIssue = onIssue,
+                store = null,
+            )
+        return PreparedSvg(
+            rasterizer = this,
+            viewBox = loaded.root.viewBox,
+            tree = tree,
+            resolved = loaded,
+            dependsOnFontResolver =
+                decoder?.decodedSvg == true,
+        )
     }
 
     /**
@@ -662,7 +735,14 @@ public open class VektorRasterizer internal constructor(
         fontResolver: FontResolver? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
-    ): ImageDecoder = imageDecoder(resolver, CreationBudget(maxCreatedElements), onIssue, fontResolver, imageDecoder)
+    ): ImageDecoder =
+        imageDecoder(
+            resolver = resolver,
+            budget = CreationBudget(maxCreatedElements = maxCreatedElements),
+            onIssue = onIssue,
+            fontResolver = fontResolver,
+            imageDecoder = imageDecoder,
+        )
 
     /**
      * Synchronous projection of [document] as it is, without an asset load:
@@ -677,15 +757,28 @@ public open class VektorRasterizer internal constructor(
         document: SvgDocument,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
-    ): PreparedSvg = prepareSvgUnloaded(document, CreationBudget(maxCreatedElements), onIssue)
+    ): PreparedSvg =
+        prepareSvgUnloaded(
+            document = document,
+            budget = CreationBudget(maxCreatedElements = maxCreatedElements),
+            onIssue = onIssue,
+        )
 
     /** This rasterizer for the pictures inside a document: they use up its [budget], whatever limit a call names, and are not cached. */
     internal fun forPictures(budget: CreationBudget): VektorRasterizer =
-        VektorRasterizer(parser, pipeline, treeRenderer, NoProjectionCache, budget, projectionHolder, textHolder)
+        VektorRasterizer(
+            parser = parser,
+            pipeline = pipeline,
+            treeRenderer = treeRenderer,
+            projectionCache = NoProjectionCache,
+            sharedBudget = budget,
+            projectionHolder = projectionHolder,
+            textHolder = textHolder,
+        )
 
     private fun textMeasurer(): TextMeasurer? {
         val holder: TextMeasureCache = textHolder ?: return platformTextMeasurer()
-        require(holder is RenderTextMeasureCache) {
+        require(value = holder is RenderTextMeasureCache) {
             "textMeasureCache must come from the render module's textMeasureCache() factory"
         }
         return holder.measurer
@@ -693,22 +786,22 @@ public open class VektorRasterizer internal constructor(
 
     /** The default rasterizer retains no cache between calls. */
     public companion object Default : VektorRasterizer(
-        VektorParser.Default,
-        VektorPipeline.Default,
-        ComposeCanvasRenderer(),
-        NoProjectionCache,
+        parser = VektorParser.Default,
+        pipeline = VektorPipeline.Default,
+        treeRenderer = ComposeCanvasRenderer(),
+        projectionCache = NoProjectionCache,
     )
 }
 
 private fun documentsOf(projectionCache: ProjectionCache): DocumentProjectionCache {
-    require(projectionCache is RenderProjectionCache) {
+    require(value = projectionCache is RenderProjectionCache) {
         "projectionCache must come from the render module's projectionCache() factory"
     }
     return projectionCache.documents
 }
 
 private fun checkedTextMeasureCache(textMeasureCache: TextMeasureCache): TextMeasureCache {
-    require(textMeasureCache is RenderTextMeasureCache) {
+    require(value = textMeasureCache is RenderTextMeasureCache) {
         "textMeasureCache must come from the render module's textMeasureCache() factory"
     }
     return textMeasureCache
@@ -812,18 +905,18 @@ private fun headlessContentFit(
     density: Density,
     viewOverride: SvgView? = null,
 ): Affine {
-    val origin = Affine.translate(geo.fitLeft, geo.fitTop)
+    val origin = Affine.translate(tx = geo.fitLeft, ty = geo.fitTop)
     val viewBox = viewOverride?.viewBox ?: document.root.viewBox
     val par = viewOverride?.preserveAspectRatio ?: document.root.preserveAspectRatio
     return if (viewBox != null) {
         origin *
             viewBoxFit(
-                viewBox,
-                CoreSize(geo.fitWidth, geo.fitHeight),
-                par,
+                viewBox = viewBox,
+                canvas = CoreSize(width = geo.fitWidth, height = geo.fitHeight),
+                par = par,
             )
     } else {
-        origin * Affine.scale(density.density, density.density)
+        origin * Affine.scale(sx = density.density, sy = density.density)
     }
 }
 
@@ -843,7 +936,7 @@ private fun resolveViewById(
     viewId: String?,
 ): SvgView? {
     viewId ?: return null
-    return when (val target = document.getElementById(viewId)) {
+    return when (val target = document.getElementById(svgId = viewId)) {
         is SvgView -> target
 
         is SvgStylable,

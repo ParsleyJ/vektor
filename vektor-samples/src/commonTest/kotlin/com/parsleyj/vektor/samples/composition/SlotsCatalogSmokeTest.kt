@@ -25,21 +25,25 @@ class SlotsCatalogSmokeTest {
                     .single { group -> group.name == SLOTS_GROUP }
                     .entries
                     .filterIsInstance<CustomExample>()
-            assertEquals(SLOT_DEMO_COUNT, demos.size, "the Slots group lists ten custom demos")
-            val current = mutableStateOf(demos.first())
+            assertEquals(
+                expected = SLOT_DEMO_COUNT,
+                actual = demos.size,
+                message = "the Slots group lists ten custom demos",
+            )
+            val current = mutableStateOf(value = demos.first())
             val composed = mutableSetOf<CustomExample>()
             // Demos with a heads-up display run a frame loop for ever, so frames are driven by hand.
             mainClock.autoAdvance = false
             setContent {
                 key(current.value) {
-                    composed.add(current.value)
+                    composed.add(element = current.value)
                     current.value.content()
                 }
             }
             for (demo in demos) {
                 current.value = demo
-                repeat(FRAMES) { mainClock.advanceTimeBy(FRAME_MILLIS) }
+                repeat(times = FRAMES) { mainClock.advanceTimeBy(milliseconds = FRAME_MILLIS) }
             }
-            assertEquals(SLOT_DEMO_COUNT, composed.size, "every Slots demo composed")
+            assertEquals(expected = SLOT_DEMO_COUNT, actual = composed.size, message = "every Slots demo composed")
         }
 }

@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.FontData
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -18,8 +18,8 @@ import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.rasterFontResolverOf
 import com.parsleyj.vektor.get
+import com.parsleyj.vektor.rasterFontResolverOf
 import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
 import com.parsleyj.vektor.render.ssim.ssim
 import com.parsleyj.vektor.set
@@ -52,59 +52,79 @@ internal class TemplateSmokeTest {
     @Test
     public fun `data attributes survive parsing on every tagged node`() {
         val doc = parseCard()
-        assertEquals(mapOf("template" to "card", "panel" to "1"), doc.root.data)
-        assertEquals(mapOf("slot" to "background", "theme" to "dark"), assertNotNull(doc.getElementById("color-bg")).data)
-        assertEquals(mapOf("slot" to "image", "panel" to "1"), assertNotNull(doc.getElementById("hero-image")).data)
-        assertEquals(mapOf("slot" to "title"), assertNotNull(doc.getElementById("text-title")).data)
-        assertEquals("1", doc.get("hero-image", Attributes.data("panel")))
-        assertEquals("title", doc.get("text-title", Attributes.data("slot")))
-        assertNull(doc.get("text-title", Attributes.data("panel")))
+        assertEquals(expected = mapOf("template" to "card", "panel" to "1"), actual = doc.root.data)
+        assertEquals(
+            expected = mapOf("slot" to "background", "theme" to "dark"),
+            actual = assertNotNull(actual = doc.getElementById(svgId = "color-bg")).data,
+        )
+        assertEquals(
+            expected = mapOf("slot" to "image", "panel" to "1"),
+            actual = assertNotNull(actual = doc.getElementById(svgId = "hero-image")).data,
+        )
+        assertEquals(
+            expected = mapOf(pair = "slot" to "title"),
+            actual = assertNotNull(actual = doc.getElementById(svgId = "text-title")).data,
+        )
+        assertEquals(expected = "1", actual = doc.get(svgId = "hero-image", attr = Attributes.data(name = "panel")))
+        assertEquals(expected = "title", actual = doc.get(svgId = "text-title", attr = Attributes.data(name = "slot")))
+        assertNull(actual = doc.get(svgId = "text-title", attr = Attributes.data(name = "panel")))
     }
 
     @Test
     public fun `swapping text color and image changes pixels structurally`() {
-        val before = rasterizeCard(parseCard())
-        val after = rasterizeCard(swapTemplate(parseCard()))
-        assertFalse(samePixels(before, after), "pre-swap and post-swap renders must differ")
+        val before = rasterizeCard(doc = parseCard())
+        val after = rasterizeCard(doc = swapTemplate(doc = parseCard()))
+        assertFalse(actual = samePixels(a = before, b = after), message = "pre-swap and post-swap renders must differ")
 
         // The colour swap: the bottom-right corner is pure background rect.
         val corner = after[CARD.width - 4, CARD.height - 4]
-        assertChannelClose(0.2f, corner.red, message = "swapped bg red channel; got $corner")
-        assertChannelClose(0.65f, corner.green, message = "swapped bg green channel; got $corner")
-        assertChannelClose(0.35f, corner.blue, message = "swapped bg blue channel; got $corner")
+        assertChannelClose(expected = 0.2f, actual = corner.red, message = "swapped bg red channel; got $corner")
+        assertChannelClose(expected = 0.65f, actual = corner.green, message = "swapped bg green channel; got $corner")
+        assertChannelClose(expected = 0.35f, actual = corner.blue, message = "swapped bg blue channel; got $corner")
 
         // The image swap: (200, 60) is inside the image's top half — red in
         // the original PNG, yellow in the swapped one.
-        assertTrue(before[200, 60].green < 0.2f, "pre-swap image top half is red; got ${before[200, 60]}")
+        assertTrue(
+            actual = before[200, 60].green < 0.2f,
+            message = "pre-swap image top half is red; got ${before[200, 60]}",
+        )
         val image = after[200, 60]
-        assertChannelClose(1f, image.red, message = "swapped image red channel; got $image")
-        assertChannelClose(1f, image.green, message = "swapped image green channel; got $image")
-        assertChannelClose(0f, image.blue, message = "swapped image blue channel; got $image")
+        assertChannelClose(expected = 1f, actual = image.red, message = "swapped image red channel; got $image")
+        assertChannelClose(expected = 1f, actual = image.green, message = "swapped image green channel; got $image")
+        assertChannelClose(expected = 0f, actual = image.blue, message = "swapped image blue channel; got $image")
 
         // The text swap: against a control with only colour and image swapped
         // the title band must differ (the title is white on a mid-tone green,
         // so a luma ink count cannot see it).
-        val control = rasterizeCard(swapTemplate(parseCard(), swapText = false))
-        assertTrue(bandDiffers(control, after, 20, 230, 340, 275), "swapped title must change the title band")
+        val control = rasterizeCard(doc = swapTemplate(doc = parseCard(), swapText = false))
+        assertTrue(
+            actual = bandDiffers(a = control, b = after, x0 = 20, y0 = 230, x1 = 340, y1 = 275),
+            message = "swapped title must change the title band",
+        )
     }
 
     @Test
     public fun `swapped card rasterizeToPng matches the stored golden`() {
         val pngBytes =
             runBlocking {
-                VektorRasterizer.rasterizeToPng(swapTemplate(parseCard()), PixelSize(CARD.width, CARD.height), background = ArgbColor.WHITE, fontResolver = cardResolver())
+                VektorRasterizer.rasterizeToPng(
+                    document = swapTemplate(doc = parseCard()),
+                    size = PixelSize(width = CARD.width, height = CARD.height),
+                    background = ArgbColor.WHITE,
+                    fontResolver = cardResolver(),
+                )
             }
-        val actual = decodeTemplatePng(pngBytes)
-        val golden = decodeTemplatePng(Files.readAllBytes(GOLDEN_PATH))
-        assertEquals(golden.width, actual.width)
-        assertEquals(golden.height, actual.height)
-        val score = ssim(actual, golden)
-        assertTrue(score >= GOLDEN_SSIM_FLOOR, "golden SSIM $score below $GOLDEN_SSIM_FLOOR")
+        val actual = decodeTemplatePng(bytes = pngBytes)
+        val golden = decodeTemplatePng(bytes = Files.readAllBytes(GOLDEN_PATH))
+        assertEquals(expected = golden.width, actual = actual.width)
+        assertEquals(expected = golden.height, actual = actual.height)
+        val score = ssim(a = actual, b = golden)
+        assertTrue(actual = score >= GOLDEN_SSIM_FLOOR, message = "golden SSIM $score below $GOLDEN_SSIM_FLOOR")
     }
 }
 
 /** The template canvas: a ~400×300 card rasterized 1:1. */
-private val CARD: IntSize = IntSize(400, 300)
+private val CARD: IntSize = IntSize(width = 400, height = 300)
 
 /** Where the one golden PNG for this test lives (generated once, then pinned). */
 private val GOLDEN_PATH: Path = Path.of("test-resources/golden/template-smoke-card.png")
@@ -131,7 +151,7 @@ private val TEMPLATE_SVG: String =
 </svg>"""
 
 /** Parse the inline template card. */
-private fun parseCard(): SvgDocument = runBlocking { VektorParser.parse(TEMPLATE_SVG).doc }
+private fun parseCard(): SvgDocument = runBlocking { VektorParser.parse(xml = TEMPLATE_SVG).doc }
 
 /**
  * Apply the three template edits through the `set()` lens API: the title
@@ -143,24 +163,46 @@ private fun swapTemplate(
 ): SvgDocument {
     val newTitle =
         if (swapText) {
-            doc.set("text-title", SvgText.Runs, persistentListOf(SvgTextRun.Text("Swapped Title")))
+            doc.set(
+                svgId = "text-title",
+                attr = SvgText.Runs,
+                value = persistentListOf(SvgTextRun.Text(content = "Swapped Title")),
+            )
         } else {
             doc
         }
-    val bgStyle = newTitle.get("color-bg", Attributes.Style)
-    val newColor = newTitle.set("color-bg", Attributes.Style, bgStyle.copy(fill = Paint.Solid(PaintColor.Resolved(0.2f, 0.65f, 0.35f, 1f))))
-    return newColor.set("hero-image", SvgImage.Href, ImageRef.Unresolved(YELLOW_PNG_DATA_URI))
+    val bgStyle = newTitle.get(svgId = "color-bg", attr = Attributes.Style)
+    val newColor =
+        newTitle.set(
+            svgId = "color-bg",
+            attr = Attributes.Style,
+            value =
+                bgStyle.copy(
+                    fill = Paint.Solid(color = PaintColor.Resolved(r = 0.2f, g = 0.65f, b = 0.35f, a = 1f)),
+                ),
+        )
+    return newColor.set(
+        svgId = "hero-image",
+        attr = SvgImage.Href,
+        value = ImageRef.Unresolved(href = YELLOW_PNG_DATA_URI),
+    )
 }
 
 /** A [RasterFontResolver] over the bundled OFL Noto Sans face, as FontResolverRenderTest builds it. */
 private fun cardResolver(): RasterFontResolver {
     val bytes: ByteArray = Files.readAllBytes(Path.of("test-resources/resvg-suite/fonts/NotoSans-Regular.ttf"))
-    return rasterFontResolverOf(mapOf("Noto Sans" to FontData("NotoSans-Regular.ttf", bytes)))
+    return rasterFontResolverOf(
+        families =
+            mapOf(
+                pair =
+                    "Noto Sans" to FontData(identity = "NotoSans-Regular.ttf", data = bytes),
+            ),
+    )
 }
 
 /** Rasterize the card over white with the deterministic font resolver. */
 private fun rasterizeCard(doc: SvgDocument): PixelMap =
-    RenderTestSupport.rasterizeToPixels(doc, CARD, background = Color.White, fontResolver = cardResolver())
+    RenderTestSupport.rasterizeToPixels(doc = doc, size = CARD, background = Color.White, fontResolver = cardResolver())
 
 /** True iff both pixel maps agree on every pixel. */
 private fun samePixels(
@@ -182,6 +224,6 @@ private fun bandDiffers(
 private fun decodeTemplatePng(bytes: ByteArray): ImageBitmap {
     val image =
         ImageIO.read(ByteArrayInputStream(bytes))
-            ?: error("ImageIO could not decode PNG bytes (${bytes.size} B)")
+            ?: error(message = "ImageIO could not decode PNG bytes (${bytes.size} B)")
     return image.toComposeImageBitmap()
 }

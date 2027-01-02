@@ -24,7 +24,7 @@ internal fun triageEffect(effect: FilterGraphSpec): EffectTriage {
     val nodes = effect.nodes
     return if (nodes.isEmpty()) {
         EffectTriage.Unfiltered
-    } else if (nodes.any { isInError(it.op) }) {
+    } else if (nodes.any { isInError(op = it.op) }) {
         EffectTriage.Suppressed
     } else {
         EffectTriage.Filtered

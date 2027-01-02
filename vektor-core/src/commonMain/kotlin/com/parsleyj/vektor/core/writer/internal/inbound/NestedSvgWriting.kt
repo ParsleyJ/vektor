@@ -11,36 +11,42 @@ internal fun nestedSvgElement(
     scope: WriteScope,
 ): XmlNode.Element {
     val placement = g.transform
-    val isTranslation = isTranslation(placement)
+    val isTranslation = isTranslation(a = placement)
     val keepsTransform = !isTranslation && (g.nodeId in scope.useTargets || g.style.transformOrigin != null)
     val svg =
         element(
-            SVG_ELEMENT,
-            if (keepsTransform) {
-                g
-            } else {
-                g.copy(transform = Affine.identity())
-            },
-            scope,
-            buildList {
-                if (isTranslation) {
-                    attr("x", offset(placement.e))
-                    attr("y", offset(placement.f))
-                }
-                if (viewport.sizeAuthored) {
-                    attr("width", num(viewport.size.width))
-                    attr("height", num(viewport.size.height))
-                }
-                attr("viewBox", viewport.viewBox?.let(::viewBox))
-                attr("preserveAspectRatio", preserveAspectRatio(viewport.preserveAspectRatio))
-            },
-            g.style,
-            children(g.children, scope.inside(g)),
+            name = SVG_ELEMENT,
+            node =
+                if (keepsTransform) {
+                    g
+                } else {
+                    g.copy(transform = Affine.identity())
+                },
+            scope = scope,
+            attributes =
+                buildList {
+                    if (isTranslation) {
+                        attr(name = "x", value = offset(v = placement.e))
+                        attr(name = "y", value = offset(v = placement.f))
+                    }
+                    if (viewport.sizeAuthored) {
+                        attr(name = "width", value = num(v = viewport.size.width))
+                        attr(name = "height", value = num(v = viewport.size.height))
+                    }
+                    attr(name = "viewBox", value = viewport.viewBox?.let(block = ::viewBox))
+                    attr(name = "preserveAspectRatio", value = preserveAspectRatio(par = viewport.preserveAspectRatio))
+                },
+            style = g.style,
+            children = children(nodes = g.children, scope = scope.inside(node = g)),
         )
     return if (isTranslation || keepsTransform) {
         svg
     } else {
-        XmlNode.Element(GROUP_ELEMENT, listOf(XmlAttribute("transform", matrix(placement))), listOf(svg))
+        XmlNode.Element(
+            name = GROUP_ELEMENT,
+            attributes = listOf(element = XmlAttribute(name = "transform", value = matrix(a = placement))),
+            children = listOf(element = svg),
+        )
     }
 }
 
@@ -50,5 +56,5 @@ private fun offset(v: Float): String? =
     if (v == 0f) {
         null
     } else {
-        num(v)
+        num(v = v)
     }

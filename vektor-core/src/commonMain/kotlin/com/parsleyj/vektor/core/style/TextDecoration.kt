@@ -29,14 +29,14 @@ public data class TextDecoration internal constructor(
     internal val painters: LinePainters?,
 ) {
     public constructor(underline: Boolean, overline: Boolean, lineThrough: Boolean) :
-        this(underline, overline, lineThrough, painters = null)
+        this(underline = underline, overline = overline, lineThrough = lineThrough, painters = null)
 
     /** These lines with some of them changed. */
     public fun copy(
         underline: Boolean = this.underline,
         overline: Boolean = this.overline,
         lineThrough: Boolean = this.lineThrough,
-    ): TextDecoration = TextDecoration(underline, overline, lineThrough)
+    ): TextDecoration = TextDecoration(underline = underline, overline = overline, lineThrough = lineThrough)
 
     /** Canonical [TextDecoration] constants. */
     public companion object {

@@ -11,7 +11,7 @@ private const val NEW_KEYWORD: String = "new"
  * [EnableBackground.Accumulate] (the initial value) and unset write nothing.
  */
 internal fun MutableList<XmlAttribute>.enableBackground(style: Style) {
-    attr(enableBackgroundProp.cssName, style.enableBackground?.let(::enableBackgroundValue))
+    attr(name = enableBackgroundProp.cssName, value = style.enableBackground?.let(block = ::enableBackgroundValue))
 }
 
 private fun enableBackgroundValue(value: EnableBackground): String? =
@@ -25,7 +25,13 @@ private fun enableBackgroundValue(value: EnableBackground): String? =
             if (region == null) {
                 NEW_KEYWORD
             } else {
-                listOf(NEW_KEYWORD, num(region.x), num(region.y), num(region.width), num(region.height)).joinToString(" ")
+                listOf(
+                    NEW_KEYWORD,
+                    num(v = region.x),
+                    num(v = region.y),
+                    num(v = region.width),
+                    num(v = region.height),
+                ).joinToString(separator = " ")
             }
         }
     }

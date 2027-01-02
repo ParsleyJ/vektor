@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
@@ -40,24 +40,35 @@ class RasterizeToPngTest {
         val doc = greenCircleDocForPng()
         val raster =
             runBlocking {
-                val bmp = VektorRasterizer.rasterize(doc, PixelSize(100, 100), background = ArgbColor.WHITE).bitmap
-                val bytes = VektorRasterizer.rasterizeToPng(doc, PixelSize(100, 100), background = ArgbColor.WHITE)
+                val bmp =
+                    VektorRasterizer
+                        .rasterize(
+                            document = doc,
+                            size = PixelSize(width = 100, height = 100),
+                            background = ArgbColor.WHITE,
+                        ).bitmap
+                val bytes =
+                    VektorRasterizer.rasterizeToPng(
+                        document = doc,
+                        size = PixelSize(width = 100, height = 100),
+                        background = ArgbColor.WHITE,
+                    )
                 bmp to bytes
             }
         val bitmap = raster.first
         val pngBytes = raster.second
 
-        assertTrue(pngBytes.size > PNG_HEADER.size, "PNG output too short: ${pngBytes.size} bytes")
+        assertTrue(actual = pngBytes.size > PNG_HEADER.size, message = "PNG output too short: ${pngBytes.size} bytes")
         for (i in PNG_HEADER.indices) {
             assertTrue(
-                pngBytes[i] == PNG_HEADER[i],
-                "PNG magic byte mismatch at index $i: expected ${PNG_HEADER[i]}, got ${pngBytes[i]}",
+                actual = pngBytes[i] == PNG_HEADER[i],
+                message = "PNG magic byte mismatch at index $i: expected ${PNG_HEADER[i]}, got ${pngBytes[i]}",
             )
         }
 
-        val decoded = decodePng(pngBytes)
-        val score = ssim(bitmap.toComposeBitmap(), decoded)
-        assertTrue(score >= 99f, "PNG round-trip SSIM too low: $score")
+        val decoded = decodePng(bytes = pngBytes)
+        val score = ssim(a = bitmap.toComposeBitmap(), b = decoded)
+        assertTrue(actual = score >= 99f, message = "PNG round-trip SSIM too low: $score")
     }
 
     /**
@@ -84,16 +95,20 @@ class RasterizeToPngTest {
         val doc = greenCircleDocForPng()
         val pngBytes =
             runBlocking {
-                VektorRasterizer.rasterizeToPng(doc, PixelSize(100, 100), background = ArgbColor((OPAQUE_BLUE).toArgb()))
+                VektorRasterizer.rasterizeToPng(
+                    document = doc,
+                    size = PixelSize(width = 100, height = 100),
+                    background = ArgbColor(argb = (OPAQUE_BLUE).toArgb()),
+                )
             }
 
-        val pixels = decodePng(pngBytes).toPixelMap()
+        val pixels = decodePng(bytes = pngBytes).toPixelMap()
         // (5, 5) is a corner well outside the centered r=30 circle, so it
         // shows the background fill only.
         val corner = pixels[5, 5]
         assertTrue(
-            corner.blue > 0.9f && corner.red < 0.1f && corner.green < 0.1f && corner.alpha > 0.9f,
-            "background corner should be opaque blue (the forwarded `background`), got $corner",
+            actual = corner.blue > 0.9f && corner.red < 0.1f && corner.green < 0.1f && corner.alpha > 0.9f,
+            message = "background corner should be opaque blue (the forwarded `background`), got $corner",
         )
     }
 
@@ -109,13 +124,17 @@ class RasterizeToPngTest {
         val doc = greenCircleDocForPng()
         val pngBytes =
             runBlocking {
-                VektorRasterizer.rasterizeToPng(doc, PixelSize(200, 80), background = ArgbColor((OPAQUE_BLUE).toArgb()))
+                VektorRasterizer.rasterizeToPng(
+                    document = doc,
+                    size = PixelSize(width = 200, height = 80),
+                    background = ArgbColor(argb = (OPAQUE_BLUE).toArgb()),
+                )
             }
 
-        val pixels = decodePng(pngBytes).toPixelMap()
+        val pixels = decodePng(bytes = pngBytes).toPixelMap()
         assertTrue(
-            pixels.width == 200 && pixels.height == 80,
-            "decoded PNG should be 200×80 (the forwarded `size`), got ${pixels.width}×${pixels.height}",
+            actual = pixels.width == 200 && pixels.height == 80,
+            message = "decoded PNG should be 200×80 (the forwarded `size`), got ${pixels.width}×${pixels.height}",
         )
     }
 
@@ -138,12 +157,12 @@ class RasterizeToPngTest {
 
 private fun greenCircleDocForPng(): SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
             circle(
                 cx = 50f,
                 cy = 50f,
                 r = 30f,
-                style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                style = Style(fill = Paint.Solid(color = TestColors.GREEN)),
             )
         }
     }
@@ -151,6 +170,6 @@ private fun greenCircleDocForPng(): SvgDocument =
 private fun decodePng(bytes: ByteArray): ImageBitmap {
     val image =
         ImageIO.read(ByteArrayInputStream(bytes))
-            ?: error("ImageIO could not decode PNG bytes (${bytes.size} B)")
+            ?: error(message = "ImageIO could not decode PNG bytes (${bytes.size} B)")
     return image.toComposeImageBitmap()
 }

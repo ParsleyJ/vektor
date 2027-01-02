@@ -50,29 +50,29 @@ class MarkerStyleCascadeTest {
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val grp =
             assertIs<SvgG>(
-                out.root.children.single(),
-                "root child must be the <g>",
+                value = out.root.children.single(),
+                message = "root child must be the <g>",
             )
         val child =
             assertIs<SvgRect>(
-                grp.children.single(),
-                "g child must be the rect",
+                value = grp.children.single(),
+                message = "g child must be the rect",
             )
         assertEquals(
-            "arrow",
-            child.style.markerStart,
-            "marker-start set on parent <g> must be inherited by child rect; got ${child.style.markerStart}",
+            expected = "arrow",
+            actual = child.style.markerStart,
+            message = "marker-start set on parent <g> must be inherited by child rect; got ${child.style.markerStart}",
         )
         assertNull(
-            child.style.markerMid,
-            "markerMid must stay null (parent and child both unset); got ${child.style.markerMid}",
+            actual = child.style.markerMid,
+            message = "markerMid must stay null (parent and child both unset); got ${child.style.markerMid}",
         )
         assertNull(
-            child.style.markerEnd,
-            "markerEnd must stay null (parent and child both unset); got ${child.style.markerEnd}",
+            actual = child.style.markerEnd,
+            message = "markerEnd must stay null (parent and child both unset); got ${child.style.markerEnd}",
         )
     }
 
@@ -97,22 +97,23 @@ class MarkerStyleCascadeTest {
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val grp =
             assertIs<SvgG>(
-                out.root.children.single(),
-                "root child must be the <g>",
+                value = out.root.children.single(),
+                message = "root child must be the <g>",
             )
         val child =
             assertIs<SvgRect>(
-                grp.children.single(),
-                "g child must be the rect",
+                value = grp.children.single(),
+                message = "g child must be the rect",
             )
         assertEquals(
-            "childArrow",
-            child.style.markerStart,
-            "child's own markerStart='childArrow' must override inherited 'parentArrow'; " +
-                "got ${child.style.markerStart}",
+            expected = "childArrow",
+            actual = child.style.markerStart,
+            message =
+                "child's own markerStart='childArrow' must override inherited 'parentArrow'; " +
+                    "got ${child.style.markerStart}",
         )
     }
 }

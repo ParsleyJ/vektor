@@ -69,10 +69,12 @@ internal fun opGeneratesWorkingSpace(op: RenderEffectSpec): Boolean =
     }
 
 /** Wrap [input] (`null` = SourceGraphic) with the sRGB→linear transfer LUT. */
-internal fun linearizeFilter(input: ImageFilter?): ImageFilter = ImageFilter.makeColorFilter(SRGB_TO_LINEAR_FILTER, input, null)
+internal fun linearizeFilter(input: ImageFilter?): ImageFilter =
+    ImageFilter.makeColorFilter(f = SRGB_TO_LINEAR_FILTER, input = input, crop = null)
 
 /** Wrap [filter] with the linear→sRGB encode LUT. */
-internal fun encodeFilter(filter: ImageFilter): ImageFilter = ImageFilter.makeColorFilter(LINEAR_TO_SRGB_FILTER, filter, null)
+internal fun encodeFilter(filter: ImageFilter): ImageFilter =
+    ImageFilter.makeColorFilter(f = LINEAR_TO_SRGB_FILTER, input = filter, crop = null)
 
 /**
  * [op] with its own colour, which the file gives in sRGB, as a linearRGB value. The other
@@ -80,11 +82,11 @@ internal fun encodeFilter(filter: ImageFilter): ImageFilter = ImageFilter.makeCo
  */
 internal fun withLinearColor(op: RenderEffectSpec): RenderEffectSpec =
     when (op) {
-        is RenderEffectSpec.DropShadow -> op.copy(color = linearColor(op.color))
+        is RenderEffectSpec.DropShadow -> op.copy(color = linearColor(color = op.color))
 
-        is RenderEffectSpec.DiffuseLighting -> op.copy(lightingColor = linearColor(op.lightingColor))
+        is RenderEffectSpec.DiffuseLighting -> op.copy(lightingColor = linearColor(color = op.lightingColor))
 
-        is RenderEffectSpec.SpecularLighting -> op.copy(lightingColor = linearColor(op.lightingColor))
+        is RenderEffectSpec.SpecularLighting -> op.copy(lightingColor = linearColor(color = op.lightingColor))
 
         is RenderEffectSpec.Blur,
         is RenderEffectSpec.ColorMatrix,
@@ -106,40 +108,48 @@ internal fun withLinearColor(op: RenderEffectSpec): RenderEffectSpec =
     }
 
 private fun linearColor(color: Color.Resolved): Color.Resolved =
-    color.copy(r = srgbToLinear(color.r), g = srgbToLinear(color.g), b = srgbToLinear(color.b))
+    color.copy(
+        r = srgbToLinear(encoded = color.r),
+        g = srgbToLinear(encoded = color.g),
+        b = srgbToLinear(encoded = color.b),
+    )
 
 /** The exact sRGB EOTF (γ 2.4 piecewise). */
 private fun srgbToLinear(encoded: Float): Float =
     if (encoded <= SRGB_LINEAR_THRESHOLD) {
         encoded / SRGB_LINEAR_SLOPE
     } else {
-        ((encoded + SRGB_OFFSET) / SRGB_SCALE).pow(SRGB_GAMMA)
+        ((encoded + SRGB_OFFSET) / SRGB_SCALE).pow(x = SRGB_GAMMA)
     }
 
 /** The sRGB EOTF, quantised to a 256-entry byte LUT. */
 private val SRGB_TO_LINEAR_LUT: ByteArray =
-    ByteArray(LUT_SIZE) { v ->
-        (srgbToLinear(v / CHANNEL_MAX) * CHANNEL_MAX).roundToInt().coerceIn(0, MAX_BYTE_VALUE).toByte()
+    ByteArray(size = LUT_SIZE) { v ->
+        (
+            srgbToLinear(
+                encoded = v / CHANNEL_MAX,
+            ) * CHANNEL_MAX
+        ).roundToInt().coerceIn(minimumValue = 0, maximumValue = MAX_BYTE_VALUE).toByte()
     }
 
 /** The inverse sRGB OETF, quantised to a 256-entry byte LUT. */
 private val LINEAR_TO_SRGB_LUT: ByteArray =
-    ByteArray(LUT_SIZE) { v ->
+    ByteArray(size = LUT_SIZE) { v ->
         val c = v / CHANNEL_MAX
         val enc =
             if (c <= SRGB_ENCODE_THRESHOLD) {
                 c * SRGB_LINEAR_SLOPE
             } else {
-                SRGB_SCALE * c.pow(1f / SRGB_GAMMA) - SRGB_OFFSET
+                SRGB_SCALE * c.pow(x = 1f / SRGB_GAMMA) - SRGB_OFFSET
             }
-        (enc * CHANNEL_MAX).roundToInt().coerceIn(0, MAX_BYTE_VALUE).toByte()
+        (enc * CHANNEL_MAX).roundToInt().coerceIn(minimumValue = 0, maximumValue = MAX_BYTE_VALUE).toByte()
     }
 
 /** Identity LUT for the alpha channel (transfers apply to RGB only). */
-private val IDENTITY_LUT: ByteArray = ByteArray(LUT_SIZE) { it.toByte() }
+private val IDENTITY_LUT: ByteArray = ByteArray(size = LUT_SIZE) { it.toByte() }
 
 private val SRGB_TO_LINEAR_FILTER: ColorFilter =
-    ColorFilter.makeTableARGB(IDENTITY_LUT, SRGB_TO_LINEAR_LUT, SRGB_TO_LINEAR_LUT, SRGB_TO_LINEAR_LUT)
+    ColorFilter.makeTableARGB(a = IDENTITY_LUT, r = SRGB_TO_LINEAR_LUT, g = SRGB_TO_LINEAR_LUT, b = SRGB_TO_LINEAR_LUT)
 
 private val LINEAR_TO_SRGB_FILTER: ColorFilter =
-    ColorFilter.makeTableARGB(IDENTITY_LUT, LINEAR_TO_SRGB_LUT, LINEAR_TO_SRGB_LUT, LINEAR_TO_SRGB_LUT)
+    ColorFilter.makeTableARGB(a = IDENTITY_LUT, r = LINEAR_TO_SRGB_LUT, g = LINEAR_TO_SRGB_LUT, b = LINEAR_TO_SRGB_LUT)

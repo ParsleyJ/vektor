@@ -37,10 +37,10 @@ class ElementIndexTest {
                     }
                 }
             }
-        assertIs<SvgRect>(doc.getElementById("r"))
-        assertIs<SvgG>(doc.getElementById("grp"))
-        assertIs<SvgCircle>(doc.getElementById("c"))
-        assertNull(doc.getElementById("missing"))
+        assertIs<SvgRect>(value = doc.getElementById(svgId = "r"))
+        assertIs<SvgG>(value = doc.getElementById(svgId = "grp"))
+        assertIs<SvgCircle>(value = doc.getElementById(svgId = "c"))
+        assertNull(actual = doc.getElementById(svgId = "missing"))
     }
 
     @Test
@@ -52,7 +52,7 @@ class ElementIndexTest {
                     rect(x = 0f, y = 0f, width = 2f, height = 2f, id = "dup")
                 }
             }
-        assertEquals(1f, assertIs<SvgRect>(doc.getElementById("dup")).width)
+        assertEquals(expected = 1f, actual = assertIs<SvgRect>(value = doc.getElementById(svgId = "dup")).width)
     }
 
     @Test
@@ -62,9 +62,10 @@ class ElementIndexTest {
                 svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f) }
             }
         assertNull(
-            doc.root.children
-                .single()
-                .id,
+            actual =
+                doc.root.children
+                    .single()
+                    .id,
         )
     }
 
@@ -75,9 +76,9 @@ class ElementIndexTest {
             Build.document {
                 svg(viewBox = null) { minted = circle(cx = 0f, cy = 0f, r = 1f, id = "c") }
             }
-        val target = minted.let(::assertNotNull)
-        val updated = doc.set(target.nodeId, SvgCircle.R, 9f)
-        assertEquals(9f, assertIs<SvgCircle>(updated.getElementById("c")).r)
+        val target = minted.let(block = ::assertNotNull)
+        val updated = doc.set(id = target.nodeId, attr = SvgCircle.R, value = 9f)
+        assertEquals(expected = 9f, actual = assertIs<SvgCircle>(value = updated.getElementById(svgId = "c")).r)
     }
 
     // --- string-id overloads ---
@@ -88,9 +89,9 @@ class ElementIndexTest {
             Build.document {
                 svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 5f, id = "c") }
             }
-        val updated = doc.set("c", SvgCircle.R, 9f)
-        assertEquals(9f, updated.get("c", SvgCircle.R))
-        assertEquals(9f, assertIs<SvgCircle>(updated.getElementById("c")).r)
+        val updated = doc.set(svgId = "c", attr = SvgCircle.R, value = 9f)
+        assertEquals(expected = 9f, actual = updated.get(svgId = "c", attr = SvgCircle.R))
+        assertEquals(expected = 9f, actual = assertIs<SvgCircle>(value = updated.getElementById(svgId = "c")).r)
     }
 
     @Test
@@ -99,7 +100,7 @@ class ElementIndexTest {
             Build.document {
                 svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 7f, id = "c") }
             }
-        assertEquals(7f, doc.get("c", SvgCircle.R))
+        assertEquals(expected = 7f, actual = doc.get(svgId = "c", attr = SvgCircle.R))
     }
 
     @Test
@@ -112,10 +113,14 @@ class ElementIndexTest {
                     sibling = rect(x = 0f, y = 0f, width = 3f, height = 3f, id = "b")
                 }
             }
-        val originalSibling = sibling.let(::assertNotNull)
-        val updated = doc.set("a", SvgCircle.R, 9f)
-        val siblingAfter = assertIs<SvgRect>(updated.getElementById("b"))
-        assertSame(originalSibling, siblingAfter, "untouched sibling must be the same reference")
+        val originalSibling = sibling.let(block = ::assertNotNull)
+        val updated = doc.set(svgId = "a", attr = SvgCircle.R, value = 9f)
+        val siblingAfter = assertIs<SvgRect>(value = updated.getElementById(svgId = "b"))
+        assertSame(
+            expected = originalSibling,
+            actual = siblingAfter,
+            message = "untouched sibling must be the same reference",
+        )
     }
 
     @Test
@@ -124,7 +129,7 @@ class ElementIndexTest {
             Build.document {
                 svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, id = "c") }
             }
-        assertFailsWith<IllegalArgumentException> { doc.set("nope", SvgCircle.R, 1f) }
+        assertFailsWith<IllegalArgumentException> { doc.set(svgId = "nope", attr = SvgCircle.R, value = 1f) }
     }
 
     @Test
@@ -133,7 +138,7 @@ class ElementIndexTest {
             Build.document {
                 svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, id = "c") }
             }
-        assertFailsWith<IllegalArgumentException> { doc.get("nope", SvgCircle.R) }
+        assertFailsWith<IllegalArgumentException> { doc.get(svgId = "nope", attr = SvgCircle.R) }
     }
 
     @Test
@@ -145,7 +150,7 @@ class ElementIndexTest {
             Build.document {
                 svg(viewBox = null) { rect(x = 0f, y = 0f, width = 3f, height = 3f, id = "r") }
             }
-        assertFailsWith<IllegalArgumentException> { doc.set("r", SvgCircle.R, 1f) }
+        assertFailsWith<IllegalArgumentException> { doc.set(svgId = "r", attr = SvgCircle.R, value = 1f) }
     }
 
     @Test
@@ -155,7 +160,7 @@ class ElementIndexTest {
             Build.document {
                 svg(viewBox = null) { rect(x = 0f, y = 0f, width = 3f, height = 3f, id = "r") }
             }
-        assertFailsWith<IllegalArgumentException> { doc.get("r", SvgCircle.R) }
+        assertFailsWith<IllegalArgumentException> { doc.get(svgId = "r", attr = SvgCircle.R) }
     }
 
     @Test
@@ -167,8 +172,8 @@ class ElementIndexTest {
                     rect(x = 0f, y = 0f, width = 2f, height = 2f, id = "dup")
                 }
             }
-        val updated = doc.set("dup", SvgRect.Width, 99f)
-        val firstWidth = assertIs<SvgRect>(updated.getElementById("dup")).width
-        assertEquals(99f, firstWidth)
+        val updated = doc.set(svgId = "dup", attr = SvgRect.Width, value = 99f)
+        val firstWidth = assertIs<SvgRect>(value = updated.getElementById(svgId = "dup")).width
+        assertEquals(expected = 99f, actual = firstWidth)
     }
 }

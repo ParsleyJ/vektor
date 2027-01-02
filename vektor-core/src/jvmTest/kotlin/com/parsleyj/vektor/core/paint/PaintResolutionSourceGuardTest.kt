@@ -20,20 +20,20 @@ import kotlin.test.assertNotNull
 class PaintResolutionSourceGuardTest {
     @Test
     fun `GradientResolution source has no banned operators`() {
-        val source = readSourceFile(GRADIENT_RESOLUTION_RELATIVE_PATH).let(::assertNotNull)
-        assertBannedOperatorsAbsent(source, "GradientResolution.kt")
+        val source = readSourceFile(relativePath = GRADIENT_RESOLUTION_RELATIVE_PATH).let(block = ::assertNotNull)
+        assertBannedOperatorsAbsent(source = source, fileName = "GradientResolution.kt")
     }
 
     @Test
     fun `PatternResolution source has no banned operators`() {
-        val source = readSourceFile(PATTERN_RESOLUTION_RELATIVE_PATH).let(::assertNotNull)
-        assertBannedOperatorsAbsent(source, "PatternResolution.kt")
+        val source = readSourceFile(relativePath = PATTERN_RESOLUTION_RELATIVE_PATH).let(block = ::assertNotNull)
+        assertBannedOperatorsAbsent(source = source, fileName = "PatternResolution.kt")
     }
 
     @Test
     fun `PaintProjection source has no banned operators`() {
-        val source = readSourceFile(PAINT_PROJECTION_RELATIVE_PATH).let(::assertNotNull)
-        assertBannedOperatorsAbsent(source, "PaintProjection.kt")
+        val source = readSourceFile(relativePath = PAINT_PROJECTION_RELATIVE_PATH).let(block = ::assertNotNull)
+        assertBannedOperatorsAbsent(source = source, fileName = "PaintProjection.kt")
     }
 }
 
@@ -50,10 +50,16 @@ private fun assertBannedOperatorsAbsent(
     source: String,
     fileName: String,
 ) {
-    assertFalse(source.contains("!!"), "$fileName must not use the !! operator")
-    assertFalse(source.contains(" as? "), "$fileName must not narrow with as?")
-    assertFalse(source.contains("as GradientTemplate"), "$fileName must not cast to GradientTemplate")
-    assertFalse(source.contains("as Svg"), "$fileName must not cast to a sealed Svg node type")
+    assertFalse(actual = source.contains(other = "!!"), message = "$fileName must not use the !! operator")
+    assertFalse(actual = source.contains(other = " as? "), message = "$fileName must not narrow with as?")
+    assertFalse(
+        actual = source.contains(other = "as GradientTemplate"),
+        message = "$fileName must not cast to GradientTemplate",
+    )
+    assertFalse(
+        actual = source.contains(other = "as Svg"),
+        message = "$fileName must not cast to a sealed Svg node type",
+    )
 }
 
 /**

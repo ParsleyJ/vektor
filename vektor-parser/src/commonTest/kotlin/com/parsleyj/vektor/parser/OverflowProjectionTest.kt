@@ -41,34 +41,38 @@ class OverflowProjectionTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<symbol id="s" viewBox="0 0 10 10" overflow="visible">""" +
-                        """<circle cx="5" cy="5" r="5"/>""" +
-                        """</symbol>""" +
-                        """<use href="#s" x="0" y="0" width="20" height="20"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<symbol id="s" viewBox="0 0 10 10" overflow="visible">""" +
+                            """<circle cx="5" cy="5" r="5"/>""" +
+                            """</symbol>""" +
+                            """<use href="#s" x="0" y="0" width="20" height="20"/>""" +
+                            """</svg>""",
                 )
-            val tree = VektorPipeline.renderTree(result.doc)
+            val tree = VektorPipeline.renderTree(document = result.doc)
             val svgRoot =
                 assertIs<Container>(
-                    tree.single(),
-                    "SVG root must project to a Container",
+                    value = tree.single(),
+                    message = "SVG root must project to a Container",
                 )
             // After projection: symbol is definitional (skipped), so the single child
             // of the svg root is the Container produced by expanding the <use>.
             val useWrapper =
                 svgRoot.children.single().let { child ->
                     child as? Container
-                        ?: fail("the <use> expansion must project to a Container; got ${child::class.simpleName}")
+                        ?: fail(
+                            message = "the <use> expansion must project to a Container; got ${child::class.simpleName}",
+                        )
                 }
             // overflow:visible → gate is false → no clipPath synthesized → clip == null.
             assertNull(
-                useWrapper.clip,
-                "overflow:visible must suppress the symbol viewport clip; " +
-                    "expected useWrapper.clip == null; " +
-                    "got ${useWrapper.clip}. " +
-                    "At scaffold parseSvgOverflow returns null so style.overflow stays null " +
-                    "and the gate (null != VISIBLE) fires, synthesizing a clip.",
+                actual = useWrapper.clip,
+                message =
+                    "overflow:visible must suppress the symbol viewport clip; " +
+                        "expected useWrapper.clip == null; " +
+                        "got ${useWrapper.clip}. " +
+                        "At scaffold parseSvgOverflow returns null so style.overflow stays null " +
+                        "and the gate (null != VISIBLE) fires, synthesizing a clip.",
             )
         }
 
@@ -83,29 +87,33 @@ class OverflowProjectionTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<symbol id="s" viewBox="0 0 10 10">""" +
-                        """<circle cx="5" cy="5" r="5"/>""" +
-                        """</symbol>""" +
-                        """<use href="#s" x="0" y="0" width="20" height="20"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<symbol id="s" viewBox="0 0 10 10">""" +
+                            """<circle cx="5" cy="5" r="5"/>""" +
+                            """</symbol>""" +
+                            """<use href="#s" x="0" y="0" width="20" height="20"/>""" +
+                            """</svg>""",
                 )
-            val tree = VektorPipeline.renderTree(result.doc)
+            val tree = VektorPipeline.renderTree(document = result.doc)
             val svgRoot =
                 assertIs<Container>(
-                    tree.single(),
-                    "SVG root must project to a Container",
+                    value = tree.single(),
+                    message = "SVG root must project to a Container",
                 )
             val useWrapper =
                 svgRoot.children.single().let { child ->
                     child as? Container
-                        ?: fail("the <use> expansion must project to a Container; got ${child::class.simpleName}")
+                        ?: fail(
+                            message = "the <use> expansion must project to a Container; got ${child::class.simpleName}",
+                        )
                 }
             // null overflow → null != VISIBLE → clip IS synthesized → clip != null.
             assertNotNull(
-                useWrapper.clip,
-                "symbol without overflow must synthesize the viewport clip (SVG UA default=HIDDEN); " +
-                    "expected useWrapper.clip != null; got null",
+                actual = useWrapper.clip,
+                message =
+                    "symbol without overflow must synthesize the viewport clip (SVG UA default=HIDDEN); " +
+                        "expected useWrapper.clip != null; got null",
             )
         }
 }

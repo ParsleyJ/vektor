@@ -20,30 +20,30 @@ class UnicodeTextProjectionTest {
         for (index in fixtures.indices) {
             val cluster = fixtures[index]
             val count = codePoints[index]
-            val offsets = List(count) { 1f }.toPersistentList()
+            val offsets = List(size = count) { 1f }.toPersistentList()
             val text =
                 Build.text(
                     x = positions.first(),
                     xList = positions,
                     dyList = offsets,
-                    rotate = positions.take(count).toPersistentList(),
+                    rotate = positions.take(n = count).toPersistentList(),
                     runs =
                         persistentListOf(
-                            SvgTextRun.Tspan(runs = persistentListOf(SvgTextRun.Text(cluster))),
-                            SvgTextRun.Text("B"),
+                            SvgTextRun.Tspan(runs = persistentListOf(SvgTextRun.Text(content = cluster))),
+                            SvgTextRun.Text(content = "B"),
                         ),
                 )
-            val runs = project(text).runs
-            assertEquals(listOf(cluster, "B"), runs.map { it.content })
-            assertEquals(listOf(10f, positions[count]), runs.map { it.x })
-            assertEquals(listOf(1f, (count - 1).toFloat()), runs.map { it.dy })
-            assertEquals(listOf(10f, positions[count - 1]), runs.map { it.rotate })
+            val runs = project(text = text).runs
+            assertEquals(expected = listOf(cluster, "B"), actual = runs.map { it.content })
+            assertEquals(expected = listOf(10f, positions[count]), actual = runs.map { it.x })
+            assertEquals(expected = listOf(1f, (count - 1).toFloat()), actual = runs.map { it.dy })
+            assertEquals(expected = listOf(10f, positions[count - 1]), actual = runs.map { it.rotate })
         }
     }
 
     private fun project(text: SvgText): TextLike {
-        val document = Build.document(Build.svg(viewBox = null, children = persistentListOf(text)))
-        val root = assertIs<Container>(VektorPipeline.renderTree(document).single())
-        return assertIs<TextLike>(root.children.single())
+        val document = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(text)))
+        val root = assertIs<Container>(value = VektorPipeline.renderTree(document = document).single())
+        return assertIs<TextLike>(value = root.children.single())
     }
 }

@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,19 +19,30 @@ class GroupLayerExtentTest {
     fun `a group layer cuts nothing off`() {
         val cut =
             CONTENTS.filter { entry ->
-                val plain = draw(entry.value)
-                assertTrue(plain.any { pixel -> pixel != Color.White }, "${entry.key} draws something")
-                plain != draw("""<g style="isolation:isolate">${entry.value}</g>""")
+                val plain = draw(content = entry.value)
+                assertTrue(
+                    actual =
+                        plain.any { pixel ->
+                            pixel != Color.White
+                        },
+                    message = "${entry.key} draws something",
+                )
+                plain != draw(content = """<g style="isolation:isolate">${entry.value}</g>""")
             }
-        assertEquals(emptySet(), cut.keys)
+        assertEquals(expected = emptySet(), actual = cut.keys)
     }
 
     private fun draw(content: String): List<Color> {
         val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $SIDE $SIDE">$content</svg>"""
         return runBlocking {
-            val drawing = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(SIDE, SIDE), background = ArgbColor.WHITE)
+            val drawing =
+                VektorRasterizer.rasterize(
+                    document = VektorParser.parse(xml = svg).doc,
+                    size = PixelSize(width = SIDE, height = SIDE),
+                    background = ArgbColor.WHITE,
+                )
             val pixels = drawing.bitmap.toRasterPixelMap()
-            List(SIDE * SIDE) { index -> pixels[index % SIDE, index / SIDE] }
+            List(size = SIDE * SIDE) { index -> pixels[index % SIDE, index / SIDE] }
         }
     }
 }
@@ -42,7 +53,8 @@ private val CONTENTS =
     mapOf(
         "lines by y" to
             """<text x="4" y="8" font-size="8"><tspan x="4" y="8">One</tspan><tspan x="4" y="40">Two</tspan><tspan x="4" y="90">Three</tspan></text>""",
-        "lines by dy" to """<text x="4" y="8" font-size="8">One<tspan x="4" dy="26">Two</tspan><tspan x="4" dy="60">Three</tspan></text>""",
+        "lines by dy" to
+            """<text x="4" y="8" font-size="8">One<tspan x="4" dy="26">Two</tspan><tspan x="4" dy="60">Three</tspan></text>""",
         "columns by x" to """<text x="4" y="8" font-size="8">A<tspan x="50">B</tspan><tspan x="110">C</tspan></text>""",
         "lists of x and y" to """<text x="4 60 110" y="8 60 110" font-size="8">ABC</text>""",
         "a path far from the start" to
@@ -77,7 +89,8 @@ private val CONTENTS =
         "right to left" to """<text x="124" y="60" font-size="16" direction="rtl">WWWWWWW</text>""",
         "vertical with rotate and spacing" to
             """<text x="64" y="20" font-size="16" writing-mode="tb" rotate="90" letter-spacing="20">WWW</text>""",
-        "vertical at the end" to """<text x="64" y="124" font-size="16" writing-mode="tb" text-anchor="end">WWWWWWW</text>""",
+        "vertical at the end" to
+            """<text x="64" y="124" font-size="16" writing-mode="tb" text-anchor="end">WWWWWWW</text>""",
         "vertical along a path" to
             """<path id="q" d="M0 0H1" fill="none"/><text x="100" y="40" font-size="16" writing-mode="tb"><textPath href="#q">WWW</textPath></text>""",
         "a path and dy" to

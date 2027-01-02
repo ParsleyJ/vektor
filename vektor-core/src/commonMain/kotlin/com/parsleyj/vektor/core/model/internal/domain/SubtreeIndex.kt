@@ -22,22 +22,29 @@ internal fun SvgDocument.withSubtreeReplaced(
     svgIds: Lazy<Map<String, NodeId>>,
 ): SvgDocument {
     if (holdsNodeTwice) {
-        return SvgDocument.fromRoot(newRoot, svgIds)
+        return SvgDocument.fromRoot(root = newRoot, svgIds = svgIds)
     }
-    val parentId = parentOf.getValue(old.nodeId)
-    val position = childIndexOf.getValue(old.nodeId)
+    val parentId = parentOf.getValue(key = old.nodeId)
+    val position = childIndexOf.getValue(key = old.nodeId)
     val parents = parentOf.builder()
     val indices = childIndexOf.builder()
     val kept = mutableMapOf<NodeId, SvgNode>()
-    collectKeptSubtrees(new, kept)
-    removeFromIndex(old, kept, parents, indices)
-    val isPlacedElsewhere = parents.put(new.nodeId, parentId) != null
+    collectKeptSubtrees(node = new, kept = kept)
+    removeFromIndex(node = old, kept = kept, parents = parents, indices = indices)
+    val isPlacedElsewhere = parents.put(key = new.nodeId, value = parentId) != null
     indices[new.nodeId] = position
-    val holdsPlacedNode = kept[new.nodeId] !== new && indexInto(new, parents, indices, kept)
+    val holdsPlacedNode =
+        kept[new.nodeId] !== new && indexInto(node = new, parents = parents, indices = indices, kept = kept)
     return if (isPlacedElsewhere || holdsPlacedNode || newRoot.nodeId in parents) {
-        SvgDocument.fromRoot(newRoot, svgIds)
+        SvgDocument.fromRoot(root = newRoot, svgIds = svgIds)
     } else {
-        SvgDocument(newRoot, parents.build(), indices.build(), svgIds, holdsNodeTwice = false)
+        SvgDocument(
+            root = newRoot,
+            parentOf = parents.build(),
+            childIndexOf = indices.build(),
+            svgIdLazy = svgIds,
+            holdsNodeTwice = false,
+        )
     }
 }
 
@@ -53,11 +60,13 @@ internal fun indexInto(
 ): Boolean {
     var holdsPlacedNode = false
     node.asContainerOrNull()?.children?.forEachIndexed { index, child ->
-        if (parents.put(child.nodeId, node.nodeId) != null) {
+        if (parents.put(key = child.nodeId, value = node.nodeId) != null) {
             holdsPlacedNode = true
         }
         indices[child.nodeId] = index
-        if (kept[child.nodeId] !== child && indexInto(child, parents, indices, kept)) {
+        if (kept[child.nodeId] !== child &&
+            indexInto(node = child, parents = parents, indices = indices, kept = kept)
+        ) {
             holdsPlacedNode = true
         }
     }
@@ -76,8 +85,8 @@ internal fun liesBeneathItself(
         return true
     }
     val children = node.asContainerOrNull()?.children ?: return false
-    val aboveChildren = above.add(node.nodeId)
-    return children.any { child -> liesBeneathItself(child, aboveChildren) }
+    val aboveChildren = above.add(element = node.nodeId)
+    return children.any { child -> liesBeneathItself(node = child, above = aboveChildren) }
 }
 
 /**
@@ -90,10 +99,10 @@ private fun SvgDocument.collectKeptSubtrees(
     node: SvgNode,
     kept: MutableMap<NodeId, SvgNode>,
 ) {
-    if (node.nodeId in parentOf && findById(node.nodeId) === node) {
+    if (node.nodeId in parentOf && findById(id = node.nodeId) === node) {
         kept[node.nodeId] = node
     } else {
-        node.asContainerOrNull()?.children?.forEach { child -> collectKeptSubtrees(child, kept) }
+        node.asContainerOrNull()?.children?.forEach { child -> collectKeptSubtrees(node = child, kept = kept) }
     }
 }
 
@@ -104,9 +113,11 @@ private fun removeFromIndex(
     parents: PersistentMap.Builder<NodeId, NodeId>,
     indices: PersistentMap.Builder<NodeId, Int>,
 ) {
-    parents.remove(node.nodeId)
-    indices.remove(node.nodeId)
+    parents.remove(key = node.nodeId)
+    indices.remove(key = node.nodeId)
     if (kept[node.nodeId] !== node) {
-        node.asContainerOrNull()?.children?.forEach { child -> removeFromIndex(child, kept, parents, indices) }
+        node.asContainerOrNull()?.children?.forEach { child ->
+            removeFromIndex(node = child, kept = kept, parents = parents, indices = indices)
+        }
     }
 }

@@ -60,20 +60,22 @@ public data class Chapter(
  */
 public fun loadCatalog(repoRoot: File): List<Requirement> {
     val dir = File(repoRoot, SVG11_CATALOG_DIR)
-    require(dir.isDirectory) { "conformance catalog dir not found: $dir" }
+    require(value = dir.isDirectory) { "conformance catalog dir not found: $dir" }
     val files =
         dir
-            .listFiles { f -> f.isFile && f.extension == CATALOG_EXTENSION && !f.name.startsWith(EXCLUDED_FILE_PREFIX) }
-            ?.sortedBy { it.name }
+            .listFiles { f ->
+                f.isFile && f.extension == CATALOG_EXTENSION &&
+                    !f.name.startsWith(prefix = EXCLUDED_FILE_PREFIX)
+            }?.sortedBy { it.name }
             .orEmpty()
 
     val byId = LinkedHashMap<RequirementId, Requirement>()
     for (file in files) {
-        val chapter = parseChapter(file.readText())
+        val chapter = parseChapter(text = file.readText())
         for (req in chapter.requirements) {
             val existing = byId.put(req.id, req)
             if (existing != null) {
-                schemaError("duplicate requirement id ${req.id} (seen in more than one catalog file)")
+                schemaError(message = "duplicate requirement id ${req.id} (seen in more than one catalog file)")
             }
         }
     }
@@ -82,31 +84,37 @@ public fun loadCatalog(repoRoot: File): List<Requirement> {
 
 /** Parses a single chapter TOML document. Exposed for direct testing. */
 public fun parseChapter(text: String): Chapter {
-    val file = TomlParser(TomlInputConfig()).parseString(text)
+    val file = TomlParser(config = TomlInputConfig()).parseString(toml = text)
 
     val metaTable =
         file.children.firstOrNull { it is TomlTable && it.name == META_TABLE } as? TomlTable
-            ?: schemaError("chapter catalog missing [meta] table")
-    val metaFields = primitiveFields(metaTable)
-    val chapter = metaFields.long(KEY_CHAPTER) ?: schemaError("[meta] missing integer `chapter`")
-    val title = metaFields.string(KEY_TITLE) ?: schemaError("[meta] missing `title`")
-    val specUrl = metaFields.string(KEY_SPEC_URL) ?: schemaError("[meta] missing `spec_url`")
-    val edition = metaFields.string(KEY_EDITION) ?: schemaError("[meta] missing `edition`")
+            ?: schemaError(message = "chapter catalog missing [meta] table")
+    val metaFields = primitiveFields(node = metaTable)
+    val chapter = metaFields.long(key = KEY_CHAPTER) ?: schemaError(message = "[meta] missing integer `chapter`")
+    val title = metaFields.string(key = KEY_TITLE) ?: schemaError(message = "[meta] missing `title`")
+    val specUrl = metaFields.string(key = KEY_SPEC_URL) ?: schemaError(message = "[meta] missing `spec_url`")
+    val edition = metaFields.string(key = KEY_EDITION) ?: schemaError(message = "[meta] missing `edition`")
 
     val reqTable =
         file.children.firstOrNull { it is TomlTable && it.name == REQ_TABLE } as? TomlTable
-            ?: schemaError("chapter catalog missing [req] table")
+            ?: schemaError(message = "chapter catalog missing [req] table")
 
     val requirements =
         reqTable.children.mapNotNull { child ->
             if (child is TomlStubEmptyNode) {
                 null
             } else {
-                parseRequirement(child, chapter.toInt())
+                parseRequirement(node = child, chapter = chapter.toInt())
             }
         }
 
-    return Chapter(chapter.toInt(), title, specUrl, edition, requirements)
+    return Chapter(
+        chapter = chapter.toInt(),
+        title = title,
+        specUrl = specUrl,
+        edition = edition,
+        requirements = requirements,
+    )
 }
 
 private fun parseRequirement(
@@ -114,29 +122,33 @@ private fun parseRequirement(
     chapter: Int,
 ): Requirement {
     if (node !is TomlInlineTable && node !is TomlTable) {
-        schemaError("each requirement must be an inline table; got ${node::class.simpleName}")
+        schemaError(message = "each requirement must be an inline table; got ${node::class.simpleName}")
     }
-    val id = RequirementId(node.dequotedName)
-    val fields = primitiveFields(node)
+    val id = RequirementId(value = node.dequotedName)
+    val fields = primitiveFields(node = node)
 
     val known =
         setOf(KEY_SECTION, KEY_ANCHOR, KEY_LEVEL, KEY_TEXT, KEY_TEXT_SHA, KEY_STATUS, KEY_NOTES, KEY_ADR)
     val unknown = fields.keys - known
     if (unknown.isNotEmpty()) {
-        schemaError("$id has unknown field(s): ${unknown.joinToString()}")
+        schemaError(message = "$id has unknown field(s): ${unknown.joinToString()}")
     }
 
     return Requirement(
         id = id,
         chapter = chapter,
-        section = fields.string(KEY_SECTION) ?: schemaError("$id missing `section`"),
-        anchor = fields.string(KEY_ANCHOR),
-        level = Level.fromToken(fields.string(KEY_LEVEL) ?: schemaError("$id missing `level`")),
-        text = fields.string(KEY_TEXT) ?: schemaError("$id missing `text`"),
-        textSha = fields.string(KEY_TEXT_SHA),
-        status = Status.fromToken(fields.string(KEY_STATUS) ?: schemaError("$id missing `status`")),
-        notes = fields.string(KEY_NOTES).orEmpty(),
-        adr = fields.string(KEY_ADR),
+        section = fields.string(key = KEY_SECTION) ?: schemaError(message = "$id missing `section`"),
+        anchor = fields.string(key = KEY_ANCHOR),
+        level = Level.fromToken(token = fields.string(key = KEY_LEVEL) ?: schemaError(message = "$id missing `level`")),
+        text = fields.string(key = KEY_TEXT) ?: schemaError(message = "$id missing `text`"),
+        textSha = fields.string(key = KEY_TEXT_SHA),
+        status =
+            Status.fromToken(
+                token =
+                    fields.string(key = KEY_STATUS) ?: schemaError(message = "$id missing `status`"),
+            ),
+        notes = fields.string(key = KEY_NOTES).orEmpty(),
+        adr = fields.string(key = KEY_ADR),
     )
 }
 
@@ -164,15 +176,15 @@ private val TomlNode.dequotedName: String
     get() =
         when (this) {
             is TomlInlineTable -> name
-            is TomlTable -> name.removeSurrounding("\"")
-            else -> schemaError("not a table-shaped node: ${this::class.simpleName}")
+            is TomlTable -> name.removeSurrounding(delimiter = "\"")
+            else -> schemaError(message = "not a table-shaped node: ${this::class.simpleName}")
         }
 
 private fun TomlNode.tableChildren(): List<TomlNode> =
     when (this) {
         is TomlInlineTable -> children
         is TomlTable -> children
-        else -> schemaError("not a table-shaped node: ${this::class.simpleName}")
+        else -> schemaError(message = "not a table-shaped node: ${this::class.simpleName}")
     }
 
 private fun TomlValue.asString(): String? =

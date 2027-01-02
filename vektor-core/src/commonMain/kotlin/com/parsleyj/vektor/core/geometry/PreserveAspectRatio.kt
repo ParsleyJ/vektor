@@ -126,7 +126,7 @@ public fun viewBoxFit(
         when (par.align) {
             ParAlignment.NONE -> {
                 // Non-uniform stretch: independent scales, no anchor translation.
-                FitComponents(scaleX, scaleY, 0f, 0f)
+                FitComponents(sx = scaleX, sy = scaleY, tx = 0f, ty = 0f)
             }
 
             ParAlignment.XMIN_YMIN,
@@ -141,8 +141,8 @@ public fun viewBoxFit(
             -> {
                 val uniform =
                     when (par.meetOrSlice) {
-                        MeetOrSlice.MEET -> minOf(scaleX, scaleY)
-                        MeetOrSlice.SLICE -> maxOf(scaleX, scaleY)
+                        MeetOrSlice.MEET -> minOf(a = scaleX, b = scaleY)
+                        MeetOrSlice.SLICE -> maxOf(a = scaleX, b = scaleY)
                     }
                 val axes = par.align.toAxes()
                 val xAnchor = axes.first
@@ -159,14 +159,14 @@ public fun viewBoxFit(
                         YAnchor.MID -> (canvas.height - viewBox.height * uniform) / 2f
                         YAnchor.MAX -> canvas.height - viewBox.height * uniform
                     }
-                FitComponents(uniform, uniform, shiftX, shiftY)
+                FitComponents(sx = uniform, sy = uniform, tx = shiftX, ty = shiftY)
             }
         }
 
     // fit = translate(tx, ty) * scale(sx, sy) * translate(-viewBox.x, -viewBox.y)
-    return Affine.translate(fit.tx, fit.ty) *
-        Affine.scale(fit.sx, fit.sy) *
-        Affine.translate(-viewBox.x, -viewBox.y)
+    return Affine.translate(tx = fit.tx, ty = fit.ty) *
+        Affine.scale(sx = fit.sx, sy = fit.sy) *
+        Affine.translate(tx = -viewBox.x, ty = -viewBox.y)
 }
 
 /** Horizontal anchor component of a [ParAlignment] value (excluding [ParAlignment.NONE]). */
@@ -186,15 +186,27 @@ private enum class YAnchor { MIN, MID, MAX }
 private fun ParAlignment.toAxes(): Pair<XAnchor, YAnchor> =
     when (this) {
         ParAlignment.XMIN_YMIN -> XAnchor.MIN to YAnchor.MIN
+
         ParAlignment.XMID_YMIN -> XAnchor.MID to YAnchor.MIN
+
         ParAlignment.XMAX_YMIN -> XAnchor.MAX to YAnchor.MIN
+
         ParAlignment.XMIN_YMID -> XAnchor.MIN to YAnchor.MID
+
         ParAlignment.XMID_YMID -> XAnchor.MID to YAnchor.MID
+
         ParAlignment.XMAX_YMID -> XAnchor.MAX to YAnchor.MID
+
         ParAlignment.XMIN_YMAX -> XAnchor.MIN to YAnchor.MAX
+
         ParAlignment.XMID_YMAX -> XAnchor.MID to YAnchor.MAX
+
         ParAlignment.XMAX_YMAX -> XAnchor.MAX to YAnchor.MAX
-        ParAlignment.NONE -> error("NONE has no axis anchors — guard with an outer when before calling toAxes()")
+
+        ParAlignment.NONE ->
+            error(
+                message = "NONE has no axis anchors — guard with an outer when before calling toAxes()",
+            )
     }
 
 /** Accumulates the four affine inputs computed per [viewBoxFit] branch. */

@@ -42,10 +42,11 @@ class UnicodeBidiCascadeTest {
         // ResolvedStyle defaults null → UnicodeBidi.NORMAL.
         val style = Style()
         assertEquals(
-            UnicodeBidi.NORMAL,
-            ResolvedStyle(style).unicodeBidi,
-            "ResolvedStyle must default unset unicodeBidi to UnicodeBidi.NORMAL; " +
-                "got ${ResolvedStyle(style).unicodeBidi}",
+            expected = UnicodeBidi.NORMAL,
+            actual = ResolvedStyle(style = style).unicodeBidi,
+            message =
+                "ResolvedStyle must default unset unicodeBidi to UnicodeBidi.NORMAL; " +
+                    "got ${ResolvedStyle(style = style).unicodeBidi}",
         )
     }
 
@@ -66,12 +67,13 @@ class UnicodeBidiCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val child = out.root.children.single() as SvgText
         assertNull(
-            child.style.unicodeBidi,
-            "unicode-bidi must NOT inherit: child.style.unicodeBidi must be null " +
-                "(parent has BIDI_OVERRIDE); got ${child.style.unicodeBidi}",
+            actual = child.style.unicodeBidi,
+            message =
+                "unicode-bidi must NOT inherit: child.style.unicodeBidi must be null " +
+                    "(parent has BIDI_OVERRIDE); got ${child.style.unicodeBidi}",
         )
     }
 
@@ -92,13 +94,14 @@ class UnicodeBidiCascadeTest {
                     text(x = 0f, y = 0f, style = Style(unicodeBidi = UnicodeBidi.BIDI_OVERRIDE)) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val child = out.root.children.single() as SvgText
         assertEquals(
-            UnicodeBidi.BIDI_OVERRIDE,
-            child.style.unicodeBidi,
-            "child's own unicodeBidi=BIDI_OVERRIDE must survive cascade; " +
-                "got ${child.style.unicodeBidi}",
+            expected = UnicodeBidi.BIDI_OVERRIDE,
+            actual = child.style.unicodeBidi,
+            message =
+                "child's own unicodeBidi=BIDI_OVERRIDE must survive cascade; " +
+                    "got ${child.style.unicodeBidi}",
         )
     }
 }

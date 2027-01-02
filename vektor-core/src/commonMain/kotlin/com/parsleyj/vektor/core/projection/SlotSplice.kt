@@ -129,23 +129,23 @@ public fun List<Renderable>.spliceSlots(
     inputTargets: Set<NodeId> = emptySet(),
     fit: Affine = Affine.identity(),
 ): SplicedTree {
-    val insertion = MarkerInsertion(slots, fit)
-    val inserted = insertion.insert(this)
+    val insertion = MarkerInsertion(slots = slots, fit = fit)
+    val inserted = insertion.insert(roots = this)
     val unclippedIds =
         slots
             .filter { slot -> slot.unclipped && slot.markerId in insertion.resolved }
-            .mapTo(LinkedHashSet()) { slot -> slot.markerId }
-    val lifter = ClipLifter(unclippedIds)
+            .mapTo(destination = LinkedHashSet()) { slot -> slot.markerId }
+    val lifter = ClipLifter(unclipped = unclippedIds)
     val lifted =
         if (unclippedIds.isEmpty()) {
             inserted
         } else {
-            lifter.lift(inserted)
+            lifter.lift(tree = inserted)
         }
     // A canvas without a size collapses the fit; that is no reason to leave a slot out.
-    val walk = PaintWalk(insertion.resolved, inputTargets, framesCollapsed = fit.isCollapsed)
+    val walk = PaintWalk(markerIds = insertion.resolved, targetIds = inputTargets, framesCollapsed = fit.isCollapsed)
     // A fit without a size has no inverse; the frames then stay in tree space.
-    walk.walk(lifted, fit.inverseOrNull() ?: Affine.identity())
+    walk.walk(nodes = lifted, frame = fit.inverseOrNull() ?: Affine.identity())
     val unresolved = slots.filter { slot -> slot.markerId !in insertion.resolved }
     val consumedAnchors = LinkedHashMap<NodeId, NodeId>()
     for (slot in unresolved) {
@@ -215,25 +215,25 @@ private class MarkerInsertion(
     private val consumed: MutableSet<NodeId> = HashSet()
 
     init {
-        for (slot in slots.sortedWith(PLACE_ORDER)) {
+        for (slot in slots.sortedWith(comparator = PLACE_ORDER)) {
             when (val anchor = slot.anchor) {
                 is SpliceAnchor.Replace -> {
-                    replace.getOrPut(anchor.target) { ArrayList() } += slot
+                    replace.getOrPut(key = anchor.target) { ArrayList() } += slot
                     targets += anchor.target
                 }
 
                 is SpliceAnchor.Below -> {
-                    below.getOrPut(anchor.target) { ArrayList() } += slot
+                    below.getOrPut(key = anchor.target) { ArrayList() } += slot
                     targets += anchor.target
                 }
 
                 is SpliceAnchor.Above -> {
-                    above.getOrPut(anchor.target) { ArrayList() } += slot
+                    above.getOrPut(key = anchor.target) { ArrayList() } += slot
                     targets += anchor.target
                 }
 
                 is SpliceAnchor.TopOf -> {
-                    topOf.getOrPut(anchor.group) { ArrayList() } += slot
+                    topOf.getOrPut(key = anchor.group) { ArrayList() } += slot
                     targets += anchor.group
                 }
 
@@ -245,8 +245,8 @@ private class MarkerInsertion(
     }
 
     fun insert(roots: List<Renderable>): List<Renderable> {
-        val body = rewriteList(roots, fit)
-        return body + top.map { slot -> runtimeMarker(slot, fit) }
+        val body = rewriteList(nodes = roots, markerCtm = fit)
+        return body + top.map { slot -> runtimeMarker(slot = slot, ctm = fit) }
     }
 
     private fun rewriteList(
@@ -256,12 +256,12 @@ private class MarkerInsertion(
         val out = ArrayList<Renderable>(nodes.size)
         for (node in nodes) {
             val id = node.nodeId
-            if (id in targets && consumed.add(id)) {
-                below[id]?.forEach { slot -> out += runtimeMarker(slot, markerCtm) }
-                out += rewriteTarget(node)
-                slotsAbove(node).forEach { slot -> out += runtimeMarker(slot, markerCtm) }
+            if (id in targets && consumed.add(element = id)) {
+                below[id]?.forEach { slot -> out += runtimeMarker(slot = slot, ctm = markerCtm) }
+                out += rewriteTarget(node = node)
+                slotsAbove(node = node).forEach { slot -> out += runtimeMarker(slot = slot, ctm = markerCtm) }
             } else {
-                out += rewriteChildren(node, emptyList())
+                out += rewriteChildren(node = node, topOfSlots = emptyList())
             }
         }
         return out
@@ -274,22 +274,22 @@ private class MarkerInsertion(
         return if (topOfSlots.isEmpty() || node.isGroup) {
             slots
         } else {
-            (slots + topOfSlots).sortedWith(PLACE_ORDER)
+            (slots + topOfSlots).sortedWith(comparator = PLACE_ORDER)
         }
     }
 
     private fun rewriteTarget(node: Renderable): Renderable {
         val replacing = replace[node.nodeId]
-        val replaced = replacing?.let { slots -> envelope(node, slots) }
+        val replaced = replacing?.let { slots -> envelope(node = node, slots = slots) }
         if (replaced != null) {
             // A TopOf slot on the replaced group itself has no children left to paint above.
-            consumedBy.getOrPut(node.nodeId) { node.nodeId }
-            recordConsumed(node, node.nodeId)
+            consumedBy.getOrPut(key = node.nodeId) { node.nodeId }
+            recordConsumed(node = node, replacedId = node.nodeId)
         }
         return when {
             replaced != null -> replaced
-            node.isGroup -> rewriteChildren(node, topOf[node.nodeId].orEmpty())
-            else -> rewriteChildren(node, emptyList())
+            node.isGroup -> rewriteChildren(node = node, topOfSlots = topOf[node.nodeId].orEmpty())
+            else -> rewriteChildren(node = node, topOfSlots = emptyList())
         }
     }
 
@@ -305,9 +305,9 @@ private class MarkerInsertion(
             is Container -> {
                 for (child in node.children) {
                     if (child.nodeId in targets) {
-                        consumedBy.getOrPut(child.nodeId) { replacedId }
+                        consumedBy.getOrPut(key = child.nodeId) { replacedId }
                     }
-                    recordConsumed(child, replacedId)
+                    recordConsumed(node = child, replacedId = replacedId)
                 }
             }
 
@@ -327,8 +327,8 @@ private class MarkerInsertion(
     ): Renderable =
         when (node) {
             is Container -> {
-                val children = rewriteList(node.children, Affine.identity())
-                appendTop(node.copy(children = children.toPersistentList()), topOfSlots)
+                val children = rewriteList(nodes = node.children, markerCtm = Affine.identity())
+                appendTop(node = node.copy(children = children.toPersistentList()), slots = topOfSlots)
             }
 
             is PathLike,
@@ -349,9 +349,9 @@ private class MarkerInsertion(
         }
         val child = node.children.singleOrNull()
         if (child is Container && child.nodeId == node.nodeId && child.isGroup) {
-            return node.copy(children = persistentListOf(appendTop(child, slots)))
+            return node.copy(children = persistentListOf(appendTop(node = child, slots = slots)))
         }
-        val markers = slots.map { slot -> runtimeMarker(slot, Affine.identity()) }
+        val markers = slots.map { slot -> runtimeMarker(slot = slot, ctm = Affine.identity()) }
         return node.copy(children = (node.children + markers).toPersistentList())
     }
 
@@ -360,7 +360,13 @@ private class MarkerInsertion(
         ctm: Affine,
     ): SlotMarker {
         resolved += slot.markerId
-        return SlotMarker(slot.markerId, ctm, Rect(0f, 0f, 0f, 0f), null, SlotUnderlyingKind.Runtime)
+        return SlotMarker(
+            nodeId = slot.markerId,
+            ctm = ctm,
+            bounds = Rect(x = 0f, y = 0f, width = 0f, height = 0f),
+            node = null,
+            underlyingKind = SlotUnderlyingKind.Runtime,
+        )
     }
 
     private fun elementMarkers(
@@ -372,7 +378,16 @@ private class MarkerInsertion(
             resolved += slot.markerId
             elementBoxes[slot.markerId] = bounds
         }
-        return slots.map { slot -> SlotMarker(slot.markerId, Affine.identity(), bounds, null, kind) }.toPersistentList()
+        return slots
+            .map { slot ->
+                SlotMarker(
+                    nodeId = slot.markerId,
+                    ctm = Affine.identity(),
+                    bounds = bounds,
+                    node = null,
+                    underlyingKind = kind,
+                )
+            }.toPersistentList()
     }
 
     /** The envelope replacing [node], or `null` when [node] cannot be replaced. */
@@ -384,7 +399,9 @@ private class MarkerInsertion(
             is Container -> {
                 val wrapped = node.children.singleOrNull()
                 if (wrapped != null && wrapped.nodeId == node.nodeId) {
-                    envelope(wrapped, slots)?.let { inner -> node.copy(children = persistentListOf(inner)) }
+                    envelope(node = wrapped, slots = slots)?.let { inner ->
+                        node.copy(children = persistentListOf(inner))
+                    }
                 } else {
                     // The slot box is the geometry box, not the stroke-outset bounds.
                     // Two steps: geometryBox drops zero-area boxes, so a zero-area child never widens a box that has
@@ -392,9 +409,9 @@ private class MarkerInsertion(
                     node.copy(
                         children =
                             elementMarkers(
-                                slots,
-                                geometryBox(node) ?: node.objectBoundingBox() ?: node.bounds,
-                                SlotUnderlyingKind.Geometry,
+                                slots = slots,
+                                bounds = geometryBox(node = node) ?: node.objectBoundingBox() ?: node.bounds,
+                                kind = SlotUnderlyingKind.Geometry,
                             ),
                     )
                 }
@@ -402,11 +419,11 @@ private class MarkerInsertion(
 
             is PathLike -> {
                 // The slot box is the geometry box: node.bounds is outset by the stroke.
-                val geometry: Rect = pathTightBounds(node.path) ?: node.bounds
+                val geometry: Rect = pathTightBounds(data = node.path) ?: node.bounds
                 Container(
                     nodeId = node.nodeId,
                     ctm = node.ctm,
-                    children = elementMarkers(slots, geometry, SlotUnderlyingKind.Geometry),
+                    children = elementMarkers(slots = slots, bounds = geometry, kind = SlotUnderlyingKind.Geometry),
                     bounds = geometry,
                     opacity = node.opacity,
                     clip = node.clip,
@@ -418,7 +435,7 @@ private class MarkerInsertion(
                 Container(
                     nodeId = node.nodeId,
                     ctm = node.ctm,
-                    children = elementMarkers(slots, node.dst, SlotUnderlyingKind.Geometry),
+                    children = elementMarkers(slots = slots, bounds = node.dst, kind = SlotUnderlyingKind.Geometry),
                     bounds = node.dst,
                     opacity = node.opacity,
                     clip = node.clip,
@@ -430,7 +447,7 @@ private class MarkerInsertion(
                 Container(
                     nodeId = node.nodeId,
                     ctm = node.ctm,
-                    children = elementMarkers(slots, geometry, SlotUnderlyingKind.Text),
+                    children = elementMarkers(slots = slots, bounds = geometry, kind = SlotUnderlyingKind.Text),
                     bounds = geometry,
                     opacity = node.opacity,
                     clip = node.clip,
@@ -459,16 +476,22 @@ private class ClipLifter(
 ) {
     val unliftable: MutableSet<NodeId> = LinkedHashSet()
 
-    fun lift(tree: List<Renderable>): List<Renderable> = tree.map { root -> lift(root, analyze(root), emptyList()) }
+    fun lift(tree: List<Renderable>): List<Renderable> =
+        tree.map { root -> lift(node = root, analysis = analyze(node = root), pending = emptyList()) }
 
     private fun analyze(node: Renderable): LiftAnalysis =
         when (node) {
             is SlotMarker -> {
-                LiftAnalysis(hasUnclipped = node.nodeId in unclipped, wrapsInside = false, blocked = false, children = emptyList())
+                LiftAnalysis(
+                    hasUnclipped = node.nodeId in unclipped,
+                    wrapsInside = false,
+                    blocked = false,
+                    children = emptyList(),
+                )
             }
 
             is Container -> {
-                val kids = node.children.map { child -> analyze(child) }
+                val kids = node.children.map { child -> analyze(node = child) }
                 val has = kids.any { kid -> kid.hasUnclipped }
                 val wraps = kids.any { kid -> !kid.hasUnclipped || kid.wrapsInside }
                 val blocked = has && ((node.effect != null && wraps) || kids.any { kid -> kid.blocked })
@@ -493,15 +516,15 @@ private class ClipLifter(
                 if (analysis.hasUnclipped) {
                     node
                 } else {
-                    wrap(node, pending)
+                    wrap(node = node, pending = pending)
                 }
             }
 
             is Container -> {
                 if (analysis.hasUnclipped) {
-                    liftContainer(node, analysis, pending)
+                    liftContainer(node = node, analysis = analysis, pending = pending)
                 } else {
-                    wrap(node, pending)
+                    wrap(node = node, pending = pending)
                 }
             }
 
@@ -509,7 +532,7 @@ private class ClipLifter(
             is ImageLike,
             is TextLike,
             -> {
-                wrap(node, pending)
+                wrap(node = node, pending = pending)
             }
         }
 
@@ -518,11 +541,11 @@ private class ClipLifter(
         analysis: LiftAnalysis,
         pending: List<ClipDefinition>,
     ): Renderable {
-        val inherited = pending.map { clip -> clip.inChildSpaceOf(node.ctm) }
+        val inherited = pending.map { clip -> clip.inChildSpaceOf(ctm = node.ctm) }
         val own = node.clip
         val lifting = own != null && !analysis.blocked
         if (own != null && analysis.blocked) {
-            unliftable += unclippedMarkersIn(node)
+            unliftable += unclippedMarkersIn(node = node)
         }
         val forChildren =
             if (own != null && lifting) {
@@ -531,7 +554,9 @@ private class ClipLifter(
                 inherited
             }
         val children =
-            node.children.indices.map { index -> lift(node.children[index], analysis.children[index], forChildren) }
+            node.children.indices.map { index ->
+                lift(node = node.children[index], analysis = analysis.children[index], pending = forChildren)
+            }
         val remaining =
             if (lifting) {
                 null
@@ -545,12 +570,12 @@ private class ClipLifter(
         node: Renderable,
         pending: List<ClipDefinition>,
     ): Renderable =
-        pending.fold(node) { inner, clip ->
+        pending.fold(initial = node) { inner, clip ->
             Container(
                 nodeId = inner.nodeId,
                 ctm = Affine.identity(),
                 children = persistentListOf(inner),
-                bounds = inner.ctm.apply(inner.localBounds),
+                bounds = inner.ctm.apply(r = inner.localBounds),
                 clip = clip,
             )
         }
@@ -559,14 +584,14 @@ private class ClipLifter(
         when (node) {
             is SlotMarker -> {
                 if (node.nodeId in unclipped) {
-                    listOf(node.nodeId)
+                    listOf(element = node.nodeId)
                 } else {
                     emptyList()
                 }
             }
 
             is Container -> {
-                node.children.flatMap { child -> unclippedMarkersIn(child) }
+                node.children.flatMap { child -> unclippedMarkersIn(node = child) }
             }
 
             is PathLike,
@@ -590,7 +615,7 @@ private fun ClipDefinition.inChildSpaceOf(ctm: Affine): ClipDefinition {
     val inverse = ctm.inverseOrNull() ?: return this
     return ClipDefinition(
         children = children.map { child -> child.copy(ctm = inverse * child.ctm) }.toPersistentList(),
-        intersect = intersect?.inChildSpaceOf(ctm),
+        intersect = intersect?.inChildSpaceOf(ctm = ctm),
     )
 }
 
@@ -613,11 +638,11 @@ private class PaintWalk(
     ) {
         for (node in nodes) {
             val abs = frame * node.ctm
-            recordPaintOrder(node.nodeId)
+            recordPaintOrder(id = node.nodeId)
             when (node) {
-                is Container -> walkContainer(node, abs)
+                is Container -> walkContainer(node = node, abs = abs)
 
-                is SlotMarker -> recordMarker(node.nodeId, abs)
+                is SlotMarker -> recordMarker(id = node.nodeId, abs = abs)
 
                 is PathLike,
                 is ImageLike,
@@ -639,11 +664,11 @@ private class PaintWalk(
     ) {
         val clip = node.clip
         if (clip != null) {
-            chain += FramedClip(clip, abs)
+            chain += FramedClip(clip = clip, frame = abs)
         }
-        walk(node.children, abs)
+        walk(nodes = node.children, frame = abs)
         if (clip != null) {
-            chain.removeAt(chain.lastIndex)
+            chain.removeAt(index = chain.lastIndex)
         }
     }
 
@@ -672,13 +697,13 @@ private fun geometryBox(node: Renderable): Rect? =
     when (node) {
         is Container -> {
             node.geometryChildren
-                .mapNotNull { child -> geometryBox(child)?.let { box -> child.ctm.apply(box) } }
+                .mapNotNull { child -> geometryBox(node = child)?.let { box -> child.ctm.apply(r = box) } }
                 .filterNot { box -> box.isEmpty }
-                .reduceOrNull(Rect::union)
+                .reduceOrNull(operation = Rect::union)
         }
 
         is PathLike -> {
-            pathTightBounds(node.path) ?: node.bounds
+            pathTightBounds(data = node.path) ?: node.bounds
         }
 
         is ImageLike -> {

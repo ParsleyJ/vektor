@@ -46,15 +46,15 @@ class SemanticsContentDescriptionTest {
     fun default_derives_contentDescription_from_root_title() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(
-                        document = docWithTitle("A diagram"),
-                        modifier = Modifier.testTag("vektor"),
+                        document = docWithTitle(title = "A diagram"),
+                        modifier = Modifier.testTag(tag = "vektor"),
                     )
                 }
             }
             waitForIdle()
-            onNodeWithTag("vektor")
+            onNodeWithTag(testTag = "vektor")
                 .assertContentDescriptionEquals("A diagram")
         }
 
@@ -62,16 +62,16 @@ class SemanticsContentDescriptionTest {
     fun default_combines_title_and_desc_with_dot_separator() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(
-                        document = docWithTitleAndDesc("A diagram", "Detailed."),
-                        modifier = Modifier.testTag("vektor"),
+                        document = docWithTitleAndDesc(title = "A diagram", desc = "Detailed."),
+                        modifier = Modifier.testTag(tag = "vektor"),
                     )
                 }
             }
             waitForIdle()
             // Ruling B: "$title. $description"
-            onNodeWithTag("vektor")
+            onNodeWithTag(testTag = "vektor")
                 .assertContentDescriptionEquals("A diagram. Detailed.")
         }
 
@@ -79,16 +79,16 @@ class SemanticsContentDescriptionTest {
     fun explicit_contentDescription_overrides_document_title() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(
-                        document = docWithTitle("SVG title"),
-                        modifier = Modifier.testTag("vektor"),
+                        document = docWithTitle(title = "SVG title"),
+                        modifier = Modifier.testTag(tag = "vektor"),
                         contentDescription = "override",
                     )
                 }
             }
             waitForIdle()
-            onNodeWithTag("vektor")
+            onNodeWithTag(testTag = "vektor")
                 .assertContentDescriptionEquals("override")
         }
 
@@ -100,17 +100,17 @@ class SemanticsContentDescriptionTest {
     fun empty_contentDescription_attaches_no_semantics() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(
-                        document = docWithTitle("Would-be title"),
-                        modifier = Modifier.testTag("vektor"),
+                        document = docWithTitle(title = "Would-be title"),
+                        modifier = Modifier.testTag(tag = "vektor"),
                         contentDescription = "",
                     )
                 }
             }
             waitForIdle()
-            onNodeWithTag("vektor")
-                .assert(noContentDescription())
+            onNodeWithTag(testTag = "vektor")
+                .assert(matcher = noContentDescription())
         }
 
     // -------------------------------------------------------------------------
@@ -121,16 +121,16 @@ class SemanticsContentDescriptionTest {
     fun no_title_and_no_param_produces_no_contentDescription() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(
                         document = docWithoutTitle(),
-                        modifier = Modifier.testTag("vektor"),
+                        modifier = Modifier.testTag(tag = "vektor"),
                     )
                 }
             }
             waitForIdle()
-            onNodeWithTag("vektor")
-                .assert(noContentDescription())
+            onNodeWithTag(testTag = "vektor")
+                .assert(matcher = noContentDescription())
         }
 
     // -------------------------------------------------------------------------
@@ -141,10 +141,10 @@ class SemanticsContentDescriptionTest {
     fun string_overload_derives_contentDescription_from_svg_title() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(
                         svg = SVG_WITH_TITLE_X,
-                        modifier = Modifier.testTag("vektor"),
+                        modifier = Modifier.testTag(tag = "vektor"),
                     )
                 }
             }
@@ -152,13 +152,13 @@ class SemanticsContentDescriptionTest {
             // waitUntil polls until the parse + compose settle and the node
             // carries the expected semantics, or times out.
             waitUntil(timeoutMillis = 10_000) {
-                onNodeWithTag("vektor", useUnmergedTree = true)
+                onNodeWithTag(testTag = "vektor", useUnmergedTree = true)
                     .fetchSemanticsNode()
                     .config
-                    .getOrNull(SemanticsProperties.ContentDescription)
-                    ?.contains("X") == true
+                    .getOrNull(key = SemanticsProperties.ContentDescription)
+                    ?.contains(element = "X") == true
             }
-            onNodeWithTag("vektor")
+            onNodeWithTag(testTag = "vektor")
                 .assertContentDescriptionEquals("X")
         }
 
@@ -175,8 +175,8 @@ class SemanticsContentDescriptionTest {
 
     private fun docWithTitle(title: String): com.parsleyj.vektor.core.model.SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                title(title)
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
+                title(text = title)
             }
         }
 
@@ -192,9 +192,9 @@ class SemanticsContentDescriptionTest {
         desc: String,
     ): com.parsleyj.vektor.core.model.SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                title(title)
-                desc(desc)
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
+                title(text = title)
+                desc(text = desc)
             }
         }
 
@@ -210,7 +210,7 @@ class SemanticsContentDescriptionTest {
 
     private fun docWithoutTitle(): com.parsleyj.vektor.core.model.SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 rect(x = 0f, y = 0f, width = 10f, height = 10f)
             }
         }
@@ -225,7 +225,8 @@ class SemanticsContentDescriptionTest {
  * A [SemanticsMatcher] that asserts the [SemanticsProperties.ContentDescription]
  * key is NOT present on the node — i.e. no accessibility description was attached.
  */
-private fun noContentDescription(): SemanticsMatcher = SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
+private fun noContentDescription(): SemanticsMatcher =
+    SemanticsMatcher.keyNotDefined(key = SemanticsProperties.ContentDescription)
 
 // ---------------------------------------------------------------------------
 // Fixtures — file-level private vals

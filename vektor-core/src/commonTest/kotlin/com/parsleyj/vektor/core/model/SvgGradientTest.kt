@@ -38,28 +38,28 @@ import kotlin.test.fail
  * per-type, and the marker is sealed (exhaustive `when`, no `else`).
  */
 class SvgGradientTest {
-    private val red = Color.Resolved(1f, 0f, 0f, 1f)
-    private val blue = Color.Resolved(0f, 0f, 1f, 1f)
-    private val black = Color.Resolved(0f, 0f, 0f, 1f)
+    private val red = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
+    private val blue = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)
+    private val black = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)
 
     @Test
     fun `both gradient nodes are SvgGradient`() {
         val linear = Build.linearGradient(id = "lin")
         val radial = Build.radialGradient(id = "rad")
-        assertIs<SvgGradient>(linear)
-        assertIs<SvgGradient>(radial)
+        assertIs<SvgGradient>(value = linear)
+        assertIs<SvgGradient>(value = radial)
     }
 
     @Test
     fun `SvgGradient is an SvgNode subtype`() {
         val gradient: SvgGradient = Build.linearGradient(id = "lin")
-        assertIs<SvgNode>(gradient)
+        assertIs<SvgNode>(value = gradient)
     }
 
     @Test
     fun `shared fields are reachable through the SvgGradient interface`() {
-        val transform = Affine.translate(5f, 0f)
-        val stops = persistentListOf(SvgStop(0f, red), SvgStop(1f, blue))
+        val transform = Affine.translate(tx = 5f, ty = 0f)
+        val stops = persistentListOf(SvgStop(offset = 0f, stopColor = red), SvgStop(offset = 1f, stopColor = blue))
         val g: SvgGradient =
             Build.linearGradient(
                 id = "g",
@@ -71,38 +71,48 @@ class SvgGradientTest {
                 color = red,
             )
         // Read every shared accessor through the interface — no narrowing.
-        assertEquals(GradientUnits.USER_SPACE_ON_USE, g.gradientUnits)
-        assertEquals(transform, g.gradientTransform)
-        assertEquals(SpreadMethod.REFLECT, g.spreadMethod)
-        assertEquals("base", g.href)
-        assertEquals(stops, g.stops)
-        assertEquals(red, g.color)
-        assertEquals("g", g.id)
+        assertEquals(expected = GradientUnits.USER_SPACE_ON_USE, actual = g.gradientUnits)
+        assertEquals(expected = transform, actual = g.gradientTransform)
+        assertEquals(expected = SpreadMethod.REFLECT, actual = g.spreadMethod)
+        assertEquals(expected = "base", actual = g.href)
+        assertEquals(expected = stops, actual = g.stops)
+        assertEquals(expected = red, actual = g.color)
+        assertEquals(expected = "g", actual = g.id)
     }
 
     @Test
     fun `exhaustive when over SvgGradient needs no else branch`() {
         val linear: SvgGradient = Build.linearGradient(id = "lin")
         val radial: SvgGradient = Build.radialGradient(id = "rad")
-        assertEquals("linear", discriminate(linear))
-        assertEquals("radial", discriminate(radial))
+        assertEquals(expected = "linear", actual = discriminate(g = linear))
+        assertEquals(expected = "radial", actual = discriminate(g = radial))
     }
 
     @Test
     fun `geometry stays per-type and is not on the interface`() {
         val linear: SvgGradient =
-            Build.linearGradient(id = "lin", x1 = Length(7f, LengthUnit.USER))
+            Build.linearGradient(id = "lin", x1 = Length(value = 7f, unit = LengthUnit.USER))
         val radial: SvgGradient =
-            Build.radialGradient(id = "rad", cx = Length(11f, LengthUnit.USER))
+            Build.radialGradient(id = "rad", cx = Length(value = 11f, unit = LengthUnit.USER))
 
         // Geometry is reachable only after narrowing the sealed marker.
         when (linear) {
-            is SvgLinearGradient -> assertEquals(Length(7f, LengthUnit.USER), linear.x1)
-            is SvgRadialGradient -> fail("built a linear gradient, got radial")
+            is SvgLinearGradient ->
+                assertEquals(
+                    expected = Length(value = 7f, unit = LengthUnit.USER),
+                    actual = linear.x1,
+                )
+
+            is SvgRadialGradient -> fail(message = "built a linear gradient, got radial")
         }
         when (radial) {
-            is SvgRadialGradient -> assertEquals(Length(11f, LengthUnit.USER), radial.cx)
-            is SvgLinearGradient -> fail("built a radial gradient, got linear")
+            is SvgRadialGradient ->
+                assertEquals(
+                    expected = Length(value = 11f, unit = LengthUnit.USER),
+                    actual = radial.cx,
+                )
+
+            is SvgLinearGradient -> fail(message = "built a radial gradient, got linear")
         }
     }
 
@@ -112,7 +122,7 @@ class SvgGradientTest {
         // gradient inherits units, spread, transform, and stops from a
         // linear base across the href edge. A wrong interface read in
         // GREEN would drop one of these.
-        val transform = Affine.translate(5f, 0f)
+        val transform = Affine.translate(tx = 5f, ty = 0f)
         val d =
             doc {
                 linearGradient(
@@ -121,41 +131,49 @@ class SvgGradientTest {
                     gradientTransform = transform,
                     spreadMethod = SpreadMethod.REFLECT,
                 ) {
-                    stop(0f, red)
-                    stop(1f, blue)
+                    stop(offset = 0f, color = red)
+                    stop(offset = 1f, color = blue)
                 }
                 radialGradient(id = "g", href = "base")
             }
-        val g = assertIs<ResolvedPaint.Radial>(resolve(d))
-        assertEquals(2, g.stops.size, "stops borrowed from the linear base")
-        assertEquals(SpreadMethod.REFLECT, g.spread, "spreadMethod inherited across types")
+        val g = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d))
+        assertEquals(expected = 2, actual = g.stops.size, message = "stops borrowed from the linear base")
+        assertEquals(
+            expected = SpreadMethod.REFLECT,
+            actual = g.spread,
+            message = "spreadMethod inherited across types",
+        )
         // userSpaceOnUse + the base's translate compose into the shader matrix;
         // the translate(5,0) inherited from the base must be present.
-        assertEquals(transform, g.transform, "gradientTransform + userSpace units inherited across types")
+        assertEquals(
+            expected = transform,
+            actual = g.transform,
+            message = "gradientTransform + userSpace units inherited across types",
+        )
     }
 
     /** A 200×100 viewBox doc holding [block]'s nodes, for resolution tests. */
     private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) { block() }
         }
 
     private fun resolve(
         doc: SvgDocument,
         refId: String = "g",
-        bounds: Rect = Rect(10f, 20f, 40f, 30f),
+        bounds: Rect = Rect(x = 10f, y = 20f, width = 40f, height = 30f),
         alpha: Float = 1f,
     ): ResolvedPaint {
         val issues = mutableListOf<SvgIssue>()
         val paint =
             PaintProjection.projectPaint(
-                paint = Paint.Ref(refId),
+                paint = Paint.Ref(id = refId),
                 currentColor = black,
                 alpha = alpha,
                 bounds = bounds,
-                references = ReferenceResolution(doc, emptySet(), { issues += it }),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = { issues += it }),
             )
-        assertTrue(issues.isEmpty(), "unexpected issues: $issues")
+        assertTrue(actual = issues.isEmpty(), message = "unexpected issues: $issues")
         return paint
     }
 }

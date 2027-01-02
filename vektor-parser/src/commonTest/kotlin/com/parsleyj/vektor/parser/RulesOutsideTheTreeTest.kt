@@ -20,21 +20,33 @@ class RulesOutsideTheTreeTest {
     @Test
     fun `a rule sets the colour and opacity of a stop`() =
         runTest {
-            val expected = stops("""<stop stop-color="red" stop-opacity=".5"/>""")
+            val expected = stops(body = """<stop stop-color="red" stop-opacity=".5"/>""")
             val declarations = "stop-color:red;stop-opacity:.5"
             for (selector in STOP_SELECTORS) {
-                assertEquals(expected, stops(STOP, sheet = "$selector{$declarations}"), selector)
-                assertEquals(expected, stops(STOP, late = "$selector{$declarations}"), "$selector after the gradient")
+                assertEquals(
+                    expected = expected,
+                    actual = stops(body = STOP, sheet = "$selector{$declarations}"),
+                    message = selector,
+                )
+                assertEquals(
+                    expected = expected,
+                    actual = stops(body = STOP, late = "$selector{$declarations}"),
+                    message = "$selector after the gradient",
+                )
             }
             for (selector in listOf("rect", ".b", "g > stop", "stop + stop", "linearGradient + stop")) {
-                assertEquals(stops("<stop/>"), stops(STOP, sheet = "$selector{$declarations}"), selector)
+                assertEquals(
+                    expected = stops(body = "<stop/>"),
+                    actual = stops(body = STOP, sheet = "$selector{$declarations}"),
+                    message = selector,
+                )
             }
         }
 
     @Test
     fun `the declarations of a stop win as on other elements`() =
         runTest {
-            val red = stops("""<stop stop-color="red"/>""")
+            val red = stops(body = """<stop stop-color="red"/>""")
             val cases =
                 mapOf(
                     ".a{stop-color:red}" to """<stop class="a" stop-color="blue"/>""",
@@ -46,7 +58,7 @@ class RulesOutsideTheTreeTest {
                     ".a{stop-color:red;stop-color:oops}" to """<stop class="a"/>""",
                 )
             for (entry in cases) {
-                assertEquals(red, stops(entry.value, sheet = entry.key), entry.key)
+                assertEquals(expected = red, actual = stops(body = entry.value, sheet = entry.key), message = entry.key)
             }
         }
 
@@ -54,21 +66,42 @@ class RulesOutsideTheTreeTest {
     fun `a sibling or first child selector tells two stops apart`() =
         runTest {
             val two = """<stop/><stop offset="1"/>"""
-            assertEquals(stops("""<stop stop-color="red"/><stop offset="1"/>"""), stops(two, sheet = "stop:first-child{stop-color:red}"))
-            assertEquals(stops("""<stop/><stop offset="1" stop-color="red"/>"""), stops(two, sheet = "stop+stop{stop-color:red}"))
-            assertEquals(stops("<stop/>"), stops("<title>x</title><stop/>", sheet = "stop:first-child{stop-color:red}"))
+            assertEquals(
+                expected = stops(body = """<stop stop-color="red"/><stop offset="1"/>"""),
+                actual = stops(body = two, sheet = "stop:first-child{stop-color:red}"),
+            )
+            assertEquals(
+                expected = stops(body = """<stop/><stop offset="1" stop-color="red"/>"""),
+                actual = stops(body = two, sheet = "stop+stop{stop-color:red}"),
+            )
+            assertEquals(
+                expected = stops(body = "<stop/>"),
+                actual = stops(body = "<title>x</title><stop/>", sheet = "stop:first-child{stop-color:red}"),
+            )
         }
 
     @Test
     fun `currentColor of a stop takes the colour of a rule`() =
         runTest {
-            val red = stops("""<stop stop-color="red"/>""")
-            assertEquals(red, stops("""<stop class="a" stop-color="currentColor"/>""", sheet = ".a{color:red}"))
-            assertEquals(red, stops("""<stop class="a"/>""", sheet = ".a{color:red;stop-color:currentColor}"))
-            assertEquals(red, stops("""<stop style="color:red;stop-color:currentColor"/>"""))
-            val expected = gradient("""<linearGradient color="red"/>""")
-            assertEquals(expected.color, gradient("<style>linearGradient{color:red}</style><linearGradient/>").color)
-            assertEquals(expected.color, gradient("""<radialGradient style="color:red"/>""").color)
+            val red = stops(body = """<stop stop-color="red"/>""")
+            assertEquals(
+                expected = red,
+                actual = stops(body = """<stop class="a" stop-color="currentColor"/>""", sheet = ".a{color:red}"),
+            )
+            assertEquals(
+                expected = red,
+                actual = stops(body = """<stop class="a"/>""", sheet = ".a{color:red;stop-color:currentColor}"),
+            )
+            assertEquals(expected = red, actual = stops(body = """<stop style="color:red;stop-color:currentColor"/>"""))
+            val expected = gradient(body = """<linearGradient color="red"/>""")
+            assertEquals(
+                expected = expected.color,
+                actual = gradient(body = "<style>linearGradient{color:red}</style><linearGradient/>").color,
+            )
+            assertEquals(
+                expected = expected.color,
+                actual = gradient(body = """<radialGradient style="color:red"/>""").color,
+            )
         }
 
     @Test
@@ -76,12 +109,22 @@ class RulesOutsideTheTreeTest {
         runTest {
             val sheet = "<style>stop{stop-color:oops;colour:red}</style>"
             assertEquals(
-                listOf("could not parse stop-color: oops; ignoring the declaration"),
-                VektorParser.parse("<svg>$sheet<linearGradient>$STOP</linearGradient></svg>").issues.map { it.message },
+                expected = listOf(element = "could not parse stop-color: oops; ignoring the declaration"),
+                actual =
+                    VektorParser
+                        .parse(
+                            xml = "<svg>$sheet<linearGradient>$STOP</linearGradient></svg>",
+                        ).issues
+                        .map { it.message },
             )
             assertEquals(
-                listOf("could not parse stop-color: oops; ignoring the declaration"),
-                VektorParser.parse("<svg><linearGradient>$STOP</linearGradient>$sheet</svg>").issues.map { it.message },
+                expected = listOf(element = "could not parse stop-color: oops; ignoring the declaration"),
+                actual =
+                    VektorParser
+                        .parse(
+                            xml = "<svg><linearGradient>$STOP</linearGradient>$sheet</svg>",
+                        ).issues
+                        .map { it.message },
             )
         }
 
@@ -102,31 +145,50 @@ class RulesOutsideTheTreeTest {
             for (entry in forms) {
                 val tag =
                     entry.value
-                        .substringAfter('<')
-                        .substringBefore('/')
-                        .substringBefore('>')
-                val expected = primitives("<filter>${entry.key}</filter>")
-                assertNotEquals(primitives("<filter>${entry.value}</filter>"), expected)
+                        .substringAfter(delimiter = '<')
+                        .substringBefore(delimiter = '/')
+                        .substringBefore(delimiter = '>')
+                val expected = primitives(body = "<filter>${entry.key}</filter>")
+                assertNotEquals(illegal = primitives(body = "<filter>${entry.value}</filter>"), actual = expected)
                 for (selector in listOf(tag, "filter > $tag", "g $tag", "feOffset + $tag")) {
                     val filter = "<g><filter><feOffset/>${entry.value}</filter></g>"
-                    assertEquals(expected, primitives("<style>$selector{$declarations}</style>$filter").drop(1), selector)
+                    assertEquals(
+                        expected = expected,
+                        actual = primitives(body = "<style>$selector{$declarations}</style>$filter").drop(n = 1),
+                        message = selector,
+                    )
                 }
-                val styled = entry.value.replaceFirst(tag, "$tag style=\"$declarations\"")
-                assertEquals(expected, primitives("<filter>$styled</filter>"), styled)
+                val styled = entry.value.replaceFirst(oldValue = tag, newValue = "$tag style=\"$declarations\"")
+                assertEquals(
+                    expected = expected,
+                    actual = primitives(body = "<filter>$styled</filter>"),
+                    message = styled,
+                )
             }
         }
 
     @Test
     fun `a rule sets the style of a text run`() =
         runTest {
-            val expected = runs("""<tspan fill="red">x</tspan>""")
+            val expected = runs(body = """<tspan fill="red">x</tspan>""")
             for (selector in listOf("tspan", ".a", "text > tspan", "svg .a", "tspan:first-child")) {
-                assertEquals(expected, runs("""<tspan class="a">x</tspan>""", "$selector{fill:red}"), selector)
+                assertEquals(
+                    expected = expected,
+                    actual = runs(body = """<tspan class="a">x</tspan>""", sheet = "$selector{fill:red}"),
+                    message = selector,
+                )
             }
-            assertEquals(runs("""<textPath fill="red">x</textPath>"""), runs("<textPath>x</textPath>", "textPath{fill:red}"))
             assertEquals(
-                runs("""<tspan><tspan fill="red">x</tspan></tspan><tspan fill="blue">y</tspan>"""),
-                runs("<tspan><tspan>x</tspan></tspan><tspan>y</tspan>", "tspan tspan{fill:red}text > tspan + tspan{fill:blue}"),
+                expected = runs(body = """<textPath fill="red">x</textPath>"""),
+                actual = runs(body = "<textPath>x</textPath>", sheet = "textPath{fill:red}"),
+            )
+            assertEquals(
+                expected = runs(body = """<tspan><tspan fill="red">x</tspan></tspan><tspan fill="blue">y</tspan>"""),
+                actual =
+                    runs(
+                        body = "<tspan><tspan>x</tspan></tspan><tspan>y</tspan>",
+                        sheet = "tspan tspan{fill:red}text > tspan + tspan{fill:blue}",
+                    ),
             )
         }
 
@@ -137,20 +199,28 @@ class RulesOutsideTheTreeTest {
         late: String = "",
     ): List<Any> {
         val group = """<g id="g"><defs><linearGradient id="l">$body</linearGradient></defs></g>"""
-        return gradient("<style>$sheet</style>$group<style>$late</style>").stops
+        return gradient(body = "<style>$sheet</style>$group<style>$late</style>").stops
     }
 
-    private suspend fun gradient(body: String): SvgGradient = assertIs<SvgGradient>(nodes(body).first { it is SvgGradient })
+    private suspend fun gradient(body: String): SvgGradient =
+        assertIs<SvgGradient>(
+            value =
+                nodes(body = body).first {
+                    it is SvgGradient
+                },
+        )
 
     private suspend fun primitives(body: String): List<FilterPrimitive> =
-        assertIs<SvgFilter>(nodes(body).first { it is SvgFilter }).primitives.toList()
+        assertIs<SvgFilter>(value = nodes(body = body).first { it is SvgFilter }).primitives.toList()
 
     private suspend fun runs(
         body: String,
         sheet: String = "",
-    ): List<SvgTextRun> = assertIs<SvgText>(nodes("<style>$sheet</style><text>$body</text>").last()).runs.toList()
+    ): List<SvgTextRun> =
+        assertIs<SvgText>(value = nodes(body = "<style>$sheet</style><text>$body</text>").last()).runs.toList()
 
-    private suspend fun nodes(body: String): List<SvgNode> = descendants(VektorParser.parse("<svg>$body</svg>").doc.root)
+    private suspend fun nodes(body: String): List<SvgNode> =
+        descendants(node = VektorParser.parse(xml = "<svg>$body</svg>").doc.root)
 }
 
 private const val STOP = """<stop class="a" id="s" data-x="1"/>"""
@@ -171,7 +241,7 @@ private val STOP_SELECTORS =
 
 private fun descendants(node: SvgNode): List<SvgNode> =
     if (node is SvgContainer) {
-        listOf(node) + node.children.flatMap(::descendants)
+        listOf(element = node) + node.children.flatMap(transform = ::descendants)
     } else {
-        listOf(node)
+        listOf(element = node)
     }

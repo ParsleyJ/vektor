@@ -27,18 +27,24 @@ class ReducedPixelLimitCompositionTest {
             val document =
                 VektorParser
                     .parse(
-                        """<svg viewBox="0 0 1 1"><image width="1" height="1" href="large"/></svg>""",
+                        xml = """<svg viewBox="0 0 1 1"><image width="1" height="1" href="large"/></svg>""",
                     ).doc
             val resolver = AssetResolver { bytes }
-            val decoder = DefaultImageDecoder.withMaxPixels(20_000_000)
+            val decoder = DefaultImageDecoder.withMaxPixels(maxPixels = 20_000_000)
             setContent {
-                Vektor(document, assetResolver = resolver, imageDecoder = decoder, onIssue = issues::add)
+                Vektor(document = document, assetResolver = resolver, imageDecoder = decoder, onIssue = issues::add)
                 Image(
-                    rememberSvgPainter(document, assetResolver = resolver, imageDecoder = decoder, onIssue = issues::add),
+                    painter =
+                        rememberSvgPainter(
+                            document = document,
+                            assetResolver = resolver,
+                            imageDecoder = decoder,
+                            onIssue = issues::add,
+                        ),
                     contentDescription = null,
                 )
             }
             waitForIdle()
-            assertEquals(2, issues.count { it.message.contains("drawn from a copy") })
+            assertEquals(expected = 2, actual = issues.count { it.message.contains(other = "drawn from a copy") })
         }
 }

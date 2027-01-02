@@ -41,7 +41,7 @@ internal class WhitespaceCollapser {
     /** All [runs] of the text without a space at the end. */
     internal fun withoutLastSpace(runs: List<SvgTextRun>): List<SvgTextRun> =
         if (isAfterSpace) {
-            runsWithoutLastSpace(runs) ?: runs
+            runsWithoutLastSpace(runs = runs) ?: runs
         } else {
             runs
         }
@@ -55,9 +55,10 @@ internal class WhitespaceCollapser {
 /** The collapsed [runs] of a text without a space at the end, or `null` when they draw no character. */
 private fun runsWithoutLastSpace(runs: List<SvgTextRun>): List<SvgTextRun>? {
     for (i in runs.indices.reversed()) {
-        val ending = endingWithoutSpace(runs[i])
+        val ending = endingWithoutSpace(run = runs[i])
         if (ending != null) {
-            return runs.subList(0, i) + ending + runs.subList(i + 1, runs.size)
+            return runs.subList(fromIndex = 0, toIndex = i) + ending +
+                runs.subList(fromIndex = i + 1, toIndex = runs.size)
         }
     }
     return null
@@ -66,11 +67,11 @@ private fun runsWithoutLastSpace(runs: List<SvgTextRun>): List<SvgTextRun>? {
 private fun endingWithoutSpace(run: SvgTextRun): List<SvgTextRun>? =
     when (run) {
         is SvgTextRun.Text -> {
-            val content = run.content.removeSuffix(COLLAPSED_SPACE)
+            val content = run.content.removeSuffix(suffix = COLLAPSED_SPACE)
             if (content.isEmpty()) {
                 emptyList()
             } else {
-                listOf(SvgTextRun.Text(content))
+                listOf(element = SvgTextRun.Text(content = content))
             }
         }
 
@@ -78,7 +79,7 @@ private fun endingWithoutSpace(run: SvgTextRun): List<SvgTextRun>? =
             if (run.style.display == Display.None) {
                 null
             } else {
-                runsWithoutLastSpace(run.runs)?.let { listOf(run.copy(runs = it.toPersistentList())) }
+                runsWithoutLastSpace(runs = run.runs)?.let { listOf(element = run.copy(runs = it.toPersistentList())) }
             }
         }
 
@@ -86,7 +87,7 @@ private fun endingWithoutSpace(run: SvgTextRun): List<SvgTextRun>? =
             if (run.style.display == Display.None) {
                 null
             } else {
-                runsWithoutLastSpace(run.runs)?.let { listOf(run.copy(runs = it.toPersistentList())) }
+                runsWithoutLastSpace(runs = run.runs)?.let { listOf(element = run.copy(runs = it.toPersistentList())) }
             }
         }
 
@@ -94,7 +95,7 @@ private fun endingWithoutSpace(run: SvgTextRun): List<SvgTextRun>? =
             if (run.style.display == Display.None) {
                 null
             } else {
-                listOf(run)
+                listOf(element = run)
             }
         }
     }

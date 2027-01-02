@@ -23,14 +23,14 @@ private const val MERGE_NODE_ELEMENT = "feMergeNode"
  * unrecognised → `normal`, the §15.9 lacuna) and `in2` (same rules as `in`).
  */
 internal fun parseFeBlend(ctx: ParseContext): FilterPrimitive.Blend {
-    val io = filterIoAttrs(ctx)
-    val subregion = filterSubregionAttrs(ctx)
+    val io = filterIoAttrs(ctx = ctx)
+    val subregion = filterSubregionAttrs(ctx = ctx)
     val input2 =
         ctx.pull
-            .attribute("in2")
+            .attribute(name = "in2")
             ?.trim()
             ?.ifEmpty { null }
-    val mode = ctx.pull.attribute("mode")?.let { parseSvgMixBlendMode(it) } ?: BlendMode.Normal
+    val mode = ctx.pull.attribute(name = "mode")?.let { parseSvgMixBlendMode(raw = it) } ?: BlendMode.Normal
     return FilterPrimitive.Blend(
         mode = mode,
         input2 = input2,
@@ -48,15 +48,15 @@ internal fun parseFeBlend(ctx: ParseContext): FilterPrimitive.Blend {
  * 0), and `in2`.
  */
 internal fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {
-    val io = filterIoAttrs(ctx)
-    val subregion = filterSubregionAttrs(ctx)
+    val io = filterIoAttrs(ctx = ctx)
+    val subregion = filterSubregionAttrs(ctx = ctx)
     val input2 =
         ctx.pull
-            .attribute("in2")
+            .attribute(name = "in2")
             ?.trim()
             ?.ifEmpty { null }
     val operator =
-        when (ctx.pull.attribute("operator")?.trim()) {
+        when (ctx.pull.attribute(name = "operator")?.trim()) {
             "in" -> CompositeOperator.In
             "out" -> CompositeOperator.Out
             "atop" -> CompositeOperator.Atop
@@ -66,10 +66,10 @@ internal fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {
         }
     return FilterPrimitive.Composite(
         operator = operator,
-        k1 = ctx.readAttr("k1", ::parseSvgFloat) ?: 0f,
-        k2 = ctx.readAttr("k2", ::parseSvgFloat) ?: 0f,
-        k3 = ctx.readAttr("k3", ::parseSvgFloat) ?: 0f,
-        k4 = ctx.readAttr("k4", ::parseSvgFloat) ?: 0f,
+        k1 = ctx.readAttr(name = "k1", parse = ::parseSvgFloat) ?: 0f,
+        k2 = ctx.readAttr(name = "k2", parse = ::parseSvgFloat) ?: 0f,
+        k3 = ctx.readAttr(name = "k3", parse = ::parseSvgFloat) ?: 0f,
+        k4 = ctx.readAttr(name = "k4", parse = ::parseSvgFloat) ?: 0f,
         input2 = input2,
         subregion = subregion,
         input = io.input,
@@ -86,10 +86,10 @@ internal fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {
  * children are skipped with an Info issue.
  */
 internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
-    val io = filterIoAttrs(ctx)
-    val subregion = filterSubregionAttrs(ctx)
+    val io = filterIoAttrs(ctx = ctx)
+    val subregion = filterSubregionAttrs(ctx = ctx)
     return FilterPrimitive.Merge(
-        nodeInputs = readMergeInputs(ctx).toPersistentList(),
+        nodeInputs = readMergeInputs(ctx = ctx).toPersistentList(),
         subregion = subregion,
         input = io.input,
         result = io.result,
@@ -109,14 +109,14 @@ private fun readMergeInputs(ctx: ParseContext): List<String?> {
                 if (childName == MERGE_NODE_ELEMENT) {
                     nodeInputs +=
                         ctx.pull
-                            .attribute("in")
+                            .attribute(name = "in")
                             ?.trim()
                             ?.ifEmpty { null }
                 } else {
-                    ctx.recordUnsupportedChild(MERGE_ELEMENT)
+                    ctx.recordUnsupportedChild(parentName = MERGE_ELEMENT)
                 }
                 if (!ctx.pull.selfClose) {
-                    ctx.skipToMatchingEnd(childName)
+                    ctx.skipToMatchingEnd(startName = childName)
                 }
             }
 
@@ -143,17 +143,17 @@ private fun readMergeInputs(ctx: ParseContext): List<String?> {
  * lacuna), and `in2` (the displacement map).
  */
 internal fun parseFeDisplacementMap(ctx: ParseContext): FilterPrimitive.DisplacementMap {
-    val io = filterIoAttrs(ctx)
-    val subregion = filterSubregionAttrs(ctx)
+    val io = filterIoAttrs(ctx = ctx)
+    val subregion = filterSubregionAttrs(ctx = ctx)
     val input2 =
         ctx.pull
-            .attribute("in2")
+            .attribute(name = "in2")
             ?.trim()
             ?.ifEmpty { null }
     return FilterPrimitive.DisplacementMap(
-        scale = ctx.readAttr("scale", ::parseSvgFloat) ?: 0f,
-        xChannelSelector = parseDisplacementChannel(ctx.pull.attribute("xChannelSelector")),
-        yChannelSelector = parseDisplacementChannel(ctx.pull.attribute("yChannelSelector")),
+        scale = ctx.readAttr(name = "scale", parse = ::parseSvgFloat) ?: 0f,
+        xChannelSelector = parseDisplacementChannel(raw = ctx.pull.attribute(name = "xChannelSelector")),
+        yChannelSelector = parseDisplacementChannel(raw = ctx.pull.attribute(name = "yChannelSelector")),
         input2 = input2,
         subregion = subregion,
         input = io.input,
@@ -168,8 +168,8 @@ internal fun parseFeDisplacementMap(ctx: ParseContext): FilterPrimitive.Displace
  * destination = this node's own) are everything the op needs.
  */
 internal fun parseFeTile(ctx: ParseContext): FilterPrimitive.Tile {
-    val io = filterIoAttrs(ctx)
-    val subregion = filterSubregionAttrs(ctx)
+    val io = filterIoAttrs(ctx = ctx)
+    val subregion = filterSubregionAttrs(ctx = ctx)
     return FilterPrimitive.Tile(
         subregion = subregion,
         input = io.input,

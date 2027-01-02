@@ -10,6 +10,7 @@ vektor-build	vektor-core	-	compileKotlinMetadata	-Xfriend-paths	friend-grant	O1	
 vektor-build	vektor-core	-	compileKotlinWasmJs	-Xfriend-modules	friend-grant	O1	edit layer mutates the document through core internals
 vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.SvgDocument.fromRoot	internal	O1	rebuilds a document from an edited root
 vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.SvgDocument.parentOf	internal	O1	name match; SvgReorder calls the public build extension of the same name, kept until type resolution tells them apart
+vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.SvgFilter.colorInterpolationOverride	internal	O1	named constructor argument for the filter color interpolation override
 vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.appendInternal	internal	O1	structural edit primitive
 vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.getAttrInternal	internal	O1	attribute read without public validation
 vektor-build	vektor-core	commonMain	-	com.parsleyj.vektor.core.model.internal.domain.indexInParentInternal	internal	O1	structural edit primitive

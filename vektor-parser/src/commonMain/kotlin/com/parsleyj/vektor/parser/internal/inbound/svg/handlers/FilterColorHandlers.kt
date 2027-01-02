@@ -64,25 +64,33 @@ private val identity20: ImmutableList<Float> =
  * emitted — the SVG spec §15.10 lacuna value is `matrix`.
  */
 internal fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix {
-    val typeAttr = ctx.pull.attribute("type")?.trim()
+    val typeAttr = ctx.pull.attribute(name = "type")?.trim()
     val colorMatrixType =
         when (typeAttr) {
-            null, "matrix" -> parseColorMatrixTypeMatrix(ctx)
+            null, "matrix" -> parseColorMatrixTypeMatrix(ctx = ctx)
 
-            "saturate" -> ColorMatrixType.Saturate(ctx.readAttr("values", ::parseSvgFirstNumber) ?: 1f)
+            "saturate" ->
+                ColorMatrixType.Saturate(
+                    s =
+                        ctx.readAttr(name = "values", parse = ::parseSvgFirstNumber) ?: 1f,
+                )
 
-            "hueRotate" -> ColorMatrixType.HueRotate(ctx.readAttr("values", ::parseSvgFirstNumber) ?: 0f)
+            "hueRotate" ->
+                ColorMatrixType.HueRotate(
+                    degrees =
+                        ctx.readAttr(name = "values", parse = ::parseSvgFirstNumber) ?: 0f,
+                )
 
             "luminanceToAlpha" -> ColorMatrixType.LuminanceToAlpha
 
             // Unknown type attr: SVG spec §15.10 says the lacuna value is "matrix",
             // so fall back to parsing values as a 20-float matrix (identity if absent/malformed).
-            else -> parseColorMatrixTypeMatrix(ctx)
+            else -> parseColorMatrixTypeMatrix(ctx = ctx)
         }
-    val io = filterIoAttrs(ctx)
-    val subregion = filterSubregionAttrs(ctx)
+    val io = filterIoAttrs(ctx = ctx)
+    val subregion = filterSubregionAttrs(ctx = ctx)
     return FilterPrimitive.ColorMatrix(
-        colorMatrixType,
+        type = colorMatrixType,
         subregion = subregion,
         input = io.input,
         result = io.result,
@@ -91,10 +99,10 @@ internal fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix 
 }
 
 private fun parseColorMatrixTypeMatrix(ctx: ParseContext): ColorMatrixType.Matrix =
-    ColorMatrixType.Matrix(ctx.readAttr("values", ::parseColorMatrixValues) ?: identity20)
+    ColorMatrixType.Matrix(values = ctx.readAttr(name = "values", parse = ::parseColorMatrixValues) ?: identity20)
 
 private fun parseColorMatrixValues(raw: String): ImmutableList<Float>? {
-    val floats = tokenizeValues(raw).map(::parseSvgFloat)
+    val floats = tokenizeValues(raw = raw).map(transform = ::parseSvgFloat)
     if (floats.size != COLOR_MATRIX_COEFFICIENT_COUNT || null in floats) {
         return null
     }
@@ -122,8 +130,8 @@ private fun parseColorMatrixValues(raw: String): ImmutableList<Float>? {
 internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer {
     // Read the element's own attributes BEFORE consuming children — the pull
     // parser moves past the start tag as soon as next() is called.
-    val io = filterIoAttrs(ctx)
-    val subregion = filterSubregionAttrs(ctx)
+    val io = filterIoAttrs(ctx = ctx)
+    val subregion = filterSubregionAttrs(ctx = ctx)
     if (ctx.pull.selfClose) {
         return FilterPrimitive.ComponentTransfer(
             r = TransferFunction.Identity,
@@ -146,37 +154,37 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
                 val childName = ctx.pull.name
                 when (childName) {
                     "feFuncR" -> {
-                        r = parseTransferFunction(ctx)
+                        r = parseTransferFunction(ctx = ctx)
                         if (!ctx.pull.selfClose) {
-                            ctx.skipToMatchingEnd(childName)
+                            ctx.skipToMatchingEnd(startName = childName)
                         }
                     }
 
                     "feFuncG" -> {
-                        g = parseTransferFunction(ctx)
+                        g = parseTransferFunction(ctx = ctx)
                         if (!ctx.pull.selfClose) {
-                            ctx.skipToMatchingEnd(childName)
+                            ctx.skipToMatchingEnd(startName = childName)
                         }
                     }
 
                     "feFuncB" -> {
-                        b = parseTransferFunction(ctx)
+                        b = parseTransferFunction(ctx = ctx)
                         if (!ctx.pull.selfClose) {
-                            ctx.skipToMatchingEnd(childName)
+                            ctx.skipToMatchingEnd(startName = childName)
                         }
                     }
 
                     "feFuncA" -> {
-                        a = parseTransferFunction(ctx)
+                        a = parseTransferFunction(ctx = ctx)
                         if (!ctx.pull.selfClose) {
-                            ctx.skipToMatchingEnd(childName)
+                            ctx.skipToMatchingEnd(startName = childName)
                         }
                     }
 
                     else -> {
-                        ctx.recordUnsupportedChild(COMPONENT_TRANSFER_ELEMENT)
+                        ctx.recordUnsupportedChild(parentName = COMPONENT_TRANSFER_ELEMENT)
                         if (!ctx.pull.selfClose) {
-                            ctx.skipToMatchingEnd(childName)
+                            ctx.skipToMatchingEnd(startName = childName)
                         }
                     }
                 }
@@ -222,32 +230,32 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
  * or unrecognised `type` keywords (SVG §15.11 lacuna).
  */
 private fun parseTransferFunction(ctx: ParseContext): TransferFunction {
-    val type = ctx.pull.attribute("type")?.trim()
+    val type = ctx.pull.attribute(name = "type")?.trim()
     return when (type) {
         "identity" -> {
             TransferFunction.Identity
         }
 
         "table" -> {
-            TransferFunction.Table(parseFeFuncTableValues(ctx))
+            TransferFunction.Table(values = parseFeFuncTableValues(ctx = ctx))
         }
 
         "discrete" -> {
-            TransferFunction.Discrete(parseFeFuncTableValues(ctx))
+            TransferFunction.Discrete(values = parseFeFuncTableValues(ctx = ctx))
         }
 
         "linear" -> {
             TransferFunction.Linear(
-                slope = ctx.readAttr("slope", ::parseSvgFloat) ?: 1f,
-                intercept = ctx.readAttr("intercept", ::parseSvgFloat) ?: 0f,
+                slope = ctx.readAttr(name = "slope", parse = ::parseSvgFloat) ?: 1f,
+                intercept = ctx.readAttr(name = "intercept", parse = ::parseSvgFloat) ?: 0f,
             )
         }
 
         "gamma" -> {
             TransferFunction.Gamma(
-                amplitude = ctx.readAttr("amplitude", ::parseSvgFloat) ?: 1f,
-                exponent = ctx.readAttr("exponent", ::parseSvgFloat) ?: 1f,
-                offset = ctx.readAttr("offset", ::parseSvgFloat) ?: 0f,
+                amplitude = ctx.readAttr(name = "amplitude", parse = ::parseSvgFloat) ?: 1f,
+                exponent = ctx.readAttr(name = "exponent", parse = ::parseSvgFloat) ?: 1f,
+                offset = ctx.readAttr(name = "offset", parse = ::parseSvgFloat) ?: 0f,
             )
         }
 
@@ -264,4 +272,7 @@ private fun parseTransferFunction(ctx: ParseContext): TransferFunction {
  * or a fully-invalid string produces an empty list.
  */
 private fun parseFeFuncTableValues(ctx: ParseContext): ImmutableList<Float> =
-    readNumberList(ctx, TABLE_VALUES_ATTRIBUTE) { raw -> tokenizeValues(raw).mapNotNull(::parseSvgFloat) }.toPersistentList()
+    readNumberList(
+        ctx = ctx,
+        name = TABLE_VALUES_ATTRIBUTE,
+    ) { raw -> tokenizeValues(raw = raw).mapNotNull(transform = ::parseSvgFloat) }.toPersistentList()

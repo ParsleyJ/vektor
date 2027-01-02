@@ -13,11 +13,12 @@ class ParserModuleGraphTest {
     @Test
     fun `parser module provides everything VektorParser needs`() =
         runTest {
-            val parser = VektorParser(parserFactory())
-            val result = parser.parse("""<svg viewBox="0 0 10 10"><rect width="1" height="1"/></svg>""")
+            val parser = VektorParser(parsers = parserFactory())
+            val result = parser.parse(xml = """<svg viewBox="0 0 10 10"><rect width="1" height="1"/></svg>""")
             assertTrue(
-                result.doc.root.children
-                    .isNotEmpty(),
+                actual =
+                    result.doc.root.children
+                        .isNotEmpty(),
             )
         }
 }

@@ -17,8 +17,12 @@ class CssGeometryResetTest {
     @Test
     fun initialOverridesRectWidthAttribute() =
         runTest {
-            val doc = VektorParser.parse("""<svg><rect id="r" width="20" height="20" style="width:initial"/></svg>""").doc
-            assertEquals(0f, assertIs<SvgRect>(doc.getElementById("r")).width)
+            val doc =
+                VektorParser
+                    .parse(
+                        xml = """<svg><rect id="r" width="20" height="20" style="width:initial"/></svg>""",
+                    ).doc
+            assertEquals(expected = 0f, actual = assertIs<SvgRect>(value = doc.getElementById(svgId = "r")).width)
         }
 
     @Test
@@ -29,7 +33,7 @@ class CssGeometryResetTest {
                     val svg =
                         """<svg><rect id="r" x="20" y="20" width="20" height="20" rx="20" ry="20" """ +
                             """style="$property:$keyword"/></svg>"""
-                    val rect = assertIs<SvgRect>(VektorParser.parse(svg).doc.getElementById("r"))
+                    val rect = assertIs<SvgRect>(value = VektorParser.parse(xml = svg).doc.getElementById(svgId = "r"))
                     val actual =
                         when (property) {
                             "width" -> rect.width
@@ -38,7 +42,7 @@ class CssGeometryResetTest {
                             "y" -> rect.y
                             "rx" -> rect.rx
                             "ry" -> rect.ry
-                            else -> error("unexpected property")
+                            else -> error(message = "unexpected property")
                         }
                     val expected =
                         if (property == "rx" || property == "ry") {
@@ -46,7 +50,7 @@ class CssGeometryResetTest {
                         } else {
                             0f
                         }
-                    assertEquals(expected, actual, "$property:$keyword")
+                    assertEquals(expected = expected, actual = actual, message = "$property:$keyword")
                 }
             }
         }
@@ -57,15 +61,16 @@ class CssGeometryResetTest {
             for (property in listOf("cx", "cy", "r")) {
                 for (keyword in resetKeywords) {
                     val svg = """<svg><circle id="c" cx="20" cy="20" r="20" style="$property:$keyword"/></svg>"""
-                    val circle = assertIs<SvgCircle>(VektorParser.parse(svg).doc.getElementById("c"))
+                    val circle =
+                        assertIs<SvgCircle>(value = VektorParser.parse(xml = svg).doc.getElementById(svgId = "c"))
                     val actual =
                         when (property) {
                             "cx" -> circle.cx
                             "cy" -> circle.cy
                             "r" -> circle.r
-                            else -> error("unexpected property")
+                            else -> error(message = "unexpected property")
                         }
-                    assertEquals(0f, actual, "$property:$keyword")
+                    assertEquals(expected = 0f, actual = actual, message = "$property:$keyword")
                 }
             }
         }
@@ -78,14 +83,15 @@ class CssGeometryResetTest {
                     val svg =
                         """<svg><image id="i" href="data:image/png;base64,AAAA" width="20" height="20" """ +
                             """style="$property:$keyword"/></svg>"""
-                    val image = assertIs<SvgImage>(VektorParser.parse(svg).doc.getElementById("i"))
+                    val image =
+                        assertIs<SvgImage>(value = VektorParser.parse(xml = svg).doc.getElementById(svgId = "i"))
                     val actual =
                         if (property == "width") {
                             image.width
                         } else {
                             image.height
                         }
-                    assertEquals(null, actual, "$property:$keyword")
+                    assertEquals(expected = null, actual = actual, message = "$property:$keyword")
                 }
             }
         }
@@ -96,14 +102,14 @@ class CssGeometryResetTest {
             for (property in listOf("x", "y")) {
                 for (keyword in resetKeywords) {
                     val svg = """<svg><use id="u" href="#s" x="20" y="20" style="$property:$keyword"/></svg>"""
-                    val use = assertIs<SvgUse>(VektorParser.parse(svg).doc.getElementById("u"))
+                    val use = assertIs<SvgUse>(value = VektorParser.parse(xml = svg).doc.getElementById(svgId = "u"))
                     val actual =
                         if (property == "x") {
                             use.x
                         } else {
                             use.y
                         }
-                    assertEquals(0f, actual, "$property:$keyword")
+                    assertEquals(expected = 0f, actual = actual, message = "$property:$keyword")
                 }
             }
         }
@@ -113,8 +119,8 @@ class CssGeometryResetTest {
         runTest {
             for (keyword in resetKeywords) {
                 val svg = """<svg><rect id="r" width="20" height="20" transform="translate(20 30)" style="transform:$keyword"/></svg>"""
-                val rect = assertIs<SvgRect>(VektorParser.parse(svg).doc.getElementById("r"))
-                assertEquals(Affine.identity(), rect.transform, keyword)
+                val rect = assertIs<SvgRect>(value = VektorParser.parse(xml = svg).doc.getElementById(svgId = "r"))
+                assertEquals(expected = Affine.identity(), actual = rect.transform, message = keyword)
             }
         }
 
@@ -123,8 +129,8 @@ class CssGeometryResetTest {
         runTest {
             for (keyword in resetKeywords) {
                 val svg = """<svg><style>rect { x:40px }</style><rect id="r" x="20" width="20" height="20" style="x:$keyword"/></svg>"""
-                val rect = assertIs<SvgRect>(VektorParser.parse(svg).doc.getElementById("r"))
-                assertEquals(0f, rect.x, keyword)
+                val rect = assertIs<SvgRect>(value = VektorParser.parse(xml = svg).doc.getElementById(svgId = "r"))
+                assertEquals(expected = 0f, actual = rect.x, message = keyword)
             }
         }
 }

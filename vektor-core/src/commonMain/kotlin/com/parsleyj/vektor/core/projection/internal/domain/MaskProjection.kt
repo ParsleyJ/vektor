@@ -117,24 +117,32 @@ internal object MaskProjection {
         if (refId in visited) {
             return MaskResolution.None
         }
-        val maskNode = scope.doc.maskById(refId)
+        val maskNode = scope.doc.maskById(svgId = refId)
         if (maskNode == null) {
-            scope.onIssue.reportMissing(maskProp, refId)
+            scope.onIssue.reportMissing(property = maskProp, id = refId)
             return MaskResolution.None
         }
         val nextVisited = visited + refId
-        val around = scope.ctx.viewportLookup.around(maskNode.nodeId)
-        val viewport = around?.let { size -> Rect(0f, 0f, size.width, size.height) } ?: targetBounds
-        val region = computeRegion(maskNode, targetBounds, viewport, fontSize)
-        reportEmptyRegion(refId, region, targetBounds, scope.onIssue)
-        val contentCtm = computeContentCtm(maskNode.maskContentUnits, targetBounds)
-        val renderables = lowerMaskChildren(maskNode, nextVisited, contentCtm, scope.inside(around))
+        val around = scope.ctx.viewportLookup.around(nodeId = maskNode.nodeId)
+        val viewport =
+            around?.let { size -> Rect(x = 0f, y = 0f, width = size.width, height = size.height) } ?: targetBounds
+        val region =
+            computeRegion(maskNode = maskNode, targetBounds = targetBounds, viewport = viewport, fontSize = fontSize)
+        reportEmptyRegion(id = refId, region = region, bbox = targetBounds, onIssue = scope.onIssue)
+        val contentCtm = computeContentCtm(maskContentUnits = maskNode.maskContentUnits, targetBounds = targetBounds)
+        val renderables =
+            lowerMaskChildren(
+                maskNode = maskNode,
+                nextVisited = nextVisited,
+                contentCtm = contentCtm,
+                scope = scope.inside(viewport = around),
+            )
         if (renderables.isEmpty()) {
             return MaskResolution.Hidden
         }
         val maskType = maskNode.style.maskType ?: maskTypeProp.resolvedDefault
         val spec = MaskSpec(content = renderables.toPersistentList(), region = region, maskType = maskType)
-        return MaskResolution.Masked(spec)
+        return MaskResolution.Masked(spec = spec)
     }
 
     /**
@@ -159,18 +167,70 @@ internal object MaskProjection {
         val defaultH = DEFAULT_REGION_SIZE * reference.height
         return when (maskNode.maskUnits) {
             MaskUnits.OBJECT_BOUNDING_BOX -> {
-                val rx = resolveRegionLengthObb(maskNode.x, targetBounds.width, targetBounds.x, defaultX, fontSize)
-                val ry = resolveRegionLengthObb(maskNode.y, targetBounds.height, targetBounds.y, defaultY, fontSize)
-                val rw = resolveRegionSizeObb(maskNode.width, targetBounds.width, defaultW, fontSize)
-                val rh = resolveRegionSizeObb(maskNode.height, targetBounds.height, defaultH, fontSize)
+                val rx =
+                    resolveRegionLengthObb(
+                        length = maskNode.x,
+                        axisLength = targetBounds.width,
+                        origin = targetBounds.x,
+                        default = defaultX,
+                        fontSize = fontSize,
+                    )
+                val ry =
+                    resolveRegionLengthObb(
+                        length = maskNode.y,
+                        axisLength = targetBounds.height,
+                        origin = targetBounds.y,
+                        default = defaultY,
+                        fontSize = fontSize,
+                    )
+                val rw =
+                    resolveRegionSizeObb(
+                        length = maskNode.width,
+                        axisLength = targetBounds.width,
+                        default = defaultW,
+                        fontSize = fontSize,
+                    )
+                val rh =
+                    resolveRegionSizeObb(
+                        length = maskNode.height,
+                        axisLength = targetBounds.height,
+                        default = defaultH,
+                        fontSize = fontSize,
+                    )
                 Rect(x = rx, y = ry, width = rw, height = rh)
             }
 
             MaskUnits.USER_SPACE_ON_USE -> {
-                val rx = resolveRegionLengthUser(maskNode.x, viewport.width, viewport.x, defaultX, fontSize)
-                val ry = resolveRegionLengthUser(maskNode.y, viewport.height, viewport.y, defaultY, fontSize)
-                val rw = resolveRegionSizeUser(maskNode.width, viewport.width, defaultW, fontSize)
-                val rh = resolveRegionSizeUser(maskNode.height, viewport.height, defaultH, fontSize)
+                val rx =
+                    resolveRegionLengthUser(
+                        length = maskNode.x,
+                        axisLength = viewport.width,
+                        origin = viewport.x,
+                        default = defaultX,
+                        fontSize = fontSize,
+                    )
+                val ry =
+                    resolveRegionLengthUser(
+                        length = maskNode.y,
+                        axisLength = viewport.height,
+                        origin = viewport.y,
+                        default = defaultY,
+                        fontSize = fontSize,
+                    )
+                val rw =
+                    resolveRegionSizeUser(
+                        length = maskNode.width,
+                        axisLength = viewport.width,
+                        default = defaultW,
+                        fontSize = fontSize,
+                    )
+                val rh =
+                    resolveRegionSizeUser(
+                        length = maskNode.height,
+                        axisLength = viewport.height,
+                        default = defaultH,
+                        fontSize = fontSize,
+                    )
                 Rect(x = rx, y = ry, width = rw, height = rh)
             }
         }
@@ -188,7 +248,7 @@ internal object MaskProjection {
         fontSize: Float,
     ): Float {
         length ?: return default
-        val resolved = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
+        val resolved = length.resolve(ctx = LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
         return if (length.unit == LengthUnit.PERCENT) {
             origin + resolved
         } else {
@@ -207,7 +267,7 @@ internal object MaskProjection {
         fontSize: Float,
     ): Float {
         length ?: return default
-        val resolved = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
+        val resolved = length.resolve(ctx = LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
         return if (length.unit == LengthUnit.PERCENT) {
             resolved
         } else {
@@ -227,7 +287,7 @@ internal object MaskProjection {
         fontSize: Float,
     ): Float {
         length ?: return default
-        val resolved = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
+        val resolved = length.resolve(ctx = LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
         return if (length.unit == LengthUnit.PERCENT) {
             origin + resolved
         } else {
@@ -246,7 +306,7 @@ internal object MaskProjection {
         fontSize: Float,
     ): Float {
         length ?: return default
-        return length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
+        return length.resolve(ctx = LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
     }
 
     /**
@@ -267,8 +327,8 @@ internal object MaskProjection {
             }
 
             MaskContentUnits.OBJECT_BOUNDING_BOX -> {
-                Affine.translate(targetBounds.x, targetBounds.y) *
-                    Affine.scale(targetBounds.width, targetBounds.height)
+                Affine.translate(tx = targetBounds.x, ty = targetBounds.y) *
+                    Affine.scale(sx = targetBounds.width, sy = targetBounds.height)
             }
         }
 
@@ -285,7 +345,11 @@ internal object MaskProjection {
         scope: ProjectionScope,
     ): List<Renderable> =
         maskNode.children.mapNotNull { child ->
-            val placed = child.withoutCopyGroup(scope.viewport).withFoldedOrigin(scope.viewport)
-            scope.lower(placed.withTransform(contentCtm * placed.transform), nextVisited, ProjectionMode.Rendered)
+            val placed = child.withoutCopyGroup(viewport = scope.viewport).withFoldedOrigin(viewport = scope.viewport)
+            scope.lower(
+                node = placed.withTransform(transform = contentCtm * placed.transform),
+                visited = nextVisited,
+                mode = ProjectionMode.Rendered,
+            )
         }
 }

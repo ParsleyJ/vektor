@@ -34,24 +34,24 @@ import kotlin.test.fail
 class SvgNodeTest {
     @Test
     fun `SvgCircle stores its fields`() {
-        val fill = Paint.Solid(Color.Resolved(0f, 1f, 0f, 1f))
+        val fill = Paint.Solid(color = Color.Resolved(r = 0f, g = 1f, b = 0f, a = 1f))
         val c = makeCircle(cx = 10f, cy = 20f, r = 5f, fill = fill)
-        assertEquals(10f, c.cx)
-        assertEquals(20f, c.cy)
-        assertEquals(5f, c.r)
-        assertEquals<Paint?>(fill, c.style.fill)
+        assertEquals(expected = 10f, actual = c.cx)
+        assertEquals(expected = 20f, actual = c.cy)
+        assertEquals(expected = 5f, actual = c.r)
+        assertEquals<Paint?>(expected = fill, actual = c.style.fill)
     }
 
     @Test
     fun `SvgCircle transform defaults to identity`() {
         val c = makeCircle()
-        assertEquals(Affine.identity(), c.transform)
+        assertEquals(expected = Affine.identity(), actual = c.transform)
     }
 
     @Test
     fun `SvgCircle is an SvgNode but not an SvgContainer`() {
         val c: SvgNode = makeCircle()
-        assertTrue(c !is SvgContainer)
+        assertTrue(actual = c !is SvgContainer)
     }
 
     @Test
@@ -59,11 +59,11 @@ class SvgNodeTest {
         val svg: SvgNode =
             SvgSvg(
                 nodeId = NodeId.mint(),
-                viewBox = Rect(0f, 0f, 100f, 100f),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
                 children = persistentListOf(),
             )
-        assertTrue(svg is SvgContainer)
-        assertTrue(svg is SvgSvg)
+        assertTrue(actual = svg is SvgContainer)
+        assertTrue(actual = svg is SvgSvg)
     }
 
     @Test
@@ -76,86 +76,86 @@ class SvgNodeTest {
                 viewBox = null,
                 children = persistentListOf(a, b),
             )
-        assertEquals(2, svg.children.size)
-        assertEquals(a, svg.children[0])
-        assertEquals(b, svg.children[1])
+        assertEquals(expected = 2, actual = svg.children.size)
+        assertEquals(expected = a, actual = svg.children[0])
+        assertEquals(expected = b, actual = svg.children[1])
     }
 
     @Test
     fun `SvgCircle Cx attribute reads and copy-writes preserving NodeId`() {
         val c = makeCircle(cx = 1f, cy = 2f, r = 3f)
-        assertEquals(1f, SvgCircle.Cx.get(c))
+        assertEquals(expected = 1f, actual = SvgCircle.Cx.get(node = c))
 
         // .set returns a new instance...
-        val updated = SvgCircle.Cx.set(c, 42f)
-        assertNotSame(c, updated)
-        assertEquals(42f, updated.cx)
+        val updated = SvgCircle.Cx.set(node = c, value = 42f)
+        assertNotSame(illegal = c, actual = updated)
+        assertEquals(expected = 42f, actual = updated.cx)
 
         // ...with every other field preserved...
-        assertEquals(c.cy, updated.cy)
-        assertEquals(c.r, updated.r)
-        assertEquals(c.style, updated.style)
-        assertEquals(c.transform, updated.transform)
+        assertEquals(expected = c.cy, actual = updated.cy)
+        assertEquals(expected = c.r, actual = updated.r)
+        assertEquals(expected = c.style, actual = updated.style)
+        assertEquals(expected = c.transform, actual = updated.transform)
 
         // ...and the same NodeId.
-        assertEquals(c.nodeId, updated.nodeId)
+        assertEquals(expected = c.nodeId, actual = updated.nodeId)
     }
 
     @Test
     fun `SvgCircle every attribute round-trips through get and set`() {
         val c = makeCircle(cx = 1f, cy = 2f, r = 3f)
-        val xform2 = Affine.translate(10f, 20f)
+        val xform2 = Affine.translate(tx = 10f, ty = 20f)
 
-        assertEquals(99f, SvgCircle.Cx.set(c, 99f).cx)
-        assertEquals(99f, SvgCircle.Cy.set(c, 99f).cy)
-        assertEquals(99f, SvgCircle.R.set(c, 99f).r)
-        assertEquals(xform2, Attributes.Transform.set(c, xform2).transform)
+        assertEquals(expected = 99f, actual = SvgCircle.Cx.set(node = c, value = 99f).cx)
+        assertEquals(expected = 99f, actual = SvgCircle.Cy.set(node = c, value = 99f).cy)
+        assertEquals(expected = 99f, actual = SvgCircle.R.set(node = c, value = 99f).r)
+        assertEquals(expected = xform2, actual = Attributes.Transform.set(node = c, value = xform2).transform)
     }
 
     @Test
     fun `SvgSvg ViewBox attribute round-trips`() {
-        val svg = SvgSvg(NodeId.mint(), viewBox = null, children = persistentListOf())
-        val box = Rect(0f, 0f, 200f, 200f)
-        val updated = SvgSvg.ViewBox.set(svg, box)
-        assertEquals(box, updated.viewBox)
-        assertEquals(svg.nodeId, updated.nodeId)
+        val svg = SvgSvg(nodeId = NodeId.mint(), viewBox = null, children = persistentListOf())
+        val box = Rect(x = 0f, y = 0f, width = 200f, height = 200f)
+        val updated = SvgSvg.ViewBox.set(node = svg, value = box)
+        assertEquals(expected = box, actual = updated.viewBox)
+        assertEquals(expected = svg.nodeId, actual = updated.nodeId)
     }
 
     @Test
     fun `NodeId mint produces unique values`() {
         val a = NodeId.mint()
         val b = NodeId.mint()
-        assertNotSame(a, b)
-        assertTrue(a != b)
+        assertNotSame(illegal = a, actual = b)
+        assertTrue(actual = a != b)
     }
 
     @Test
     fun `SvgCircle copy preserves attribute behavior across multiple set chains`() {
         val c0 = makeCircle(cx = 0f, cy = 0f, r = 1f)
-        val c1 = SvgCircle.Cx.set(c0, 5f)
-        val c2 = SvgCircle.Cy.set(c1, 7f)
-        val c3 = SvgCircle.R.set(c2, 9f)
-        assertEquals(5f, c3.cx)
-        assertEquals(7f, c3.cy)
-        assertEquals(9f, c3.r)
+        val c1 = SvgCircle.Cx.set(node = c0, value = 5f)
+        val c2 = SvgCircle.Cy.set(node = c1, value = 7f)
+        val c3 = SvgCircle.R.set(node = c2, value = 9f)
+        assertEquals(expected = 5f, actual = c3.cx)
+        assertEquals(expected = 7f, actual = c3.cy)
+        assertEquals(expected = 9f, actual = c3.r)
         // NodeId travels intact through three rewrites.
         // (NodeId is a value class, so assertEquals — not assertSame:
         // boxing makes identity comparisons unreliable.)
-        assertEquals(c0.nodeId, c3.nodeId)
+        assertEquals(expected = c0.nodeId, actual = c3.nodeId)
     }
 
     @Test
     fun `Attributes Style lens reads and copy-writes preserving NodeId`() {
-        val s1 = Style(fill = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)))
+        val s1 = Style(fill = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)))
         val c = makeCircle(cx = 1f, cy = 2f, r = 3f).copy(style = s1)
-        assertEquals(s1, Attributes.Style.get(c))
+        assertEquals(expected = s1, actual = Attributes.Style.get(node = c))
 
         val s2 = Style(fill = Paint.None, opacity = 0.5f)
-        val updated = Attributes.Style.set(c, s2)
-        assertNotSame(c, updated)
-        assertEquals(s2, updated.style)
+        val updated = Attributes.Style.set(node = c, value = s2)
+        assertNotSame(illegal = c, actual = updated)
+        assertEquals(expected = s2, actual = updated.style)
         // The cross-cutting set must not disturb identity.
-        assertEquals(c.nodeId, updated.nodeId)
+        assertEquals(expected = c.nodeId, actual = updated.nodeId)
     }
 
     // --- Shared `Attributes.Style` / `Attributes.Transform` lenses ---
@@ -170,24 +170,24 @@ class SvgNodeTest {
         // Shape arm: a graphics leaf must come back as its concrete type,
         // not widened to SvgStylable at runtime.
         val circle = makeCircle()
-        val updatedCircle = Attributes.Style.set(circle, s2)
-        val narrowedCircle = assertIs<SvgCircle>(updatedCircle)
-        assertEquals(s2, narrowedCircle.style)
+        val updatedCircle = Attributes.Style.set(node = circle, value = s2)
+        val narrowedCircle = assertIs<SvgCircle>(value = updatedCircle)
+        assertEquals(expected = s2, actual = narrowedCircle.style)
 
         // Container arm: same guarantee for a container subtype.
         val g = Build.g(children = persistentListOf())
-        val updatedG = Attributes.Style.set(g, s2)
-        val narrowedG = assertIs<SvgG>(updatedG)
-        assertEquals(s2, narrowedG.style)
+        val updatedG = Attributes.Style.set(node = g, value = s2)
+        val narrowedG = assertIs<SvgG>(value = updatedG)
+        assertEquals(expected = s2, actual = narrowedG.style)
     }
 
     @Test
     fun `Attributes Transform lens round-trips on a shape`() {
         val c = makeCircle(cx = 1f, cy = 2f, r = 3f)
-        val xform2 = Affine.translate(10f, 20f)
-        val updated = Attributes.Transform.set(c, xform2)
-        assertEquals(xform2, updated.transform)
-        assertEquals(c.nodeId, updated.nodeId)
+        val xform2 = Affine.translate(tx = 10f, ty = 20f)
+        val updated = Attributes.Transform.set(node = c, value = xform2)
+        assertEquals(expected = xform2, actual = updated.transform)
+        assertEquals(expected = c.nodeId, actual = updated.nodeId)
     }
 
     @Test
@@ -195,12 +195,12 @@ class SvgNodeTest {
         // <title> is an SvgNode but NOT SvgStylable — only `withTransform`
         // (over all SvgNode subtypes) can reach it. Pins that arm.
         val title = Build.title(text = "hello")
-        val xform = Affine.translate(3f, 4f)
-        val updated = Attributes.Transform.set(title, xform)
-        assertEquals(xform, updated.transform)
-        val narrowed = assertIs<SvgTitle>(updated)
-        assertEquals("hello", narrowed.text)
-        assertEquals(title.nodeId, narrowed.nodeId)
+        val xform = Affine.translate(tx = 3f, ty = 4f)
+        val updated = Attributes.Transform.set(node = title, value = xform)
+        assertEquals(expected = xform, actual = updated.transform)
+        val narrowed = assertIs<SvgTitle>(value = updated)
+        assertEquals(expected = "hello", actual = narrowed.text)
+        assertEquals(expected = title.nodeId, actual = narrowed.nodeId)
     }
 
     @Test
@@ -208,20 +208,20 @@ class SvgNodeTest {
         val c =
             makeCircle()
                 .copy(
-                    style = Style(fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))),
-                    transform = Affine.translate(5f, 6f),
+                    style = Style(fill = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f))),
+                    transform = Affine.translate(tx = 5f, ty = 6f),
                 )
 
         // Setting style must not rewire the transform arm.
         val s2 = Style(fill = Paint.None, opacity = 0.25f)
-        assertEquals(c.transform, Attributes.Style.set(c, s2).transform)
+        assertEquals(expected = c.transform, actual = Attributes.Style.set(node = c, value = s2).transform)
 
         // Setting transform must not rewire the style arm.
         // `Attributes.Transform.set` returns `SvgNode` (no `style`), so narrow
         // back to the concrete stylable subtype to read it.
-        val t2 = Affine.rotate(1f)
-        val afterTransform = assertIs<SvgCircle>(Attributes.Transform.set(c, t2))
-        assertEquals(c.style, afterTransform.style)
+        val t2 = Affine.rotate(radians = 1f)
+        val afterTransform = assertIs<SvgCircle>(value = Attributes.Transform.set(node = c, value = t2))
+        assertEquals(expected = c.style, actual = afterTransform.style)
     }
 
     @Test
@@ -238,25 +238,26 @@ class SvgNodeTest {
                     gId = group.nodeId
                 }
             }
-        val groupId = gId ?: fail("g id not captured")
-        val innerCircleId = circleId ?: fail("circle id not captured")
+        val groupId = gId ?: fail(message = "g id not captured")
+        val innerCircleId = circleId ?: fail(message = "circle id not captured")
 
-        val t = Affine.rotate(1f)
-        val updated = doc.set(groupId, Attributes.Transform, t)
+        val t = Affine.rotate(radians = 1f)
+        val updated = doc.set(id = groupId, attr = Attributes.Transform, value = t)
 
-        val g = assertIs<SvgG>(updated.root.children.single())
-        assertEquals(t, g.transform)
+        val g = assertIs<SvgG>(value = updated.root.children.single())
+        assertEquals(expected = t, actual = g.transform)
         // The whole subtree's identities survive the structurally shared rebuild.
-        assertEquals(groupId, g.nodeId)
-        val innerCircle = assertIs<SvgCircle>(g.children.single())
-        assertEquals(innerCircleId, innerCircle.nodeId)
+        assertEquals(expected = groupId, actual = g.nodeId)
+        val innerCircle = assertIs<SvgCircle>(value = g.children.single())
+        assertEquals(expected = innerCircleId, actual = innerCircle.nodeId)
     }
 
     private fun makeCircle(
         cx: Float = 0f,
         cy: Float = 0f,
         r: Float = 1f,
-        fill: Paint? = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+        fill: Paint? = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
         transform: Affine = Affine.identity(),
-    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, Style(fill = fill), transform)
+    ): SvgCircle =
+        SvgCircle(nodeId = NodeId.mint(), cx = cx, cy = cy, r = r, style = Style(fill = fill), transform = transform)
 }

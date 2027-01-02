@@ -21,10 +21,16 @@ internal actual fun patternBrush(
     canvasTransform: Affine,
     drawTile: DrawScope.(Affine) -> Unit,
 ): TileBrush {
-    val geometry = patternTileGeometry(pattern.tileRect, pattern.transform, deviceTransform, canvasTransform)
-    val bitmap = geometry.renderTile(pattern, deviceTransform, drawTile)
+    val geometry =
+        patternTileGeometry(
+            tileRect = pattern.tileRect,
+            transform = pattern.transform,
+            deviceTransform = deviceTransform,
+            canvasTransform = canvasTransform,
+        )
+    val bitmap = geometry.renderTile(pattern = pattern, deviceTransform = deviceTransform, drawTile = drawTile)
     // Immutable: the image shares the pixels instead of copying them.
-    val skiaImage = bitmap.asSkiaBitmap().setImmutable().use { Image.makeFromBitmap(it) }
+    val skiaImage = bitmap.asSkiaBitmap().setImmutable().use { Image.makeFromBitmap(bitmap = it) }
     // Nearest sampling drops a row at the seams of a fractional tile. Linear sampling
     // moves the colour edges of a whole-pixel tile, because Float noise shifts the samples.
     val sampling =
@@ -36,10 +42,10 @@ internal actual fun patternBrush(
     val skiaShader =
         skiaImage.use {
             it.makeShader(
-                FilterTileMode.REPEAT,
-                FilterTileMode.REPEAT,
-                sampling,
-                geometry.localMatrix.toMatrix33(),
+                tmx = FilterTileMode.REPEAT,
+                tmy = FilterTileMode.REPEAT,
+                sampling = sampling,
+                localMatrix = geometry.localMatrix.toMatrix33(),
             )
         }
     return object : TileBrush() {

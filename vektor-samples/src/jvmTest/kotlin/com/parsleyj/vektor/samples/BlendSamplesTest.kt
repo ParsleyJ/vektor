@@ -20,20 +20,22 @@ class BlendSamplesTest {
         runBlocking {
             val multiplied =
                 assertIs<SvgRect>(
-                    VektorParser
-                        .parse(REFERENCE_BOARD_SVG)
-                        .doc.root.children
-                        .single { it.id == "band" },
+                    value =
+                        VektorParser
+                            .parse(xml = REFERENCE_BOARD_SVG)
+                            .doc.root.children
+                            .single { it.id == "band" },
                 )
             val normal =
                 assertIs<SvgRect>(
-                    VektorParser
-                        .parse(REFERENCE_BOARD_NORMAL_BLEND_SVG)
-                        .doc.root.children
-                        .single { it.id == "band" },
+                    value =
+                        VektorParser
+                            .parse(xml = REFERENCE_BOARD_NORMAL_BLEND_SVG)
+                            .doc.root.children
+                            .single { it.id == "band" },
                 )
-            assertEquals(BlendMode.Multiply, ResolvedStyle(multiplied.style).mixBlendMode)
-            assertEquals(BlendMode.Normal, ResolvedStyle(normal.style).mixBlendMode)
+            assertEquals(expected = BlendMode.Multiply, actual = ResolvedStyle(style = multiplied.style).mixBlendMode)
+            assertEquals(expected = BlendMode.Normal, actual = ResolvedStyle(style = normal.style).mixBlendMode)
         }
 
     @Test
@@ -41,15 +43,21 @@ class BlendSamplesTest {
         runBlocking {
             val groups =
                 VektorParser
-                    .parse(BLEND_MODE_SVG)
+                    .parse(xml = BLEND_MODE_SVG)
                     .doc.root.children
                     .filterIsInstance<SvgG>()
-            assertEquals(2, groups.size)
+            assertEquals(expected = 2, actual = groups.size)
             val expected = listOf(BlendMode.Multiply, BlendMode.Screen, BlendMode.Overlay)
             for (group in groups) {
-                assertEquals(expected, group.children.map { ResolvedStyle(assertIs<SvgCircle>(it).style).mixBlendMode })
+                assertEquals(
+                    expected = expected,
+                    actual =
+                        group.children.map {
+                            ResolvedStyle(style = assertIs<SvgCircle>(value = it).style).mixBlendMode
+                        },
+                )
             }
-            assertEquals(Isolation.AUTO, ResolvedStyle(groups[0].style).isolation)
-            assertEquals(Isolation.ISOLATE, ResolvedStyle(groups[1].style).isolation)
+            assertEquals(expected = Isolation.AUTO, actual = ResolvedStyle(style = groups[0].style).isolation)
+            assertEquals(expected = Isolation.ISOLATE, actual = ResolvedStyle(style = groups[1].style).isolation)
         }
 }

@@ -30,15 +30,19 @@ class SvgIssuesTest {
     @Test
     fun `report appends issues in order`() {
         val handle = SvgIssues()
-        val issueA = SvgIssue(Severity.Warning, "issue A", null)
-        val issueB = SvgIssue(Severity.Info, "issue B", null)
+        val issueA = SvgIssue(severity = Severity.Warning, message = "issue A", source = null)
+        val issueB = SvgIssue(severity = Severity.Info, message = "issue B", source = null)
 
-        handle.report(issueA)
-        handle.report(issueB)
+        handle.report(issue = issueA)
+        handle.report(issue = issueB)
 
-        assertEquals(2, handle.issues.size, "expected 2 issues after two reports; got ${handle.issues}")
-        assertEquals(issueA, handle.issues[0], "first issue should be issueA")
-        assertEquals(issueB, handle.issues[1], "second issue should be issueB")
+        assertEquals(
+            expected = 2,
+            actual = handle.issues.size,
+            message = "expected 2 issues after two reports; got ${handle.issues}",
+        )
+        assertEquals(expected = issueA, actual = handle.issues[0], message = "first issue should be issueA")
+        assertEquals(expected = issueB, actual = handle.issues[1], message = "second issue should be issueB")
     }
 
     // ------------------------------------------------------------------
@@ -52,12 +56,12 @@ class SvgIssuesTest {
     @Test
     fun `clear empties the list after reports`() {
         val handle = SvgIssues()
-        handle.report(SvgIssue(Severity.Warning, "something", null))
-        assertTrue(handle.issues.isNotEmpty(), "pre-clear: list should not be empty")
+        handle.report(issue = SvgIssue(severity = Severity.Warning, message = "something", source = null))
+        assertTrue(actual = handle.issues.isNotEmpty(), message = "pre-clear: list should not be empty")
 
         handle.clear()
 
-        assertTrue(handle.issues.isEmpty(), "post-clear: list should be empty; got ${handle.issues}")
+        assertTrue(actual = handle.issues.isEmpty(), message = "post-clear: list should be empty; got ${handle.issues}")
     }
 
     // ------------------------------------------------------------------
@@ -72,14 +76,14 @@ class SvgIssuesTest {
     fun `issues reflects state after each mutation`() {
         val handle = SvgIssues()
 
-        assertTrue(handle.issues.isEmpty(), "initially empty")
+        assertTrue(actual = handle.issues.isEmpty(), message = "initially empty")
 
-        val w = SvgIssue(Severity.Warning, "warn", null)
-        handle.report(w)
-        assertEquals(listOf(w), handle.issues.toList(), "after one report: $w")
+        val w = SvgIssue(severity = Severity.Warning, message = "warn", source = null)
+        handle.report(issue = w)
+        assertEquals(expected = listOf(element = w), actual = handle.issues.toList(), message = "after one report: $w")
 
         handle.clear()
-        assertTrue(handle.issues.isEmpty(), "after clear: empty again")
+        assertTrue(actual = handle.issues.isEmpty(), message = "after clear: empty again")
     }
 
     // ------------------------------------------------------------------
@@ -104,16 +108,16 @@ class SvgIssuesTest {
         val handle = SvgIssues()
         val incoming =
             listOf(
-                SvgIssue(Severity.Warning, "did not resolve: test://x", null),
-                SvgIssue(Severity.Warning, "did not resolve: test://y", null),
+                SvgIssue(severity = Severity.Warning, message = "did not resolve: test://x", source = null),
+                SvgIssue(severity = Severity.Warning, message = "did not resolve: test://y", source = null),
             )
 
-        incoming.forEach { handle.report(it) }
+        incoming.forEach { handle.report(issue = it) }
 
         assertEquals(
-            incoming,
-            handle.issues.toList(),
-            "handle should hold all forwarded issues in order; got ${handle.issues}",
+            expected = incoming,
+            actual = handle.issues.toList(),
+            message = "handle should hold all forwarded issues in order; got ${handle.issues}",
         )
     }
 }

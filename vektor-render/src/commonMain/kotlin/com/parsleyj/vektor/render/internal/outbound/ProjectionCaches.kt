@@ -14,10 +14,15 @@ import kotlinx.atomicfu.locks.synchronized
 /** How many Compose text environments one [TextMeasureCache] keeps measurers for. */
 internal const val KEPT_TEXT_ENVIRONMENTS: Int = 4
 
-internal class RenderProjectionCache(maxBytes: Long, maxDocuments: Int, maxSubtrees: Int) : ProjectionCache {
-    internal val budget: SharedProjectionBudget = SharedProjectionBudget(maxBytes)
-    private val memo: Any = createSubtreeMemo(maxSubtrees, maxBytes, budget)
-    internal val documents: InMemoryDocumentProjectionCache = InMemoryDocumentProjectionCache(maxDocuments, maxBytes, budget)
+internal class RenderProjectionCache(
+    maxBytes: Long,
+    maxDocuments: Int,
+    maxSubtrees: Int,
+) : ProjectionCache {
+    internal val budget: SharedProjectionBudget = SharedProjectionBudget(maxBytes = maxBytes)
+    private val memo: Any = createSubtreeMemo(maxEntries = maxSubtrees, maxBytes = maxBytes, budget = budget)
+    internal val documents: InMemoryDocumentProjectionCache =
+        InMemoryDocumentProjectionCache(maxEntries = maxDocuments, maxBytes = maxBytes, budget = budget)
 
     override fun subtreeMemo(): Any = memo
 }
@@ -25,17 +30,28 @@ internal class RenderProjectionCache(maxBytes: Long, maxDocuments: Int, maxSubtr
 internal class RenderTextMeasureCache : TextMeasureCache {
     internal val measurer: TextMeasurer? by lazy { platformTextMeasurer() }
     private val lock = SynchronizedObject()
-    private val measurers: LinkedHashMap<Triple<FontFamily.Resolver, Density, LayoutDirection>, TextMeasurer> = LinkedHashMap()
+    private val measurers: LinkedHashMap<Triple<FontFamily.Resolver, Density, LayoutDirection>, TextMeasurer> =
+        LinkedHashMap()
 
-    internal fun measurer(resolver: FontFamily.Resolver, density: Density, direction: LayoutDirection): TextMeasurer =
-        synchronized(lock) {
-            val key = Triple(resolver, density, direction)
+    internal fun measurer(
+        resolver: FontFamily.Resolver,
+        density: Density,
+        direction: LayoutDirection,
+    ): TextMeasurer =
+        synchronized(lock = lock) {
+            val key = Triple(first = resolver, second = density, third = direction)
             val existing: TextMeasurer? = measurers.remove(key)
             if (existing != null) {
                 measurers[key] = existing
                 return@synchronized existing
             }
-            val created = TextMeasurer(resolver, density, direction, cacheSize = KEPT_TEXT_LAYOUTS)
+            val created =
+                TextMeasurer(
+                    defaultFontFamilyResolver = resolver,
+                    defaultDensity = density,
+                    defaultLayoutDirection = direction,
+                    cacheSize = KEPT_TEXT_LAYOUTS,
+                )
             if (measurers.size >= KEPT_TEXT_ENVIRONMENTS) {
                 val eldest: Triple<FontFamily.Resolver, Density, LayoutDirection> = measurers.keys.first()
                 measurers.remove(eldest)
@@ -45,7 +61,9 @@ internal class RenderTextMeasureCache : TextMeasureCache {
         }
 }
 
-internal class SharedProjectionBudget(private val maxBytes: Long) : ProjectionCacheBudget {
+internal class SharedProjectionBudget(
+    private val maxBytes: Long,
+) : ProjectionCacheBudget {
     private class RegisteredEvictor(
         val oldestUse: () -> Long,
         val evict: () -> Boolean,
@@ -58,10 +76,13 @@ internal class SharedProjectionBudget(private val maxBytes: Long) : ProjectionCa
     internal val retainedBytes: Long
         get() = locked { bytes }
 
-    override fun <T> locked(action: () -> T): T = synchronized(lock, action)
+    override fun <T> locked(action: () -> T): T = synchronized(lock = lock, block = action)
 
-    override fun register(oldestUse: () -> Long, evict: () -> Boolean) {
-        locked { evictors.add(RegisteredEvictor(oldestUse, evict)) }
+    override fun register(
+        oldestUse: () -> Long,
+        evict: () -> Boolean,
+    ) {
+        locked { evictors.add(element = RegisteredEvictor(oldestUse = oldestUse, evict = evict)) }
     }
 
     override fun nextUse(): Long = ++use

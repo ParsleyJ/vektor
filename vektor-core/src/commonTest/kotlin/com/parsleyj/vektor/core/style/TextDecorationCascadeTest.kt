@@ -33,58 +33,83 @@ class TextDecorationCascadeTest {
     @Test
     fun `a text without decoration around it has none`() {
         val style = cascadedText(around = Style(), own = Style())
-        assertEquals(TextDecoration.NONE, ResolvedStyle(style).textDecoration)
-        assertEquals(ResolvedTextDecoration.NONE, linesOf(Style.INITIAL, Style()))
+        assertEquals(expected = TextDecoration.NONE, actual = ResolvedStyle(style = style).textDecoration)
+        assertEquals(expected = ResolvedTextDecoration.NONE, actual = linesOf(text = Style.INITIAL, part = Style()))
     }
 
     @Test
     fun `a text has the line of the element around it`() {
-        assertEquals(UNDERLINE, cascadedText(around = Style(textDecoration = UNDERLINE), own = Style()).textDecoration?.copy())
+        assertEquals(
+            expected = UNDERLINE,
+            actual = cascadedText(around = Style(textDecoration = UNDERLINE), own = Style()).textDecoration?.copy(),
+        )
     }
 
     @Test
     fun `the lines of a text join those of the element around it`() {
         val style = cascadedText(around = Style(textDecoration = UNDERLINE), own = Style(textDecoration = LINE_THROUGH))
-        assertEquals(UNDERLINE.copy(lineThrough = true), style.textDecoration?.copy())
+        assertEquals(expected = UNDERLINE.copy(lineThrough = true), actual = style.textDecoration?.copy())
     }
 
     @Test
     fun `a second cascade changes nothing`() {
         val doc =
             document(
-                around = Style(textDecoration = UNDERLINE, fill = Paint.Solid(RED)),
-                own = Style(textDecoration = LINE_THROUGH, fill = Paint.Solid(BLUE)),
+                around = Style(textDecoration = UNDERLINE, fill = Paint.Solid(color = RED)),
+                own = Style(textDecoration = LINE_THROUGH, fill = Paint.Solid(color = BLUE)),
             )
-        val once = cascade(doc, NoopIssueSink)
-        assertEquals(once, cascade(once, NoopIssueSink))
+        val once = cascade(doc = doc, onIssue = NoopIssueSink)
+        assertEquals(expected = once, actual = cascade(doc = once, onIssue = NoopIssueSink))
     }
 
     @Test
     fun `a part of a text has its own line`() {
-        val lines = linesOf(Style.INITIAL, Style(textDecoration = LINE_THROUGH, fill = Paint.Solid(BLUE)))
-        assertEquals(ResolvedTextDecoration(underline = null, overline = null, lineThrough = line(BLUE)), lines)
+        val lines =
+            linesOf(text = Style.INITIAL, part = Style(textDecoration = LINE_THROUGH, fill = Paint.Solid(color = BLUE)))
+        assertEquals(
+            expected = ResolvedTextDecoration(underline = null, overline = null, lineThrough = line(color = BLUE)),
+            actual = lines,
+        )
     }
 
     @Test
     fun `a part of a text has the line of the text`() {
-        val lines = linesOf(Style(textDecoration = UNDERLINE, fill = Paint.Solid(RED)), Style(fill = Paint.Solid(BLUE)))
-        assertEquals(ResolvedTextDecoration(underline = line(RED), overline = null, lineThrough = null), lines)
+        val lines =
+            linesOf(
+                text = Style(textDecoration = UNDERLINE, fill = Paint.Solid(color = RED)),
+                part = Style(fill = Paint.Solid(color = BLUE)),
+            )
+        assertEquals(
+            expected = ResolvedTextDecoration(underline = line(color = RED), overline = null, lineThrough = null),
+            actual = lines,
+        )
     }
 
     @Test
     fun `the line of a part joins that of the text`() {
         val lines =
             linesOf(
-                Style(textDecoration = UNDERLINE, fill = Paint.Solid(RED)),
-                Style(textDecoration = LINE_THROUGH, fill = Paint.Solid(BLUE)),
+                text = Style(textDecoration = UNDERLINE, fill = Paint.Solid(color = RED)),
+                part = Style(textDecoration = LINE_THROUGH, fill = Paint.Solid(color = BLUE)),
             )
-        assertEquals(ResolvedTextDecoration(underline = line(RED), overline = null, lineThrough = line(BLUE)), lines)
+        assertEquals(
+            expected =
+                ResolvedTextDecoration(
+                    underline = line(color = RED),
+                    overline = null,
+                    lineThrough = line(color = BLUE),
+                ),
+            actual = lines,
+        )
     }
 
     private fun cascadedText(
         around: Style,
         own: Style,
-    ): Style = assertIs<SvgText>(cascade(document(around, own), NoopIssueSink).root.children.single()).style
+    ): Style =
+        assertIs<SvgText>(
+            value = cascade(doc = document(around = around, own = own), onIssue = NoopIssueSink).root.children.single(),
+        ).style
 
     private fun document(
         around: Style,
@@ -100,20 +125,26 @@ class TextDecorationCascadeTest {
         text: Style,
         part: Style,
     ): ResolvedTextDecoration {
-        val runs = persistentListOf(SvgTextRun.Tspan(style = part, runs = persistentListOf(SvgTextRun.Text("a"))))
+        val runs =
+            persistentListOf(SvgTextRun.Tspan(style = part, runs = persistentListOf(SvgTextRun.Text(content = "a"))))
         return TextFlattening
-            .flatten(runs, cascadedText(Style(), text), SvgDocument.placeholder(), NoopIssueSink)
-            .single()
+            .flatten(
+                runs = runs,
+                rootStyle = cascadedText(around = Style(), own = text),
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            ).single()
             .style
             .textDecoration
     }
 
-    private fun line(color: Color.Resolved): TextLinePaint = TextLinePaint(ResolvedPaint.Solid(color), stroke = null)
+    private fun line(color: Color.Resolved): TextLinePaint =
+        TextLinePaint(fill = ResolvedPaint.Solid(color = color), stroke = null)
 
     private companion object {
         private val UNDERLINE = TextDecoration(underline = true, overline = false, lineThrough = false)
         private val LINE_THROUGH = TextDecoration(underline = false, overline = false, lineThrough = true)
-        private val RED = Color.Resolved(1f, 0f, 0f, 1f)
-        private val BLUE = Color.Resolved(0f, 0f, 1f, 1f)
+        private val RED = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
+        private val BLUE = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)
     }
 }

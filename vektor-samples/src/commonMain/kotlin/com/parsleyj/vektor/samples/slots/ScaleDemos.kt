@@ -38,7 +38,7 @@ private const val SCROLLER_BADGES: Int = 2
 private const val BADGE_SIZE: Float = 10f
 private const val BADGE_Y: Float = 90f
 private const val BADGE_SPACING: Float = 14f
-private val BadgeColor: Color = Color(0xFFE63946)
+private val BadgeColor: Color = Color(color = 0xFFE63946)
 
 private val PARITY_MODES: List<String> = listOf("Slots", "Flat", "Diff")
 private const val MODE_SLOTS: Int = 0
@@ -49,10 +49,12 @@ private const val BADGE_KEY_PREFIX: String = "badge"
 /** The same board drawn with slots and with the template's own fills, and the difference of the two. */
 @Composable
 internal fun ParityToggleDemo() {
-    var mode by remember { mutableIntStateOf(MODE_SLOTS) }
-    DemoColumn("Switch between Slots and Flat: nothing should change. Diff overlays them; it should be all black.") {
-        ChoiceRow(PARITY_MODES, mode) { mode = it }
-        Box(Modifier.boardFrame().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+    var mode by remember { mutableIntStateOf(value = MODE_SLOTS) }
+    DemoColumn(
+        caption = "Switch between Slots and Flat: nothing should change. Diff overlays them; it should be all black.",
+    ) {
+        ChoiceRow(options = PARITY_MODES, selected = mode) { mode = it }
+        Box(modifier = Modifier.boardFrame().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             if (mode == MODE_FLAT) {
                 Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize())
             } else {
@@ -68,15 +70,15 @@ internal fun ParityToggleDemo() {
 @Composable
 private fun SlottedBoard() {
     Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize()) {
-        TileSlots { tile -> TileFill(tile.color) }
+        TileSlots { tile -> TileFill(color = tile.color) }
     }
 }
 
 private fun Modifier.differenceBlend(): Modifier =
     drawWithContent {
         drawIntoCanvas { canvas ->
-            val bounds = ComposeRect(0f, 0f, size.width, size.height)
-            canvas.saveLayer(bounds, Paint().apply { blendMode = BlendMode.Difference })
+            val bounds = ComposeRect(left = 0f, top = 0f, right = size.width, bottom = size.height)
+            canvas.saveLayer(bounds = bounds, paint = Paint().apply { blendMode = BlendMode.Difference })
             drawContent()
             canvas.restore()
         }
@@ -90,16 +92,17 @@ private fun Modifier.differenceBlend(): Modifier =
 @Composable
 internal fun BoardScrollerDemo() {
     val pagerState = rememberPagerState(pageCount = { BOARD_COUNT })
-    val liveSlots = remember { mutableIntStateOf(0) }
-    var loadMillis by remember { mutableLongStateOf(0L) }
-    var loadedBoard by remember { mutableIntStateOf(0) }
+    val liveSlots = remember { mutableIntStateOf(value = 0) }
+    var loadMillis by remember { mutableLongStateOf(value = 0L) }
+    var loadedBoard by remember { mutableIntStateOf(value = 0) }
     DemoColumn(
-        "Flick through the boards and back: each has 8 slots, and the visible and prepared boards can both " +
-            "be composed. 'live slots' reads 8 or 16 at rest without climbing; heap stays flat where reported " +
-            "(not on iOS). Each board's load time is shown.",
+        caption =
+            "Flick through the boards and back: each has 8 slots, and the visible and prepared boards can both " +
+                "be composed. 'live slots' reads 8 or 16 at rest without climbing; heap stays flat where reported " +
+                "(not on iOS). Each board's load time is shown.",
     ) {
         HorizontalPager(state = pagerState, modifier = Modifier.boardFrame()) { board ->
-            ScrollerBoard(board, liveSlots) { millis ->
+            ScrollerBoard(board = board, liveSlots = liveSlots) { millis ->
                 loadMillis = millis
                 loadedBoard = board
             }
@@ -120,25 +123,35 @@ private fun ScrollerBoard(
     onLoaded: (Long) -> Unit,
 ) {
     val viewState = rememberVektorViewState()
-    LaunchedEffect(board) {
+    LaunchedEffect(key1 = board) {
         val start = withFrameNanos { it }
-        snapshotFlow { viewState.slotBounds(BOARD_TILES.first().id) }.first { bounds -> bounds != null }
+        snapshotFlow { viewState.slotBounds(key = BOARD_TILES.first().id) }.first { bounds -> bounds != null }
         val end = withFrameNanos { it }
         onLoaded((end - start) / NANOS_PER_MILLI)
     }
     Vektor(svg = REFERENCE_BOARD_SVG, modifier = Modifier.fillMaxSize(), viewState = viewState) {
         TileSlots { tile ->
-            CountLive(liveSlots)
-            TileFill(tile.color)
+            CountLive(counter = liveSlots)
+            TileFill(color = tile.color)
         }
-        repeat(SCROLLER_BADGES) { index ->
+        repeat(times = SCROLLER_BADGES) { index ->
             Slot(
                 key = "$BADGE_KEY_PREFIX$index",
                 placement = SlotPlacement.Top,
-                geometry = { SlotGeometry(Rect(BADGE_SPACING * index + BADGE_SIZE, BADGE_Y, BADGE_SIZE, BADGE_SIZE)) },
+                geometry = {
+                    SlotGeometry(
+                        box =
+                            Rect(
+                                x = BADGE_SPACING * index + BADGE_SIZE,
+                                y = BADGE_Y,
+                                width = BADGE_SIZE,
+                                height = BADGE_SIZE,
+                            ),
+                    )
+                },
             ) {
-                CountLive(liveSlots)
-                TileFill(BadgeColor)
+                CountLive(counter = liveSlots)
+                TileFill(color = BadgeColor)
             }
         }
     }

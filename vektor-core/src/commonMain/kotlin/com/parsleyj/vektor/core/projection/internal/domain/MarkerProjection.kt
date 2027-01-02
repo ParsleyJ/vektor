@@ -139,8 +139,14 @@ internal object MarkerProjection {
         resolvedStyle: ResolvedStyle,
         references: ReferenceResolution,
     ): List<SvgNode> =
-        expandTagged(references.doc, shapePath, resolvedStyle, references.visited, references.onIssue, references.viewportMemo)
-            .map { it.node }
+        expandTagged(
+            doc = references.doc,
+            shapePath = shapePath,
+            resolvedStyle = resolvedStyle,
+            visited = references.visited,
+            onIssue = references.onIssue,
+            viewportMemo = references.viewportMemo,
+        ).map { it.node }
 
     /**
      * Like [expand] but returns each synthetic `<g>` as a [MarkerInstance] —
@@ -160,7 +166,7 @@ internal object MarkerProjection {
         resolvedStyle: ResolvedStyle,
         visited: Set<String>,
         onIssue: IssueSink,
-        viewportMemo: ViewportLookup = ViewportMemo(doc),
+        viewportMemo: ViewportLookup = ViewportMemo(doc = doc),
     ): List<MarkerInstance> {
         val vertices = shapePath.markerVertices()
         if (vertices.isEmpty()) {
@@ -170,32 +176,33 @@ internal object MarkerProjection {
         val result = mutableListOf<MarkerInstance>()
 
         // Build the list of (placement, markerId) pairs that have a non-null id.
-        val placements = buildMarkerPlacementPairs(resolvedStyle)
+        val placements = buildMarkerPlacementPairs(resolvedStyle = resolvedStyle)
 
         for (entry in placements) {
             val placement = entry.first
             val markerId = entry.second
-            val placementVertices = selectVerticesForPlacement(vertices, placement)
+            val placementVertices = selectVerticesForPlacement(vertices = vertices, placement = placement)
             if (placementVertices.isEmpty()) {
                 continue
             }
             if (markerId in visited) {
                 onIssue.report(
-                    SvgIssue(
-                        Severity.Error,
-                        "marker cycle detected: '${markerId.issueValue()}' is already on the resolution chain; dropping placement",
-                        source = null,
-                    ),
+                    issue =
+                        SvgIssue(
+                            severity = Severity.Error,
+                            message = "marker cycle detected: '${markerId.issueValue()}' is already on the resolution chain; dropping placement",
+                            source = null,
+                        ),
                 )
                 continue
             }
 
-            val marker = doc.markerById(markerId)
+            val marker = doc.markerById(svgId = markerId)
             if (marker == null) {
-                onIssue.reportMissing(propertyOf(placement), markerId)
+                onIssue.reportMissing(property = propertyOf(placement = placement), id = markerId)
                 continue
             }
-            val around = viewportMemo.around(marker.nodeId)
+            val around = viewportMemo.around(nodeId = marker.nodeId)
 
             // Resolve marker geometry lengths against the viewport around the marker. em/ex lengths
             // resolve against the <marker> element's own cascaded font-size — the
@@ -204,10 +211,10 @@ internal object MarkerProjection {
             val markerFontSize = marker.style.resolved().fontSize
             val viewportCtxW = LengthContext(viewportRefLength = around?.width ?: 0f, fontSize = markerFontSize)
             val viewportCtxH = LengthContext(viewportRefLength = around?.height ?: 0f, fontSize = markerFontSize)
-            val refX = marker.refX.resolve(viewportCtxW)
-            val refY = marker.refY.resolve(viewportCtxH)
-            val markerWidth = marker.markerWidth.resolve(viewportCtxW)
-            val markerHeight = marker.markerHeight.resolve(viewportCtxH)
+            val refX = marker.refX.resolve(ctx = viewportCtxW)
+            val refY = marker.refY.resolve(ctx = viewportCtxH)
+            val markerWidth = marker.markerWidth.resolve(ctx = viewportCtxW)
+            val markerHeight = marker.markerHeight.resolve(ctx = viewportCtxH)
 
             // markerWidth/Height <= 0 → emit nothing for this marker.
             if (markerWidth <= 0f || markerHeight <= 0f) {
@@ -227,9 +234,9 @@ internal object MarkerProjection {
             val fitAffine: Affine? =
                 viewBox?.let {
                     viewBoxFit(
-                        it,
-                        Size(markerWidth, markerHeight),
-                        marker.preserveAspectRatio,
+                        viewBox = it,
+                        canvas = Size(width = markerWidth, height = markerHeight),
+                        par = marker.preserveAspectRatio,
                     )
                 }
 
@@ -263,11 +270,16 @@ internal object MarkerProjection {
                     Overflow.HIDDEN,
                     Overflow.AUTO,
                     Overflow.SCROLL,
-                    -> viewportClipBoxInContentSpace(markerWidth, markerHeight, fitAffine)
+                    ->
+                        viewportClipBoxInContentSpace(
+                            markerWidth = markerWidth,
+                            markerHeight = markerHeight,
+                            fitAffine = fitAffine,
+                        )
                 }
 
             for (vertex in placementVertices) {
-                val angleDeg = orientAngleDegrees(vertex, placement, marker.orient)
+                val angleDeg = orientAngleDegrees(vertex = vertex, placement = placement, orient = marker.orient)
                 val angleRad = angleDeg * (PI / DEGREES_PER_HALF_TURN).toFloat()
 
                 // Build the outer CTM: translate(vertex.point) · rotate(angle) · scale(unitsScale)
@@ -286,16 +298,16 @@ internal object MarkerProjection {
                         // Placing it right of fitAffine instead leaves the anchor at
                         // (refX·sx·(1-sx), refY·sy·(1-sy)), an offset that grows with the
                         // markerUnits scale — visible as arrowheads drifting off the vertices.
-                        Affine.translate(vertex.point.x, vertex.point.y) *
-                            Affine.rotate(angleRad) *
-                            Affine.scale(unitsScale, unitsScale) *
-                            Affine.translate(-refX * sx, -refY * sy) *
+                        Affine.translate(tx = vertex.point.x, ty = vertex.point.y) *
+                            Affine.rotate(radians = angleRad) *
+                            Affine.scale(sx = unitsScale, sy = unitsScale) *
+                            Affine.translate(tx = -refX * sx, ty = -refY * sy) *
                             fitAffine
                     } else {
-                        Affine.translate(vertex.point.x, vertex.point.y) *
-                            Affine.rotate(angleRad) *
-                            Affine.scale(unitsScale, unitsScale) *
-                            Affine.translate(-refX, -refY)
+                        Affine.translate(tx = vertex.point.x, ty = vertex.point.y) *
+                            Affine.rotate(radians = angleRad) *
+                            Affine.scale(sx = unitsScale, sy = unitsScale) *
+                            Affine.translate(tx = -refX, ty = -refY)
                     }
 
                 // Re-identify children — fresh NodeIds per vertex instance —
@@ -306,7 +318,7 @@ internal object MarkerProjection {
                     marker.children
                         .map {
                             substituteContextPaint(
-                                reidentNode(it),
+                                node = reidentNode(node = it),
                                 contextFill = resolvedStyle.fill,
                                 contextStroke = resolvedStyle.stroke,
                             )
@@ -319,7 +331,15 @@ internal object MarkerProjection {
                         style = Style(),
                         transform = outerCtm,
                     )
-                result.add(MarkerInstance(instance, markerId, clipBox, around))
+                result.add(
+                    element =
+                        MarkerInstance(
+                            node = instance,
+                            markerId = markerId,
+                            clipBox = clipBox,
+                            viewport = around,
+                        ),
+                )
             }
         }
 
@@ -350,7 +370,7 @@ private fun viewportClipBoxInContentSpace(
     fitAffine: Affine?,
 ): Rect {
     if (fitAffine == null || fitAffine.a == 0f || fitAffine.d == 0f) {
-        return Rect(0f, 0f, markerWidth, markerHeight)
+        return Rect(x = 0f, y = 0f, width = markerWidth, height = markerHeight)
     }
     return Rect(
         x = (0f - fitAffine.e) / fitAffine.a,
@@ -370,9 +390,9 @@ private fun viewportClipBoxInContentSpace(
  */
 private fun buildMarkerPlacementPairs(resolvedStyle: ResolvedStyle): List<Pair<MarkerPlacement, String>> =
     buildList {
-        resolvedStyle.markerStart?.ifEmpty { null }?.let { add(MarkerPlacement.START to it) }
-        resolvedStyle.markerMid?.ifEmpty { null }?.let { add(MarkerPlacement.MID to it) }
-        resolvedStyle.markerEnd?.ifEmpty { null }?.let { add(MarkerPlacement.END to it) }
+        resolvedStyle.markerStart?.ifEmpty { null }?.let { add(element = MarkerPlacement.START to it) }
+        resolvedStyle.markerMid?.ifEmpty { null }?.let { add(element = MarkerPlacement.MID to it) }
+        resolvedStyle.markerEnd?.ifEmpty { null }?.let { add(element = MarkerPlacement.END to it) }
     }
 
 /**
@@ -391,16 +411,16 @@ private fun selectVerticesForPlacement(
 ): List<MarkerVertex> =
     when (placement) {
         MarkerPlacement.START -> {
-            listOf(vertices.first())
+            listOf(element = vertices.first())
         }
 
         MarkerPlacement.END -> {
-            listOf(vertices.last())
+            listOf(element = vertices.last())
         }
 
         MarkerPlacement.MID -> {
             if (vertices.size > 2) {
-                vertices.subList(1, vertices.size - 1)
+                vertices.subList(fromIndex = 1, toIndex = vertices.size - 1)
             } else {
                 emptyList()
             }

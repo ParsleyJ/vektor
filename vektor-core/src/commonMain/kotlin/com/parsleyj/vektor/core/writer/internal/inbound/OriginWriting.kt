@@ -38,8 +38,8 @@ internal fun originInMatrix(
 ): SvgNode =
     when (node) {
         is SvgG, is SvgUse, is SvgGraphic -> {
-            if (originIsKnown(node, viewport)) {
-                node.withFoldedOrigin(viewport)
+            if (originIsKnown(node = node, viewport = viewport)) {
+                node.withFoldedOrigin(viewport = viewport)
             } else {
                 node
             }
@@ -58,12 +58,12 @@ internal fun originInMatrix(
  * transform of a root without one acts around the point 0,0.
  */
 internal fun withStatedOrigin(root: SvgSvg): SvgSvg =
-    if (root.style.transformOrigin != null || isTranslation(root.transform)) {
+    if (root.style.transformOrigin != null || isTranslation(a = root.transform)) {
         root
     } else {
-        val x = OriginComponent.Len(Length(0f - (root.viewBox?.x ?: 0f), LengthUnit.USER))
-        val y = OriginComponent.Len(Length(0f - (root.viewBox?.y ?: 0f), LengthUnit.USER))
-        root.copy(style = root.style.copy(transformOrigin = TransformOrigin(x, y)))
+        val x = OriginComponent.Len(length = Length(value = 0f - (root.viewBox?.x ?: 0f), unit = LengthUnit.USER))
+        val y = OriginComponent.Len(length = Length(value = 0f - (root.viewBox?.y ?: 0f), unit = LengthUnit.USER))
+        root.copy(style = root.style.copy(transformOrigin = TransformOrigin(x = x, y = y)))
     }
 
 /** Whether the origin of [node] moves its drawing by an amount that is known for an element in [viewport]. */
@@ -71,7 +71,12 @@ private fun originIsKnown(
     node: SvgStylable,
     viewport: Size?,
 ): Boolean =
-    node.style.transformOrigin?.let { !isTranslation(node.transform) && isKnown(it.x, viewport) && isKnown(it.y, viewport) } ?: false
+    node.style.transformOrigin?.let {
+        !isTranslation(a = node.transform) &&
+            isKnown(component = it.x, viewport = viewport) &&
+            isKnown(component = it.y, viewport = viewport)
+    }
+        ?: false
 
 private fun isKnown(
     component: OriginComponent,
@@ -94,10 +99,11 @@ private fun isKnown(
         }
     }
 
-internal fun transformOrigin(o: TransformOrigin): String = "${originComponent(o.x)} ${originComponent(o.y)}"
+internal fun transformOrigin(o: TransformOrigin): String =
+    "${originComponent(component = o.x)} ${originComponent(component = o.y)}"
 
 private fun originComponent(component: OriginComponent): String =
     when (component) {
-        is OriginComponent.Percent -> percent(component.fraction)
-        is OriginComponent.Len -> length(component.length)
+        is OriginComponent.Percent -> percent(fraction = component.fraction)
+        is OriginComponent.Len -> length(l = component.length)
     }

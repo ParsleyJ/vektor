@@ -25,38 +25,61 @@ import kotlin.test.assertSame
 class FilterColorCascadeTest {
     @Test
     fun `a filter takes the color of the elements around it`() {
-        val out = cascade(filterInGroup(Style(color = TestColors.RED), coloured(Color.CurrentColor)))
-        assertEquals(coloured(TestColors.RED), assertIs<SvgFilter>(out.node("f")).primitives)
+        val out =
+            cascade(
+                doc =
+                    filterInGroup(
+                        style = Style(color = TestColors.RED),
+                        primitives = coloured(color = Color.CurrentColor),
+                    ),
+            )
+        assertEquals(
+            expected = coloured(color = TestColors.RED),
+            actual = assertIs<SvgFilter>(value = out.node(svgId = "f")).primitives,
+        )
     }
 
     @Test
     fun `a filter with no color in scope takes the initial black`() {
-        val out = cascade(filterInGroup(Style(), coloured(Color.CurrentColor)))
-        assertEquals(coloured(TestColors.BLACK), assertIs<SvgFilter>(out.node("f")).primitives)
+        val out = cascade(doc = filterInGroup(style = Style(), primitives = coloured(color = Color.CurrentColor)))
+        assertEquals(
+            expected = coloured(color = TestColors.BLACK),
+            actual = assertIs<SvgFilter>(value = out.node(svgId = "f")).primitives,
+        )
     }
 
     @Test
     fun `a filter with finished colours is preserved as the same instance`() {
-        val doc = filterInGroup(Style(color = TestColors.RED), coloured(TestColors.BLUE))
-        assertSame(doc.node("f"), cascade(doc).node("f"))
+        val doc = filterInGroup(style = Style(color = TestColors.RED), primitives = coloured(color = TestColors.BLUE))
+        assertSame(expected = doc.node(svgId = "f"), actual = cascade(doc = doc).node(svgId = "f"))
     }
 
     @Test
     fun `one filter function for two elements takes the color of each`() {
-        val shared = Style(filter = FilterValue.Inline(coloured(Color.CurrentColor)))
+        val shared = Style(filter = FilterValue.Inline(primitives = coloured(color = Color.CurrentColor)))
         val out =
             cascade(
-                svgDoc(viewBox = Rect(0f, 0f, 10f, 10f), style = Style(color = TestColors.RED)) {
-                    circle(cx = 5f, cy = 5f, r = 4f, id = "inherits", style = shared)
-                    circle(cx = 5f, cy = 5f, r = 4f, id = "own", style = shared.copy(color = TestColors.BLUE))
-                },
+                doc =
+                    svgDoc(
+                        viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                        style = Style(color = TestColors.RED),
+                    ) {
+                        circle(cx = 5f, cy = 5f, r = 4f, id = "inherits", style = shared)
+                        circle(cx = 5f, cy = 5f, r = 4f, id = "own", style = shared.copy(color = TestColors.BLUE))
+                    },
             )
-        assertEquals(FilterValue.Inline(coloured(TestColors.RED)), assertIs<SvgCircle>(out.node("inherits")).style.filter)
-        assertEquals(FilterValue.Inline(coloured(TestColors.BLUE)), assertIs<SvgCircle>(out.node("own")).style.filter)
+        assertEquals(
+            expected = FilterValue.Inline(primitives = coloured(color = TestColors.RED)),
+            actual = assertIs<SvgCircle>(value = out.node(svgId = "inherits")).style.filter,
+        )
+        assertEquals(
+            expected = FilterValue.Inline(primitives = coloured(color = TestColors.BLUE)),
+            actual = assertIs<SvgCircle>(value = out.node(svgId = "own")).style.filter,
+        )
     }
 }
 
-private fun cascade(doc: SvgDocument): SvgDocument = InheritingCascadeStyle()(doc, NoopIssueSink)
+private fun cascade(doc: SvgDocument): SvgDocument = InheritingCascadeStyle()(doc = doc, onIssue = NoopIssueSink)
 
 /** The four primitives that have a colour, in [color], and one that has none. */
 private fun coloured(color: Color): ImmutableList<FilterPrimitive> =
@@ -78,7 +101,7 @@ private fun filterInGroup(
     style: Style,
     primitives: ImmutableList<FilterPrimitive>,
 ): SvgDocument =
-    svgDoc(viewBox = Rect(0f, 0f, 10f, 10f)) {
+    svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f)) {
         g(style = style) {
             filter(id = "f", primitives = primitives)
         }

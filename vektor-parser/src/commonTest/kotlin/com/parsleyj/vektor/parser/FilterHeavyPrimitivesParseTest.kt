@@ -24,17 +24,18 @@ class FilterHeavyPrimitivesParseTest {
         runTest {
             val p =
                 assertIs<FilterPrimitive.DiffuseLighting>(
-                    firstPrimitive(
-                        """<feDiffuseLighting surfaceScale="2" diffuseConstant="1.5" lighting-color="seagreen">
+                    value =
+                        firstPrimitive(
+                            inner = """<feDiffuseLighting surfaceScale="2" diffuseConstant="1.5" lighting-color="seagreen">
                             <feDistantLight azimuth="45" elevation="30"/>
                         </feDiffuseLighting>""",
-                    ),
+                        ),
                 )
-            assertEquals(2f, p.surfaceScale)
-            assertEquals(1.5f, p.diffuseConstant)
-            val light = assertIs<LightSource.Distant>(p.light)
-            assertEquals(45f, light.azimuth)
-            assertEquals(30f, light.elevation)
+            assertEquals(expected = 2f, actual = p.surfaceScale)
+            assertEquals(expected = 1.5f, actual = p.diffuseConstant)
+            val light = assertIs<LightSource.Distant>(value = p.light)
+            assertEquals(expected = 45f, actual = light.azimuth)
+            assertEquals(expected = 30f, actual = light.elevation)
         }
 
     @Test
@@ -42,17 +43,22 @@ class FilterHeavyPrimitivesParseTest {
         runTest {
             val p =
                 assertIs<FilterPrimitive.SpecularLighting>(
-                    firstPrimitive(
-                        """<feSpecularLighting specularConstant="0.8" specularExponent="20">
+                    value =
+                        firstPrimitive(
+                            inner = """<feSpecularLighting specularConstant="0.8" specularExponent="20">
                             <fePointLight x="10" y="20" z="30"/>
                         </feSpecularLighting>""",
-                    ),
+                        ),
                 )
-            assertEquals(0.8f, p.specularConstant)
-            assertEquals(20f, p.specularExponent)
-            assertEquals(Color.Resolved(1f, 1f, 1f, 1f), p.lightingColor, "lighting-color initial is white")
-            val light = assertIs<LightSource.Point>(p.light)
-            assertEquals(30f, light.z)
+            assertEquals(expected = 0.8f, actual = p.specularConstant)
+            assertEquals(expected = 20f, actual = p.specularExponent)
+            assertEquals(
+                expected = Color.Resolved(r = 1f, g = 1f, b = 1f, a = 1f),
+                actual = p.lightingColor,
+                message = "lighting-color initial is white",
+            )
+            val light = assertIs<LightSource.Point>(value = p.light)
+            assertEquals(expected = 30f, actual = light.z)
         }
 
     @Test
@@ -60,9 +66,12 @@ class FilterHeavyPrimitivesParseTest {
         runTest {
             val p =
                 assertIs<FilterPrimitive.DiffuseLighting>(
-                    firstPrimitive("""<feDiffuseLighting surfaceScale="1"><title>no light</title></feDiffuseLighting>"""),
+                    value =
+                        firstPrimitive(
+                            inner = """<feDiffuseLighting surfaceScale="1"><title>no light</title></feDiffuseLighting>""",
+                        ),
                 )
-            assertNull(p.light, "title/desc children are not light sources")
+            assertNull(actual = p.light, message = "title/desc children are not light sources")
         }
 
     @Test
@@ -70,16 +79,17 @@ class FilterHeavyPrimitivesParseTest {
         runTest {
             val p =
                 assertIs<FilterPrimitive.SpecularLighting>(
-                    firstPrimitive(
-                        """<feSpecularLighting>
+                    value =
+                        firstPrimitive(
+                            inner = """<feSpecularLighting>
                             <feSpotLight x="1" y="2" z="3" pointsAtX="4" pointsAtY="5" pointsAtZ="6"
                                 specularExponent="2" limitingConeAngle="15"/>
                         </feSpecularLighting>""",
-                    ),
+                        ),
                 )
-            val light = assertIs<LightSource.Spot>(p.light)
-            assertEquals(4f, light.pointsAtX)
-            assertEquals(15f, light.limitingConeAngle)
+            val light = assertIs<LightSource.Spot>(value = p.light)
+            assertEquals(expected = 4f, actual = light.pointsAtX)
+            assertEquals(expected = 15f, actual = light.limitingConeAngle)
         }
 
     @Test
@@ -87,40 +97,48 @@ class FilterHeavyPrimitivesParseTest {
         runTest {
             val p =
                 assertIs<FilterPrimitive.Turbulence>(
-                    firstPrimitive(
-                        """<feTurbulence baseFrequency="0.05 0.01" numOctaves="3" seed="7" type="fractalNoise" stitchTiles="stitch"/>""",
-                    ),
+                    value =
+                        firstPrimitive(
+                            inner = """<feTurbulence baseFrequency="0.05 0.01" numOctaves="3" seed="7" type="fractalNoise" stitchTiles="stitch"/>""",
+                        ),
                 )
-            assertEquals(0.05f, p.baseFrequencyX)
-            assertEquals(0.01f, p.baseFrequencyY)
-            assertEquals(3, p.numOctaves)
-            assertEquals(7f, p.seed)
-            assertTrue(p.fractalNoise)
-            assertTrue(p.stitchTiles)
+            assertEquals(expected = 0.05f, actual = p.baseFrequencyX)
+            assertEquals(expected = 0.01f, actual = p.baseFrequencyY)
+            assertEquals(expected = 3, actual = p.numOctaves)
+            assertEquals(expected = 7f, actual = p.seed)
+            assertTrue(actual = p.fractalNoise)
+            assertTrue(actual = p.stitchTiles)
         }
 
     @Test
     fun `feTurbulence single baseFrequency mirrors to both axes`() =
         runTest {
-            val p = assertIs<FilterPrimitive.Turbulence>(firstPrimitive("""<feTurbulence baseFrequency="0.2"/>"""))
-            assertEquals(0.2f, p.baseFrequencyX)
-            assertEquals(0.2f, p.baseFrequencyY)
+            val p =
+                assertIs<FilterPrimitive.Turbulence>(
+                    value = firstPrimitive(inner = """<feTurbulence baseFrequency="0.2"/>"""),
+                )
+            assertEquals(expected = 0.2f, actual = p.baseFrequencyX)
+            assertEquals(expected = 0.2f, actual = p.baseFrequencyY)
         }
 
     @Test
     fun `feImage keeps the href verbatim and unresolved`() =
         runTest {
-            val p = assertIs<FilterPrimitive.Image>(firstPrimitive("""<feImage href="#frag" x="5"/>"""))
-            assertEquals("#frag", p.href)
-            assertIs<ImageRef.Unresolved>(p.image)
-            assertEquals(5f, p.subregion?.x?.value)
+            val p = assertIs<FilterPrimitive.Image>(value = firstPrimitive(inner = """<feImage href="#frag" x="5"/>"""))
+            assertEquals(expected = "#frag", actual = p.href)
+            assertIs<ImageRef.Unresolved>(value = p.image)
+            assertEquals(expected = 5f, actual = p.subregion?.x?.value)
         }
 
     @Test
     fun `feImage without href stays as a disabled primitive`() =
         runTest {
-            val p = assertIs<FilterPrimitive.Image>(firstPrimitive("""<feImage/>"""))
-            assertEquals("", p.href, "no-href feImage must survive as an empty-output primitive, not vanish")
+            val p = assertIs<FilterPrimitive.Image>(value = firstPrimitive(inner = """<feImage/>"""))
+            assertEquals(
+                expected = "",
+                actual = p.href,
+                message = "no-href feImage must survive as an empty-output primitive, not vanish",
+            )
         }
 
     @Test
@@ -128,29 +146,38 @@ class FilterHeavyPrimitivesParseTest {
         runTest {
             val linear =
                 assertIs<SvgFilter>(
-                    VektorParser
-                        .parse("""<svg><filter id="f"><feGaussianBlur stdDeviation="2"/></filter></svg>""")
-                        .doc.root.children
-                        .single(),
+                    value =
+                        VektorParser
+                            .parse(xml = """<svg><filter id="f"><feGaussianBlur stdDeviation="2"/></filter></svg>""")
+                            .doc.root.children
+                            .single(),
                 )
-            assertTrue(linear.colorInterpolationLinear, "absent attribute = the linearRGB SVG default")
+            assertTrue(
+                actual = linear.colorInterpolationLinear,
+                message = "absent attribute = the linearRGB SVG default",
+            )
             val srgb =
                 assertIs<SvgFilter>(
-                    VektorParser
-                        .parse(
-                            """<svg><filter id="f" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2"/></filter></svg>""",
-                        ).doc.root.children
-                        .single(),
+                    value =
+                        VektorParser
+                            .parse(
+                                xml = """<svg><filter id="f" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2"/></filter></svg>""",
+                            ).doc.root.children
+                            .single(),
                 )
-            assertTrue(!srgb.colorInterpolationLinear, "authored sRGB opts out of the linear working space")
+            assertTrue(
+                actual = !srgb.colorInterpolationLinear,
+                message = "authored sRGB opts out of the linear working space",
+            )
         }
 
     private suspend fun firstPrimitive(inner: String): FilterPrimitive {
-        val result = VektorParser.parse("""<svg><filter id="f">$inner</filter></svg>""")
+        val result = VektorParser.parse(xml = """<svg><filter id="f">$inner</filter></svg>""")
         val filter =
             assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
+                value =
+                    result.doc.root.children
+                        .single(),
             )
         return filter.primitives.single()
     }

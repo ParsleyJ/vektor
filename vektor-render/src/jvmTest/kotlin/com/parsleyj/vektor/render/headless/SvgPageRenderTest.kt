@@ -21,7 +21,7 @@ class SvgPageRenderTest {
     // render of "back" that still painted "front" would come out green.
     private val doc =
         parseDoc(
-            """<svg viewBox="0 0 64 64">
+            svg = """<svg viewBox="0 0 64 64">
                 <defs><linearGradient id="blue"><stop offset="0" stop-color="#0000ff"/></linearGradient></defs>
                 <svg data-page="back" id="page-back" width="32" height="32" viewBox="0 0 4 4">
                     <rect width="2" height="4" fill="#ff0000"/>
@@ -33,71 +33,100 @@ class SvgPageRenderTest {
 
     @Test
     fun `page looked up by id renders its own viewBox on its own canvas`() {
-        val px = RenderTestSupport.rasterizeToPixels(doc.page("page-back"), IntSize(32, 32))
-        assertRgb(Color.Red, px[4, 16])
-        assertRgb(Color.Blue, px[28, 16])
+        val px =
+            RenderTestSupport.rasterizeToPixels(
+                doc = doc.page(key = "page-back"),
+                size = IntSize(width = 32, height = 32),
+            )
+        assertRgb(expected = Color.Red, actual = px[4, 16])
+        assertRgb(expected = Color.Blue, actual = px[28, 16])
     }
 
     @Test
     fun `page by index renders only that page even where another page overlaps`() {
-        val px = RenderTestSupport.rasterizeToPixels(doc.page(0), IntSize(32, 32))
-        assertRgb(Color.Red, px[4, 16])
-        assertRgb(Color.Blue, px[28, 16])
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc.page(index = 0), size = IntSize(width = 32, height = 32))
+        assertRgb(expected = Color.Red, actual = px[4, 16])
+        assertRgb(expected = Color.Blue, actual = px[28, 16])
     }
 
     @Test
     fun `fill inherited from an ancestor group applies to the page`() {
         val themed =
             parseDoc(
-                """<svg viewBox="0 0 10 10"><g fill="#ff0000" opacity="0">
+                svg = """<svg viewBox="0 0 10 10"><g fill="#ff0000" opacity="0">
                     <svg data-page="a" width="10" height="10"><rect width="10" height="10"/></svg>
                 </g></svg>""",
             )
-        assertRgb(Color.Red, RenderTestSupport.rasterizeToPixels(themed.page("a"), IntSize(10, 10))[5, 5])
+        assertRgb(
+            expected = Color.Red,
+            actual =
+                RenderTestSupport.rasterizeToPixels(
+                    doc = themed.page(key = "a"),
+                    size = IntSize(width = 10, height = 10),
+                )[5, 5],
+        )
     }
 
     @Test
     fun `fill from a CSS class on an ancestor applies to the page`() {
         val themed =
             parseDoc(
-                """<svg viewBox="0 0 10 10"><style>.theme { fill: #0000ff }</style><g class="theme">
+                svg = """<svg viewBox="0 0 10 10"><style>.theme { fill: #0000ff }</style><g class="theme">
                     <svg data-page="a" width="10" height="10"><rect width="10" height="10"/></svg>
                 </g></svg>""",
             )
-        assertRgb(Color.Blue, RenderTestSupport.rasterizeToPixels(themed.page("a"), IntSize(10, 10))[5, 5])
+        assertRgb(
+            expected = Color.Blue,
+            actual =
+                RenderTestSupport.rasterizeToPixels(
+                    doc = themed.page(key = "a"),
+                    size = IntSize(width = 10, height = 10),
+                )[5, 5],
+        )
     }
 
     @Test
     fun `root inherited fill is kept and root opacity is dropped`() {
         val themed =
             parseDoc(
-                """<svg viewBox="0 0 10 10" fill="#ff0000" opacity="0">
+                svg = """<svg viewBox="0 0 10 10" fill="#ff0000" opacity="0">
                     <svg data-page="a" width="10" height="10"><rect width="10" height="10"/></svg>
                 </svg>""",
             )
-        assertRgb(Color.Red, RenderTestSupport.rasterizeToPixels(themed.page("a"), IntSize(10, 10))[5, 5])
+        assertRgb(
+            expected = Color.Red,
+            actual =
+                RenderTestSupport.rasterizeToPixels(
+                    doc = themed.page(key = "a"),
+                    size = IntSize(width = 10, height = 10),
+                )[5, 5],
+        )
     }
 
     @Test
     fun `nested svg appended from another document clips by its own rect`() {
         val a =
-            parseDoc("""<svg viewBox="0 0 40 40"><svg width="10" height="10"><rect width="40" height="40" fill="#ff0000"/></svg></svg>""")
+            parseDoc(
+                svg = """<svg viewBox="0 0 40 40"><svg width="10" height="10"><rect width="40" height="40" fill="#ff0000"/></svg></svg>""",
+            )
         val b =
-            parseDoc("""<svg viewBox="0 0 40 40"><svg width="20" height="20"><rect width="40" height="40" fill="#0000ff"/></svg></svg>""")
-        val merged = a.append(a.root.nodeId, b.root.children.single())
-        val px = RenderTestSupport.rasterizeToPixels(merged, IntSize(40, 40))
-        assertRgb(Color.Blue, px[15, 15])
-        assertRgb(Color.White, px[30, 30])
+            parseDoc(
+                svg = """<svg viewBox="0 0 40 40"><svg width="20" height="20"><rect width="40" height="40" fill="#0000ff"/></svg></svg>""",
+            )
+        val merged = a.append(parentId = a.root.nodeId, child = b.root.children.single())
+        val px = RenderTestSupport.rasterizeToPixels(doc = merged, size = IntSize(width = 40, height = 40))
+        assertRgb(expected = Color.Blue, actual = px[15, 15])
+        assertRgb(expected = Color.White, actual = px[30, 30])
     }
 }
 
-private fun parseDoc(svg: String): SvgDocument = runBlocking { VektorParser.parse(svg).doc }
+private fun parseDoc(svg: String): SvgDocument = runBlocking { VektorParser.parse(xml = svg).doc }
 
 private fun assertRgb(
     expected: Color,
     actual: Color,
 ) {
-    assertChannelClose(expected.red, actual.red)
-    assertChannelClose(expected.green, actual.green)
-    assertChannelClose(expected.blue, actual.blue)
+    assertChannelClose(expected = expected.red, actual = actual.red)
+    assertChannelClose(expected = expected.green, actual = actual.green)
+    assertChannelClose(expected = expected.blue, actual = actual.blue)
 }

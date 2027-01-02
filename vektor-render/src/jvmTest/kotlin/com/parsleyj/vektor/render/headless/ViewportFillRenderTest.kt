@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.render.headless.RenderTestSupport.DEFAULT_EPS
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -45,21 +45,21 @@ class ViewportFillRenderTest {
                         """<svg viewBox="0 0 64 64" viewport-fill="blue">""" +
                             """<circle cx="32" cy="32" r="8" fill="red"/>""" +
                             """</svg>""",
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                 )
             }.bitmap.toRasterPixelMap()
         val corner = pixels[5, 5]
         assertTrue(
-            corner.blue > 0.5f,
-            "viewport-fill=blue: corner pixel (5,5) must have high blue channel, got $corner",
+            actual = corner.blue > 0.5f,
+            message = "viewport-fill=blue: corner pixel (5,5) must have high blue channel, got $corner",
         )
         assertTrue(
-            corner.red < 0.2f,
-            "viewport-fill=blue: corner pixel (5,5) must have low red channel, got $corner",
+            actual = corner.red < 0.2f,
+            message = "viewport-fill=blue: corner pixel (5,5) must have low red channel, got $corner",
         )
         assertTrue(
-            corner.green < 0.2f,
-            "viewport-fill=blue: corner pixel (5,5) must have low green channel, got $corner",
+            actual = corner.green < 0.2f,
+            message = "viewport-fill=blue: corner pixel (5,5) must have low green channel, got $corner",
         )
     }
 }

@@ -88,7 +88,9 @@ public value class ResolvedStyle(
     public val strokeMiterLimit: Float get() = style.strokeMiterLimit ?: strokeMiterLimitProp.resolvedDefault
 
     /** Resolved `stroke-dasharray` (initial: empty). */
-    public val strokeDashArray: ImmutableList<Float> get() = style.strokeDashArray ?: strokeDashArrayProp.resolvedDefault
+    public val strokeDashArray: ImmutableList<Float> get() =
+        style.strokeDashArray
+            ?: strokeDashArrayProp.resolvedDefault
 
     /** Resolved `stroke-dashoffset` (initial: 0). */
     public val strokeDashOffset: Float get() = style.strokeDashOffset ?: strokeDashOffsetProp.resolvedDefault
@@ -163,7 +165,9 @@ public value class ResolvedStyle(
     public val paintOrder: ImmutableList<PaintOrderSlot> get() = style.paintOrder ?: paintOrderProp.resolvedDefault
 
     /** Resolved `color-interpolation` (initial: [ColorInterpolation.SRGB]). */
-    public val colorInterpolation: ColorInterpolation get() = style.colorInterpolation ?: colorInterpolationProp.resolvedDefault
+    public val colorInterpolation: ColorInterpolation get() =
+        style.colorInterpolation
+            ?: colorInterpolationProp.resolvedDefault
 
     /** Resolved `image-rendering` (initial: Smooth). */
     public val imageRendering: ImageRendering get() = style.imageRendering ?: imageRenderingProp.resolvedDefault
@@ -181,7 +185,9 @@ public value class ResolvedStyle(
     public val dominantBaseline: DominantBaseline get() = style.dominantBaseline ?: dominantBaselineProp.resolvedDefault
 
     /** Resolved `alignment-baseline` (initial: [AlignmentBaseline.BASELINE]). */
-    public val alignmentBaseline: AlignmentBaseline get() = style.alignmentBaseline ?: alignmentBaselineProp.resolvedDefault
+    public val alignmentBaseline: AlignmentBaseline get() =
+        style.alignmentBaseline
+            ?: alignmentBaselineProp.resolvedDefault
 
     /** Resolved `unicode-bidi` (initial: [UnicodeBidi.NORMAL] — default bidi participation). */
     public val unicodeBidi: UnicodeBidi get() = style.unicodeBidi ?: unicodeBidiProp.resolvedDefault

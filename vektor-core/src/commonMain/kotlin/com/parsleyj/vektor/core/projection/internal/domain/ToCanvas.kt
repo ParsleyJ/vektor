@@ -37,7 +37,7 @@ internal class RootFitToCanvas : ToCanvas {
     override fun invoke(
         tree: List<Renderable>,
         fit: Affine,
-    ): List<Renderable> = tree.map { it.withCtm(fit * it.ctm) }
+    ): List<Renderable> = tree.map { it.withCtm(ctm = fit * it.ctm) }
 }
 
 /**

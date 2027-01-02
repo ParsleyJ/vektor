@@ -30,15 +30,19 @@ class ViewBoxParseTest {
     @Test
     fun `malformed viewBox unsets the field and records exactly one warning naming the attribute`() =
         runTest {
-            val result = VektorParser.parse("""<svg viewBox="not numbers"><circle r="1"/></svg>""")
-            assertNull(result.doc.root.viewBox, "a malformed viewBox must fall back to null")
+            val result = VektorParser.parse(xml = """<svg viewBox="not numbers"><circle r="1"/></svg>""")
+            assertNull(actual = result.doc.root.viewBox, message = "a malformed viewBox must fall back to null")
             assertEquals(
-                1,
-                result.issues.count { it.severity == Severity.Warning && "viewBox" in it.message },
-                "exactly one viewBox warning expected; got ${result.issues}",
+                expected = 1,
+                actual = result.issues.count { it.severity == Severity.Warning && "viewBox" in it.message },
+                message = "exactly one viewBox warning expected; got ${result.issues}",
             )
             // The valid child must still parse: the read does not derail parsing.
-            assertEquals(1, result.doc.root.children.size, "child must still parse; got ${result.issues}")
+            assertEquals(
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "child must still parse; got ${result.issues}",
+            )
         }
 
     // ---- Pin set B: the new canonical phrasing ----
@@ -46,13 +50,14 @@ class ViewBoxParseTest {
     @Test
     fun `malformed viewBox warning uses the canonical treating-as-unset phrasing`() =
         runTest {
-            val result = VektorParser.parse("""<svg viewBox="not numbers"/>""")
+            val result = VektorParser.parse(xml = """<svg viewBox="not numbers"/>""")
             assertTrue(
-                result.issues.any {
-                    it.severity == Severity.Warning &&
-                        it.message == """could not parse viewBox="not numbers"; treating as unset"""
-                },
-                "expected the canonical readAttr phrasing for viewBox; got ${result.issues}",
+                actual =
+                    result.issues.any {
+                        it.severity == Severity.Warning &&
+                            it.message == """could not parse viewBox="not numbers"; treating as unset"""
+                    },
+                message = "expected the canonical readAttr phrasing for viewBox; got ${result.issues}",
             )
         }
 
@@ -61,11 +66,11 @@ class ViewBoxParseTest {
     @Test
     fun `viewBox inherit unsets the field without warning`() =
         runTest {
-            val result = VektorParser.parse("""<svg viewBox="inherit"/>""")
-            assertNull(result.doc.root.viewBox, "inherit must unset viewBox")
+            val result = VektorParser.parse(xml = """<svg viewBox="inherit"/>""")
+            assertNull(actual = result.doc.root.viewBox, message = "inherit must unset viewBox")
             assertTrue(
-                result.issues.none { it.severity == Severity.Warning },
-                "inherit is legal and must not warn; got ${result.issues}",
+                actual = result.issues.none { it.severity == Severity.Warning },
+                message = "inherit is legal and must not warn; got ${result.issues}",
             )
         }
 }

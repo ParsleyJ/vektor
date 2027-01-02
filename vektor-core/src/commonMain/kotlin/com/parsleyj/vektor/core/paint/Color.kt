@@ -68,18 +68,18 @@ public sealed interface Color {
             if (trimmed.isEmpty()) {
                 return null
             }
-            if (trimmed.equals(CURRENT_COLOR_KEYWORD, ignoreCase = true)) {
+            if (trimmed.equals(other = CURRENT_COLOR_KEYWORD, ignoreCase = true)) {
                 return CurrentColor
             }
-            if (trimmed.startsWith(HEX_COLOR_PREFIX)) {
-                return parseHex(trimmed)
+            if (trimmed.startsWith(prefix = HEX_COLOR_PREFIX)) {
+                return parseHex(s = trimmed)
             }
             val lower = trimmed.lowercase()
-            if (lower.startsWith(RGB_FUNCTION_PREFIX) || lower.startsWith(RGBA_FUNCTION_PREFIX)) {
-                return parseRgb(lower)
+            if (lower.startsWith(prefix = RGB_FUNCTION_PREFIX) || lower.startsWith(prefix = RGBA_FUNCTION_PREFIX)) {
+                return parseRgb(s = lower)
             }
-            if (lower.startsWith(HSL_FUNCTION_PREFIX) || lower.startsWith(HSLA_FUNCTION_PREFIX)) {
-                return parseHsl(lower)
+            if (lower.startsWith(prefix = HSL_FUNCTION_PREFIX) || lower.startsWith(prefix = HSLA_FUNCTION_PREFIX)) {
+                return parseHsl(s = lower)
             }
             return CssNamedColors.all[lower]
         }

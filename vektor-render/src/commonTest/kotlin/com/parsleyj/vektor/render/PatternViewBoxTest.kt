@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.Severity
@@ -34,10 +34,14 @@ class PatternViewBoxTest {
                         "0 0 100 100" -> """<rect width="50" height="100" fill="red"/>"""
                         else -> """<rect x="10" y="20" width="50" height="100" fill="red"/>"""
                     }
-                val pixels = drawPattern("""patternUnits="userSpaceOnUse" width="40" height="40" viewBox="$box" """, rect)
-                assertEquals(Color.Red, pixels[10, 20], box)
-                assertEquals(Color.Transparent, pixels[30, 20], box)
-                assertEquals(Color.Red, pixels[50, 20], box)
+                val pixels =
+                    drawPattern(
+                        attributes = """patternUnits="userSpaceOnUse" width="40" height="40" viewBox="$box" """,
+                        tile = rect,
+                    )
+                assertEquals(expected = Color.Red, actual = pixels[10, 20], message = box)
+                assertEquals(expected = Color.Transparent, actual = pixels[30, 20], message = box)
+                assertEquals(expected = Color.Red, actual = pixels[50, 20], message = box)
             }
         }
 
@@ -47,15 +51,15 @@ class PatternViewBoxTest {
         runTest {
             val rect = """<rect width="10" height="10" fill="red"/>"""
             val common = """patternUnits="userSpaceOnUse" width="40" height="20" viewBox="0 0 10 10""""
-            val meet = drawPattern(common, rect)
-            assertEquals(Color.Transparent, meet[5, 10])
-            assertEquals(Color.Red, meet[20, 10])
-            val slice = drawPattern("""$common preserveAspectRatio="xMidYMid slice"""", rect)
-            assertEquals(Color.Red, slice[5, 10])
-            assertEquals(Color.Red, slice[35, 10])
-            val none = drawPattern("""$common preserveAspectRatio="none"""", rect)
-            assertEquals(Color.Red, none[5, 10])
-            assertEquals(Color.Red, none[35, 10])
+            val meet = drawPattern(attributes = common, tile = rect)
+            assertEquals(expected = Color.Transparent, actual = meet[5, 10])
+            assertEquals(expected = Color.Red, actual = meet[20, 10])
+            val slice = drawPattern(attributes = """$common preserveAspectRatio="xMidYMid slice"""", tile = rect)
+            assertEquals(expected = Color.Red, actual = slice[5, 10])
+            assertEquals(expected = Color.Red, actual = slice[35, 10])
+            val none = drawPattern(attributes = """$common preserveAspectRatio="none"""", tile = rect)
+            assertEquals(expected = Color.Red, actual = none[5, 10])
+            assertEquals(expected = Color.Red, actual = none[35, 10])
         }
 
     @Test
@@ -67,8 +71,8 @@ class PatternViewBoxTest {
                     val par = "x${horizontal}Y$vertical meet"
                     val wide =
                         drawPattern(
-                            """patternUnits="userSpaceOnUse" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="$par"""",
-                            rect,
+                            attributes = """patternUnits="userSpaceOnUse" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="$par"""",
+                            tile = rect,
                         )
                     val x =
                         when (horizontal) {
@@ -76,13 +80,21 @@ class PatternViewBoxTest {
                             "Mid" -> 15
                             else -> 25
                         }
-                    assertEquals(Color.Red, wide[x, 10], par)
-                    assertEquals(expectedColor(horizontal == "Min"), wide[5, 10], par)
-                    assertEquals(expectedColor(horizontal == "Max"), wide[35, 10], par)
+                    assertEquals(expected = Color.Red, actual = wide[x, 10], message = par)
+                    assertEquals(
+                        expected = expectedColor(isRed = horizontal == "Min"),
+                        actual = wide[5, 10],
+                        message = par,
+                    )
+                    assertEquals(
+                        expected = expectedColor(isRed = horizontal == "Max"),
+                        actual = wide[35, 10],
+                        message = par,
+                    )
                     val tall =
                         drawPattern(
-                            """patternUnits="userSpaceOnUse" width="20" height="40" viewBox="0 0 10 10" preserveAspectRatio="$par"""",
-                            rect,
+                            attributes = """patternUnits="userSpaceOnUse" width="20" height="40" viewBox="0 0 10 10" preserveAspectRatio="$par"""",
+                            tile = rect,
                         )
                     val y =
                         when (vertical) {
@@ -90,9 +102,17 @@ class PatternViewBoxTest {
                             "Mid" -> 15
                             else -> 25
                         }
-                    assertEquals(Color.Red, tall[10, y], par)
-                    assertEquals(expectedColor(vertical == "Min"), tall[10, 5], par)
-                    assertEquals(expectedColor(vertical == "Max"), tall[10, 35], par)
+                    assertEquals(expected = Color.Red, actual = tall[10, y], message = par)
+                    assertEquals(
+                        expected = expectedColor(isRed = vertical == "Min"),
+                        actual = tall[10, 5],
+                        message = par,
+                    )
+                    assertEquals(
+                        expected = expectedColor(isRed = vertical == "Max"),
+                        actual = tall[10, 35],
+                        message = par,
+                    )
                 }
             }
         }
@@ -103,18 +123,18 @@ class PatternViewBoxTest {
             val rect = """<rect width="2" height="10" fill="red"/>"""
             val slice =
                 drawPattern(
-                    """patternUnits="userSpaceOnUse" width="20" height="40" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid slice"""",
-                    rect,
+                    attributes = """patternUnits="userSpaceOnUse" width="20" height="40" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid slice"""",
+                    tile = rect,
                 )
-            assertEquals(Color.Transparent, slice[1, 20])
+            assertEquals(expected = Color.Transparent, actual = slice[1, 20])
             val transformed =
                 drawPattern(
-                    """patternUnits="userSpaceOnUse" width="20" height="20" viewBox="0 0 10 10" patternTransform="scale(2)"""",
-                    """<rect width="5" height="10" fill="red"/>""",
+                    attributes = """patternUnits="userSpaceOnUse" width="20" height="20" viewBox="0 0 10 10" patternTransform="scale(2)"""",
+                    tile = """<rect width="5" height="10" fill="red"/>""",
                 )
-            assertEquals(Color.Red, transformed[10, 20])
-            assertEquals(Color.Transparent, transformed[30, 20])
-            assertEquals(Color.Red, transformed[50, 20])
+            assertEquals(expected = Color.Red, actual = transformed[10, 20])
+            assertEquals(expected = Color.Transparent, actual = transformed[30, 20])
+            assertEquals(expected = Color.Red, actual = transformed[50, 20])
         }
 
     @Test
@@ -122,10 +142,10 @@ class PatternViewBoxTest {
         runTest {
             val pixels =
                 drawPattern(
-                    """patternUnits="userSpaceOnUse" width="40" height="40" viewBox="0 0 10 10"""",
-                    """<rect width="50%" height="100%" fill="red"/>""",
+                    attributes = """patternUnits="userSpaceOnUse" width="40" height="40" viewBox="0 0 10 10"""",
+                    tile = """<rect width="50%" height="100%" fill="red"/>""",
                 )
-            assertEquals(Color.Red, pixels[30, 20])
+            assertEquals(expected = Color.Red, actual = pixels[30, 20])
         }
 
     @Test
@@ -133,11 +153,11 @@ class PatternViewBoxTest {
         runTest {
             val pixels =
                 drawPattern(
-                    """patternUnits="userSpaceOnUse" width="40" height="20" viewBox="0 0 40 20"""",
-                    """<rect x="5" y="5" width="10" height="10" fill="red" transform="rotate(90)" transform-origin="25% 50%"/>""",
+                    attributes = """patternUnits="userSpaceOnUse" width="40" height="20" viewBox="0 0 40 20"""",
+                    tile = """<rect x="5" y="5" width="10" height="10" fill="red" transform="rotate(90)" transform-origin="25% 50%"/>""",
                 )
-            assertEquals(Color.Red, pixels[30, 10])
-            assertEquals(Color.Transparent, pixels[10, 10])
+            assertEquals(expected = Color.Red, actual = pixels[30, 10])
+            assertEquals(expected = Color.Transparent, actual = pixels[10, 10])
         }
 
     @Test
@@ -151,10 +171,20 @@ class PatternViewBoxTest {
                         """<rect width="10" height="10" fill="red"/></pattern><rect width="80" height="40" fill="url(#p)"/></svg>"""
                 val pixels =
                     VektorRasterizer
-                        .rasterize(VektorParser.parse(svg).doc, PixelSize(80, 40), onIssue = issues::add)
-                        .bitmap.toRasterPixelMap()
-                assertEquals(Color.Transparent, pixels[30, 30], box)
-                assertTrue(issues.any { it.severity == Severity.Warning && "viewBox" in it.message }, "$box: $issues")
+                        .rasterize(
+                            document = VektorParser.parse(xml = svg).doc,
+                            size = PixelSize(width = 80, height = 40),
+                            onIssue = issues::add,
+                        ).bitmap
+                        .toRasterPixelMap()
+                assertEquals(expected = Color.Transparent, actual = pixels[30, 30], message = box)
+                assertTrue(
+                    actual =
+                        issues.any {
+                            it.severity == Severity.Warning && "viewBox" in it.message
+                        },
+                    message = "$box: $issues",
+                )
             }
         }
 
@@ -173,30 +203,39 @@ class PatternViewBoxTest {
                                 y = 0f,
                                 width = 10f,
                                 height = 10f,
-                                style = Style(fill = Paint.Solid(TestColors.RED)),
+                                style = Style(fill = Paint.Solid(color = TestColors.RED)),
                             ),
                         ),
-                    width = Length(40f, LengthUnit.USER),
-                    height = Length(40f, LengthUnit.USER),
+                    width = Length(value = 40f, unit = LengthUnit.USER),
+                    height = Length(value = 40f, unit = LengthUnit.USER),
                     patternUnits = PatternUnits.USER_SPACE_ON_USE,
-                    viewBox = Rect(0f, 0f, -10f, 10f),
+                    viewBox = Rect(x = 0f, y = 0f, width = -10f, height = 10f),
                 )
-            val rect = Build.rect(x = 0f, y = 0f, width = 80f, height = 40f, style = Style(fill = Paint.Ref("p")))
+            val rect = Build.rect(x = 0f, y = 0f, width = 80f, height = 40f, style = Style(fill = Paint.Ref(id = "p")))
             val document =
                 Build.document(
-                    Build.svg(
-                        viewBox = Rect(0f, 0f, 80f, 40f),
-                        children = persistentListOf(Build.defs(children = persistentListOf(pattern)), rect),
-                    ),
+                    root =
+                        Build.svg(
+                            viewBox = Rect(x = 0f, y = 0f, width = 80f, height = 40f),
+                            children = persistentListOf(Build.defs(children = persistentListOf(pattern)), rect),
+                        ),
                 )
-            val pixels = VektorRasterizer.rasterize(document, PixelSize(80, 40), onIssue = issues::add).bitmap.toRasterPixelMap()
-            assertEquals(Color.Transparent, pixels[10, 10])
+            val pixels =
+                VektorRasterizer
+                    .rasterize(
+                        document = document,
+                        size = PixelSize(width = 80, height = 40),
+                        onIssue = issues::add,
+                    ).bitmap
+                    .toRasterPixelMap()
+            assertEquals(expected = Color.Transparent, actual = pixels[10, 10])
             assertTrue(
-                issues.any {
-                    it.severity == Severity.Warning &&
-                        it.message == "pattern has zero or negative viewBox size; painting nothing"
-                },
-                "$issues",
+                actual =
+                    issues.any {
+                        it.severity == Severity.Warning &&
+                            it.message == "pattern has zero or negative viewBox size; painting nothing"
+                    },
+                message = "$issues",
             )
         }
 
@@ -205,11 +244,11 @@ class PatternViewBoxTest {
         runTest {
             val pixels =
                 drawPattern(
-                    """width=".5" height="1" patternContentUnits="objectBoundingBox" viewBox="0 0 -10 10"""",
-                    """<rect width=".25" height="1" fill="red"/>""",
+                    attributes = """width=".5" height="1" patternContentUnits="objectBoundingBox" viewBox="0 0 -10 10"""",
+                    tile = """<rect width=".25" height="1" fill="red"/>""",
                 )
-            assertEquals(Color.Red, pixels[10, 20])
-            assertEquals(Color.Transparent, pixels[30, 20])
+            assertEquals(expected = Color.Red, actual = pixels[10, 20])
+            assertEquals(expected = Color.Transparent, actual = pixels[30, 20])
         }
 
     @Test
@@ -219,9 +258,9 @@ class PatternViewBoxTest {
             val base =
                 """<pattern id="base" patternUnits="userSpaceOnUse" width="40" height="20" """ +
                     """viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="5" height="10" fill="red"/></pattern>"""
-            val pixels = drawBorrowed(base, """viewBox="0 0 -10 10"""")
-            assertEquals(Color.Red, pixels[15, 10])
-            assertEquals(Color.Transparent, pixels[25, 10])
+            val pixels = drawBorrowed(base = base, attributes = """viewBox="0 0 -10 10"""")
+            assertEquals(expected = Color.Red, actual = pixels[15, 10])
+            assertEquals(expected = Color.Transparent, actual = pixels[25, 10])
         }
 
     @Test
@@ -229,11 +268,11 @@ class PatternViewBoxTest {
         runTest {
             val pixels =
                 drawPattern(
-                    """patternUnits="userSpaceOnUse" width="40" height="20" viewBox="0 0 10 10" patternTransform="scale(2)"""",
-                    """<rect width="10" height="10" fill="red"/>""",
+                    attributes = """patternUnits="userSpaceOnUse" width="40" height="20" viewBox="0 0 10 10" patternTransform="scale(2)"""",
+                    tile = """<rect width="10" height="10" fill="red"/>""",
                 )
-            assertEquals(Color.Transparent, pixels[15, 20])
-            assertEquals(Color.Red, pixels[55, 20])
+            assertEquals(expected = Color.Transparent, actual = pixels[15, 20])
+            assertEquals(expected = Color.Red, actual = pixels[55, 20])
         }
 
     @Test
@@ -242,16 +281,17 @@ class PatternViewBoxTest {
             val content = """<rect x="5" y="5" width="5" height="10" fill="red"/>"""
             val fitted =
                 drawPattern(
-                    """patternUnits="userSpaceOnUse" width="20" height="20" viewBox="5 5 10 10" """ +
-                        """patternTransform="rotate(30) scale(2,1)"""",
-                    content,
+                    attributes =
+                        """patternUnits="userSpaceOnUse" width="20" height="20" viewBox="5 5 10 10" """ +
+                            """patternTransform="rotate(30) scale(2,1)"""",
+                    tile = content,
                 )
             val direct =
                 drawPattern(
-                    """patternUnits="userSpaceOnUse" width="20" height="20" patternTransform="rotate(30) scale(2,1)"""",
-                    """<g transform="translate(-10 -10) scale(2)">$content</g>""",
+                    attributes = """patternUnits="userSpaceOnUse" width="20" height="20" patternTransform="rotate(30) scale(2,1)"""",
+                    tile = """<g transform="translate(-10 -10) scale(2)">$content</g>""",
                 )
-            assertClose(fitted, direct)
+            assertClose(expected = fitted, actual = direct)
         }
 
     @Test
@@ -260,15 +300,15 @@ class PatternViewBoxTest {
             val content = """<rect width="5" height="10" fill="red"/>"""
             val boundingBox =
                 drawPattern(
-                    """width=".5" height=".5" viewBox="0 0 10 10" patternTransform="scale(2)"""",
-                    content,
+                    attributes = """width=".5" height=".5" viewBox="0 0 10 10" patternTransform="scale(2)"""",
+                    tile = content,
                 )
             val userSpace =
                 drawPattern(
-                    """patternUnits="userSpaceOnUse" width="40" height="20" viewBox="0 0 10 10" patternTransform="scale(2)"""",
-                    content,
+                    attributes = """patternUnits="userSpaceOnUse" width="40" height="20" viewBox="0 0 10 10" patternTransform="scale(2)"""",
+                    tile = content,
                 )
-            assertClose(userSpace, boundingBox)
+            assertClose(expected = userSpace, actual = boundingBox)
         }
 
     @Test
@@ -276,12 +316,12 @@ class PatternViewBoxTest {
         runTest {
             val pixels =
                 drawPattern(
-                    """width=".5" height="1" patternContentUnits="objectBoundingBox" viewBox="0 0 10 10" preserveAspectRatio="none"""",
-                    """<rect width="5" height="10" fill="red"/>""",
+                    attributes = """width=".5" height="1" patternContentUnits="objectBoundingBox" viewBox="0 0 10 10" preserveAspectRatio="none"""",
+                    tile = """<rect width="5" height="10" fill="red"/>""",
                 )
-            assertEquals(Color.Red, pixels[10, 20])
-            assertEquals(Color.Transparent, pixels[30, 20])
-            assertEquals(Color.Red, pixels[50, 20])
+            assertEquals(expected = Color.Red, actual = pixels[10, 20])
+            assertEquals(expected = Color.Transparent, actual = pixels[30, 20])
+            assertEquals(expected = Color.Red, actual = pixels[50, 20])
         }
 
     /** @covers SVG11.13.3.10 */
@@ -292,15 +332,15 @@ class PatternViewBoxTest {
             val base =
                 """<pattern id="base" patternUnits="userSpaceOnUse" width="40" height="20" """ +
                     """viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="5" height="10" fill="red"/></pattern>"""
-            val inherited = drawBorrowed(base, "")
-            assertEquals(Color.Red, inherited[15, 10])
-            assertEquals(Color.Transparent, inherited[25, 10])
-            val overrideBox = drawBorrowed(base, """viewBox="0 0 20 10"""")
-            assertEquals(Color.Red, overrideBox[5, 10])
-            assertEquals(Color.Transparent, overrideBox[15, 10])
-            val overrideRatio = drawBorrowed(base, """preserveAspectRatio="xMidYMid meet"""")
-            assertEquals(Color.Transparent, overrideRatio[5, 10])
-            assertEquals(Color.Red, overrideRatio[15, 10])
+            val inherited = drawBorrowed(base = base, attributes = "")
+            assertEquals(expected = Color.Red, actual = inherited[15, 10])
+            assertEquals(expected = Color.Transparent, actual = inherited[25, 10])
+            val overrideBox = drawBorrowed(base = base, attributes = """viewBox="0 0 20 10"""")
+            assertEquals(expected = Color.Red, actual = overrideBox[5, 10])
+            assertEquals(expected = Color.Transparent, actual = overrideBox[15, 10])
+            val overrideRatio = drawBorrowed(base = base, attributes = """preserveAspectRatio="xMidYMid meet"""")
+            assertEquals(expected = Color.Transparent, actual = overrideRatio[5, 10])
+            assertEquals(expected = Color.Red, actual = overrideRatio[15, 10])
         }
 }
 
@@ -315,17 +355,37 @@ private fun assertClose(
     expected: PixelMap,
     actual: PixelMap,
 ) {
-    assertEquals(expected.width, actual.width)
-    assertEquals(expected.height, actual.height)
+    assertEquals(expected = expected.width, actual = actual.width)
+    assertEquals(expected = expected.height, actual = actual.height)
     val tolerance = 2f / 255f
     for (y in 0 until expected.height) {
         for (x in 0 until expected.width) {
             val expectedColor = expected[x, y]
             val actualColor = actual[x, y]
-            assertEquals(expectedColor.red, actualColor.red, tolerance, "red at ($x, $y)")
-            assertEquals(expectedColor.green, actualColor.green, tolerance, "green at ($x, $y)")
-            assertEquals(expectedColor.blue, actualColor.blue, tolerance, "blue at ($x, $y)")
-            assertEquals(expectedColor.alpha, actualColor.alpha, tolerance, "alpha at ($x, $y)")
+            assertEquals(
+                expected = expectedColor.red,
+                actual = actualColor.red,
+                absoluteTolerance = tolerance,
+                message = "red at ($x, $y)",
+            )
+            assertEquals(
+                expected = expectedColor.green,
+                actual = actualColor.green,
+                absoluteTolerance = tolerance,
+                message = "green at ($x, $y)",
+            )
+            assertEquals(
+                expected = expectedColor.blue,
+                actual = actualColor.blue,
+                absoluteTolerance = tolerance,
+                message = "blue at ($x, $y)",
+            )
+            assertEquals(
+                expected = expectedColor.alpha,
+                actual = actualColor.alpha,
+                absoluteTolerance = tolerance,
+                message = "alpha at ($x, $y)",
+            )
         }
     }
 }
@@ -337,7 +397,12 @@ private suspend fun drawBorrowed(
     val svg =
         """<svg viewBox="0 0 80 40">$base<pattern id="p" href="#base" $attributes/>""" +
             """<rect width="80" height="40" fill="url(#p)"/></svg>"""
-    return VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(80, 40)).bitmap.toRasterPixelMap()
+    return VektorRasterizer
+        .rasterize(
+            document = VektorParser.parse(xml = svg).doc,
+            size = PixelSize(width = 80, height = 40),
+        ).bitmap
+        .toRasterPixelMap()
 }
 
 private suspend fun drawPattern(
@@ -346,5 +411,10 @@ private suspend fun drawPattern(
 ): PixelMap {
     awaitSkiaRuntime()
     val svg = """<svg viewBox="0 0 80 40"><pattern id="p" $attributes>$tile</pattern><rect width="80" height="40" fill="url(#p)"/></svg>"""
-    return VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(80, 40)).bitmap.toRasterPixelMap()
+    return VektorRasterizer
+        .rasterize(
+            document = VektorParser.parse(xml = svg).doc,
+            size = PixelSize(width = 80, height = 40),
+        ).bitmap
+        .toRasterPixelMap()
 }

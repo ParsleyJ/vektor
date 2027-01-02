@@ -13,7 +13,7 @@ public actual fun graphemes(text: String): List<String> {
         var start: Int = iterator.first()
         var end: Int = iterator.next()
         while (end != BreakIterator.DONE) {
-            add(text.substring(start, end))
+            add(element = text.substring(startIndex = start, endIndex = end))
             start = end
             end = iterator.next()
         }

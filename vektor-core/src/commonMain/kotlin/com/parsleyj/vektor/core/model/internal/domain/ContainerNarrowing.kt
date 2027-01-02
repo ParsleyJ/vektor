@@ -131,7 +131,7 @@ internal fun SvgNode.asStylableOrNull(): SvgStylable? =
  */
 internal fun SvgNode.asContainerOrError(where: String): SvgContainer =
     asContainerOrNull()
-        ?: error("$where: expected a container, got ${this::class.simpleName}")
+        ?: error(message = "$where: expected a container, got ${this::class.simpleName}")
 
 /**
  * Return a copy of [this] container with its [SvgContainer.children]

@@ -35,7 +35,7 @@ class FoldUseLayerAllPropertiesTest {
     @Test
     fun `use style folds onto a fully-unset target - every field survives`() {
         val use = PresentationPropertyFixtures.style
-        val result = Style().foldUseLayer(use)
+        val result = Style().foldUseLayer(use = use)
 
         val checks =
             listOf(
@@ -94,12 +94,12 @@ class FoldUseLayerAllPropertiesTest {
                 "colorInterpolationLinear" to (result.colorInterpolationLinear == use.colorInterpolationLinear),
             )
 
-        assertEquals(53, checks.size, "sanity: this fixture must cover all Style fields")
+        assertEquals(expected = 53, actual = checks.size, message = "sanity: this fixture must cover all Style fields")
         val lost = checks.filterNot { it.second }.map { it.first }
         assertEquals(
-            emptyList(),
-            lost,
-            "fields reset to null (or otherwise diverged) by the fold instead of falling back to the use's value",
+            expected = emptyList(),
+            actual = lost,
+            message = "fields reset to null (or otherwise diverged) by the fold instead of falling back to the use's value",
         )
     }
 
@@ -108,11 +108,15 @@ class FoldUseLayerAllPropertiesTest {
         val target = Style(fill = Paint.ContextFill)
         val use =
             Style(
-                fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
-                stroke = Paint.Solid(Color.Resolved(0f, 0f, 1f, 1f)),
+                fill = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)),
+                stroke = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)),
             )
-        val result = target.foldUseLayer(use)
-        assertEquals(use.fill, result.fill, "context-fill on the target must defer to the use's OWN fill")
+        val result = target.foldUseLayer(use = use)
+        assertEquals(
+            expected = use.fill,
+            actual = result.fill,
+            message = "context-fill on the target must defer to the use's OWN fill",
+        )
     }
 
     @Test
@@ -120,30 +124,34 @@ class FoldUseLayerAllPropertiesTest {
         val target = Style(stroke = Paint.ContextStroke)
         val use =
             Style(
-                fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
-                stroke = Paint.Solid(Color.Resolved(0f, 0f, 1f, 1f)),
+                fill = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)),
+                stroke = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)),
             )
-        val result = target.foldUseLayer(use)
-        assertEquals(use.stroke, result.stroke, "context-stroke on the target must defer to the use's OWN stroke")
+        val result = target.foldUseLayer(use = use)
+        assertEquals(
+            expected = use.stroke,
+            actual = result.stroke,
+            message = "context-stroke on the target must defer to the use's OWN stroke",
+        )
     }
 
     @Test
     fun `target opacity is multiplied by use opacity`() {
         val target = Style(opacity = 0.4f)
         val use = Style(opacity = 0.5f)
-        val result = target.foldUseLayer(use)
-        assertEquals(0.2f, result.opacity.let(::assertNotNull), absoluteTolerance = 1e-6f)
+        val result = target.foldUseLayer(use = use)
+        assertEquals(expected = 0.2f, actual = result.opacity.let(block = ::assertNotNull), absoluteTolerance = 1e-6f)
     }
 
     @Test
     fun `use display none suppresses the target subtree even when the target has its own display`() {
         val target = Style(display = Display.Inline)
         val use = Style(display = Display.None)
-        val result = target.foldUseLayer(use)
+        val result = target.foldUseLayer(use = use)
         assertEquals(
-            Display.None,
-            result.display,
-            "the use's explicit display:none must beat the target's own non-null display",
+            expected = Display.None,
+            actual = result.display,
+            message = "the use's explicit display:none must beat the target's own non-null display",
         )
     }
 }

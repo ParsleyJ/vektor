@@ -22,19 +22,26 @@ class PictureReleaseTest {
     fun `a picture is released with its drawing wherever the document holds it`() {
         val held =
             DOCUMENTS.filterValues { body ->
-                isStillHeld(drawAndForget(document(body)))
+                isStillHeld(picture = drawAndForget(svg = document(body = body)))
             }
 
-        assertEquals(emptySet(), held.keys, "the cache still holds the picture of these documents")
+        assertEquals(
+            expected = emptySet(),
+            actual = held.keys,
+            message = "the cache still holds the picture of these documents",
+        )
     }
 
     @Test
     fun `the text of an embedded picture is released with a drawing without it`() {
-        assertFalse(isStillHeld(projectUnloadedAndForget()), "the cache still holds the data URI")
+        assertFalse(
+            actual = isStillHeld(picture = projectUnloadedAndForget()),
+            message = "the cache still holds the data URI",
+        )
     }
 
     private fun isStillHeld(picture: WeakReference<*>): Boolean {
-        repeat(20) {
+        repeat(times = 20) {
             if (picture.get() != null) {
                 System.gc()
                 Thread.sleep(20)
@@ -46,32 +53,41 @@ class PictureReleaseTest {
     /** In its own function, so that no local variable of the test keeps the picture alive. */
     private fun drawAndForget(svg: String): WeakReference<ImageRef.Key> {
         val key = TestPicture()
-        val resolver = AssetResolver { ByteArray(1) }
+        val resolver = AssetResolver { ByteArray(size = 1) }
         val loaded =
             runBlocking {
-                loadAssets(VektorParser.parse(svg).doc, resolver, TestDecoder(DecodedImage(8, 8, key)))
+                loadAssets(
+                    doc = VektorParser.parse(xml = svg).doc,
+                    resolver = resolver,
+                    decoder = TestDecoder(picture = DecodedImage(width = 8, height = 8, key = key)),
+                )
             }
         val issues = mutableListOf<String>()
-        VektorPipeline.Default.renderTree(loaded, onIssue = { issues += it.message })
-        assertEquals(emptyList(), issues, "the document draws without a warning")
+        VektorPipeline.Default.renderTree(document = loaded, onIssue = { issues += it.message })
+        assertEquals(expected = emptyList(), actual = issues, message = "the document draws without a warning")
         return WeakReference(key)
     }
 
     private fun projectUnloadedAndForget(): WeakReference<String> =
         runBlocking {
             // Not a constant: the class would hold that one.
-            val href = "data:image/png;base64," + "A".repeat(64)
-            val document = VektorParser.parse(document("""<g><image href="$href" width="8" height="8"/></g>""")).doc
-            VektorPipeline.Default.renderTree(document)
+            val href = "data:image/png;base64," + "A".repeat(n = 64)
+            val document =
+                VektorParser
+                    .parse(
+                        xml = document(body = """<g><image href="$href" width="8" height="8"/></g>"""),
+                    ).doc
+            VektorPipeline.Default.renderTree(document = document)
             // The resolver is given the very string that the document holds.
             var text = WeakReference("")
             loadAssets(
-                document,
-                AssetResolver { asked ->
-                    text = WeakReference(asked)
-                    null
-                },
-                TestDecoder(picture = null),
+                doc = document,
+                resolver =
+                    AssetResolver { asked ->
+                        text = WeakReference(asked)
+                        null
+                    },
+                decoder = TestDecoder(picture = null),
             )
             text
         }

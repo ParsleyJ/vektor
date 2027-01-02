@@ -25,142 +25,258 @@ class MiniEditorDemoTest {
     @Test
     fun a_fresh_editor_has_nothing_to_undo_and_no_selection() {
         val state = initialMiniEditorState()
-        assertFalse(state.history.canUndo)
-        assertEquals(null, state.transform.selected)
+        assertFalse(actual = state.history.canUndo)
+        assertEquals(expected = null, actual = state.transform.selected)
     }
 
     @Test
     fun a_body_drag_is_one_history_entry_recorded_on_release_not_per_move() {
         val initial = initialMiniEditorState()
-        val rect = rectOf(initial)
-        val pressed = reduceMiniEditor(initial, pointer(SvgPointerKind.Down, POINTER, PRESS, hit = rect), DOCUMENT_HANDLE_VIEW)
+        val rect = rectOf(state = initial)
+        val pressed =
+            reduceMiniEditor(
+                state = initial,
+                event = pointer(kind = SvgPointerKind.Down, pointerId = POINTER, position = PRESS, hit = rect),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
         val moved =
-            (1..MOVE_COUNT).fold(pressed) { acc, step ->
-                reduceMiniEditor(acc, pointer(SvgPointerKind.Move, POINTER, Point(PRESS.x + step, PRESS.y)), DOCUMENT_HANDLE_VIEW)
+            (1..MOVE_COUNT).fold(initial = pressed) { acc, step ->
+                reduceMiniEditor(
+                    state = acc,
+                    event =
+                        pointer(
+                            kind = SvgPointerKind.Move,
+                            pointerId = POINTER,
+                            position =
+                                Point(
+                                    x =
+                                        PRESS.x + step,
+                                    y = PRESS.y,
+                                ),
+                        ),
+                    view = DOCUMENT_HANDLE_VIEW,
+                )
             }
-        assertEquals(initial.history.entries.size, moved.history.entries.size)
+        assertEquals(expected = initial.history.entries.size, actual = moved.history.entries.size)
         val released =
-            reduceMiniEditor(moved, pointer(SvgPointerKind.Up, POINTER, Point(PRESS.x + MOVE_COUNT, PRESS.y)), DOCUMENT_HANDLE_VIEW)
-        assertEquals(initial.history.entries.size + 1, released.history.entries.size)
+            reduceMiniEditor(
+                state = moved,
+                event =
+                    pointer(
+                        kind = SvgPointerKind.Up,
+                        pointerId = POINTER,
+                        position =
+                            Point(
+                                x =
+                                    PRESS.x + MOVE_COUNT,
+                                y = PRESS.y,
+                            ),
+                    ),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
+        assertEquals(expected = initial.history.entries.size + 1, actual = released.history.entries.size)
     }
 
     @Test
     fun a_press_and_release_without_moving_records_nothing() {
         val initial = initialMiniEditorState()
-        val rect = rectOf(initial)
-        val pressed = reduceMiniEditor(initial, pointer(SvgPointerKind.Down, POINTER, PRESS, hit = rect), DOCUMENT_HANDLE_VIEW)
-        val released = reduceMiniEditor(pressed, pointer(SvgPointerKind.Up, POINTER, PRESS), DOCUMENT_HANDLE_VIEW)
-        assertEquals(initial.history.entries.size, released.history.entries.size)
+        val rect = rectOf(state = initial)
+        val pressed =
+            reduceMiniEditor(
+                state = initial,
+                event = pointer(kind = SvgPointerKind.Down, pointerId = POINTER, position = PRESS, hit = rect),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
+        val released =
+            reduceMiniEditor(
+                state = pressed,
+                event = pointer(kind = SvgPointerKind.Up, pointerId = POINTER, position = PRESS),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
+        assertEquals(expected = initial.history.entries.size, actual = released.history.entries.size)
     }
 
     @Test
     fun an_armed_add_places_and_selects_a_shape_and_disarms_the_tool() {
-        val armed = armEditorTool(initialMiniEditorState(), EditorShapeKind.Ellipse)
-        val added = reduceMiniEditor(armed, pointer(SvgPointerKind.Down, POINTER, PRESS, hit = null), DOCUMENT_HANDLE_VIEW)
-        val id = assertNotNull(added.transform.selected)
-        assertEquals(3, added.transform.shapes.size)
-        assertEquals(EditorShapeKind.Ellipse, added.kinds[id])
-        assertEquals(null, added.armed)
-        assertEquals(2, added.history.entries.size)
+        val armed = armEditorTool(state = initialMiniEditorState(), kind = EditorShapeKind.Ellipse)
+        val added =
+            reduceMiniEditor(
+                state = armed,
+                event = pointer(kind = SvgPointerKind.Down, pointerId = POINTER, position = PRESS, hit = null),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
+        val id = assertNotNull(actual = added.transform.selected)
+        assertEquals(expected = 3, actual = added.transform.shapes.size)
+        assertEquals(expected = EditorShapeKind.Ellipse, actual = added.kinds[id])
+        assertEquals(expected = null, actual = added.armed)
+        assertEquals(expected = 2, actual = added.history.entries.size)
     }
 
     @Test
     fun delete_removes_the_selected_shape_and_undo_brings_it_back() {
         val initial = initialMiniEditorState()
-        val rect = rectOf(initial)
-        val selected = reduceMiniEditor(initial, pointer(SvgPointerKind.Down, POINTER, PRESS, hit = rect), DOCUMENT_HANDLE_VIEW)
-        val deleted = deleteSelected(selected)
-        assertEquals(1, deleted.transform.shapes.size)
+        val rect = rectOf(state = initial)
+        val selected =
+            reduceMiniEditor(
+                state = initial,
+                event = pointer(kind = SvgPointerKind.Down, pointerId = POINTER, position = PRESS, hit = rect),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
+        val deleted = deleteSelected(state = selected)
+        assertEquals(expected = 1, actual = deleted.transform.shapes.size)
         assertTrue(
-            deleted.transform.edited.current
-                .nodeList()
-                .none { it.nodeId == rect },
+            actual =
+                deleted.transform.edited.current
+                    .nodeList()
+                    .none { it.nodeId == rect },
         )
-        val restored = undoEditor(deleted)
+        val restored = undoEditor(state = deleted)
         assertTrue(
-            restored.transform.edited.current
-                .nodeList()
-                .any { it.nodeId == rect },
+            actual =
+                restored.transform.edited.current
+                    .nodeList()
+                    .any { it.nodeId == rect },
         )
-        assertEquals(null, restored.transform.selected)
+        assertEquals(expected = null, actual = restored.transform.selected)
     }
 
     @Test
     fun undo_after_a_move_restores_the_matrix_and_keeps_the_selection_with_its_handles() {
         val initial = initialMiniEditorState()
-        val rect = rectOf(initial)
-        val pressed = reduceMiniEditor(initial, pointer(SvgPointerKind.Down, POINTER, PRESS, hit = rect), DOCUMENT_HANDLE_VIEW)
+        val rect = rectOf(state = initial)
+        val pressed =
+            reduceMiniEditor(
+                state = initial,
+                event = pointer(kind = SvgPointerKind.Down, pointerId = POINTER, position = PRESS, hit = rect),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
         val moved =
-            reduceMiniEditor(pressed, pointer(SvgPointerKind.Move, POINTER, Point(PRESS.x + MOVE_COUNT, PRESS.y)), DOCUMENT_HANDLE_VIEW)
+            reduceMiniEditor(
+                state = pressed,
+                event =
+                    pointer(
+                        kind = SvgPointerKind.Move,
+                        pointerId = POINTER,
+                        position =
+                            Point(
+                                x =
+                                    PRESS.x + MOVE_COUNT,
+                                y = PRESS.y,
+                            ),
+                    ),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
         val released =
-            reduceMiniEditor(moved, pointer(SvgPointerKind.Up, POINTER, Point(PRESS.x + MOVE_COUNT, PRESS.y)), DOCUMENT_HANDLE_VIEW)
-        val undone = undoEditor(released)
+            reduceMiniEditor(
+                state = moved,
+                event =
+                    pointer(
+                        kind = SvgPointerKind.Up,
+                        pointerId = POINTER,
+                        position =
+                            Point(
+                                x =
+                                    PRESS.x + MOVE_COUNT,
+                                y = PRESS.y,
+                            ),
+                    ),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
+        val undone = undoEditor(state = released)
         assertEquals(
-            Affine.identity(),
-            undone.transform.edited.current
-                .get(rect, Attributes.Transform),
+            expected = Affine.identity(),
+            actual =
+                undone.transform.edited.current
+                    .get(id = rect, attr = Attributes.Transform),
         )
-        assertEquals(rect, undone.transform.selected)
-        assertEquals(HANDLE_COUNT, screenHandles(undone.transform, Affine.identity()).size)
+        assertEquals(expected = rect, actual = undone.transform.selected)
+        assertEquals(
+            expected = HANDLE_COUNT,
+            actual = screenHandles(state = undone.transform, toScreen = Affine.identity()).size,
+        )
     }
 
     @Test
     fun duplicate_adds_an_offset_copy_with_a_fresh_id_and_selects_it() {
         val initial = initialMiniEditorState()
-        val rect = rectOf(initial)
-        val selected = reduceMiniEditor(initial, pointer(SvgPointerKind.Down, POINTER, PRESS, hit = rect), DOCUMENT_HANDLE_VIEW)
-        val duplicated = duplicateSelected(selected)
-        val copy = assertNotNull(duplicated.transform.selected)
-        assertNotEquals(rect, copy)
+        val rect = rectOf(state = initial)
+        val selected =
+            reduceMiniEditor(
+                state = initial,
+                event = pointer(kind = SvgPointerKind.Down, pointerId = POINTER, position = PRESS, hit = rect),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
+        val duplicated = duplicateSelected(state = selected)
+        val copy = assertNotNull(actual = duplicated.transform.selected)
+        assertNotEquals(illegal = rect, actual = copy)
         assertEquals(
-            Affine.translate(DUPLICATE_OFFSET, DUPLICATE_OFFSET),
-            duplicated.transform.edited.current
-                .get(copy, Attributes.Transform),
+            expected = Affine.translate(tx = DUPLICATE_OFFSET, ty = DUPLICATE_OFFSET),
+            actual =
+                duplicated.transform.edited.current
+                    .get(id = copy, attr = Attributes.Transform),
         )
-        assertEquals(EditorShapeKind.Rectangle, duplicated.kinds[copy])
+        assertEquals(expected = EditorShapeKind.Rectangle, actual = duplicated.kinds[copy])
     }
 
     @Test
     fun a_swatch_fills_the_selection_and_undo_restores_the_old_fill() {
         val initial = initialMiniEditorState()
-        val rect = rectOf(initial)
+        val rect = rectOf(state = initial)
         val original =
             initial.transform.edited.current
-                .get(rect, Attributes.Style)
+                .get(id = rect, attr = Attributes.Style)
                 .fill
-        val selected = reduceMiniEditor(initial, pointer(SvgPointerKind.Down, POINTER, PRESS, hit = rect), DOCUMENT_HANDLE_VIEW)
-        val filled = setSelectedFill(selected, RED_CSS)
+        val selected =
+            reduceMiniEditor(
+                state = initial,
+                event = pointer(kind = SvgPointerKind.Down, pointerId = POINTER, position = PRESS, hit = rect),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
+        val filled = setSelectedFill(state = selected, css = RED_CSS)
         assertEquals(
-            Paint.Solid(color(RED_CSS)),
-            filled.transform.edited.current
-                .get(rect, Attributes.Style)
-                .fill,
+            expected = Paint.Solid(color = color(css = RED_CSS)),
+            actual =
+                filled.transform.edited.current
+                    .get(id = rect, attr = Attributes.Style)
+                    .fill,
         )
         assertEquals(
-            original,
-            undoEditor(filled)
-                .transform.edited.current
-                .get(rect, Attributes.Style)
-                .fill,
+            expected = original,
+            actual =
+                undoEditor(state = filled)
+                    .transform.edited.current
+                    .get(id = rect, attr = Attributes.Style)
+                    .fill,
         )
     }
 
     @Test
     fun a_new_edit_after_an_undo_clears_redo() {
         val initial = initialMiniEditorState()
-        val selected = reduceMiniEditor(initial, pointer(SvgPointerKind.Down, POINTER, PRESS, hit = rectOf(initial)), DOCUMENT_HANDLE_VIEW)
-        val undone = undoEditor(setSelectedFill(selected, RED_CSS))
-        assertTrue(undone.history.canRedo)
-        val fresh = setSelectedFill(undone, BLUE_CSS)
-        assertFalse(fresh.history.canRedo)
+        val selected =
+            reduceMiniEditor(
+                state = initial,
+                event =
+                    pointer(
+                        kind = SvgPointerKind.Down,
+                        pointerId = POINTER,
+                        position = PRESS,
+                        hit = rectOf(state = initial),
+                    ),
+                view = DOCUMENT_HANDLE_VIEW,
+            )
+        val undone = undoEditor(state = setSelectedFill(state = selected, css = RED_CSS))
+        assertTrue(actual = undone.history.canRedo)
+        val fresh = setSelectedFill(state = undone, css = BLUE_CSS)
+        assertFalse(actual = fresh.history.canRedo)
     }
 
     @Test
     fun selection_actions_do_nothing_without_a_selection() {
         val initial = initialMiniEditorState()
-        assertSame(initial, deleteSelected(initial))
-        assertSame(initial, duplicateSelected(initial))
-        assertSame(initial, setSelectedFill(initial, RED_CSS))
+        assertSame(expected = initial, actual = deleteSelected(state = initial))
+        assertSame(expected = initial, actual = duplicateSelected(state = initial))
+        assertSame(expected = initial, actual = setSelectedFill(state = initial, css = RED_CSS))
     }
 
     private fun rectOf(state: MiniEditorState): NodeId = state.transform.shapes[RECTANGLE_INDEX].nodeId
@@ -177,7 +293,7 @@ class MiniEditorDemoTest {
             position = position,
             viewBox = fullViewBox(),
             hit = hit,
-            scrollDelta = Point(0f, 0f),
+            scrollDelta = Point(x = 0f, y = 0f),
             shift = false,
         )
 
@@ -188,6 +304,6 @@ class MiniEditorDemoTest {
         const val MOVE_COUNT: Int = 4
         const val RED_CSS: String = "#e74c3c"
         const val BLUE_CSS: String = "#3498db"
-        val PRESS: Point = Point(60f, 60f)
+        val PRESS: Point = Point(x = 60f, y = 60f)
     }
 }

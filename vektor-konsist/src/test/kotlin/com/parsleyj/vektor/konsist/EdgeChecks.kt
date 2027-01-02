@@ -36,10 +36,10 @@ private const val DEPENDENCIES_BLOCK = "dependencies"
 private const val ASSOCIATE_WITH = "associateWith"
 private const val COMPANION_SEGMENT = ".Companion."
 private val manifestColumns: Int = EDGE_MANIFEST_HEADER.split('\t').size
-private val ownerPattern = Regex("O\\d+")
+private val ownerPattern = Regex(pattern = "O\\d+")
 
-private val lineComment = Regex("(^|\\s)//.*$", RegexOption.MULTILINE)
-private val blockComment = Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL)
+private val lineComment = Regex(pattern = "(^|\\s)//.*$", option = RegexOption.MULTILINE)
+private val blockComment = Regex(pattern = "/\\*.*?\\*/", option = RegexOption.DOT_MATCHES_ALL)
 
 private const val ADD_CALL = "add"
 private const val PROJECT_CALL = "project"
@@ -48,22 +48,22 @@ private const val PATH_ARGUMENT = "path"
 private const val NOTATION_ARGUMENT = "dependencyNotation"
 private const val CONFIGURATION_ARGUMENT = "configurationName"
 private val notationWrappers: Set<String> = setOf("testFixtures", "platform", "enforcedPlatform")
-private val coordinatePrefix = Regex("""^com\.parsleyj:(vektor-[\w-]+):""")
-private val coordinateWhole = Regex("""^com\.parsleyj:(vektor-[\w-]+)$""")
-private val friendFlag = Regex(""""(-X?friend-(?:paths|modules))[="]""")
-private val associateCall = Regex("""\bassociateWith\(""")
-private val compilationName = Regex(""""(compile\w*)"""")
-private val upperCase = Regex("[A-Z]")
+private val coordinatePrefix = Regex(pattern = """^com\.parsleyj:(vektor-[\w-]+):""")
+private val coordinateWhole = Regex(pattern = """^com\.parsleyj:(vektor-[\w-]+)$""")
+private val friendFlag = Regex(pattern = """"(-X?friend-(?:paths|modules))[="]""")
+private val associateCall = Regex(pattern = """\bassociateWith\(""")
+private val compilationName = Regex(pattern = """"(compile\w*)"""")
+private val upperCase = Regex(pattern = "[A-Z]")
 private const val INTERNAL_SEGMENT = "internal"
 private val roleSegments: Set<String> = setOf("domain", "inbound", "outbound", "di")
 private const val KOIN_ROOT = "org.koin"
 
 private val qualifiedRoots: List<String> =
     listOf("com.", "org.", "android.", "androidx.", "java.", "javax.", "kotlinx.", "platform.")
-private val qualifiedName = Regex("""^[a-z]\w*(?:\.[A-Za-z_]\w*)+""")
+private val qualifiedName = Regex(pattern = """^[a-z]\w*(?:\.[A-Za-z_]\w*)+""")
 
 // The role package plus the lowercase segment after it, which names one adapter.
-private val rolePattern = Regex("""\.internal\.(domain|inbound|outbound|di)(\.[a-z][a-z0-9_]*)?(?=\.|$)""")
+private val rolePattern = Regex(pattern = """\.internal\.(domain|inbound|outbound|di)(\.[a-z][a-z0-9_]*)?(?=\.|$)""")
 
 // Platform, UI, DI and I/O namespaces a domain package may not name.
 private val platformPrefixes: List<String> =
@@ -85,10 +85,10 @@ private val platformPrefixes: List<String> =
 internal enum class EdgeAccess(
     internal val label: String,
 ) {
-    MODULE("module"),
-    FRIEND("friend-grant"),
-    INTERNAL("internal"),
-    STRING("string"),
+    MODULE(label = "module"),
+    FRIEND(label = "friend-grant"),
+    INTERNAL(label = "internal"),
+    STRING(label = "string"),
 }
 
 internal data class Edge(
@@ -100,7 +100,7 @@ internal data class Edge(
     internal val access: EdgeAccess,
 ) {
     internal val key: String
-        get() = listOf(consumer, provider, sourceSet, variant, signature, access.label).joinToString("\t")
+        get() = listOf(consumer, provider, sourceSet, variant, signature, access.label).joinToString(separator = "\t")
 }
 
 internal data class ManifestRow(
@@ -142,15 +142,20 @@ private data class Declaration(
     val ownerName: String?,
 )
 
-internal fun moduleOf(path: String): String = path.substringBefore("/src/")
+internal fun moduleOf(path: String): String = path.substringBefore(delimiter = "/src/")
 
-internal fun sourceSetOf(path: String): String = path.substringAfter("/src/", "").substringBefore('/')
+internal fun sourceSetOf(path: String): String =
+    path.substringAfter(delimiter = "/src/", missingDelimiterValue = "").substringBefore(delimiter = '/')
 
 internal fun parseEdgeManifest(lines: List<String>): List<ManifestRow> {
-    require(lines.firstOrNull() == EDGE_MANIFEST_HEADER) { "$EDGE_MANIFEST_PATH must start with the header line: $EDGE_MANIFEST_HEADER" }
-    val rows = lines.drop(1).mapIndexed { index, line -> parseManifestRow(index + 2, line) }
+    require(value = lines.firstOrNull() == EDGE_MANIFEST_HEADER) {
+        "$EDGE_MANIFEST_PATH must start with the header line: $EDGE_MANIFEST_HEADER"
+    }
+    val rows = lines.drop(n = 1).mapIndexed { index, line -> parseManifestRow(lineNumber = index + 2, line = line) }
     val keys = rows.map { it.edge.key }
-    require(keys == keys.sorted() && keys.toSet().size == keys.size) { "$EDGE_MANIFEST_PATH rows must be sorted with no duplicate keys" }
+    require(value = keys == keys.sorted() && keys.toSet().size == keys.size) {
+        "$EDGE_MANIFEST_PATH rows must be sorted with no duplicate keys"
+    }
     return rows
 }
 
@@ -175,30 +180,46 @@ internal fun scriptEdges(
     module: String,
     script: KtFile,
 ): Set<Edge> {
-    val text = script.text.replace(blockComment, "").replace(lineComment, "$1")
+    val text =
+        script.text
+            .replace(
+                regex = blockComment,
+                replacement = "",
+            ).replace(regex = lineComment, replacement = "$1")
     val calls = script.collectDescendantsOfType<KtCallExpression>()
-    val moduleEdges = calls.flatMap { call -> callEdges(module, call) }
-    val friendProvider = calls.mapNotNull(::projectPath).toSet().singleOrNull() ?: UNKNOWN
+    val moduleEdges = calls.flatMap { call -> callEdges(module = module, call = call) }
+    val friendProvider = calls.mapNotNull(transform = ::projectPath).toSet().singleOrNull() ?: UNKNOWN
     val flags =
-        friendFlag.findAll(text).map { match ->
+        friendFlag.findAll(input = text).map { match ->
             Edge(
-                module,
-                friendProvider,
-                NOT_APPLICABLE,
-                compilationBefore(text, match.range.first),
-                match.groupValues[1],
-                EdgeAccess.FRIEND,
+                consumer = module,
+                provider = friendProvider,
+                sourceSet = NOT_APPLICABLE,
+                variant = compilationBefore(text = text, offset = match.range.first),
+                signature = match.groupValues[1],
+                access = EdgeAccess.FRIEND,
             )
         }
     val associations =
-        associateCall.findAll(text).map { match ->
-            Edge(module, friendProvider, NOT_APPLICABLE, compilationBefore(text, match.range.first), ASSOCIATE_WITH, EdgeAccess.FRIEND)
+        associateCall.findAll(input = text).map { match ->
+            Edge(
+                consumer = module,
+                provider = friendProvider,
+                sourceSet = NOT_APPLICABLE,
+                variant = compilationBefore(text = text, offset = match.range.first),
+                signature = ASSOCIATE_WITH,
+                access = EdgeAccess.FRIEND,
+            )
         }
     return (moduleEdges + flags + associations).toSet()
 }
 
 internal fun friendPairs(edges: Set<Edge>): Set<FriendPair> =
-    edges.filter { it.access == EdgeAccess.FRIEND }.map { FriendPair(it.consumer, it.provider) }.toSet()
+    edges
+        .filter {
+            it.access == EdgeAccess.FRIEND
+        }.map { FriendPair(consumer = it.consumer, provider = it.provider) }
+        .toSet()
 
 /**
  * Uses of another module's internals: declarations in an `internal` package, and, where a
@@ -209,7 +230,7 @@ internal fun internalUses(
     providers: List<Source>,
     friends: Set<FriendPair>,
 ): Set<Edge> {
-    val declarations = providers.filterNot { it.isTestSource }.flatMap(::declarations)
+    val declarations = providers.filterNot { it.isTestSource }.flatMap(transform = ::declarations)
     val byName = declarations.groupBy { it.fqName }
     val members = declarations.filterNot { it.isTopLevel }.groupBy { it.name }
     val openNames =
@@ -219,8 +240,8 @@ internal fun internalUses(
             .mapValues { entry -> entry.value.map { it.name }.toSet() }
     return consumers
         .flatMap { source ->
-            val module = moduleOf(source.path)
-            val sourceSet = sourceSetOf(source.path)
+            val module = moduleOf(path = source.path)
+            val sourceSet = sourceSetOf(path = source.path)
             // Friend grants open main compilations only.
             val opened =
                 if (source.isTestSource) {
@@ -228,38 +249,64 @@ internal fun internalUses(
                 } else {
                     friends
                 }
-            val names = simpleNames(source)
+            val names = simpleNames(source = source)
             // An import alias names one qualified class; plain names match any class of that name.
-            val aliases = importAliases(source)
+            val aliases = importAliases(source = source)
             val plainNames = names - aliases.keys
             val aliasTargets = names.mapNotNull { aliases[it] }.toSet()
             // ponytail: members match by name when the file also names their class; type resolution would remove the guess.
             val reachable =
-                referencedNames(source).flatMap { byName[it].orEmpty() }.filter { reachesInternals(module, it, opened) } +
+                referencedNames(source = source)
+                    .flatMap {
+                        byName[it].orEmpty()
+                    }.filter { reachesInternals(module = module, declaration = it, friends = opened) } +
                     names
                         .flatMap { members[it].orEmpty() }
                         .filter { member ->
-                            member.module != module && member.isMarkedInternal && FriendPair(module, member.module) in opened &&
-                                (member.ownerName in plainNames || member.fqName.removeSuffix(".${member.name}") in aliasTargets) &&
+                            member.module != module && member.isMarkedInternal &&
+                                FriendPair(consumer = module, provider = member.module) in opened &&
+                                (
+                                    member.ownerName in plainNames ||
+                                        member.fqName.removeSuffix(suffix = ".${member.name}") in aliasTargets
+                                ) &&
                                 member.name !in openNames[member.module].orEmpty()
                         }
-            reachable.map { Edge(module, it.module, sourceSet, NOT_APPLICABLE, it.fqName, EdgeAccess.INTERNAL) }
+            reachable.map {
+                Edge(
+                    consumer = module,
+                    provider = it.module,
+                    sourceSet = sourceSet,
+                    variant = NOT_APPLICABLE,
+                    signature = it.fqName,
+                    access = EdgeAccess.INTERNAL,
+                )
+            }
         }.toSet()
 }
 
 /** String edges: a main source spells, as a plain literal, the qualified name of another module's main declaration. */
 internal fun stringEdges(sources: List<Source>): Set<Edge> {
     val main = sources.filterNot { it.isTestSource }
-    val providers = main.flatMap(::declarations).groupBy({ it.fqName }, { it.module })
+    val providers =
+        main.flatMap(transform = ::declarations).groupBy(keySelector = {
+            it.fqName
+        }, valueTransform = { it.module })
     return main
         .flatMap { source ->
-            val module = moduleOf(source.path)
+            val module = moduleOf(path = source.path)
             source.psi
                 .collectDescendantsOfType<KtStringTemplateExpression>()
-                .mapNotNull(::literalText)
+                .mapNotNull(transform = ::literalText)
                 .flatMap { name ->
                     providers[name].orEmpty().filter { it != module }.map { provider ->
-                        Edge(module, provider, sourceSetOf(source.path), NOT_APPLICABLE, name, EdgeAccess.STRING)
+                        Edge(
+                            consumer = module,
+                            provider = provider,
+                            sourceSet = sourceSetOf(path = source.path),
+                            variant = NOT_APPLICABLE,
+                            signature = name,
+                            access = EdgeAccess.STRING,
+                        )
                     }
                 }
         }.toSet()
@@ -271,9 +318,9 @@ internal fun stringEdges(sources: List<Source>): Set<Edge> {
  * anything.
  */
 internal fun rolePackageImports(source: Source): List<Finding> {
-    val own = rolePackage(source.psi.packageFqName.asString()) ?: return emptyList()
-    return packageReferences(source).mapNotNull { reference ->
-        val target = rolePackage(reference.name)
+    val own = rolePackage(name = source.psi.packageFqName.asString()) ?: return emptyList()
+    return packageReferences(source = source).mapNotNull { reference ->
+        val target = rolePackage(name = reference.name)
         val reason =
             when (own.role) {
                 Role.DOMAIN -> {
@@ -281,7 +328,7 @@ internal fun rolePackageImports(source: Source): List<Finding> {
                         "role-imports-di"
                     } else if (target != null && target.role != Role.DOMAIN) {
                         "domain-imports-adapter"
-                    } else if (platformPrefixes.any { reference.name.startsWith(it) }) {
+                    } else if (platformPrefixes.any { reference.name.startsWith(prefix = it) }) {
                         "domain-imports-platform"
                     } else {
                         null
@@ -304,7 +351,7 @@ internal fun rolePackageImports(source: Source): List<Finding> {
                     null
                 }
             }
-        reason?.let { Finding(reference.element, it, reference.name) }
+        reason?.let { Finding(element = reference.element, reason = it, identity = reference.name) }
     }
 }
 
@@ -316,20 +363,22 @@ internal fun rolePackageImports(source: Source): List<Finding> {
  */
 internal fun diImports(source: Source): List<Finding> {
     val own = source.psi.packageFqName.asString()
-    val ownRole = rolePackage(own)?.role
+    val ownRole = rolePackage(name = own)?.role
     if (source.isTestSource || ownRole == Role.DI) {
         return emptyList()
     }
-    return packageReferences(source).mapNotNull { reference ->
+    return packageReferences(source = source).mapNotNull { reference ->
         val reason =
-            if (reference.name == KOIN_ROOT || reference.name.startsWith("$KOIN_ROOT.")) {
+            if (reference.name == KOIN_ROOT || reference.name.startsWith(prefix = "$KOIN_ROOT.")) {
                 "koin-outside-di"
-            } else if (ownRole == null && isInternalPackage(own) && rolePackage(reference.name)?.role == Role.DI) {
+            } else if (ownRole == null && isInternalPackage(name = own) &&
+                rolePackage(name = reference.name)?.role == Role.DI
+            ) {
                 "internal-imports-di"
             } else {
                 null
             }
-        reason?.let { Finding(reference.element, it, reference.name) }
+        reason?.let { Finding(element = reference.element, reason = it, identity = reference.name) }
     }
 }
 
@@ -340,7 +389,7 @@ internal fun diImports(source: Source): List<Finding> {
 internal fun isOutsideRolePackages(packageName: String): Boolean {
     val segments = packageName.split('.')
     return segments.indices.any { index ->
-        segments[index] == INTERNAL_SEGMENT && segments.getOrNull(index + 1) !in roleSegments
+        segments[index] == INTERNAL_SEGMENT && segments.getOrNull(index = index + 1) !in roleSegments
     }
 }
 
@@ -350,9 +399,9 @@ internal fun apiDumpModules(
     root: File,
 ): Set<String> =
     sources
-        .map { moduleOf(it.path) }
+        .map { moduleOf(path = it.path) }
         .toSet()
-        .filterTo(mutableSetOf()) { module -> root.resolve("$module/api").isDirectory }
+        .filterTo(destination = mutableSetOf()) { module -> root.resolve(relative = "$module/api").isDirectory }
 
 /**
  * Sorted top-level directories under [root] that ship an API dump and a build script but are absent
@@ -366,8 +415,10 @@ internal fun unscannedLibraryModules(
         .listFiles()
         .orEmpty()
         .filter { it.isDirectory && it.name !in scannedModules }
-        .filter { module -> module.resolve("api").isDirectory && module.resolve("build.gradle.kts").isFile }
-        .map { it.name }
+        .filter { module ->
+            module.resolve(relative = "api").isDirectory &&
+                module.resolve(relative = "build.gradle.kts").isFile
+        }.map { it.name }
         .sorted()
 
 /**
@@ -381,9 +432,9 @@ internal fun internalPackagesOutsideRoles(
 ): List<String> =
     sources
         .filterNot { it.isTestSource }
-        .filter { moduleOf(it.path) in libraryModules }
+        .filter { moduleOf(path = it.path) in libraryModules }
         .map { it.psi.packageFqName.asString() }
-        .filter(::isOutsideRolePackages)
+        .filter(predicate = ::isOutsideRolePackages)
         .distinct()
         .sorted()
 
@@ -398,9 +449,9 @@ internal fun internalDeclarationsOutsideRoles(
 ): List<String> =
     sources
         .filterNot { it.isTestSource }
-        .filter { moduleOf(it.path) in libraryModules }
-        .filterNot { source -> isInternalPackage(source.psi.packageFqName.asString()) }
-        .flatMap(::internalTopLevelDeclarations)
+        .filter { moduleOf(path = it.path) in libraryModules }
+        .filterNot { source -> isInternalPackage(name = source.psi.packageFqName.asString()) }
+        .flatMap(transform = ::internalTopLevelDeclarations)
         .map { declaration -> "${declaration.path}:${declaration.line} ${declaration.name}" }
         .sorted()
 
@@ -413,8 +464,12 @@ private data class InternalDeclaration(
 private fun internalTopLevelDeclarations(source: Source): List<InternalDeclaration> =
     source.psi.declarations.filterIsInstance<KtNamedDeclaration>().mapNotNull { declaration ->
         val name = declaration.name
-        if (name != null && isMarkedInternal(declaration)) {
-            InternalDeclaration(source.path, lineOf(source.psi, declaration.textOffset), name)
+        if (name != null && isMarkedInternal(owner = declaration)) {
+            InternalDeclaration(
+                path = source.path,
+                line = lineOf(file = source.psi, offset = declaration.textOffset),
+                name = name,
+            )
         } else {
             null
         }
@@ -423,26 +478,39 @@ private fun internalTopLevelDeclarations(source: Source): List<InternalDeclarati
 private fun lineOf(
     file: KtFile,
     offset: Int,
-): Int = file.text.take(offset).count { it == '\n' } + 1
+): Int = file.text.take(n = offset).count { it == '\n' } + 1
 
 private fun parseManifestRow(
     lineNumber: Int,
     line: String,
 ): ManifestRow {
     val fields = line.split('\t')
-    require(fields.size == manifestColumns && fields.all { it.isNotBlank() }) {
+    require(value = fields.size == manifestColumns && fields.all { it.isNotBlank() }) {
         "$EDGE_MANIFEST_PATH line $lineNumber needs $manifestColumns non-empty tab-separated fields: $line"
     }
     val access =
         requireNotNull(
-            EdgeAccess.entries.firstOrNull {
-                it.label == fields[5]
-            },
+            value =
+                EdgeAccess.entries.firstOrNull {
+                    it.label == fields[5]
+                },
         ) { "$EDGE_MANIFEST_PATH line $lineNumber has an unknown access kind: ${fields[5]}" }
-    require(ownerPattern.matches(fields[6])) {
+    require(value = ownerPattern.matches(input = fields[6])) {
         "$EDGE_MANIFEST_PATH line $lineNumber needs an owner id from docs/talkative-code.md: ${fields[6]}"
     }
-    return ManifestRow(Edge(fields[0], fields[1], fields[2], fields[3], fields[4], access), owner = fields[6], reason = fields[7])
+    return ManifestRow(
+        edge =
+            Edge(
+                consumer = fields[0],
+                provider = fields[1],
+                sourceSet = fields[2],
+                variant = fields[3],
+                signature = fields[4],
+                access = access,
+            ),
+        owner = fields[6],
+        reason = fields[7],
+    )
 }
 
 private data class Placement(
@@ -456,20 +524,27 @@ private fun callEdges(
     module: String,
     call: KtCallExpression,
 ): List<Edge> {
-    val name = calleeName(call)
+    val name = calleeName(call = call)
     if (name == null || name == PROJECT_CALL || name in notationWrappers) {
         return emptyList()
     }
     val providers =
         call.valueArguments
-            .filter { argument -> argumentName(argument).let { it == null || it == NOTATION_ARGUMENT } }
-            .mapNotNull { argument -> argument.getArgumentExpression()?.let(::notationProvider) }
+            .filter { argument -> argumentName(argument = argument).let { it == null || it == NOTATION_ARGUMENT } }
+            .mapNotNull { argument -> argument.getArgumentExpression()?.let(block = ::notationProvider) }
     if (providers.isEmpty()) {
         return emptyList()
     }
-    val placement = placement(call, name) ?: return emptyList()
+    val placement = placement(call = call, name = name) ?: return emptyList()
     return providers.map { provider ->
-        Edge(module, provider, placement.sourceSet, placement.configuration, NOT_APPLICABLE, EdgeAccess.MODULE)
+        Edge(
+            consumer = module,
+            provider = provider,
+            sourceSet = placement.sourceSet,
+            variant = placement.configuration,
+            signature = NOT_APPLICABLE,
+            access = EdgeAccess.MODULE,
+        )
     }
 }
 
@@ -480,13 +555,13 @@ private fun placement(
     name: String,
 ): Placement? {
     if (name != ADD_CALL) {
-        return dependenciesBlockSourceSet(call)?.let { Placement(name, it) }
+        return dependenciesBlockSourceSet(call = call)?.let { Placement(configuration = name, sourceSet = it) }
     }
-    val configuration = addConfiguration(call)
-    return if (receiverSelectorName(call) == DEPENDENCIES_BLOCK) {
-        Placement(configuration, MAIN_SOURCE_SET)
+    val configuration = addConfiguration(call = call)
+    return if (receiverSelectorName(call = call) == DEPENDENCIES_BLOCK) {
+        Placement(configuration = configuration, sourceSet = MAIN_SOURCE_SET)
     } else {
-        dependenciesBlockSourceSet(call)?.let { Placement(configuration, it) }
+        dependenciesBlockSourceSet(call = call)?.let { Placement(configuration = configuration, sourceSet = it) }
     }
 }
 
@@ -494,18 +569,18 @@ private fun placement(
 private fun dependenciesBlockSourceSet(call: KtCallExpression): String? {
     val block =
         call.parents.filterIsInstance<KtCallExpression>().firstOrNull {
-            calleeName(it) == DEPENDENCIES_BLOCK && it.lambdaArguments.isNotEmpty()
+            calleeName(call = it) == DEPENDENCIES_BLOCK && it.lambdaArguments.isNotEmpty()
         } ?: return null
-    return receiverOf(block) ?: MAIN_SOURCE_SET
+    return receiverOf(call = block) ?: MAIN_SOURCE_SET
 }
 
 private fun addConfiguration(call: KtCallExpression): String {
     val argument =
-        call.valueArguments.firstOrNull { argumentName(it) == CONFIGURATION_ARGUMENT }
-            ?: call.valueArguments.firstOrNull { argumentName(it) == null }
+        call.valueArguments.firstOrNull { argumentName(argument = it) == CONFIGURATION_ARGUMENT }
+            ?: call.valueArguments.firstOrNull { argumentName(argument = it) == null }
     val expression = argument?.getArgumentExpression()
     return if (expression is KtStringTemplateExpression) {
-        literalText(expression) ?: UNKNOWN
+        literalText(literal = expression) ?: UNKNOWN
     } else {
         UNKNOWN
     }
@@ -514,22 +589,22 @@ private fun addConfiguration(call: KtCallExpression): String {
 private fun notationProvider(expression: KtExpression): String? =
     when (expression) {
         is KtDotQualifiedExpression -> {
-            accessorPath(expression)
+            accessorPath(expression = expression)
         }
 
         is KtCallExpression -> {
-            if (calleeName(expression) in notationWrappers) {
+            if (calleeName(call = expression) in notationWrappers) {
                 expression.valueArguments
                     .singleOrNull()
                     ?.getArgumentExpression()
-                    ?.let(::notationProvider)
+                    ?.let(block = ::notationProvider)
             } else {
-                projectPath(expression)
+                projectPath(call = expression)
             }
         }
 
         is KtStringTemplateExpression -> {
-            coordinateArtifact(expression)
+            coordinateArtifact(literal = expression)
         }
 
         else -> {
@@ -539,9 +614,9 @@ private fun notationProvider(expression: KtExpression): String? =
 
 // `projects.vektorCore` names `vektor-core`; nested accessors name nested project paths.
 private fun accessorPath(expression: KtDotQualifiedExpression): String? {
-    val segments = nameChain(expression)
+    val segments = nameChain(expression = expression)
     return if (segments != null && segments.size > 1 && segments.first() == PROJECTS_ACCESSOR) {
-        segments.drop(1).joinToString("/", transform = ::kebabCase)
+        segments.drop(n = 1).joinToString(separator = "/", transform = ::kebabCase)
     } else {
         null
     }
@@ -549,21 +624,21 @@ private fun accessorPath(expression: KtDotQualifiedExpression): String? {
 
 // `project(":path")` with a literal path; a computed path names no project the scanner can trust.
 private fun projectPath(call: KtCallExpression): String? {
-    if (calleeName(call) != PROJECT_CALL) {
+    if (calleeName(call = call) != PROJECT_CALL) {
         return null
     }
     val argument =
-        call.valueArguments.firstOrNull { argumentName(it) == PATH_ARGUMENT }
-            ?: call.valueArguments.firstOrNull { argumentName(it) == null }
+        call.valueArguments.firstOrNull { argumentName(argument = it) == PATH_ARGUMENT }
+            ?: call.valueArguments.firstOrNull { argumentName(argument = it) == null }
     val expression = argument?.getArgumentExpression()
     val path =
         if (expression is KtStringTemplateExpression) {
-            literalText(expression)
+            literalText(literal = expression)
         } else {
             null
         }
-    return if (path != null && path.startsWith(':')) {
-        path.removePrefix(":").replace(':', '/')
+    return if (path != null && path.startsWith(char = ':')) {
+        path.removePrefix(prefix = ":").replace(oldChar = ':', newChar = '/')
     } else {
         null
     }
@@ -571,27 +646,30 @@ private fun projectPath(call: KtCallExpression): String? {
 
 // A coordinate whose leading `group:artifact` is literal; the version may be interpolated.
 private fun coordinateArtifact(literal: KtStringTemplateExpression): String? {
-    val prefix = literal.entries.takeWhile { it is KtLiteralStringTemplateEntry }.joinToString("") { it.text }
+    val prefix =
+        literal.entries.takeWhile { it is KtLiteralStringTemplateEntry }.joinToString(
+            separator = "",
+        ) { it.text }
     val match =
-        coordinatePrefix.find(prefix) ?: if (literal.hasInterpolation()) {
+        coordinatePrefix.find(input = prefix) ?: if (literal.hasInterpolation()) {
             null
         } else {
-            coordinateWhole.find(prefix)
+            coordinateWhole.find(input = prefix)
         }
-    return match?.groupValues?.get(1)
+    return match?.groupValues?.get(index = 1)
 }
 
 private fun calleeName(call: KtCallExpression): String? =
     when (val callee = call.calleeExpression) {
         is KtNameReferenceExpression -> callee.getReferencedName()
-        is KtStringTemplateExpression -> literalText(callee)
+        is KtStringTemplateExpression -> literalText(literal = callee)
         else -> null
     }
 
 private fun receiverOf(call: KtCallExpression): String? {
     val parent = call.parent
     return if (parent is KtDotQualifiedExpression && parent.selectorExpression == call) {
-        nameChain(parent.receiverExpression)?.joinToString(".")
+        nameChain(expression = parent.receiverExpression)?.joinToString(separator = ".")
     } else {
         null
     }
@@ -624,13 +702,13 @@ private fun receiverSelectorName(call: KtCallExpression): String? {
 private fun nameChain(expression: KtExpression?): List<String>? =
     when (expression) {
         is KtNameReferenceExpression -> {
-            listOf(expression.getReferencedName())
+            listOf(element = expression.getReferencedName())
         }
 
         is KtDotQualifiedExpression -> {
             val selector = expression.selectorExpression
             if (selector is KtNameReferenceExpression) {
-                nameChain(expression.receiverExpression)?.plus(selector.getReferencedName())
+                nameChain(expression = expression.receiverExpression)?.plus(element = selector.getReferencedName())
             } else {
                 null
             }
@@ -647,12 +725,12 @@ private fun literalText(literal: KtStringTemplateExpression): String? =
     if (literal.hasInterpolation()) {
         null
     } else {
-        literal.entries.joinToString("") { it.text }
+        literal.entries.joinToString(separator = "") { it.text }
     }
 
 private fun importAliases(source: Source): Map<String, String> =
     source.psi.importDirectives
-        .mapNotNull { directive -> directive.aliasName?.let { alias -> alias to importPath(directive) } }
+        .mapNotNull { directive -> directive.aliasName?.let { alias -> alias to importPath(element = directive) } }
         .toMap()
 
 private fun compilationBefore(
@@ -660,12 +738,12 @@ private fun compilationBefore(
     offset: Int,
 ): String =
     compilationName
-        .findAll(text.substring(0, offset))
+        .findAll(input = text.substring(startIndex = 0, endIndex = offset))
         .lastOrNull()
         ?.groupValues
-        ?.get(1) ?: UNKNOWN
+        ?.get(index = 1) ?: UNKNOWN
 
-private fun kebabCase(accessor: String): String = accessor.replace(upperCase) { "-${it.value.lowercase()}" }
+private fun kebabCase(accessor: String): String = accessor.replace(regex = upperCase) { "-${it.value.lowercase()}" }
 
 private fun reachesInternals(
     module: String,
@@ -673,28 +751,32 @@ private fun reachesInternals(
     friends: Set<FriendPair>,
 ): Boolean =
     declaration.module != module &&
-        (isInternalPackage(declaration.packageName) || (declaration.isInternal && FriendPair(module, declaration.module) in friends))
+        (
+            isInternalPackage(name = declaration.packageName) ||
+                (declaration.isInternal && FriendPair(consumer = module, provider = declaration.module) in friends)
+        )
 
 private fun isInternalPackage(name: String): Boolean = "internal" in name.split('.')
 
 private fun declarations(source: Source): List<Declaration> {
     val packageName = source.psi.packageFqName.asString()
-    return source.psi.collectDescendantsOfType<KtNamedDeclaration>(::isReachableDeclaration).mapNotNull { declaration ->
+    return source.psi.collectDescendantsOfType<KtNamedDeclaration>(predicate = ::isReachableDeclaration).mapNotNull { declaration ->
         val fqName = declaration.fqName?.asString() ?: return@mapNotNull null
         val name = declaration.name ?: return@mapNotNull null
         Declaration(
-            module = moduleOf(source.path),
-            fqName = fqName.replace(COMPANION_SEGMENT, "."),
+            module = moduleOf(path = source.path),
+            fqName = fqName.replace(oldValue = COMPANION_SEGMENT, newValue = "."),
             name = name,
             packageName = packageName,
             isTopLevel = declaration.parent is KtFile,
             // An internal constructor does not hide the properties it declares; an internal class hides its members.
             isInternal =
-                isMarkedInternal(declaration) || declaration.parentsWithSelf.filterIsInstance<KtClassOrObject>().any(::isMarkedInternal),
-            isMarkedInternal = isMarkedInternal(declaration),
+                isMarkedInternal(owner = declaration) ||
+                    declaration.parentsWithSelf.filterIsInstance<KtClassOrObject>().any(predicate = ::isMarkedInternal),
+            isMarkedInternal = isMarkedInternal(owner = declaration),
             ownerName =
                 declaration.parentsWithSelf
-                    .drop(1)
+                    .drop(n = 1)
                     .filterIsInstance<KtClassOrObject>()
                     .firstOrNull { !(it is KtObjectDeclaration && it.isCompanion()) }
                     ?.name,
@@ -711,17 +793,22 @@ private fun isReachableDeclaration(declaration: KtNamedDeclaration): Boolean {
             (declaration is KtParameter && declaration.hasValOrVar() && owner?.parent is KtPrimaryConstructor)
     return isPlaced && declaration !is KtEnumEntry && declaration.parentsWithSelf.none { it is KtBlockExpression } &&
         !declaration.hasModifier(KtTokens.PRIVATE_KEYWORD) &&
-        declaration.parentsWithSelf.filterIsInstance<KtClassOrObject>().none { it.hasModifier(KtTokens.PRIVATE_KEYWORD) }
+        declaration.parentsWithSelf.filterIsInstance<KtClassOrObject>().none {
+            it.hasModifier(
+                KtTokens.PRIVATE_KEYWORD,
+            )
+        }
 }
 
 // Fully qualified names a file can reach without a receiver: imports, star-imported and
 // same-package top-level names, and qualified expressions or types spelled in full.
 private fun referencedNames(source: Source): Set<String> {
     val imports = source.psi.importDirectives
-    val starPackages = imports.filter { it.isAllUnder }.map(::importPath) + source.psi.packageFqName.asString()
-    val explicit = imports.filterNot { it.isAllUnder }.map(::importPath)
-    val names = simpleNames(source)
-    val qualified = qualifiedReferences(source).flatMap { reference -> prefixes(reference.name) }
+    val starPackages =
+        imports.filter { it.isAllUnder }.map(transform = ::importPath) + source.psi.packageFqName.asString()
+    val explicit = imports.filterNot { it.isAllUnder }.map(transform = ::importPath)
+    val names = simpleNames(source = source)
+    val qualified = qualifiedReferences(source = source).flatMap { reference -> prefixes(name = reference.name) }
     return (explicit + qualified + starPackages.flatMap { pkg -> names.map { "$pkg.$it" } }).toSet()
 }
 
@@ -734,11 +821,12 @@ private fun simpleNames(source: Source): Set<String> =
 
 private fun prefixes(name: String): List<String> {
     val segments = name.split('.')
-    return (2..segments.size).map { segments.take(it).joinToString(".") }
+    return (2..segments.size).map { segments.take(n = it).joinToString(separator = ".") }
 }
 
 private fun packageReferences(source: Source): List<Reference> =
-    source.psi.importDirectives.map { Reference(it, importPath(it)) } + qualifiedReferences(source)
+    source.psi.importDirectives.map { Reference(element = it, name = importPath(element = it)) } +
+        qualifiedReferences(source = source)
 
 private fun qualifiedReferences(source: Source): List<Reference> {
     val expressions =
@@ -747,11 +835,15 @@ private fun qualifiedReferences(source: Source): List<Reference> {
             !expression.isInsideImport() && expression.parentsWithSelf.none { it is KtPackageDirective } &&
                 !(parent is KtDotQualifiedExpression && parent.receiverExpression == expression)
         }
-    val types = source.psi.collectDescendantsOfType<KtUserType> { type -> !type.isInsideImport() && type.parent !is KtUserType }
+    val types =
+        source.psi.collectDescendantsOfType<KtUserType> { type ->
+            !type.isInsideImport() &&
+                type.parent !is KtUserType
+        }
     return (expressions + types).mapNotNull { element ->
-        val name = qualifiedName.find(element.text.filterNot(Char::isWhitespace))?.value
-        if (name != null && qualifiedRoots.any { name.startsWith(it) }) {
-            Reference(element, name)
+        val name = qualifiedName.find(input = element.text.filterNot(predicate = Char::isWhitespace))?.value
+        if (name != null && qualifiedRoots.any { name.startsWith(prefix = it) }) {
+            Reference(element = element, name = name)
         } else {
             null
         }
@@ -759,7 +851,7 @@ private fun qualifiedReferences(source: Source): List<Reference> {
 }
 
 private fun rolePackage(name: String): RolePackage? {
-    val match = rolePattern.find(name) ?: return null
+    val match = rolePattern.find(input = name) ?: return null
     val role =
         when (match.groupValues[1]) {
             "domain" -> Role.DOMAIN
@@ -767,5 +859,5 @@ private fun rolePackage(name: String): RolePackage? {
             "di" -> Role.DI
             else -> Role.OUTBOUND
         }
-    return RolePackage(name.substring(0, match.range.last + 1), role)
+    return RolePackage(prefix = name.substring(startIndex = 0, endIndex = match.range.last + 1), role = role)
 }

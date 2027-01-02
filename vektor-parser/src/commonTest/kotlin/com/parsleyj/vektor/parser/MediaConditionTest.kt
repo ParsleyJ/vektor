@@ -14,27 +14,64 @@ class MediaConditionTest {
     @Test
     fun `an at-rule applies when its condition is true`() =
         runTest {
-            assertEquals(emptyList(), wrongRows { condition -> "<style>@media $condition{.a{fill:red}}</style>" })
+            assertEquals(
+                expected = emptyList(),
+                actual =
+                    wrongRows { condition ->
+                        "<style>@media $condition{.a{fill:red}}</style>"
+                    },
+            )
         }
 
     @Test
     fun `a style element applies when the condition in its media attribute is true`() =
         runTest {
-            assertEquals(emptyList(), wrongRows { condition -> """<style media="$condition">.a{fill:red}</style>""" })
+            assertEquals(
+                expected = emptyList(),
+                actual =
+                    wrongRows { condition ->
+                        """<style media="$condition">.a{fill:red}</style>"""
+                    },
+            )
         }
 
     @Test
     fun `the end of a media attribute closes its parentheses`() =
         runTest {
-            assertEquals(Answer.Yes, answerOf("""<style media="(min-width: 400px">.a{fill:red}</style>""", MediaSituation()))
-            assertEquals(Answer.No, answerOf("""<style media="screen and (min-width: 401px">.a{fill:red}</style>""", MediaSituation()))
+            assertEquals(
+                expected = Answer.Yes,
+                actual =
+                    answerOf(
+                        style = """<style media="(min-width: 400px">.a{fill:red}</style>""",
+                        situation = MediaSituation(),
+                    ),
+            )
+            assertEquals(
+                expected = Answer.No,
+                actual =
+                    answerOf(
+                        style = """<style media="screen and (min-width: 401px">.a{fill:red}</style>""",
+                        situation = MediaSituation(),
+                    ),
+            )
         }
 
     /** The conditions of [TABLE] that a [style] element made from them answers in another way, with that answer. */
     private suspend fun wrongRows(style: (condition: String) -> String): List<String> =
         TABLE.flatMap { rows ->
             rows.conditions.mapNotNull { condition ->
-                val answer = answerOf(style(condition.replace("<", "&lt;").replace(">", "&gt;")), rows.situation)
+                val answer =
+                    answerOf(
+                        style =
+                            style(
+                                condition
+                                    .replace(
+                                        oldValue = "<",
+                                        newValue = "&lt;",
+                                    ).replace(oldValue = ">", newValue = "&gt;"),
+                            ),
+                        situation = rows.situation,
+                    )
                 if (answer == rows.answer) {
                     null
                 } else {
@@ -48,16 +85,16 @@ class MediaConditionTest {
         situation: MediaSituation,
     ): Answer {
         val drawing = """<svg width="400" height="300">$style<rect class="a"/></svg>"""
-        val result = VektorParser.parse(drawing, css = CssPolicy.Inline(media = situation))
+        val result = VektorParser.parse(xml = drawing, css = CssPolicy.Inline(media = situation))
         val rect =
             result.doc.root.children
                 .filterIsInstance<SvgRect>()
                 .single()
-        val applies = rect.style.fill == Paint.Solid(TestColors.RED)
+        val applies = rect.style.fill == Paint.Solid(color = TestColors.RED)
         return when (result.issues.map { it.severity } to applies) {
             emptyList<Severity>() to true -> Answer.Yes
             emptyList<Severity>() to false -> Answer.No
-            listOf(Severity.Warning) to false -> Answer.Unchecked
+            listOf(element = Severity.Warning) to false -> Answer.Unchecked
             else -> Answer.Other
         }
     }
@@ -84,8 +121,8 @@ class MediaConditionTest {
         val TABLE: List<Rows> =
             listOf(
                 Rows(
-                    MediaSituation(),
-                    Answer.Yes,
+                    situation = MediaSituation(),
+                    answer = Answer.Yes,
                     // No condition, media types, `not` and `only`.
                     "",
                     "  ",
@@ -142,8 +179,8 @@ class MediaConditionTest {
                     "/* print, */ screen /* and (min-width: 500px) */",
                 ),
                 Rows(
-                    MediaSituation(),
-                    Answer.No,
+                    situation = MediaSituation(),
+                    answer = Answer.No,
                     "print",
                     "PRINT",
                     "only print",
@@ -178,8 +215,8 @@ class MediaConditionTest {
                     "(min-width: 500px) and (min-resolution: 2dppx)",
                 ),
                 Rows(
-                    MediaSituation(),
-                    Answer.Unchecked,
+                    situation = MediaSituation(),
+                    answer = Answer.Unchecked,
                     // Features and values that aren't read, also behind `not`.
                     "(min-resolution: 2dppx)",
                     "not (min-resolution: 2dppx)",
@@ -230,37 +267,69 @@ class MediaConditionTest {
                     "print,",
                 ),
                 Rows(
-                    MediaSituation(isPrint = true),
-                    Answer.Yes,
+                    situation = MediaSituation(isPrint = true),
+                    answer = Answer.Yes,
                     "print",
                     "all",
                     "not screen",
                     "only print and (orientation: landscape)",
                     "(prefers-color-scheme: light)",
                 ),
-                Rows(MediaSituation(isPrint = true), Answer.No, "screen", "not print", "tv", "print and (min-width: 401px)"),
                 Rows(
-                    MediaSituation(isDark = true),
-                    Answer.Yes,
+                    situation = MediaSituation(isPrint = true),
+                    answer = Answer.No,
+                    "screen",
+                    "not print",
+                    "tv",
+                    "print and (min-width: 401px)",
+                ),
+                Rows(
+                    situation = MediaSituation(isDark = true),
+                    answer = Answer.Yes,
                     "(prefers-color-scheme: dark)",
                     "(Prefers-Color-Scheme: DARK)",
                     "screen and (prefers-color-scheme: dark)",
                     "not (prefers-color-scheme: light)",
                 ),
-                Rows(MediaSituation(isDark = true), Answer.No, "(prefers-color-scheme: light)", "print and (prefers-color-scheme: dark)"),
                 Rows(
-                    MediaSituation(width = 600f),
-                    Answer.Yes,
+                    situation = MediaSituation(isDark = true),
+                    answer = Answer.No,
+                    "(prefers-color-scheme: light)",
+                    "print and (prefers-color-scheme: dark)",
+                ),
+                Rows(
+                    situation = MediaSituation(width = 600f),
+                    answer = Answer.Yes,
                     "(min-width: 600px)",
                     "(width: 600px) and (height: 300px)",
                     "(orientation: landscape)",
                 ),
-                Rows(MediaSituation(width = 600f), Answer.No, "(width: 400px)", "(max-width: 599px)"),
-                Rows(MediaSituation(width = 300f), Answer.Yes, "(orientation: portrait)", "(max-width: 300px)"),
-                Rows(MediaSituation(width = 300f), Answer.No, "(orientation: landscape)"),
-                Rows(MediaSituation(height = 900f), Answer.Yes, "(orientation: portrait)", "(width: 400px) and (height: 900px)"),
-                Rows(MediaSituation(width = 0f, height = 0f), Answer.Yes, "(max-width: 0)", "(orientation: portrait)"),
-                Rows(MediaSituation(width = 0f, height = 0f), Answer.No, "(min-width: 1px)"),
+                Rows(
+                    situation = MediaSituation(width = 600f),
+                    answer = Answer.No,
+                    "(width: 400px)",
+                    "(max-width: 599px)",
+                ),
+                Rows(
+                    situation = MediaSituation(width = 300f),
+                    answer = Answer.Yes,
+                    "(orientation: portrait)",
+                    "(max-width: 300px)",
+                ),
+                Rows(situation = MediaSituation(width = 300f), answer = Answer.No, "(orientation: landscape)"),
+                Rows(
+                    situation = MediaSituation(height = 900f),
+                    answer = Answer.Yes,
+                    "(orientation: portrait)",
+                    "(width: 400px) and (height: 900px)",
+                ),
+                Rows(
+                    situation = MediaSituation(width = 0f, height = 0f),
+                    answer = Answer.Yes,
+                    "(max-width: 0)",
+                    "(orientation: portrait)",
+                ),
+                Rows(situation = MediaSituation(width = 0f, height = 0f), answer = Answer.No, "(min-width: 1px)"),
             )
     }
 }

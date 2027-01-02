@@ -26,32 +26,32 @@ import kotlinx.collections.immutable.toPersistentList
 internal fun parseFilter(ctx: ParseContext): SvgFilter {
     val id = ctx.readIdAttr()
     // Filter region + unit spaces.
-    val x = ctx.readLengthAttr("x")
-    val y = ctx.readLengthAttr("y")
-    val width = ctx.readLengthAttr("width")
-    val height = ctx.readLengthAttr("height")
+    val x = ctx.readLengthAttr(name = "x")
+    val y = ctx.readLengthAttr(name = "y")
+    val width = ctx.readLengthAttr(name = "width")
+    val height = ctx.readLengthAttr(name = "height")
     val filterUnits =
-        when (ctx.pull.attribute("filterUnits")?.trim()) {
+        when (ctx.pull.attribute(name = "filterUnits")?.trim()) {
             "userSpaceOnUse" -> FilterUnits.USER_SPACE_ON_USE
             else -> FilterUnits.OBJECT_BOUNDING_BOX
         }
     val primitiveUnits =
-        when (ctx.pull.attribute("primitiveUnits")?.trim()) {
+        when (ctx.pull.attribute(name = "primitiveUnits")?.trim()) {
             "objectBoundingBox" -> FilterUnits.OBJECT_BOUNDING_BOX
             else -> FilterUnits.USER_SPACE_ON_USE
         }
     val declarations = ctx.readDeclarations()
-    val colorInterpolationLinear = ctx.styleReader.readFilterColorSpace(declarations)
-    val color = ctx.readColor(COLOR_PROPERTY, declarations)
+    val colorInterpolationLinear = ctx.styleReader.readFilterColorSpace(declarations = declarations)
+    val color = ctx.readColor(name = COLOR_PROPERTY, declarations = declarations)
     val primitives =
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseFilterPrimitives(ctx, FILTER_ELEMENT, color)
+            parseFilterPrimitives(ctx = ctx, parentName = FILTER_ELEMENT, filterColor = color)
         }
     return Build.filter(
-        id,
-        primitives.toPersistentList(),
+        id = id,
+        primitives = primitives.toPersistentList(),
         x = x,
         y = y,
         width = width,
@@ -93,29 +93,33 @@ internal class FilterPrimitiveHandler(
  */
 internal val filterPrimitiveHandlersList: List<FilterPrimitiveHandler> =
     listOf(
-        FilterPrimitiveHandler("feGaussianBlur") { ctx, _ -> parseFeGaussianBlur(ctx) },
-        FilterPrimitiveHandler("feDropShadow") { ctx, filterColor -> parseFeDropShadow(ctx, filterColor) },
-        FilterPrimitiveHandler("feFlood") { ctx, filterColor -> parseFeFlood(ctx, filterColor) },
-        FilterPrimitiveHandler("feColorMatrix") { ctx, _ -> parseFeColorMatrix(ctx) },
-        FilterPrimitiveHandler("feComponentTransfer", consumesOwnChildren = true) { ctx, _ ->
-            parseFeComponentTransfer(ctx)
+        FilterPrimitiveHandler(name = "feGaussianBlur") { ctx, _ -> parseFeGaussianBlur(ctx = ctx) },
+        FilterPrimitiveHandler(
+            name = "feDropShadow",
+        ) { ctx, filterColor -> parseFeDropShadow(ctx = ctx, filterColor = filterColor) },
+        FilterPrimitiveHandler(
+            name = "feFlood",
+        ) { ctx, filterColor -> parseFeFlood(ctx = ctx, filterColor = filterColor) },
+        FilterPrimitiveHandler(name = "feColorMatrix") { ctx, _ -> parseFeColorMatrix(ctx = ctx) },
+        FilterPrimitiveHandler(name = "feComponentTransfer", consumesOwnChildren = true) { ctx, _ ->
+            parseFeComponentTransfer(ctx = ctx)
         },
-        FilterPrimitiveHandler("feOffset") { ctx, _ -> parseFeOffset(ctx) },
-        FilterPrimitiveHandler("feMorphology") { ctx, _ -> parseFeMorphology(ctx) },
-        FilterPrimitiveHandler("feConvolveMatrix") { ctx, _ -> parseFeConvolveMatrix(ctx) },
-        FilterPrimitiveHandler("feBlend") { ctx, _ -> parseFeBlend(ctx) },
-        FilterPrimitiveHandler("feComposite") { ctx, _ -> parseFeComposite(ctx) },
-        FilterPrimitiveHandler("feMerge", consumesOwnChildren = true) { ctx, _ -> parseFeMerge(ctx) },
-        FilterPrimitiveHandler("feDisplacementMap") { ctx, _ -> parseFeDisplacementMap(ctx) },
-        FilterPrimitiveHandler("feTile") { ctx, _ -> parseFeTile(ctx) },
-        FilterPrimitiveHandler(DIFFUSE_LIGHTING_ELEMENT, consumesOwnChildren = true) { ctx, filterColor ->
-            parseFeLighting(ctx, filterColor, diffuse = true)
+        FilterPrimitiveHandler(name = "feOffset") { ctx, _ -> parseFeOffset(ctx = ctx) },
+        FilterPrimitiveHandler(name = "feMorphology") { ctx, _ -> parseFeMorphology(ctx = ctx) },
+        FilterPrimitiveHandler(name = "feConvolveMatrix") { ctx, _ -> parseFeConvolveMatrix(ctx = ctx) },
+        FilterPrimitiveHandler(name = "feBlend") { ctx, _ -> parseFeBlend(ctx = ctx) },
+        FilterPrimitiveHandler(name = "feComposite") { ctx, _ -> parseFeComposite(ctx = ctx) },
+        FilterPrimitiveHandler(name = "feMerge", consumesOwnChildren = true) { ctx, _ -> parseFeMerge(ctx = ctx) },
+        FilterPrimitiveHandler(name = "feDisplacementMap") { ctx, _ -> parseFeDisplacementMap(ctx = ctx) },
+        FilterPrimitiveHandler(name = "feTile") { ctx, _ -> parseFeTile(ctx = ctx) },
+        FilterPrimitiveHandler(name = DIFFUSE_LIGHTING_ELEMENT, consumesOwnChildren = true) { ctx, filterColor ->
+            parseFeLighting(ctx = ctx, filterColor = filterColor, diffuse = true)
         },
-        FilterPrimitiveHandler(SPECULAR_LIGHTING_ELEMENT, consumesOwnChildren = true) { ctx, filterColor ->
-            parseFeLighting(ctx, filterColor, diffuse = false)
+        FilterPrimitiveHandler(name = SPECULAR_LIGHTING_ELEMENT, consumesOwnChildren = true) { ctx, filterColor ->
+            parseFeLighting(ctx = ctx, filterColor = filterColor, diffuse = false)
         },
-        FilterPrimitiveHandler("feTurbulence") { ctx, _ -> parseFeTurbulence(ctx) },
-        FilterPrimitiveHandler("feImage") { ctx, _ -> parseFeImage(ctx) },
+        FilterPrimitiveHandler(name = "feTurbulence") { ctx, _ -> parseFeTurbulence(ctx = ctx) },
+        FilterPrimitiveHandler(name = "feImage") { ctx, _ -> parseFeImage(ctx = ctx) },
     )
 
 /** Element-name index over [filterPrimitiveHandlersList], for [parseFilterPrimitives] lookup. */
@@ -146,7 +150,14 @@ private fun parseFilterPrimitives(
     while (ctx.pull.next() != XmlEvent.EOF) {
         when (ctx.pull.event) {
             XmlEvent.START -> {
-                ctx.readElement { appendFilterPrimitive(ctx, parentName, filterColor, primitives) }
+                ctx.readElement {
+                    appendFilterPrimitive(
+                        ctx = ctx,
+                        parentName = parentName,
+                        filterColor = filterColor,
+                        out = primitives,
+                    )
+                }
             }
 
             XmlEvent.END -> {
@@ -185,18 +196,18 @@ private fun appendFilterPrimitive(
     val handler = filterPrimitiveHandlers[ctx.pull.name]
     if (handler == null) {
         ctx.recordIssue(
-            Severity.Info,
-            "skipping unsupported filter primitive <${ctx.pull.name.issueName()}> inside <$parentName>",
+            severity = Severity.Info,
+            message = "skipping unsupported filter primitive <${ctx.pull.name.issueName()}> inside <$parentName>",
             source = ctx.currentLoc(),
         )
         if (!ctx.pull.selfClose) {
-            ctx.skipToMatchingEnd(ctx.pull.name)
+            ctx.skipToMatchingEnd(startName = ctx.pull.name)
         }
         return
     }
     out += handler.handle(ctx, filterColor)
     if (!handler.consumesOwnChildren && !ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(handler.name)
+        ctx.skipToMatchingEnd(startName = handler.name)
     }
 }
 
@@ -210,9 +221,9 @@ internal fun filterIoAttrs(
     declarations: List<StyleDeclaration> = ctx.readDeclarations(),
 ): FilterIoAttrs =
     FilterIoAttrs(
-        input = nonBlankAttribute(ctx, "in"),
-        result = nonBlankAttribute(ctx, "result"),
-        colorInterpolationLinear = ctx.styleReader.readFilterColorSpace(declarations),
+        input = nonBlankAttribute(ctx = ctx, name = "in"),
+        result = nonBlankAttribute(ctx = ctx, name = "result"),
+        colorInterpolationLinear = ctx.styleReader.readFilterColorSpace(declarations = declarations),
     )
 
 /** Common filter-primitive properties. */
@@ -227,7 +238,7 @@ private fun nonBlankAttribute(
     name: String,
 ): String? =
     ctx.pull
-        .attribute(name)
+        .attribute(name = name)
         ?.trim()
         ?.ifEmpty { null }
 
@@ -236,10 +247,10 @@ private fun nonBlankAttribute(
  * §15.7.3), or `null` when none of the four attributes are present.
  */
 internal fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
-    val x = ctx.readLengthAttr("x")
-    val y = ctx.readLengthAttr("y")
-    val width = ctx.readLengthAttr("width")
-    val height = ctx.readLengthAttr("height")
+    val x = ctx.readLengthAttr(name = "x")
+    val y = ctx.readLengthAttr(name = "y")
+    val width = ctx.readLengthAttr(name = "width")
+    val height = ctx.readLengthAttr(name = "height")
     if (x == null && y == null && width == null && height == null) {
         return null
     }
@@ -252,7 +263,8 @@ private const val FILTER_ELEMENT = "filter"
  * Split a whitespace/comma-separated filter attribute value into its tokens,
  * dropping empties; an absent value yields an empty list.
  */
-internal fun tokenizeValues(raw: String?): List<String> = raw?.trim()?.split(LIST_SEPARATORS)?.filter { it.isNotEmpty() } ?: emptyList()
+internal fun tokenizeValues(raw: String?): List<String> =
+    raw?.trim()?.split(regex = LIST_SEPARATORS)?.filter { it.isNotEmpty() } ?: emptyList()
 
 /**
  * Read the number list [name] with [parse], which leaves out what it cannot read;
@@ -263,13 +275,13 @@ internal fun readNumberList(
     name: String,
     parse: (String) -> List<Float>,
 ): List<Float> {
-    val raw = ctx.pull.attribute(name) ?: return emptyList()
+    val raw = ctx.pull.attribute(name = name) ?: return emptyList()
     val numbers = parse(raw)
-    val tokenCount = tokenizeValues(raw).size
+    val tokenCount = tokenizeValues(raw = raw).size
     if (numbers.size < tokenCount) {
         ctx.recordIssue(
-            Severity.Warning,
-            "could not parse every number of $name; using ${numbers.size} of $tokenCount",
+            severity = Severity.Warning,
+            message = "could not parse every number of $name; using ${numbers.size} of $tokenCount",
             source = ctx.currentLoc(),
         )
     }

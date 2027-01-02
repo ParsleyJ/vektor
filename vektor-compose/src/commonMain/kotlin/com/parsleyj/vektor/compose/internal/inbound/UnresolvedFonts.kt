@@ -27,17 +27,17 @@ internal fun ReportUnresolvedFonts(
     maxCreatedElements: Int,
     onIssue: (SvgIssue) -> Unit,
 ) {
-    val last = remember(fontResolver) { CheckedFonts() }
-    LaunchedEffect(document, fontResolver, maxCreatedElements) {
+    val last = remember(key1 = fontResolver) { CheckedFonts() }
+    LaunchedEffect(key1 = document, key2 = fontResolver, key3 = maxCreatedElements) {
         // The tree already projected for the source on screen.
         val tree = preparation.value.prepared.tree
         val issues = mutableListOf<SvgIssue>()
-        reportUnresolvedFonts(tree, fontResolver, issues::add)
+        reportUnresolvedFonts(tree = tree, fontResolver = fontResolver, onIssue = issues::add)
         val before = last.document
-        if (last.issues.isEmpty() || before == null || !document.isEditOf(before)) {
-            issues.forEach(onIssue)
+        if (last.issues.isEmpty() || before == null || !document.isEditOf(other = before)) {
+            issues.forEach(action = onIssue)
         } else {
-            issues.without(last.issues).forEach(onIssue)
+            issues.without(known = last.issues).forEach(action = onIssue)
         }
         last.document = document
         last.issues = issues

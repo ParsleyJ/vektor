@@ -78,15 +78,15 @@ class TransformOriginProjectionTest {
         //
         // A bbox-relative pivot would instead be
         //   (10 + 0.5*80, 10 + 0.5*80) = (50,50) — deliberately different.
-        val rotate90 = Affine.rotate(radians(90f))
+        val rotate90 = Affine.rotate(radians = radians(degrees = 90f))
         val centerOrigin =
             TransformOrigin(
-                x = OriginComponent.Percent(0.5f),
-                y = OriginComponent.Percent(0.5f),
+                x = OriginComponent.Percent(fraction = 0.5f),
+                y = OriginComponent.Percent(fraction = 0.5f),
             )
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f)) {
                     rect(
                         x = 10f,
                         y = 10f,
@@ -98,12 +98,12 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val leaf = assertIs<PathLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(value = root.children.single())
 
         // Expected: T(100,100) * rotate(90°) * T(-100,-100) = Affine.rotate(π/2, 100f, 100f).
         // A bbox-based pivot would produce Affine.rotate(π/2, 50f, 50f) — different.
-        val expectedCtm = Affine.rotate(radians(90f), 100f, 100f)
+        val expectedCtm = Affine.rotate(radians = radians(degrees = 90f), cx = 100f, cy = 100f)
         assertAffineEquals(
             expected = expectedCtm,
             actual = leaf.ctm,
@@ -115,10 +115,10 @@ class TransformOriginProjectionTest {
         // Sanity-check via point mapping: corner (10,10) under Affine.rotate(90°, 100, 100):
         //   x' = 100 + (10-100)*cos90 - (10-100)*sin90 = 100 + 0 - (-90) = 190
         //   y' = 100 + (10-100)*sin90 + (10-100)*cos90 = 100 + (-90) + 0   = 10
-        val corner = applyAffine(leaf.ctm, Point(10f, 10f))
+        val corner = applyAffine(affine = leaf.ctm, point = Point(x = 10f, y = 10f))
         assertTrue(
-            abs(corner.x - 190f) <= eps && abs(corner.y - 10f) <= eps,
-            "corner (10,10) under pivoted rotate(90° about viewBox center 100,100) must land at (190,10); got $corner",
+            actual = abs(x = corner.x - 190f) <= eps && abs(x = corner.y - 10f) <= eps,
+            message = "corner (10,10) under pivoted rotate(90° about viewBox center 100,100) must land at (190,10); got $corner",
         )
     }
 
@@ -127,15 +127,15 @@ class TransformOriginProjectionTest {
         // viewBox 0 0 200 200; element fontSize=32.
         // transform-origin="2em 2em" → pivot = (0 + 2·32, 0 + 2·32) = (64,64).
         // An em-unaware implementation would use fontSize=16 → pivot (32,32).
-        val rotate90 = Affine.rotate(radians(90f))
+        val rotate90 = Affine.rotate(radians = radians(degrees = 90f))
         val emOrigin =
             TransformOrigin(
-                x = OriginComponent.Len(Length(2f, LengthUnit.EM)),
-                y = OriginComponent.Len(Length(2f, LengthUnit.EM)),
+                x = OriginComponent.Len(length = Length(value = 2f, unit = LengthUnit.EM)),
+                y = OriginComponent.Len(length = Length(value = 2f, unit = LengthUnit.EM)),
             )
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f)) {
                     rect(
                         x = 10f,
                         y = 10f,
@@ -147,10 +147,10 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val leaf = assertIs<PathLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(value = root.children.single())
 
-        val expectedCtm = Affine.rotate(radians(90f), 64f, 64f)
+        val expectedCtm = Affine.rotate(radians = radians(degrees = 90f), cx = 64f, cy = 64f)
         assertAffineEquals(
             expected = expectedCtm,
             actual = leaf.ctm,
@@ -162,29 +162,46 @@ class TransformOriginProjectionTest {
 
     @Test
     fun `an expanded copy keeps origins that measure a viewport of unknown size`() {
-        val center = Style(transformOrigin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Percent(0.5f)))
-        val twice = Affine.scale(2f, 2f)
+        val center =
+            Style(
+                transformOrigin =
+                    TransformOrigin(
+                        x = OriginComponent.Percent(fraction = 0.5f),
+                        y = OriginComponent.Percent(fraction = 0.5f),
+                    ),
+            )
+        val twice = Affine.scale(sx = 2f, sy = 2f)
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    defs { rect(x = 0f, y = 0f, width = 10f, height = 10f, id = "target", style = center, transform = twice) }
+                    defs {
+                        rect(
+                            x = 0f,
+                            y = 0f,
+                            width = 10f,
+                            height = 10f,
+                            id = "target",
+                            style = center,
+                            transform = twice,
+                        )
+                    }
                     use(href = "#target", style = center, transform = twice, id = "copy")
                 }
             }
 
-        val expanded = InliningExpandUses()(doc, NoopIssueSink)
+        val expanded = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)
 
         val placed = """transform="matrix(2 0 0 2 0 0)" transform-origin="50% 50%""""
         val copy = """<g id="copy" $placed><rect x="0" y="0" width="10" height="10" $placed/></g>"""
-        val written = writeSvg(expanded).svg
-        assertTrue(copy in written, written)
+        val written = writeSvg(doc = expanded).svg
+        assertTrue(actual = copy in written, message = written)
     }
 
     @Test
     fun `zero zero default leaves ctm equal to node transform`() {
         // No transform-origin set → null → initial 0 0.
         // Pivot at (0,0): T(0,0)*m*T(0,0) == m, so ctm must equal node.transform exactly.
-        val rotate45 = Affine.rotate(radians(45f))
+        val rotate45 = Affine.rotate(radians = radians(degrees = 45f))
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -199,14 +216,14 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val leaf = assertIs<PathLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(value = root.children.single())
 
         // Pivot (0,0) → no change to ctm; expect exactly node.transform.
         assertEquals(
-            rotate45,
-            leaf.ctm,
-            "null transform-origin (initial 0 0) must leave ctm == node.transform; got ${leaf.ctm}",
+            expected = rotate45,
+            actual = leaf.ctm,
+            message = "null transform-origin (initial 0 0) must leave ctm == node.transform; got ${leaf.ctm}",
         )
     }
 
@@ -226,15 +243,15 @@ class TransformOriginProjectionTest {
         //
         // A bbox-relative pivot would instead be
         //   (10 + 1*80, 10 + 1*80) = (90,90) — deliberately different.
-        val rotate90 = Affine.rotate(radians(90f))
+        val rotate90 = Affine.rotate(radians = radians(degrees = 90f))
         val maxCornerOrigin =
             TransformOrigin(
-                x = OriginComponent.Percent(1f),
-                y = OriginComponent.Percent(1f),
+                x = OriginComponent.Percent(fraction = 1f),
+                y = OriginComponent.Percent(fraction = 1f),
             )
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f)) {
                     rect(
                         x = 10f,
                         y = 10f,
@@ -246,12 +263,12 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val leaf = assertIs<PathLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(value = root.children.single())
 
         // Expected: T(200,200) * rotate(90°) * T(-200,-200) = Affine.rotate(π/2, 200f, 200f).
         // A bbox-based pivot would produce Affine.rotate(π/2, 90f, 90f) — different.
-        val expectedCtm = Affine.rotate(radians(90f), 200f, 200f)
+        val expectedCtm = Affine.rotate(radians = radians(degrees = 90f), cx = 200f, cy = 200f)
         assertAffineEquals(
             expected = expectedCtm,
             actual = leaf.ctm,
@@ -263,10 +280,10 @@ class TransformOriginProjectionTest {
         // Sanity check: corner (10,10) under Affine.rotate(90°, 200, 200):
         //   x' = 200 + (10-200)*cos90 - (10-200)*sin90 = 200 + 0 - (-190) = 390
         //   y' = 200 + (10-200)*sin90 + (10-200)*cos90 = 200 + (-190) + 0   = 10
-        val corner = applyAffine(leaf.ctm, Point(10f, 10f))
+        val corner = applyAffine(affine = leaf.ctm, point = Point(x = 10f, y = 10f))
         assertTrue(
-            abs(corner.x - 390f) <= eps && abs(corner.y - 10f) <= eps,
-            "corner (10,10) under 100%-origin rotate(90°) about viewBox max (200,200) must land at (390,10); got $corner",
+            actual = abs(x = corner.x - 390f) <= eps && abs(x = corner.y - 10f) <= eps,
+            message = "corner (10,10) under 100%-origin rotate(90°) about viewBox max (200,200) must land at (390,10); got $corner",
         )
     }
 
@@ -286,15 +303,15 @@ class TransformOriginProjectionTest {
         //
         // A bbox-relative pivot would instead be
         //   (bbox.min.x + 10, bbox.min.y + 10) = (20,20) — deliberately different.
-        val rotate90 = Affine.rotate(radians(90f))
+        val rotate90 = Affine.rotate(radians = radians(degrees = 90f))
         val lengthOrigin =
             TransformOrigin(
-                x = OriginComponent.Len(Length(10f, LengthUnit.PX)),
-                y = OriginComponent.Len(Length(10f, LengthUnit.PX)),
+                x = OriginComponent.Len(length = Length(value = 10f, unit = LengthUnit.PX)),
+                y = OriginComponent.Len(length = Length(value = 10f, unit = LengthUnit.PX)),
             )
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f)) {
                     rect(
                         x = 10f,
                         y = 10f,
@@ -306,12 +323,12 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val leaf = assertIs<PathLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(value = root.children.single())
 
         // Expected: T(10,10) * rotate(90°) * T(-10,-10) = Affine.rotate(π/2, 10f, 10f).
         // A bbox-based pivot would produce Affine.rotate(π/2, 20f, 20f) — different.
-        val expectedCtm = Affine.rotate(radians(90f), 10f, 10f)
+        val expectedCtm = Affine.rotate(radians = radians(degrees = 90f), cx = 10f, cy = 10f)
         assertAffineEquals(
             expected = expectedCtm,
             actual = leaf.ctm,
@@ -324,10 +341,10 @@ class TransformOriginProjectionTest {
         //   x' = 10 + (10-10)*cos90 - (10-10)*sin90 = 10 + 0 - 0 = 10
         //   y' = 10 + (10-10)*sin90 + (10-10)*cos90 = 10 + 0 + 0 = 10
         // (the pivot point itself maps to itself, as expected)
-        val corner = applyAffine(leaf.ctm, Point(10f, 10f))
+        val corner = applyAffine(affine = leaf.ctm, point = Point(x = 10f, y = 10f))
         assertTrue(
-            abs(corner.x - 10f) <= eps && abs(corner.y - 10f) <= eps,
-            "corner (10,10) is the pivot of rotate(90° about 10,10) and must stay at (10,10); got $corner",
+            actual = abs(x = corner.x - 10f) <= eps && abs(x = corner.y - 10f) <= eps,
+            message = "corner (10,10) is the pivot of rotate(90° about 10,10) and must stay at (10,10); got $corner",
         )
     }
 
@@ -352,13 +369,13 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val leaf = assertIs<PathLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(value = root.children.single())
 
         assertEquals(
-            Affine.identity(),
-            leaf.ctm,
-            "a plain rect with no transform-origin and no transform must have ctm = identity; got ${leaf.ctm}",
+            expected = Affine.identity(),
+            actual = leaf.ctm,
+            message = "a plain rect with no transform-origin and no transform must have ctm = identity; got ${leaf.ctm}",
         )
     }
 
@@ -380,15 +397,15 @@ class TransformOriginProjectionTest {
         //
         // This is the canonical discriminating case: bbox corner = (10,10),
         // viewBox corner = (0,0) — unambiguously different.
-        val rotate90 = Affine.rotate(radians(90f))
+        val rotate90 = Affine.rotate(radians = radians(degrees = 90f))
         val topLeftOrigin =
             TransformOrigin(
-                x = OriginComponent.Percent(0f),
-                y = OriginComponent.Percent(0f),
+                x = OriginComponent.Percent(fraction = 0f),
+                y = OriginComponent.Percent(fraction = 0f),
             )
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                     rect(
                         x = 10f,
                         y = 10f,
@@ -400,12 +417,12 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val leaf = assertIs<PathLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(value = root.children.single())
 
         // Expected: T(0,0) * rotate(90°) * T(0,0) = Affine.rotate(90°, 0f, 0f).
         // A bbox-based pivot would produce Affine.rotate(90°, 10f, 10f) — different.
-        val expectedCtm = Affine.rotate(radians(90f), 0f, 0f)
+        val expectedCtm = Affine.rotate(radians = radians(degrees = 90f), cx = 0f, cy = 0f)
         assertAffineEquals(
             expected = expectedCtm,
             actual = leaf.ctm,
@@ -417,10 +434,10 @@ class TransformOriginProjectionTest {
         // Sanity check: point (10,10) under Affine.rotate(90°, 0, 0):
         //   rotate(90°): (x,y) → (-y, x)
         //   (10,10) → (-10, 10)
-        val mappedCorner = applyAffine(leaf.ctm, Point(10f, 10f))
+        val mappedCorner = applyAffine(affine = leaf.ctm, point = Point(x = 10f, y = 10f))
         assertTrue(
-            abs(mappedCorner.x - (-10f)) <= eps && abs(mappedCorner.y - 10f) <= eps,
-            "point (10,10) under rotate(90° about origin 0,0) must land at (-10,10); got $mappedCorner",
+            actual = abs(x = mappedCorner.x - (-10f)) <= eps && abs(x = mappedCorner.y - 10f) <= eps,
+            message = "point (10,10) under rotate(90° about origin 0,0) must land at (-10,10); got $mappedCorner",
         )
     }
 
@@ -440,15 +457,15 @@ class TransformOriginProjectionTest {
         // A bbox-relative pivot would instead be
         //   (10 + 1*20, 10 + 1*20) = (30,30), i.e.
         //   Affine.rotate(90°, 30f, 30f) ≠ Affine.rotate(90°, 100f, 100f).
-        val rotate90 = Affine.rotate(radians(90f))
+        val rotate90 = Affine.rotate(radians = radians(degrees = 90f))
         val maxPercentOrigin =
             TransformOrigin(
-                x = OriginComponent.Percent(1f),
-                y = OriginComponent.Percent(1f),
+                x = OriginComponent.Percent(fraction = 1f),
+                y = OriginComponent.Percent(fraction = 1f),
             )
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                     rect(
                         x = 10f,
                         y = 10f,
@@ -460,12 +477,12 @@ class TransformOriginProjectionTest {
                 }
             }
 
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val leaf = assertIs<PathLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(value = root.children.single())
 
         // Expected: T(100,100) * rotate(90°) * T(-100,-100) = Affine.rotate(π/2, 100f, 100f).
         // A bbox-based pivot would produce Affine.rotate(π/2, 30f, 30f) — different.
-        val expectedCtm = Affine.rotate(radians(90f), 100f, 100f)
+        val expectedCtm = Affine.rotate(radians = radians(degrees = 90f), cx = 100f, cy = 100f)
         assertAffineEquals(
             expected = expectedCtm,
             actual = leaf.ctm,
@@ -477,10 +494,10 @@ class TransformOriginProjectionTest {
         // Sanity check: corner (10,10) under Affine.rotate(90°, 100, 100):
         //   x' = 100 + (10-100)*cos90 - (10-100)*sin90 = 100 + 0 - (-90) = 190
         //   y' = 100 + (10-100)*sin90 + (10-100)*cos90 = 100 + (-90) + 0   = 10
-        val corner = applyAffine(leaf.ctm, Point(10f, 10f))
+        val corner = applyAffine(affine = leaf.ctm, point = Point(x = 10f, y = 10f))
         assertTrue(
-            abs(corner.x - 190f) <= eps && abs(corner.y - 10f) <= eps,
-            "corner (10,10) under 100%%-origin rotate(90°) about viewBox max (100,100) must land at (190,10); got $corner",
+            actual = abs(x = corner.x - 190f) <= eps && abs(x = corner.y - 10f) <= eps,
+            message = "corner (10,10) under 100%%-origin rotate(90°) about viewBox max (100,100) must land at (190,10); got $corner",
         )
     }
 
@@ -507,13 +524,14 @@ class TransformOriginProjectionTest {
                 "$message — "
             }
         assertTrue(
-            abs(expected.a - actual.a) <= eps &&
-                abs(expected.b - actual.b) <= eps &&
-                abs(expected.c - actual.c) <= eps &&
-                abs(expected.d - actual.d) <= eps &&
-                abs(expected.e - actual.e) <= eps &&
-                abs(expected.f - actual.f) <= eps,
-            "${prefix}expected $expected but got $actual (tolerance=$eps)",
+            actual =
+                abs(x = expected.a - actual.a) <= eps &&
+                    abs(x = expected.b - actual.b) <= eps &&
+                    abs(x = expected.c - actual.c) <= eps &&
+                    abs(x = expected.d - actual.d) <= eps &&
+                    abs(x = expected.e - actual.e) <= eps &&
+                    abs(x = expected.f - actual.f) <= eps,
+            message = "${prefix}expected $expected but got $actual (tolerance=$eps)",
         )
     }
 
@@ -529,5 +547,5 @@ class TransformOriginProjectionTest {
     private fun applyAffine(
         affine: Affine,
         point: Point,
-    ): Point = affine.apply(point)
+    ): Point = affine.apply(p = point)
 }

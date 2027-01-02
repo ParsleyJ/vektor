@@ -14,16 +14,16 @@ class ColorTest {
     @Test
     fun `parse - short hex expands each nibble`() {
         assertResolvedClose(
-            Color.Resolved(0xAA / 255f, 0xBB / 255f, 0xCC / 255f, 1f),
-            Color.parse("#abc"),
+            expected = Color.Resolved(r = 0xAA / 255f, g = 0xBB / 255f, b = 0xCC / 255f, a = 1f),
+            actual = Color.parse(input = "#abc"),
         )
     }
 
     @Test
     fun `parse - short hex with alpha`() {
         assertResolvedClose(
-            Color.Resolved(0xAA / 255f, 0xBB / 255f, 0xCC / 255f, 0xDD / 255f),
-            Color.parse("#abcd"),
+            expected = Color.Resolved(r = 0xAA / 255f, g = 0xBB / 255f, b = 0xCC / 255f, a = 0xDD / 255f),
+            actual = Color.parse(input = "#abcd"),
         )
     }
 
@@ -31,28 +31,28 @@ class ColorTest {
     @Test
     fun `parse - long hex`() {
         assertResolvedClose(
-            Color.Resolved(0x11 / 255f, 0x22 / 255f, 0x33 / 255f, 1f),
-            Color.parse("#112233"),
+            expected = Color.Resolved(r = 0x11 / 255f, g = 0x22 / 255f, b = 0x33 / 255f, a = 1f),
+            actual = Color.parse(input = "#112233"),
         )
     }
 
     @Test
     fun `parse - long hex with alpha`() {
         assertResolvedClose(
-            Color.Resolved(0x11 / 255f, 0x22 / 255f, 0x33 / 255f, 0x44 / 255f),
-            Color.parse("#11223344"),
+            expected = Color.Resolved(r = 0x11 / 255f, g = 0x22 / 255f, b = 0x33 / 255f, a = 0x44 / 255f),
+            actual = Color.parse(input = "#11223344"),
         )
     }
 
     @Test
     fun `parse - hex is case-insensitive`() {
         assertResolvedClose(
-            Color.Resolved(0xAB / 255f, 0xCD / 255f, 0xEF / 255f, 1f),
-            Color.parse("#ABCDEF"),
+            expected = Color.Resolved(r = 0xAB / 255f, g = 0xCD / 255f, b = 0xEF / 255f, a = 1f),
+            actual = Color.parse(input = "#ABCDEF"),
         )
         assertResolvedClose(
-            Color.Resolved(0xAB / 255f, 0xCD / 255f, 0xEF / 255f, 1f),
-            Color.parse("#abcdef"),
+            expected = Color.Resolved(r = 0xAB / 255f, g = 0xCD / 255f, b = 0xEF / 255f, a = 1f),
+            actual = Color.parse(input = "#abcdef"),
         )
     }
 
@@ -60,8 +60,8 @@ class ColorTest {
     @Test
     fun `parse - rgb with int channels`() {
         assertResolvedClose(
-            Color.Resolved(255f / 255f, 0f, 128f / 255f, 1f),
-            Color.parse("rgb(255, 0, 128)"),
+            expected = Color.Resolved(r = 255f / 255f, g = 0f, b = 128f / 255f, a = 1f),
+            actual = Color.parse(input = "rgb(255, 0, 128)"),
         )
     }
 
@@ -69,62 +69,65 @@ class ColorTest {
     @Test
     fun `parse - rgb with percent channels`() {
         assertResolvedClose(
-            Color.Resolved(0.5f, 0f, 0.5f, 1f),
-            Color.parse("rgb(50%, 0%, 50%)"),
+            expected = Color.Resolved(r = 0.5f, g = 0f, b = 0.5f, a = 1f),
+            actual = Color.parse(input = "rgb(50%, 0%, 50%)"),
         )
     }
 
     @Test
     fun `parse - rgba with float alpha`() {
         assertResolvedClose(
-            Color.Resolved(0f, 0f, 0f, 0.5f),
-            Color.parse("rgba(0, 0, 0, 0.5)"),
+            expected = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 0.5f),
+            actual = Color.parse(input = "rgba(0, 0, 0, 0.5)"),
         )
     }
 
     @Test
     fun `parse - hsl comma syntax - pure red`() {
         assertResolvedClose(
-            Color.Resolved(1f, 0f, 0f, 1f),
-            Color.parse("hsl(0, 100%, 50%)"),
+            expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f),
+            actual = Color.parse(input = "hsl(0, 100%, 50%)"),
         )
     }
 
     @Test
     fun `parse - hsl space syntax - pure red`() {
         assertResolvedClose(
-            Color.Resolved(1f, 0f, 0f, 1f),
-            Color.parse("hsl(0 100% 50%)"),
+            expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f),
+            actual = Color.parse(input = "hsl(0 100% 50%)"),
         )
     }
 
     @Test
     fun `parse - hsl pure green`() {
         assertResolvedClose(
-            Color.Resolved(0f, 1f, 0f, 1f),
-            Color.parse("hsl(120, 100%, 50%)"),
+            expected = Color.Resolved(r = 0f, g = 1f, b = 0f, a = 1f),
+            actual = Color.parse(input = "hsl(120, 100%, 50%)"),
         )
     }
 
     @Test
     fun `parse - hsla with alpha`() {
         assertResolvedClose(
-            Color.Resolved(1f, 0f, 0f, 0.5f),
-            Color.parse("hsla(0, 100%, 50%, 0.5)"),
+            expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 0.5f),
+            actual = Color.parse(input = "hsla(0, 100%, 50%, 0.5)"),
         )
     }
 
     @Test
     fun `parse - hue units rad and turn`() {
         // `rad` and `turn` hue units convert to 180deg (cyan).
-        val cyan = Color.Resolved(0f, 1f, 1f, 1f)
-        assertResolvedClose(cyan, Color.parse("hsl(3.1416rad, 100%, 50%)"))
-        assertResolvedClose(cyan, Color.parse("hsl(0.5turn, 100%, 50%)"))
+        val cyan = Color.Resolved(r = 0f, g = 1f, b = 1f, a = 1f)
+        assertResolvedClose(expected = cyan, actual = Color.parse(input = "hsl(3.1416rad, 100%, 50%)"))
+        assertResolvedClose(expected = cyan, actual = Color.parse(input = "hsl(0.5turn, 100%, 50%)"))
     }
 
     @Test
     fun `parse - hue unit grad`() {
-        assertResolvedClose(Color.Resolved(0f, 1f, 1f, 1f), Color.parse("hsl(200grad, 100%, 50%)"))
+        assertResolvedClose(
+            expected = Color.Resolved(r = 0f, g = 1f, b = 1f, a = 1f),
+            actual = Color.parse(input = "hsl(200grad, 100%, 50%)"),
+        )
     }
 
     @Test
@@ -152,10 +155,18 @@ class ColorTest {
                 "hsl(120,100%,25.1%,.5)",
             )
         for (color in opaque) {
-            assertResolvedClose(Color.Resolved(0f, 128f / 255f, 0f, 1f), Color.parse(color), color)
+            assertResolvedClose(
+                expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f),
+                actual = Color.parse(input = color),
+                label = color,
+            )
         }
         for (color in half) {
-            assertResolvedClose(Color.Resolved(0f, 128f / 255f, 0f, 0.5f), Color.parse(color), color)
+            assertResolvedClose(
+                expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 0.5f),
+                actual = Color.parse(input = color),
+                label = color,
+            )
         }
     }
 
@@ -181,96 +192,128 @@ class ColorTest {
                 "hsl(120,100,25)",
             )
         for (color in unreadable) {
-            assertNull(Color.parse(color), color)
+            assertNull(actual = Color.parse(input = color), message = color)
         }
     }
 
     @Test
     fun `parse - hsl percentages outside of 0 to 100 count as the nearest`() {
-        assertResolvedClose(Color.Resolved(0f, 0.5f, 0f, 1f), Color.parse("hsl(120, 200%, 25%)"))
-        assertResolvedClose(Color.Resolved(0.25f, 0.25f, 0.25f, 1f), Color.parse("hsl(120, -50%, 25%)"))
-        assertResolvedClose(Color.Resolved(1f, 1f, 1f, 1f), Color.parse("hsl(120, 100%, 125%)"))
+        assertResolvedClose(
+            expected = Color.Resolved(r = 0f, g = 0.5f, b = 0f, a = 1f),
+            actual = Color.parse(input = "hsl(120, 200%, 25%)"),
+        )
+        assertResolvedClose(
+            expected = Color.Resolved(r = 0.25f, g = 0.25f, b = 0.25f, a = 1f),
+            actual = Color.parse(input = "hsl(120, -50%, 25%)"),
+        )
+        assertResolvedClose(
+            expected = Color.Resolved(r = 1f, g = 1f, b = 1f, a = 1f),
+            actual = Color.parse(input = "hsl(120, 100%, 125%)"),
+        )
     }
 
     @Test
     fun `parse - forms that are not CSS numbers leave the color unreadable`() {
         for (value in listOf("NaN", "Infinity", "-Infinity", "1e999", "1e39", "1f", "1d", "0x10", "0x1.8p2")) {
-            for (color in listOf("rgb($value,0,0)", "rgb(0%,$value%,0%)", "rgba(0,0,0,$value)", "rgba(0,0,0,$value%)")) {
-                assertNull(Color.parse(color), color)
+            for (color in listOf(
+                "rgb($value,0,0)",
+                "rgb(0%,$value%,0%)",
+                "rgba(0,0,0,$value)",
+                "rgba(0,0,0,$value%)",
+            )) {
+                assertNull(actual = Color.parse(input = color), message = color)
             }
             for (hue in listOf(value, "${value}deg", "${value}rad", "${value}turn")) {
-                assertNull(Color.parse("hsl($hue,100%,50%)"), hue)
+                assertNull(actual = Color.parse(input = "hsl($hue,100%,50%)"), message = hue)
             }
-            assertNull(Color.parse("hsl(0,$value%,50%)"), value)
-            assertNull(Color.parse("hsl(0,100%,$value%)"), value)
+            assertNull(actual = Color.parse(input = "hsl(0,$value%,50%)"), message = value)
+            assertNull(actual = Color.parse(input = "hsl(0,100%,$value%)"), message = value)
         }
-        assertNull(Color.parse("hsl(1e38turn,100%,50%)"))
-        assertNull(Color.parse("hsl(3e38rad,100%,50%)"))
-        assertResolvedClose(Color.Resolved(1f, 0f, 0f, 0.5f), Color.parse("rgba(+2.55E2, 0, -0, .5)"))
+        assertNull(actual = Color.parse(input = "hsl(1e38turn,100%,50%)"))
+        assertNull(actual = Color.parse(input = "hsl(3e38rad,100%,50%)"))
+        assertResolvedClose(
+            expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 0.5f),
+            actual = Color.parse(input = "rgba(+2.55E2, 0, -0, .5)"),
+        )
     }
 
     @Test
     fun `parse - named red`() {
-        assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("red"))
+        assertResolvedClose(
+            expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f),
+            actual = Color.parse(input = "red"),
+        )
     }
 
     @Test
     fun `parse - named tomato`() {
         // tomato = #FF6347
         assertResolvedClose(
-            Color.Resolved(0xFF / 255f, 0x63 / 255f, 0x47 / 255f, 1f),
-            Color.parse("tomato"),
+            expected = Color.Resolved(r = 0xFF / 255f, g = 0x63 / 255f, b = 0x47 / 255f, a = 1f),
+            actual = Color.parse(input = "tomato"),
         )
     }
 
     @Test
     fun `parse - named transparent`() {
-        assertResolvedClose(Color.Resolved(0f, 0f, 0f, 0f), Color.parse("transparent"))
+        assertResolvedClose(
+            expected = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 0f),
+            actual = Color.parse(input = "transparent"),
+        )
     }
 
     @Test
     fun `parse - named is case-insensitive`() {
-        assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("Red"))
-        assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("RED"))
+        assertResolvedClose(
+            expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f),
+            actual = Color.parse(input = "Red"),
+        )
+        assertResolvedClose(
+            expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f),
+            actual = Color.parse(input = "RED"),
+        )
     }
 
     /** @covers SVG11.12.2.06 */
     @Test
     fun `every named color parses`() {
         for (name in CssNamedColors.all.keys) {
-            val parsed = Color.parse(name)
-            assertTrue(parsed is Color.Resolved, "named color $name failed to parse: $parsed")
+            val parsed = Color.parse(input = name)
+            assertTrue(actual = parsed is Color.Resolved, message = "named color $name failed to parse: $parsed")
         }
     }
 
     @Test
     fun `parse - currentColor returns sentinel`() {
-        assertEquals(Color.CurrentColor, Color.parse("currentColor"))
+        assertEquals(expected = Color.CurrentColor, actual = Color.parse(input = "currentColor"))
     }
 
     @Test
     fun `parse - currentColor is case-insensitive`() {
-        assertEquals(Color.CurrentColor, Color.parse("CurrentColor"))
-        assertEquals(Color.CurrentColor, Color.parse("CURRENTCOLOR"))
+        assertEquals(expected = Color.CurrentColor, actual = Color.parse(input = "CurrentColor"))
+        assertEquals(expected = Color.CurrentColor, actual = Color.parse(input = "CURRENTCOLOR"))
     }
 
     @Test
     fun `parse - tolerates surrounding whitespace`() {
-        assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("   red   "))
+        assertResolvedClose(
+            expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f),
+            actual = Color.parse(input = "   red   "),
+        )
     }
 
     @Test
     fun `parse - malformed returns null`() {
-        assertNull(Color.parse("gibberish"))
-        assertNull(Color.parse(""))
-        assertNull(Color.parse("#xyz"))
-        assertNull(Color.parse("rgb(1,2)"))
+        assertNull(actual = Color.parse(input = "gibberish"))
+        assertNull(actual = Color.parse(input = ""))
+        assertNull(actual = Color.parse(input = "#xyz"))
+        assertNull(actual = Color.parse(input = "rgb(1,2)"))
     }
 
     @Test
     fun `parse - inherit keyword is not a color`() {
         // `inherit` is a cascade concern, not a color literal: parse falls back to null.
-        assertNull(Color.parse("inherit"))
+        assertNull(actual = Color.parse(input = "inherit"))
     }
 
     private fun assertResolvedClose(
@@ -278,10 +321,10 @@ class ColorTest {
         actual: Color?,
         label: String = "",
     ) {
-        val resolved = actual as? Color.Resolved ?: fail("$label: expected Resolved, got $actual")
-        assertCloseTo(expected.r, resolved.r, message = "$label r channel")
-        assertCloseTo(expected.g, resolved.g, message = "$label g channel")
-        assertCloseTo(expected.b, resolved.b, message = "$label b channel")
-        assertCloseTo(expected.a, resolved.a, message = "$label a channel")
+        val resolved = actual as? Color.Resolved ?: fail(message = "$label: expected Resolved, got $actual")
+        assertCloseTo(expected = expected.r, actual = resolved.r, message = "$label r channel")
+        assertCloseTo(expected = expected.g, actual = resolved.g, message = "$label g channel")
+        assertCloseTo(expected = expected.b, actual = resolved.b, message = "$label b channel")
+        assertCloseTo(expected = expected.a, actual = resolved.a, message = "$label a channel")
     }
 }

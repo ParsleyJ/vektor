@@ -31,13 +31,14 @@ class VisibilityCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgCircle>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgCircle>(value = out.root.children.single())
         assertEquals(
-            Visibility.Hidden,
-            child.style.visibility,
-            "visibility must inherit: child.style.visibility must be Hidden after cascade " +
-                "(parent was Hidden, child had no own value); got ${child.style.visibility}",
+            expected = Visibility.Hidden,
+            actual = child.style.visibility,
+            message =
+                "visibility must inherit: child.style.visibility must be Hidden after cascade " +
+                    "(parent was Hidden, child had no own value); got ${child.style.visibility}",
         )
     }
 
@@ -50,13 +51,14 @@ class VisibilityCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(visibility = Visibility.Visible))
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgCircle>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgCircle>(value = out.root.children.single())
         assertEquals(
-            Visibility.Visible,
-            child.style.visibility,
-            "child's explicit visibility=Visible must survive cascade unchanged " +
-                "(overrides hidden parent); got ${child.style.visibility}",
+            expected = Visibility.Visible,
+            actual = child.style.visibility,
+            message =
+                "child's explicit visibility=Visible must survive cascade unchanged " +
+                    "(overrides hidden parent); got ${child.style.visibility}",
         )
     }
 }

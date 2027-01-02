@@ -25,31 +25,31 @@ class FontKerningParseTest {
 
     @Test
     fun `auto keyword maps to AUTO`() {
-        val result = parseSvgFontKerning("auto")
+        val result = parseSvgFontKerning(raw = "auto")
         assertEquals(
-            FontKerning.AUTO,
-            result,
-            "\"auto\" must coerce to FontKerning.AUTO; got $result",
+            expected = FontKerning.AUTO,
+            actual = result,
+            message = "\"auto\" must coerce to FontKerning.AUTO; got $result",
         )
     }
 
     @Test
     fun `normal keyword maps to NORMAL`() {
-        val result = parseSvgFontKerning("normal")
+        val result = parseSvgFontKerning(raw = "normal")
         assertEquals(
-            FontKerning.NORMAL,
-            result,
-            "\"normal\" must coerce to FontKerning.NORMAL; got $result",
+            expected = FontKerning.NORMAL,
+            actual = result,
+            message = "\"normal\" must coerce to FontKerning.NORMAL; got $result",
         )
     }
 
     @Test
     fun `none keyword maps to NONE`() {
-        val result = parseSvgFontKerning("none")
+        val result = parseSvgFontKerning(raw = "none")
         assertEquals(
-            FontKerning.NONE,
-            result,
-            "\"none\" must coerce to FontKerning.NONE; got $result",
+            expected = FontKerning.NONE,
+            actual = result,
+            message = "\"none\" must coerce to FontKerning.NONE; got $result",
         )
     }
 
@@ -59,17 +59,17 @@ class FontKerningParseTest {
 
     @Test
     fun `garbage input returns null`() {
-        val result = parseSvgFontKerning("always")
+        val result = parseSvgFontKerning(raw = "always")
         assertNull(
-            result,
-            "\"always\" is not a valid font-kerning keyword; must return null; got $result",
+            actual = result,
+            message = "\"always\" is not a valid font-kerning keyword; must return null; got $result",
         )
     }
 
     @Test
     fun `inherit returns null`() {
-        val result = parseSvgFontKerning("inherit")
-        assertNull(result, "\"inherit\" must return null (handled by cascade plumbing); got $result")
+        val result = parseSvgFontKerning(raw = "inherit")
+        assertNull(actual = result, message = "\"inherit\" must return null (handled by cascade plumbing); got $result")
     }
 
     // =========================================================================
@@ -81,19 +81,20 @@ class FontKerningParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" font-kerning="none">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" font-kerning="none">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertEquals(
-                FontKerning.NONE,
-                style.fontKerning,
-                "presentation attribute font-kerning=\"none\" must parse to FontKerning.NONE; " +
-                    "got ${style.fontKerning}",
+                expected = FontKerning.NONE,
+                actual = style.fontKerning,
+                message =
+                    "presentation attribute font-kerning=\"none\" must parse to FontKerning.NONE; " +
+                        "got ${style.fontKerning}",
             )
         }
 
@@ -106,19 +107,20 @@ class FontKerningParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" style="font-kerning:none">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" style="font-kerning:none">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertEquals(
-                FontKerning.NONE,
-                style.fontKerning,
-                "style=\"font-kerning:none\" must parse to FontKerning.NONE; " +
-                    "got ${style.fontKerning}",
+                expected = FontKerning.NONE,
+                actual = style.fontKerning,
+                message =
+                    "style=\"font-kerning:none\" must parse to FontKerning.NONE; " +
+                        "got ${style.fontKerning}",
             )
         }
 }

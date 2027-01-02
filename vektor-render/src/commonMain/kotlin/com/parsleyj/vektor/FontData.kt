@@ -26,7 +26,7 @@ public class FontData(
     public fun toByteArray(): ByteArray = data.copyOf()
 
     override fun equals(other: Any?): Boolean =
-        other is FontData && identity == other.identity && data.contentEquals(other.data)
+        other is FontData && identity == other.identity && data.contentEquals(other = other.data)
 
     override fun hashCode(): Int = HASH_MULTIPLIER * identity.hashCode() + data.contentHashCode()
 

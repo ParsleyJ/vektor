@@ -25,5 +25,5 @@ internal fun Size.along(axis: ViewportAxis): Float =
     when (axis) {
         ViewportAxis.HORIZONTAL -> width
         ViewportAxis.VERTICAL -> height
-        ViewportAxis.DIAGONAL -> sqrt((width * width + height * height) / 2f)
+        ViewportAxis.DIAGONAL -> sqrt(x = (width * width + height * height) / 2f)
     }

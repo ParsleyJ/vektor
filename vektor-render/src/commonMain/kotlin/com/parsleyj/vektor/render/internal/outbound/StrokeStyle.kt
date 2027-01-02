@@ -32,7 +32,7 @@ internal fun ResolvedStroke.toComposeStroke(): Stroke =
             if (dashArray.isEmpty()) {
                 null
             } else {
-                PathEffect.dashPathEffect(dashArray.toFloatArray(), dashOffset)
+                PathEffect.dashPathEffect(intervals = dashArray.toFloatArray(), phase = dashOffset)
             },
     )
 

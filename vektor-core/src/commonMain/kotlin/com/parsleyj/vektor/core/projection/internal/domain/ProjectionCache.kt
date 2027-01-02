@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core.projection.internal.domain
 
-import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.ProjectionCacheBudget
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -103,7 +103,7 @@ internal class SubtreeMemo(
     private var keptBytes: Long = 0L
 
     init {
-        budget?.register(::oldestUse, ::evictOldest)
+        budget?.register(oldestUse = ::oldestUse, evict = ::evictOldest)
     }
 
     /**
@@ -142,24 +142,27 @@ internal class SubtreeMemo(
             locked { missCount++ }
             return compute()
         }
-        val existing = locked { touch(key) }
+        val existing = locked { touch(key = key) }
         if (existing != null) {
-            existing.issues.forEach(issues::report)
+            existing.issues.forEach(action = issues::report)
             return existing.result
         }
         val issuesBefore = issues.count
         val partsBefore = issues.partCount
         val result = compute()
-        val ownIssues = issues.after(issuesBefore)
+        val ownIssues = issues.after(count = issuesBefore)
         // No part with a picture comes here (see PictureParts).
         val bytes = key.subtree.sizeInBytes(pictureBytes = { 0L }) + ownIssues.sumOf { it.issue.sizeInBytes() }
-        val part = KeptPart(bytes)
+        val part = KeptPart(size = bytes)
         locked {
             if (!map.containsKey(key)) {
                 missCount++
-                keep(CacheEntry(key, result, ownIssues, part), issues.partsAfter(partsBefore))
+                keep(
+                    entry = CacheEntry(key = key, result = result, issues = ownIssues, part = part),
+                    inside = issues.partsAfter(count = partsBefore),
+                )
                 if (part.isKept) {
-                    issues.stored(part, partsBefore)
+                    issues.stored(part = part, count = partsBefore)
                 }
             }
         }
@@ -168,9 +171,9 @@ internal class SubtreeMemo(
 
     private fun <T> locked(action: () -> T): T =
         if (budget == null) {
-            synchronized(lock, action)
+            synchronized(lock = lock, block = action)
         } else {
-            budget.locked(action)
+            budget.locked(action = action)
         }
 
     private fun nextUse(): Long = budget?.nextUse() ?: 0L
@@ -180,8 +183,8 @@ internal class SubtreeMemo(
     private fun evictOldest(): Boolean {
         val eldest = map.keys.firstOrNull() ?: return false
         val before = keptBytes
-        map.remove(eldest)?.let(::release)
-        budget?.changed(keptBytes - before)
+        map.remove(eldest)?.let(block = ::release)
+        budget?.changed(bytes = keptBytes - before)
         return true
     }
 
@@ -219,15 +222,15 @@ internal class SubtreeMemo(
         }
         map[entry.key] = entry
         entry.lastUse = nextUse()
-        keptBytes += entry.part.keepAround(inside)
+        keptBytes += entry.part.keepAround(inside = inside)
         if (epoch.entries++ == 0) {
             keptBytes += epoch.size
         }
         while (map.size > maxEntries || keptBytes > maxBytes) {
             val eldest = map.keys.firstOrNull() ?: break
-            map.remove(eldest)?.let(::release)
+            map.remove(eldest)?.let(block = ::release)
         }
-        budget?.changed(keptBytes - before)
+        budget?.changed(bytes = keptBytes - before)
     }
 
     /** Take [evicted] off [keptBytes]. Must be called under [lock], after its removal. */

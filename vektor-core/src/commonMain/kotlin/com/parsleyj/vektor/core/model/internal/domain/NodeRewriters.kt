@@ -112,8 +112,8 @@ internal fun SvgStylable.withStyle(style: Style): SvgStylable =
  */
 internal fun SvgStylable.withEffect(effect: String?): SvgStylable =
     when (this) {
-        is SvgContainer -> withContainerEffect(effect)
-        is SvgGraphic -> withGraphicEffect(effect)
+        is SvgContainer -> withContainerEffect(effect = effect)
+        is SvgGraphic -> withGraphicEffect(effect = effect)
         is SvgPattern -> copy(effect = effect)
         is SvgUse -> copy(effect = effect)
     }
@@ -194,8 +194,8 @@ internal fun SvgNode.withTransform(transform: Affine): SvgNode =
  */
 internal fun SvgNode.withData(data: ImmutableMap<String, String>): SvgNode =
     when (this) {
-        is SvgGraphic -> withGraphicData(data)
-        is SvgContainer -> withContainerData(data)
+        is SvgGraphic -> withGraphicData(data = data)
+        is SvgContainer -> withContainerData(data = data)
         is SvgUse -> copy(data = data)
         is SvgFilter -> copy(data = data)
         is SvgTitle -> copy(data = data)

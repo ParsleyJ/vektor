@@ -26,13 +26,13 @@ private const val PREFIX_SEPARATOR = ':'
  */
 internal fun ParseContext.readEffectAttribute(): String? {
     for (i in 0 until pull.attributeCount) {
-        val name = pull.attributeName(i)
-        val separator = name.indexOf(PREFIX_SEPARATOR)
-        if (separator <= 0 || name.substring(separator + 1) != EFFECT_LOCAL_NAME) {
+        val name = pull.attributeName(i = i)
+        val separator = name.indexOf(char = PREFIX_SEPARATOR)
+        if (separator <= 0 || name.substring(startIndex = separator + 1) != EFFECT_LOCAL_NAME) {
             continue
         }
-        if (pull.namespaceUri(name.substring(0, separator)) == VEKTOR_NAMESPACE_URI) {
-            return pull.attributeValue(i)
+        if (pull.namespaceUri(prefix = name.substring(startIndex = 0, endIndex = separator)) == VEKTOR_NAMESPACE_URI) {
+            return pull.attributeValue(i = i)
         }
     }
     return null

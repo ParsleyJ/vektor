@@ -16,9 +16,9 @@ internal class SvgIdEntry(
  */
 internal fun svgIdIndexOf(root: SvgSvg): Map<String, NodeId> =
     buildMap {
-        for (entry in svgIdEntriesOf(root)) {
+        for (entry in svgIdEntriesOf(node = root)) {
             if (entry.svgId !in this) {
-                put(entry.svgId, entry.nodeId)
+                put(key = entry.svgId, value = entry.nodeId)
             }
         }
     }
@@ -26,7 +26,7 @@ internal fun svgIdIndexOf(root: SvgSvg): Map<String, NodeId> =
 /** Every node in the subtree of [node] (itself included) that carries an SVG id, in document order. */
 internal fun svgIdEntriesOf(node: SvgNode): List<SvgIdEntry> {
     val entries = mutableListOf<SvgIdEntry>()
-    collectSvgIdEntries(node, entries)
+    collectSvgIdEntries(node = node, entries = entries)
     return entries
 }
 
@@ -34,8 +34,8 @@ private fun collectSvgIdEntries(
     node: SvgNode,
     entries: MutableList<SvgIdEntry>,
 ) {
-    node.id?.let { svgId -> entries += SvgIdEntry(svgId, node.nodeId) }
-    node.asContainerOrNull()?.children?.forEach { child -> collectSvgIdEntries(child, entries) }
+    node.id?.let { svgId -> entries += SvgIdEntry(svgId = svgId, nodeId = node.nodeId) }
+    node.asContainerOrNull()?.children?.forEach { child -> collectSvgIdEntries(node = child, entries = entries) }
 }
 
 /**
@@ -53,11 +53,16 @@ internal fun carriedSvgIdIndex(
     newRoot: SvgSvg,
 ): Lazy<Map<String, NodeId>> {
     val sameIds = removed.map { it.svgId } == added.map { it.svgId }
-    val remap: Map<NodeId, NodeId> = removed.zip(added) { before, after -> before.nodeId to after.nodeId }.toMap()
+    val remap: Map<NodeId, NodeId> =
+        removed
+            .zip(
+                other = added,
+            ) { before, after -> before.nodeId to after.nodeId }
+            .toMap()
     return when {
-        !sameIds -> lazy { svgIdIndexOf(newRoot) }
+        !sameIds -> lazy { svgIdIndexOf(root = newRoot) }
         remap.isEmpty() -> old
-        old.isInitialized() -> lazyOf(old.value.mapValues { entry -> remap[entry.value] ?: entry.value })
-        else -> lazy { svgIdIndexOf(newRoot) }
+        old.isInitialized() -> lazyOf(value = old.value.mapValues { entry -> remap[entry.value] ?: entry.value })
+        else -> lazy { svgIdIndexOf(root = newRoot) }
     }
 }

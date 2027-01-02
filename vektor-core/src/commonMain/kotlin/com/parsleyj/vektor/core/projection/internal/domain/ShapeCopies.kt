@@ -44,7 +44,7 @@ internal fun shapeCopyGroup(
         style = Style(fontSize = use.style.fontSize, transformOrigin = use.style.transformOrigin),
         transform = outerTransform,
         id = use.id,
-        data = shapeCopyData(use.data),
+        data = shapeCopyData(own = use.data),
     )
 
 /**
@@ -57,18 +57,24 @@ internal fun copyOfShapeCopy(
     outerTransform: Affine,
 ): SvgG? {
     val copied = expanded.asShapeCopyOrNull() ?: return null
-    val shape = copied.children.map { it.shapeOf(use) }.toPersistentList()
-    return shapeCopyGroup(use, outerTransform, copied.copy(id = null, data = shapeCopyData(persistentMapOf()), children = shape))
+    val shape = copied.children.map { it.shapeOf(use = use) }.toPersistentList()
+    return shapeCopyGroup(
+        use = use,
+        outerTransform = outerTransform,
+        content = copied.copy(id = null, data = shapeCopyData(own = persistentMapOf()), children = shape),
+    )
 }
 
 private fun SvgNode.shapeOf(use: SvgUse): SvgNode =
     when (this) {
         is SvgGraphic -> {
-            withStyle(style.foldUseLayer(use.style).copy(transformOrigin = style.transformOrigin)).withNodeId(use.nodeId)
+            withStyle(
+                style = style.foldUseLayer(use = use.style).copy(transformOrigin = style.transformOrigin),
+            ).withNodeId(nodeId = use.nodeId)
         }
 
         is SvgContainer -> {
-            withChildren(children.map { it.shapeOf(use) }.toPersistentList())
+            withChildren(newChildren = children.map { it.shapeOf(use = use) }.toPersistentList())
         }
 
         is SvgUse,
@@ -100,9 +106,13 @@ internal fun SvgNode.withoutCopyGroup(
     val shape =
         group.children
             .single()
-            .withoutCopyGroup(viewport, fontSize)
-            .withFoldedOrigin(viewport, fontSize)
-    return shape.withTransform(group.withFoldedOrigin(viewport, inheritedFontSize).transform * shape.transform)
+            .withoutCopyGroup(viewport = viewport, inheritedFontSize = fontSize)
+            .withFoldedOrigin(viewport = viewport, inheritedFontSize = fontSize)
+    return shape.withTransform(
+        transform =
+            group.withFoldedOrigin(viewport = viewport, inheritedFontSize = inheritedFontSize).transform *
+                shape.transform,
+    )
 }
 
 /**
@@ -113,9 +123,19 @@ internal fun SvgNode.withFoldedOrigins(
     viewport: Size?,
     inheritedFontSize: Float? = null,
 ): SvgNode {
-    val placed = withoutCopyGroup(viewport, inheritedFontSize).withFoldedOrigin(viewport, inheritedFontSize)
+    val placed =
+        withoutCopyGroup(
+            viewport = viewport,
+            inheritedFontSize = inheritedFontSize,
+        ).withFoldedOrigin(viewport = viewport, inheritedFontSize = inheritedFontSize)
     val container = placed.asContainerOrNull() ?: return placed
-    val inside = viewportInside(container, viewport)
+    val inside = viewportInside(node = container, around = viewport)
     val fontSize = container.style.fontSize ?: inheritedFontSize
-    return container.withChildren(container.children.map { it.withFoldedOrigins(inside, fontSize) }.toPersistentList())
+    return container.withChildren(
+        newChildren =
+            container.children
+                .map {
+                    it.withFoldedOrigins(viewport = inside, inheritedFontSize = fontSize)
+                }.toPersistentList(),
+    )
 }

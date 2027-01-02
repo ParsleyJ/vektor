@@ -31,29 +31,32 @@ class StageOrderContractTest {
     @Test
     fun `un-expanded use reaching projection reports a Warning and renders nothing`() {
         val issues = mutableListOf<SvgIssue>()
-        val out = pg(docWithUse(), null, IssueSink { issues += it })
+        val out = pg(doc = docWithUse(), viewport = null, onIssue = IssueSink { issues += it })
 
-        val root = assertIs<Container>(out.single())
-        assertTrue(root.children.isEmpty(), "the raw <use> must project to nothing; got ${root.children}")
+        val root = assertIs<Container>(value = out.single())
+        assertTrue(
+            actual = root.children.isEmpty(),
+            message = "the raw <use> must project to nothing; got ${root.children}",
+        )
 
         val warning = issues.single { "un-expanded <use>" in it.message }
-        assertEquals(Severity.Warning, warning.severity)
+        assertEquals(expected = Severity.Warning, actual = warning.severity)
         assertTrue(
-            "ExpandUses" in warning.message,
-            "the message must name the missing stage so the fix is self-evident; got: ${warning.message}",
+            actual = "ExpandUses" in warning.message,
+            message = "the message must name the missing stage so the fix is self-evident; got: ${warning.message}",
         )
     }
 
     @Test
     fun `renderTree runs the canonical order and never reports the stage-order warning`() {
         val issues = mutableListOf<SvgIssue>()
-        val out = VektorPipeline.renderTree(docWithUse(), onIssue = { issues += it })
+        val out = VektorPipeline.renderTree(document = docWithUse(), onIssue = { issues += it })
 
-        val root = assertIs<Container>(out.single())
-        assertEquals(1, root.children.size, "the expanded <use> clone must render")
+        val root = assertIs<Container>(value = out.single())
+        assertEquals(expected = 1, actual = root.children.size, message = "the expanded <use> clone must render")
         assertTrue(
-            issues.none { "un-expanded <use>" in it.message },
-            "the canonical pipeline must never trip the stage-order warning; got $issues",
+            actual = issues.none { "un-expanded <use>" in it.message },
+            message = "the canonical pipeline must never trip the stage-order warning; got $issues",
         )
     }
 
@@ -62,11 +65,19 @@ class StageOrderContractTest {
         val defaultIssues = mutableListOf<SvgIssue>()
         val directIssues = mutableListOf<SvgIssue>()
         val doc = docWithUse()
-        val viaDefault = VektorPipeline.renderTree(doc, onIssue = { defaultIssues += it })
-        val viaConstructor = directPipeline().renderTree(doc, onIssue = { directIssues += it })
+        val viaDefault = VektorPipeline.renderTree(document = doc, onIssue = { defaultIssues += it })
+        val viaConstructor = directPipeline().renderTree(document = doc, onIssue = { directIssues += it })
 
-        assertEquals(viaDefault, viaConstructor, "the Koin-wired Default and the constructor must give equal trees")
-        assertEquals(defaultIssues, directIssues, "the Koin-wired Default and the constructor must report the same issues")
+        assertEquals(
+            expected = viaDefault,
+            actual = viaConstructor,
+            message = "the Koin-wired Default and the constructor must give equal trees",
+        )
+        assertEquals(
+            expected = defaultIssues,
+            actual = directIssues,
+            message = "the Koin-wired Default and the constructor must report the same issues",
+        )
     }
 
     @Test
@@ -77,9 +88,9 @@ class StageOrderContractTest {
         for (edit in allProjectionEdits()) {
             for (doc in listOf(edit.before, edit.after)) {
                 assertEquals(
-                    VektorPipeline.renderTree(doc, viewport = edit.viewport),
-                    direct.renderTree(doc, viewport = edit.viewport),
-                    "the Koin-wired Default and the constructor must give equal trees",
+                    expected = VektorPipeline.renderTree(document = doc, viewport = edit.viewport),
+                    actual = direct.renderTree(document = doc, viewport = edit.viewport),
+                    message = "the Koin-wired Default and the constructor must give equal trees",
                 )
             }
         }
@@ -87,7 +98,12 @@ class StageOrderContractTest {
 
     /** The stages `Default` wires through Koin, built by constructor. */
     private fun directPipeline(): VektorPipeline =
-        VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), BasicShapesProjectGeometry(), RootFitToCanvas())
+        VektorPipeline(
+            expandUses = InliningExpandUses(),
+            cascadeStyle = InheritingCascadeStyle(),
+            projectGeometry = BasicShapesProjectGeometry(),
+            fitToCanvas = RootFitToCanvas(),
+        )
 
     private fun docWithUse(): SvgDocument =
         Build.document {

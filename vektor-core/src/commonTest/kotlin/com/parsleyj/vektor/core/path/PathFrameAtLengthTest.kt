@@ -30,12 +30,12 @@ class PathFrameAtLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `frameAtLength point on diagonal equals pointAtLength at same t`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 10f))
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 10f))
         listOf(0f, 0.3f, 0.7f, 1f).forEach { tVal ->
-            val frame = path.frameAtLength(tVal)
-            val pt = path.pointAtLength(tVal)
-            assertCloseTo(pt.x, frame.point.x, epsilon = 1e-4f, message = "point.x at t=$tVal")
-            assertCloseTo(pt.y, frame.point.y, epsilon = 1e-4f, message = "point.y at t=$tVal")
+            val frame = path.frameAtLength(t = tVal)
+            val pt = path.pointAtLength(t = tVal)
+            assertCloseTo(expected = pt.x, actual = frame.point.x, epsilon = 1e-4f, message = "point.x at t=$tVal")
+            assertCloseTo(expected = pt.y, actual = frame.point.y, epsilon = 1e-4f, message = "point.y at t=$tVal")
         }
     }
 
@@ -44,12 +44,12 @@ class PathFrameAtLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `frameAtLength tangent on diagonal equals tangentAtLength at same t`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 10f))
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 10f))
         listOf(0f, 0.5f, 1f).forEach { tVal ->
-            val frame = path.frameAtLength(tVal)
-            val tan = path.tangentAtLength(tVal)
-            assertCloseTo(tan.x, frame.tangent.x, epsilon = 1e-4f, message = "tangent.x at t=$tVal")
-            assertCloseTo(tan.y, frame.tangent.y, epsilon = 1e-4f, message = "tangent.y at t=$tVal")
+            val frame = path.frameAtLength(t = tVal)
+            val tan = path.tangentAtLength(t = tVal)
+            assertCloseTo(expected = tan.x, actual = frame.tangent.x, epsilon = 1e-4f, message = "tangent.x at t=$tVal")
+            assertCloseTo(expected = tan.y, actual = frame.tangent.y, epsilon = 1e-4f, message = "tangent.y at t=$tVal")
         }
     }
 
@@ -61,7 +61,7 @@ class PathFrameAtLengthTest {
     fun `frameAtLength point on arc equals pointAtLength at same t`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
                 PathCommand.ArcTo(
                     rx = 10f,
                     ry = 10f,
@@ -73,10 +73,10 @@ class PathFrameAtLengthTest {
                 ),
             )
         listOf(0.25f, 0.5f, 0.75f).forEach { tVal ->
-            val frame = path.frameAtLength(tVal)
-            val pt = path.pointAtLength(tVal)
-            assertCloseTo(pt.x, frame.point.x, epsilon = 5e-2f, message = "point.x at t=$tVal")
-            assertCloseTo(pt.y, frame.point.y, epsilon = 5e-2f, message = "point.y at t=$tVal")
+            val frame = path.frameAtLength(t = tVal)
+            val pt = path.pointAtLength(t = tVal)
+            assertCloseTo(expected = pt.x, actual = frame.point.x, epsilon = 5e-2f, message = "point.x at t=$tVal")
+            assertCloseTo(expected = pt.y, actual = frame.point.y, epsilon = 5e-2f, message = "point.y at t=$tVal")
         }
     }
 
@@ -88,7 +88,7 @@ class PathFrameAtLengthTest {
     fun `frameAtLength tangent on arc equals tangentAtLength at same t`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
                 PathCommand.ArcTo(
                     rx = 10f,
                     ry = 10f,
@@ -100,12 +100,12 @@ class PathFrameAtLengthTest {
                 ),
             )
         listOf(0.25f, 0.5f, 0.75f).forEach { tVal ->
-            val frame = path.frameAtLength(tVal)
-            val tan = path.tangentAtLength(tVal)
-            assertCloseTo(tan.x, frame.tangent.x, epsilon = 1e-2f, message = "tangent.x at t=$tVal")
-            assertCloseTo(tan.y, frame.tangent.y, epsilon = 1e-2f, message = "tangent.y at t=$tVal")
+            val frame = path.frameAtLength(t = tVal)
+            val tan = path.tangentAtLength(t = tVal)
+            assertCloseTo(expected = tan.x, actual = frame.tangent.x, epsilon = 1e-2f, message = "tangent.x at t=$tVal")
+            assertCloseTo(expected = tan.y, actual = frame.tangent.y, epsilon = 1e-2f, message = "tangent.y at t=$tVal")
         }
     }
 }
 
-private fun pd(vararg cmds: PathCommand): PathData = PathData(persistentListOf(*cmds))
+private fun pd(vararg cmds: PathCommand): PathData = PathData(commands = persistentListOf(*cmds))

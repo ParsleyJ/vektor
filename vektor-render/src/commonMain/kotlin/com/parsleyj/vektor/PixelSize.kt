@@ -27,7 +27,7 @@ public value class PixelSize(
     /** Factory helpers for [PixelSize]. */
     public companion object {
         /** A zero width and height. */
-        public val ZERO: PixelSize = PixelSize(0, 0)
+        public val ZERO: PixelSize = PixelSize(width = 0, height = 0)
     }
 }
 
@@ -38,5 +38,5 @@ public fun PixelSize(
 ): PixelSize {
     val packedWidth = width.toLong() shl PACKED_DIMENSION_BITS
     val packedHeight = height.toLong() and LOW_DIMENSION_MASK
-    return PixelSize(packedWidth or packedHeight)
+    return PixelSize(packed = packedWidth or packedHeight)
 }

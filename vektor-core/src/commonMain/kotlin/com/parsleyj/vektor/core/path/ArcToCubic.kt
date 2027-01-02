@@ -30,10 +30,10 @@ public fun arcToCubics(
     y0: Float,
     arc: PathCommand.ArcTo,
 ): List<PathCommand.CubicTo> {
-    val center = arcCenterParameterization(x0, y0, arc) ?: return emptyList()
-    val segments = ceil(abs(center.deltaTheta) / (PI.toFloat() / 2f)).toInt().coerceAtLeast(1)
+    val center = arcCenterParameterization(x0 = x0, y0 = y0, arc = arc) ?: return emptyList()
+    val segments = ceil(x = abs(x = center.deltaTheta) / (PI.toFloat() / 2f)).toInt().coerceAtLeast(minimumValue = 1)
     val deltaPerSegment = center.deltaTheta / segments
-    val t = (4f / 3f) * tan(deltaPerSegment / 4f)
+    val t = (4f / 3f) * tan(x = deltaPerSegment / 4f)
     val rx = center.rx
     val ry = center.ry
     val cosPhi = center.cosPhi
@@ -42,11 +42,11 @@ public fun arcToCubics(
     val out = ArrayList<PathCommand.CubicTo>(segments)
     var theta = center.theta1
     for (s in 0 until segments) {
-        val cos1 = cos(theta)
-        val sin1 = sin(theta)
+        val cos1 = cos(x = theta)
+        val sin1 = sin(x = theta)
         val theta2 = theta + deltaPerSegment
-        val cos2 = cos(theta2)
-        val sin2 = sin(theta2)
+        val cos2 = cos(x = theta2)
+        val sin2 = sin(x = theta2)
         // Ellipse point E(θ) and tangent E'(θ), rotated by φ about the center:
         // control1 = E(θ1) + t·E'(θ1), control2 = E(θ2) − t·E'(θ2).
         val c1x = center.cx + cosPhi * rx * (cos1 - t * sin1) - sinPhi * ry * (sin1 + t * cos1)
@@ -66,7 +66,7 @@ public fun arcToCubics(
             } else {
                 center.cy + sinPhi * rx * cos2 + cosPhi * ry * sin2
             }
-        out += PathCommand.CubicTo(c1x, c1y, c2x, c2y, ex, ey)
+        out += PathCommand.CubicTo(x1 = c1x, y1 = c1y, x2 = c2x, y2 = c2y, x = ex, y = ey)
         theta = theta2
     }
     return out

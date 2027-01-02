@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.PathScope
 import com.parsleyj.vektor.build.circle
@@ -74,12 +74,18 @@ class PathTranslatorConcurrencyTest {
     @Test
     fun `concurrent per-draw renders of one document stay correct and never corrupt`() {
         val doc = cachePressureDoc()
-        val size = IntSize(96, 96)
+        val size = IntSize(width = 96, height = 96)
 
         // Single-threaded reference: the correct, uncontended output.
         val reference =
-            runBlocking { VektorRasterizer.rasterize(doc, PixelSize(size.width, size.height), background = ArgbColor.WHITE) }.bitmap.pixelInts(size)
-        assertTrue(reference.any { it != reference[0] }, "reference raster is unexpectedly uniform")
+            runBlocking {
+                VektorRasterizer.rasterize(
+                    document = doc,
+                    size = PixelSize(width = size.width, height = size.height),
+                    background = ArgbColor.WHITE,
+                )
+            }.bitmap.pixelInts(size = size)
+        assertTrue(actual = reference.any { it != reference[0] }, message = "reference raster is unexpectedly uniform")
 
         val threadCount = 8
         val perThread = 40
@@ -91,12 +97,16 @@ class PathTranslatorConcurrencyTest {
             (0 until threadCount).map { t ->
                 Callable {
                     start.await()
-                    repeat(perThread) { i ->
+                    repeat(times = perThread) { i ->
                         val pixels =
                             runBlocking {
-                                VektorRasterizer.rasterize(doc, PixelSize(size.width, size.height), background = ArgbColor.WHITE)
-                            }.bitmap.pixelInts(size)
-                        if (!pixels.contentEquals(reference)) {
+                                VektorRasterizer.rasterize(
+                                    document = doc,
+                                    size = PixelSize(width = size.width, height = size.height),
+                                    background = ArgbColor.WHITE,
+                                )
+                            }.bitmap.pixelInts(size = size)
+                        if (!pixels.contentEquals(other = reference)) {
                             mismatches +=
                                 "thread $t iteration $i produced a raster differing from the " +
                                 "uncontended reference (path-translation state leaked across " +
@@ -114,9 +124,10 @@ class PathTranslatorConcurrencyTest {
             pool.shutdownNow()
         }
         assertTrue(
-            finished,
-            "concurrent rasterize deadlocked/spun (classic shared-HashMap resize livelock) — " +
-                "each draw must confine its own PathTranslator",
+            actual = finished,
+            message =
+                "concurrent rasterize deadlocked/spun (classic shared-HashMap resize livelock) — " +
+                    "each draw must confine its own PathTranslator",
         )
         val errors =
             futures.mapNotNull { future ->
@@ -128,13 +139,13 @@ class PathTranslatorConcurrencyTest {
                 }
             }
         assertTrue(
-            errors.isEmpty(),
-            "concurrent rasterize raised under contention: ${errors.firstOrNull()}",
+            actual = errors.isEmpty(),
+            message = "concurrent rasterize raised under contention: ${errors.firstOrNull()}",
         )
         assertEquals(
-            emptyList(),
-            mismatches.toList(),
-            "concurrent draws corrupted output — per-draw cache confinement broken",
+            expected = emptyList(),
+            actual = mismatches.toList(),
+            message = "concurrent draws corrupted output — per-draw cache confinement broken",
         )
     }
 }
@@ -142,7 +153,7 @@ class PathTranslatorConcurrencyTest {
 /** Snapshot every pixel of [this] bitmap as a row-major color-bits array. */
 private fun com.parsleyj.vektor.RasterImage.pixelInts(size: IntSize): LongArray {
     val map = toRasterPixelMap()
-    val out = LongArray(size.width * size.height)
+    val out = LongArray(size = size.width * size.height)
     var idx = 0
     for (y in 0 until size.height) {
         for (x in 0 until size.width) {
@@ -160,11 +171,11 @@ private fun com.parsleyj.vektor.RasterImage.pixelInts(size: IntSize): LongArray 
  * raster detectable by exact comparison.
  */
 private fun cachePressureDoc(): SvgDocument {
-    val blue = Paint.Solid(VektorColor.Resolved(0f, 0f, 1f, 1f))
-    val red = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f))
-    val green = Paint.Solid(VektorColor.Resolved(0f, 0.6f, 0f, 1f))
+    val blue = Paint.Solid(color = VektorColor.Resolved(r = 0f, g = 0f, b = 1f, a = 1f))
+    val red = Paint.Solid(color = VektorColor.Resolved(r = 1f, g = 0f, b = 0f, a = 1f))
+    val green = Paint.Solid(color = VektorColor.Resolved(r = 0f, g = 0.6f, b = 0f, a = 1f))
     return Build.document {
-        svg(viewBox = Rect(0f, 0f, 96f, 96f)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = 96f, height = 96f)) {
             clipPath(id = "halfClip") {
                 rect(x = 0f, y = 0f, width = 96f, height = 60f)
             }
@@ -173,7 +184,7 @@ private fun cachePressureDoc(): SvgDocument {
             for (cx in listOf(20f, 48f, 76f)) {
                 path(
                     style = Style(fill = blue),
-                    transform = Affine.translate(cx, 24f),
+                    transform = Affine.translate(tx = cx, ty = 24f),
                 ) { star() }
             }
             // A couple of distinct shapes so the tree is non-trivial.
@@ -183,7 +194,7 @@ private fun cachePressureDoc(): SvgDocument {
                 y = 56f,
                 width = 28f,
                 height = 28f,
-                style = Style(fill = green, clipPath = ClipPathValue.Ref("halfClip")),
+                style = Style(fill = green, clipPath = ClipPathValue.Ref(id = "halfClip")),
             )
         }
     }
@@ -192,10 +203,10 @@ private fun cachePressureDoc(): SvgDocument {
 /** Append a small star centred on the origin (absolute coordinates). */
 context(_: PathScope)
 private fun star() {
-    moveTo(0f, -12f)
-    lineTo(7.05f, 9.7f)
-    lineTo(-11.4f, -3.7f)
-    lineTo(11.4f, -3.7f)
-    lineTo(-7.05f, 9.7f)
+    moveTo(x = 0f, y = -12f)
+    lineTo(x = 7.05f, y = 9.7f)
+    lineTo(x = -11.4f, y = -3.7f)
+    lineTo(x = 11.4f, y = -3.7f)
+    lineTo(x = -7.05f, y = 9.7f)
     close()
 }

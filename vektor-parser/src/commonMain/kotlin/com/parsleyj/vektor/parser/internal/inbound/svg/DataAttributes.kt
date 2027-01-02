@@ -19,9 +19,9 @@ private const val DATA_PREFIX = "data-"
 internal fun ParseContext.readDataAttributes(): ImmutableMap<String, String> {
     val entries = mutableMapOf<String, String>()
     for (i in 0 until pull.attributeCount) {
-        val name = pull.attributeName(i)
-        if (name.length > DATA_PREFIX.length && name.startsWith(DATA_PREFIX) && ':' !in name) {
-            entries[name.removePrefix(DATA_PREFIX)] = pull.attributeValue(i)
+        val name = pull.attributeName(i = i)
+        if (name.length > DATA_PREFIX.length && name.startsWith(prefix = DATA_PREFIX) && ':' !in name) {
+            entries[name.removePrefix(prefix = DATA_PREFIX)] = pull.attributeValue(i = i)
         }
     }
     return if (entries.isEmpty()) {

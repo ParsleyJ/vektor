@@ -54,10 +54,11 @@ internal fun buildGraph(
     // whole region, nothing authored upstream" — no crop is applied, which
     // keeps filters without subregions byte-identical. feTile's own default is
     // the whole region (it FILLS the region by tiling its input's tile).
-    val effective = arrayOfNulls<Rect?>(primitives.size)
+    val effective = arrayOfNulls<Rect?>(size = primitives.size)
     for (index in primitives.indices) {
         val primitive = primitives[index]
-        val inputs = resolvePrimitiveInputs(primitive, index, byResult, onIssue)
+        val inputs =
+            resolvePrimitiveInputs(primitive = primitive, index = index, byResult = byResult, onIssue = onIssue)
         val inheritedDefault =
             when (primitive) {
                 // feTile FILLS the region by tiling; generators (feFlood)
@@ -70,13 +71,15 @@ internal fun buildGraph(
                 is FilterPrimitive.Image,
                 -> null
 
-                else -> unionOfInputSubregions(inputs, effective)
+                else -> unionOfInputSubregions(inputs = inputs, effective = effective)
             }
-        val subregion = resolveSubregion(primitive.subregion, ctx, inheritedDefault) ?: inheritedDefault
+        val subregion =
+            resolveSubregion(sub = primitive.subregion, ctx = ctx, inheritedDefault = inheritedDefault)
+                ?: inheritedDefault
         effective[index] = subregion
         nodes +=
             FilterNodeSpec(
-                op = primitiveToSpec(primitive, ctx, onIssue, scope),
+                op = primitiveToSpec(primitive = primitive, ctx = ctx, onIssue = onIssue, scope = scope),
                 inputs = inputs,
                 subregion = subregion,
                 linearRgb =
@@ -100,28 +103,28 @@ private fun resolvePrimitiveInputs(
     when (primitive) {
         is FilterPrimitive.Blend -> {
             persistentListOf(
-                resolveInput(primitive.input, index, byResult, onIssue),
-                resolveInput(primitive.input2, index, byResult, onIssue),
+                resolveInput(name = primitive.input, index = index, byResult = byResult, onIssue = onIssue),
+                resolveInput(name = primitive.input2, index = index, byResult = byResult, onIssue = onIssue),
             )
         }
 
         is FilterPrimitive.Composite -> {
             persistentListOf(
-                resolveInput(primitive.input, index, byResult, onIssue),
-                resolveInput(primitive.input2, index, byResult, onIssue),
+                resolveInput(name = primitive.input, index = index, byResult = byResult, onIssue = onIssue),
+                resolveInput(name = primitive.input2, index = index, byResult = byResult, onIssue = onIssue),
             )
         }
 
         is FilterPrimitive.DisplacementMap -> {
             persistentListOf(
-                resolveInput(primitive.input, index, byResult, onIssue),
-                resolveInput(primitive.input2, index, byResult, onIssue),
+                resolveInput(name = primitive.input, index = index, byResult = byResult, onIssue = onIssue),
+                resolveInput(name = primitive.input2, index = index, byResult = byResult, onIssue = onIssue),
             )
         }
 
         is FilterPrimitive.Merge -> {
             primitive.nodeInputs
-                .map { resolveInput(it, index, byResult, onIssue) }
+                .map { resolveInput(name = it, index = index, byResult = byResult, onIssue = onIssue) }
                 .toPersistentList()
         }
 
@@ -139,7 +142,9 @@ private fun resolvePrimitiveInputs(
         is FilterPrimitive.SpecularLighting,
         is FilterPrimitive.Image,
         -> {
-            persistentListOf(resolveInput(primitive.input, index, byResult, onIssue))
+            persistentListOf(
+                resolveInput(name = primitive.input, index = index, byResult = byResult, onIssue = onIssue),
+            )
         }
     }
 
@@ -160,7 +165,7 @@ private fun unionOfInputSubregions(
                 is FilterInputSpec.Node -> effective[input.index] ?: return null
                 FilterInputSpec.SourceGraphic, FilterInputSpec.SourceAlpha -> return null
             }
-        union = union?.union(rect) ?: rect
+        union = union?.union(other = rect) ?: rect
     }
     return union
 }
@@ -178,7 +183,7 @@ private fun resolveInput(
 ): FilterInputSpec =
     when (name) {
         null -> {
-            defaultInput(index)
+            defaultInput(index = index)
         }
 
         SOURCE_GRAPHIC_INPUT -> {
@@ -196,39 +201,42 @@ private fun resolveInput(
             // default input chain. This also matches the resvg oracle
             // (filters/enable-background/filter-on-shape.svg pins it).
             onIssue.report(
-                SvgIssue(
-                    Severity.Warning,
-                    "in=\"$name\" is unsupported (enable-background is wontfix, ADR-0017); using the default input",
-                    null,
-                ),
+                issue =
+                    SvgIssue(
+                        severity = Severity.Warning,
+                        message = "in=\"$name\" is unsupported (enable-background is wontfix, ADR-0017); using the default input",
+                        source = null,
+                    ),
             )
-            defaultInput(index)
+            defaultInput(index = index)
         }
 
         FILL_PAINT_INPUT, STROKE_PAINT_INPUT -> {
             onIssue.report(
-                SvgIssue(
-                    Severity.Warning,
-                    "in=\"$name\" is unsupported; using the default input",
-                    null,
-                ),
+                issue =
+                    SvgIssue(
+                        severity = Severity.Warning,
+                        message = "in=\"$name\" is unsupported; using the default input",
+                        source = null,
+                    ),
             )
-            defaultInput(index)
+            defaultInput(index = index)
         }
 
         else -> {
             val node = byResult[name]
             if (node != null) {
-                FilterInputSpec.Node(node)
+                FilterInputSpec.Node(index = node)
             } else {
                 onIssue.report(
-                    SvgIssue(
-                        Severity.Warning,
-                        "in=\"${name.issueValue()}\" does not match any earlier result; falling back to the default input",
-                        null,
-                    ),
+                    issue =
+                        SvgIssue(
+                            severity = Severity.Warning,
+                            message = "in=\"${name.issueValue()}\" does not match any earlier result; falling back to the default input",
+                            source = null,
+                        ),
                 )
-                defaultInput(index)
+                defaultInput(index = index)
             }
         }
     }
@@ -238,5 +246,5 @@ private fun defaultInput(index: Int): FilterInputSpec =
     if (index == 0) {
         FilterInputSpec.SourceGraphic
     } else {
-        FilterInputSpec.Node(index - 1)
+        FilterInputSpec.Node(index = index - 1)
     }

@@ -25,105 +25,112 @@ class XmlPullEntityTest {
 
     @Test
     fun `declared entities expand in attributes and text`() {
-        val p = pullOf(doc)
-        assertEquals(XmlEvent.START, p.next())
-        assertEquals("svg", p.name)
-        assertEquals("http://www.w3.org/2000/svg", p.attribute("xmlns"))
+        val p = pullOf(text = doc)
+        assertEquals(expected = XmlEvent.START, actual = p.next())
+        assertEquals(expected = "svg", actual = p.name)
+        assertEquals(expected = "http://www.w3.org/2000/svg", actual = p.attribute(name = "xmlns"))
         p.next()
-        assertEquals("fill:#FFFFFF;", p.attribute("style"))
+        assertEquals(expected = "fill:#FFFFFF;", actual = p.attribute(name = "style"))
         p.next()
-        assertEquals("fill:#FFFFFF;stroke:red", p.attribute("style"))
-        assertEquals(XmlEvent.TEXT, p.next())
-        assertEquals("fill:#FFFFFF;&unknown;", p.text)
+        assertEquals(expected = "fill:#FFFFFF;stroke:red", actual = p.attribute(name = "style"))
+        assertEquals(expected = XmlEvent.TEXT, actual = p.next())
+        assertEquals(expected = "fill:#FFFFFF;&unknown;", actual = p.text)
     }
 
     @Test
     fun `external parameter and self-referencing entities stay literal`() {
         val p =
             pullOf(
-                """<!DOCTYPE svg [<!ENTITY ext SYSTEM "x.ent"><!ENTITY % pe "a"><!ENTITY self "x&self;">""" +
-                    """<!ENTITY q "]>">]><svg a="&ext;" b="&pe;" c="&self;" d="&q;"/>""",
+                text =
+                    """<!DOCTYPE svg [<!ENTITY ext SYSTEM "x.ent"><!ENTITY % pe "a"><!ENTITY self "x&self;">""" +
+                        """<!ENTITY q "]>">]><svg a="&ext;" b="&pe;" c="&self;" d="&q;"/>""",
             )
-        assertEquals(XmlEvent.START, p.next())
-        assertEquals("&ext;", p.attribute("a"))
-        assertEquals("&pe;", p.attribute("b"))
-        assertEquals("x&self;", p.attribute("c"))
-        assertEquals("]>", p.attribute("d"))
+        assertEquals(expected = XmlEvent.START, actual = p.next())
+        assertEquals(expected = "&ext;", actual = p.attribute(name = "a"))
+        assertEquals(expected = "&pe;", actual = p.attribute(name = "b"))
+        assertEquals(expected = "x&self;", actual = p.attribute(name = "c"))
+        assertEquals(expected = "]>", actual = p.attribute(name = "d"))
     }
 
     @Test
     fun `bracket in a quoted header literal or an unterminated subset skips as before`() {
-        val quoted = pullOf("""<!DOCTYPE svg SYSTEM "a[b"><svg/>""")
-        assertEquals(XmlEvent.START, quoted.next())
-        assertEquals("svg", quoted.name)
-        val open = pullOf("""<!DOCTYPE svg [<!ENTITY a "x"><svg c="&a;"/>""")
-        assertEquals(XmlEvent.START, open.next())
-        assertEquals("svg", open.name)
-        assertEquals("&a;", open.attribute("c"))
+        val quoted = pullOf(text = """<!DOCTYPE svg SYSTEM "a[b"><svg/>""")
+        assertEquals(expected = XmlEvent.START, actual = quoted.next())
+        assertEquals(expected = "svg", actual = quoted.name)
+        val open = pullOf(text = """<!DOCTYPE svg [<!ENTITY a "x"><svg c="&a;"/>""")
+        assertEquals(expected = XmlEvent.START, actual = open.next())
+        assertEquals(expected = "svg", actual = open.name)
+        assertEquals(expected = "&a;", actual = open.attribute(name = "c"))
     }
 
     @Test
     fun `repeated references to a large entity are bounded`() {
-        val big = "x".repeat(65_536)
-        val p = pullOf("""<!DOCTYPE svg [<!ENTITY a "$big">]><svg s="${"&a;".repeat(100_000)}"/>""")
+        val big = "x".repeat(n = 65_536)
+        val p = pullOf(text = """<!DOCTYPE svg [<!ENTITY a "$big">]><svg s="${"&a;".repeat(n = 100_000)}"/>""")
         p.next()
-        assertTrue(p.attribute("s").let(::assertNotNull).length < 5_000_000)
+        assertTrue(actual = p.attribute(name = "s").let(block = ::assertNotNull).length < 5_000_000)
     }
 
     @Test
     fun `many unterminated doctypes and bare ampersands parse in linear time`() {
-        val p = pullOf("<!DOCTYPE x [ >".repeat(100_000) + "<!DOCTYPE x [<!--".repeat(50_000) + "--><svg a=\"${"&".repeat(200_000)}\"/>")
+        val p =
+            pullOf(
+                text =
+                    "<!DOCTYPE x [ >".repeat(n = 100_000) + "<!DOCTYPE x [<!--".repeat(n = 50_000) +
+                        "--><svg a=\"${"&".repeat(n = 200_000)}\"/>",
+            )
         while (p.next() != XmlEvent.START) {
             Unit
         }
-        assertEquals("svg", p.name)
-        assertEquals(200_000, p.attribute("a").let(::assertNotNull).length)
+        assertEquals(expected = "svg", actual = p.name)
+        assertEquals(expected = 200_000, actual = p.attribute(name = "a").let(block = ::assertNotNull).length)
     }
 
     @Test
     fun `nested declarations are bounded`() {
         val decls =
-            (1..12).joinToString("") { n -> """<!ENTITY e$n "${"&e${n - 1};".repeat(10)}">""" }
-        val p = pullOf("""<!DOCTYPE svg [<!ENTITY e0 "lol">$decls]><svg s="&e12;"/>""")
+            (1..12).joinToString(separator = "") { n -> """<!ENTITY e$n "${"&e${n - 1};".repeat(n = 10)}">""" }
+        val p = pullOf(text = """<!DOCTYPE svg [<!ENTITY e0 "lol">$decls]><svg s="&e12;"/>""")
         p.next()
-        assertTrue(p.attribute("s").let(::assertNotNull).length < 5_000_000)
+        assertTrue(actual = p.attribute(name = "s").let(block = ::assertNotNull).length < 5_000_000)
     }
 
     @Test
     fun `many ampersands before one semicolon decode in linear time`() {
-        val value = "&".repeat(200_000) + ";"
-        val p = pullOf("<svg a=\"$value\"/>")
-        assertEquals(XmlEvent.START, p.next())
-        assertEquals(value, p.attribute("a"))
+        val value = "&".repeat(n = 200_000) + ";"
+        val p = pullOf(text = "<svg a=\"$value\"/>")
+        assertEquals(expected = XmlEvent.START, actual = p.next())
+        assertEquals(expected = value, actual = p.attribute(name = "a"))
     }
 
     @Test
     fun `reference names around the length bound and nested ampersands`() {
-        val longName = "a".repeat(300)
+        val longName = "a".repeat(n = 300)
         val p =
             pullOf(
-                """<!DOCTYPE svg [<!ENTITY $longName "x">]>""" +
-                    """<svg a="&a&amp;" b="&$longName;" c="&#x41;&#65;" d="&#${"0".repeat(250)}65;"/>""",
+                text =
+                    """<!DOCTYPE svg [<!ENTITY $longName "x">]>""" +
+                        """<svg a="&a&amp;" b="&$longName;" c="&#x41;&#65;" d="&#${"0".repeat(n = 250)}65;"/>""",
             )
-        assertEquals(XmlEvent.START, p.next())
-        assertEquals("&a&", p.attribute("a"))
-        assertEquals("&$longName;", p.attribute("b"))
-        assertEquals("AA", p.attribute("c"))
-        assertEquals("A", p.attribute("d"))
+        assertEquals(expected = XmlEvent.START, actual = p.next())
+        assertEquals(expected = "&a&", actual = p.attribute(name = "a"))
+        assertEquals(expected = "&$longName;", actual = p.attribute(name = "b"))
+        assertEquals(expected = "AA", actual = p.attribute(name = "c"))
+        assertEquals(expected = "A", actual = p.attribute(name = "d"))
     }
 
     @Test
     fun `a line break or tab in an attribute value is a space and a character reference is not`() {
         val src = "<svg a=\"1\n2\r\n3\r4\t5\" b='\r\n\r\n' c='&#10;&#xD;&#9;&#13;&#10;'>\r\n<g/></svg>"
-        val p = pullOf(src)
-        assertEquals(XmlEvent.START, p.next())
-        assertEquals("1 2 3 4 5", p.attribute("a"))
-        assertEquals("  ", p.attribute("b"))
-        assertEquals("\n\r\t\r\n", p.attribute("c"))
-        assertEquals(XmlEvent.TEXT, p.next())
-        assertEquals("\r\n", p.text)
+        val p = pullOf(text = src)
+        assertEquals(expected = XmlEvent.START, actual = p.next())
+        assertEquals(expected = "1 2 3 4 5", actual = p.attribute(name = "a"))
+        assertEquals(expected = "  ", actual = p.attribute(name = "b"))
+        assertEquals(expected = "\n\r\t\r\n", actual = p.attribute(name = "c"))
+        assertEquals(expected = XmlEvent.TEXT, actual = p.next())
+        assertEquals(expected = "\r\n", actual = p.text)
         p.next()
-        assertEquals(src.indexOf("<g/>"), p.eventOffset)
+        assertEquals(expected = src.indexOf(string = "<g/>"), actual = p.eventOffset)
     }
 
     @Test
@@ -131,24 +138,29 @@ class XmlPullEntityTest {
         // The entities d, a and da are those of the example in XML 1.0, section 3.3.3.
         val p =
             pullOf(
-                """<!DOCTYPE svg [<!ENTITY d "&#xD;"><!ENTITY a "&#xA;"><!ENTITY da "&#xD;&#xA;">""" +
-                    "<!ENTITY lines \"1\r\n2\n3\t4\">]>" +
-                    """<svg a="&d;&d;A&a;&#x20;&a;B&da;" b="&lines;">&lines;</svg>""",
+                text =
+                    """<!DOCTYPE svg [<!ENTITY d "&#xD;"><!ENTITY a "&#xA;"><!ENTITY da "&#xD;&#xA;">""" +
+                        "<!ENTITY lines \"1\r\n2\n3\t4\">]>" +
+                        """<svg a="&d;&d;A&a;&#x20;&a;B&da;" b="&lines;">&lines;</svg>""",
             )
-        assertEquals(XmlEvent.START, p.next())
-        assertEquals("  A   B  ", p.attribute("a"))
-        assertEquals("1 2 3 4", p.attribute("b"))
-        assertEquals(XmlEvent.TEXT, p.next())
-        assertEquals("1\n2\n3\t4", p.text)
+        assertEquals(expected = XmlEvent.START, actual = p.next())
+        assertEquals(expected = "  A   B  ", actual = p.attribute(name = "a"))
+        assertEquals(expected = "1 2 3 4", actual = p.attribute(name = "b"))
+        assertEquals(expected = XmlEvent.TEXT, actual = p.next())
+        assertEquals(expected = "1\n2\n3\t4", actual = p.text)
     }
 
     @Test
     fun `an attribute value without line breaks is not copied`() {
-        val path = "M1,2 ".repeat(1_000)
-        assertSame(path, spacesForBreaks(path))
-        assertEquals("\u0001 M ", spacesForBreaks("\u0001\nM\t"), "other control characters stay")
+        val path = "M1,2 ".repeat(n = 1_000)
+        assertSame(expected = path, actual = spacesForBreaks(text = path))
+        assertEquals(
+            expected = "\u0001 M ",
+            actual = spacesForBreaks(text = "\u0001\nM\t"),
+            message = "other control characters stay",
+        )
     }
 }
 
 /** These documents may stay open: only their text and attributes are read. */
-private fun pullOf(text: String): XmlPull = XmlPull(text) { }
+private fun pullOf(text: String): XmlPull = XmlPull(src = text) { }

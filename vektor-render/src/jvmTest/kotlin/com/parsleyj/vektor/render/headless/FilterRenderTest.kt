@@ -60,25 +60,28 @@ class FilterRenderTest {
     fun `blur spreads colour beyond the sharp edge`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     circle(
                         cx = 32f,
                         cy = 32f,
                         r = 12f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Inline(persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f))),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter =
+                                    FilterValue.Inline(
+                                        primitives = persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)),
+                                    ),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Centre must be predominantly red (still well within the disc).
         assertTrue(
-            px[32, 32].red > 0.85f,
-            "blur: centre must stay red; got ${px[32, 32]}",
+            actual = px[32, 32].red > 0.85f,
+            message = "blur: centre must stay red; got ${px[32, 32]}",
         )
 
         // A pixel 2px outside the original sharp edge must carry halo coverage.
@@ -88,14 +91,15 @@ class FilterRenderTest {
         // green drops well below white.
         // MEASURED green at px[46,32] ≈ 0.816; threshold 0.9 set from that with margin.
         assertTrue(
-            px[46, 32].green < 0.9f,
-            "blur: halo must spread red into a pixel that is pure white without the " +
-                "filter, dropping its green below white; got green=${px[46, 32].green} at ${px[46, 32]}",
+            actual = px[46, 32].green < 0.9f,
+            message =
+                "blur: halo must spread red into a pixel that is pure white without the " +
+                    "filter, dropping its green below white; got green=${px[46, 32].green} at ${px[46, 32]}",
         )
         // Blue corroborates the spread (red shape bleeds equally into g and b).
         assertTrue(
-            px[46, 32].blue < 0.9f,
-            "blur: halo pixel's blue must also drop below white; got ${px[46, 32]}",
+            actual = px[46, 32].blue < 0.9f,
+            message = "blur: halo pixel's blue must also drop below white; got ${px[46, 32]}",
         )
     }
 
@@ -108,21 +112,21 @@ class FilterRenderTest {
     fun `no filter leaves pixel just outside sharp edge as pure white`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     circle(
                         cx = 32f,
                         cy = 32f,
                         r = 12f,
-                        style = Style(fill = Paint.Solid(TestColors.RED)),
+                        style = Style(fill = Paint.Solid(color = TestColors.RED)),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         // px[44,32] is ON the sharp edge (antialiasing); px[46,32] is 2px outside.
         // A white background pixel has red=1.0, green=1.0, blue=1.0.
         assertTrue(
-            px[46, 32].red > 0.85f && px[46, 32].green > 0.85f && px[46, 32].blue > 0.85f,
-            "no filter: pixel well outside the circle must be near-white; got ${px[46, 32]}",
+            actual = px[46, 32].red > 0.85f && px[46, 32].green > 0.85f && px[46, 32].blue > 0.85f,
+            message = "no filter: pixel well outside the circle must be near-white; got ${px[46, 32]}",
         )
     }
 
@@ -151,7 +155,7 @@ class FilterRenderTest {
     fun `drop-shadow adds dark pixels at the offset`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     rect(
                         x = 12f,
                         y = 12f,
@@ -159,29 +163,30 @@ class FilterRenderTest {
                         height = 20f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
+                                fill = Paint.Solid(color = TestColors.RED),
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.DropShadow(
-                                                dx = 8f,
-                                                dy = 8f,
-                                                stdDeviation = 2f,
-                                                floodColor = Color.Resolved(0f, 0f, 0f, 1f),
-                                                floodOpacity = 1f,
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.DropShadow(
+                                                    dx = 8f,
+                                                    dy = 8f,
+                                                    stdDeviation = 2f,
+                                                    floodColor = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f),
+                                                    floodOpacity = 1f,
+                                                ),
                                             ),
-                                        ),
                                     ),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Shape interior must still be red.
         assertTrue(
-            px[22, 22].red > 0.8f,
-            "drop-shadow: shape interior must remain red; got ${px[22, 22]}",
+            actual = px[22, 22].red > 0.8f,
+            message = "drop-shadow: shape interior must remain red; got ${px[22, 22]}",
         )
 
         // Shadow core: px at (36,36) is solidly inside the shadow rect [20,40]×[20,40]
@@ -190,15 +195,16 @@ class FilterRenderTest {
         val shadow = px[36, 36]
         val luminanceShadow = 0.2126f * shadow.red + 0.7152f * shadow.green + 0.0722f * shadow.blue
         assertTrue(
-            luminanceShadow < 0.5f,
-            "drop-shadow: pixel inside the shadow core must be clearly dark; " +
-                "luminance=$luminanceShadow at $shadow",
+            actual = luminanceShadow < 0.5f,
+            message =
+                "drop-shadow: pixel inside the shadow core must be clearly dark; " +
+                    "luminance=$luminanceShadow at $shadow",
         )
 
         // That pixel must NOT be red (it's in shadow, not the fill area).
         assertTrue(
-            shadow.red < 0.5f || shadow.green < px[22, 22].red - 0.3f,
-            "drop-shadow: shadow pixel must not look like the fill colour; got $shadow",
+            actual = shadow.red < 0.5f || shadow.green < px[22, 22].red - 0.3f,
+            message = "drop-shadow: shadow pixel must not look like the fill colour; got $shadow",
         )
     }
 
@@ -210,21 +216,21 @@ class FilterRenderTest {
     fun `no filter leaves shadow-band pixel as pure white`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     rect(
                         x = 12f,
                         y = 12f,
                         width = 20f,
                         height = 20f,
-                        style = Style(fill = Paint.Solid(TestColors.RED)),
+                        style = Style(fill = Paint.Solid(color = TestColors.RED)),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         // A white background pixel has red=1.0, green=1.0, blue=1.0.
         assertTrue(
-            px[40, 40].red > 0.9f && px[40, 40].green > 0.9f && px[40, 40].blue > 0.9f,
-            "no filter: pixel at (40,40) must be white (shape ends at x=32); got ${px[40, 40]}",
+            actual = px[40, 40].red > 0.9f && px[40, 40].green > 0.9f && px[40, 40].blue > 0.9f,
+            message = "no filter: pixel at (40,40) must be white (shape ends at x=32); got ${px[40, 40]}",
         )
     }
 
@@ -244,7 +250,7 @@ class FilterRenderTest {
     fun `disabled blur pass-through still applies element opacity`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "noop-blur",
                         primitives =
@@ -257,27 +263,27 @@ class FilterRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
+                                fill = Paint.Solid(color = TestColors.RED),
                                 opacity = 0.5f,
-                                filter = FilterValue.Ref("noop-blur"),
+                                filter = FilterValue.Ref(id = "noop-blur"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val centre = px[32, 32]
         RenderTestSupport.assertChannelClose(
-            0.5f,
-            centre.green,
+            expected = 0.5f,
+            actual = centre.green,
             message =
                 "σ=0 pass-through + opacity=0.5 must equal a plain 0.5-alpha red " +
                     "(dropped opacity → 0.0); got $centre",
         )
         RenderTestSupport.assertChannelClose(
-            0.5f,
-            centre.blue,
+            expected = 0.5f,
+            actual = centre.blue,
             message = "expected half-red over white at centre; got $centre",
         )
-        assertTrue(centre.red > 0.8f, "red fill over white must keep red high; got $centre")
+        assertTrue(actual = centre.red > 0.8f, message = "red fill over white must keep red high; got $centre")
     }
 }

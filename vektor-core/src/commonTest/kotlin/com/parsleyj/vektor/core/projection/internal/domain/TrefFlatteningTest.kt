@@ -43,9 +43,13 @@ class TrefFlatteningTest {
     fun `tref flattens to a resolved run with the targets text content`() {
         val doc = buildDocWithTarget(id = "t", content = "Hello")
         val runs = persistentListOf(SvgTextRun.Tref(href = "t"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
-        assertEquals(1, out.size, "expected one resolved run; got $out")
-        assertEquals("Hello", out.single().content, "content must equal the target's text")
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
+        assertEquals(expected = 1, actual = out.size, message = "expected one resolved run; got $out")
+        assertEquals(
+            expected = "Hello",
+            actual = out.single().content,
+            message = "content must equal the target's text",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -60,31 +64,32 @@ class TrefFlatteningTest {
     @Test
     fun `tref uses its own folded style not the targets style`() {
         // Target carries a yellow fill; its style must NOT bleed into the result.
-        val targetStyle = Style(fill = Paint.Solid(Color.Resolved(1f, 1f, 0f, 1f)))
+        val targetStyle = Style(fill = Paint.Solid(color = Color.Resolved(r = 1f, g = 1f, b = 0f, a = 1f)))
         val targetText =
             Build.text(
                 id = "t",
-                runs = persistentListOf(SvgTextRun.Text("World")),
+                runs = persistentListOf(SvgTextRun.Text(content = "World")),
                 style = targetStyle,
             )
         val doc =
             Build.document(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 60f),
-                    children = persistentListOf(targetText),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children = persistentListOf(targetText),
+                    ),
             )
 
-        val parentStyle = Style(fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))) // red
-        val trefStyle = Style(fill = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f))) // black
+        val parentStyle = Style(fill = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f))) // red
+        val trefStyle = Style(fill = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f))) // black
         val runs = persistentListOf(SvgTextRun.Tref(href = "t", style = trefStyle))
-        val out = TextFlattening.flatten(runs, parentStyle, doc, NoopIssueSink)
-        assertEquals(1, out.size, "expected one resolved run; got $out")
+        val out = TextFlattening.flatten(runs = runs, rootStyle = parentStyle, doc = doc, onIssue = NoopIssueSink)
+        assertEquals(expected = 1, actual = out.size, message = "expected one resolved run; got $out")
         val fill = out.single().style.fill
         assertEquals<ResolvedPaint>(
-            ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
-            fill,
-            "fill must be the tref's own black; got $fill",
+            expected = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
+            actual = fill,
+            message = "fill must be the tref's own black; got $fill",
         )
     }
 
@@ -105,19 +110,20 @@ class TrefFlatteningTest {
         val targetText =
             Build.text(
                 id = "t",
-                runs = persistentListOf(SvgTextRun.Text("Hello")),
+                runs = persistentListOf(SvgTextRun.Text(content = "Hello")),
             )
         val doc =
             Build.document(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 60f),
-                    children = persistentListOf(callerText, targetText),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children = persistentListOf(callerText, targetText),
+                    ),
             )
         val runs = persistentListOf(SvgTextRun.Tref(href = "t"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
-        assertEquals(1, out.size, "expected one resolved run from forward ref; got $out")
-        assertEquals("Hello", out.single().content)
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
+        assertEquals(expected = 1, actual = out.size, message = "expected one resolved run from forward ref; got $out")
+        assertEquals(expected = "Hello", actual = out.single().content)
     }
 
     // -------------------------------------------------------------------------
@@ -132,8 +138,8 @@ class TrefFlatteningTest {
     fun `tref to a missing id resolves to no run without crashing`() {
         val doc = buildDocWithTarget(id = "other", content = "irrelevant")
         val runs = persistentListOf(SvgTextRun.Tref(href = "nope"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
-        assertEquals(emptyList(), out, "missing ref must produce no run; got $out")
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
+        assertEquals(expected = emptyList(), actual = out, message = "missing ref must produce no run; got $out")
     }
 
     // -------------------------------------------------------------------------
@@ -154,14 +160,25 @@ class TrefFlatteningTest {
         val targetText = Build.text(id = "t", runs = selfRefRuns)
         val doc =
             Build.document(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 60f),
-                    children = persistentListOf(targetText),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children = persistentListOf(targetText),
+                    ),
             )
         // Flatten the same self-referential run list against the doc.
-        val out = TextFlattening.flatten(selfRefRuns, Style.INITIAL, doc, NoopIssueSink)
-        assertEquals(emptyList(), out, "self-referential tref must produce no run; got $out")
+        val out =
+            TextFlattening.flatten(
+                runs = selfRefRuns,
+                rootStyle = Style.INITIAL,
+                doc = doc,
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(
+            expected = emptyList(),
+            actual = out,
+            message = "self-referential tref must produce no run; got $out",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -180,19 +197,24 @@ class TrefFlatteningTest {
         val t2 =
             Build.text(
                 id = "t2",
-                runs = persistentListOf(SvgTextRun.Text("Text")),
+                runs = persistentListOf(SvgTextRun.Text(content = "Text")),
             )
         val doc =
             Build.document(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 60f),
-                    children = persistentListOf(t1, t2),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children = persistentListOf(t1, t2),
+                    ),
             )
         val runs = persistentListOf(SvgTextRun.Tref(href = "t1"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
-        assertEquals(1, out.size, "expected one resolved run from chained tref; got $out")
-        assertEquals("Text", out.single().content, "chained tref must resolve to t2's text")
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
+        assertEquals(expected = 1, actual = out.size, message = "expected one resolved run from chained tref; got $out")
+        assertEquals(
+            expected = "Text",
+            actual = out.single().content,
+            message = "chained tref must resolve to t2's text",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -210,8 +232,12 @@ class TrefFlatteningTest {
     fun `tref with display none emits no run`() {
         val doc = buildDocWithTarget(id = "t", content = "Text")
         val runs = persistentListOf(SvgTextRun.Tref(href = "t", style = Style(display = Display.None)))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
-        assertEquals(emptyList(), out, "tref with display:none must emit no run; got $out")
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
+        assertEquals(
+            expected = emptyList(),
+            actual = out,
+            message = "tref with display:none must emit no run; got $out",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -225,20 +251,21 @@ class TrefFlatteningTest {
      */
     @Test
     fun `tref to a non text element resolves to no run`() {
-        val targetRect = Build.rect(0f, 0f, 10f, 10f, id = "r")
+        val targetRect = Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, id = "r")
         val doc =
             Build.document(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 60f),
-                    children = persistentListOf(targetRect),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                        children = persistentListOf(targetRect),
+                    ),
             )
         val runs = persistentListOf(SvgTextRun.Tref(href = "r"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, doc, NoopIssueSink)
+        val out = TextFlattening.flatten(runs = runs, rootStyle = Style.INITIAL, doc = doc, onIssue = NoopIssueSink)
         assertEquals(
-            emptyList<ResolvedTextRun>(),
-            out,
-            "tref targeting a non-text element must produce no run; got $out",
+            expected = emptyList<ResolvedTextRun>(),
+            actual = out,
+            message = "tref targeting a non-text element must produce no run; got $out",
         )
     }
 }
@@ -258,12 +285,13 @@ private fun buildDocWithTarget(
     val targetText =
         Build.text(
             id = id,
-            runs = persistentListOf(SvgTextRun.Text(content)),
+            runs = persistentListOf(SvgTextRun.Text(content = content)),
         )
     return Build.document(
-        Build.svg(
-            viewBox = Rect(0f, 0f, 200f, 60f),
-            children = persistentListOf(targetText),
-        ),
+        root =
+            Build.svg(
+                viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f),
+                children = persistentListOf(targetText),
+            ),
     )
 }

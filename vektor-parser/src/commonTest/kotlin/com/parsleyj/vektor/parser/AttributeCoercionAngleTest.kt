@@ -34,23 +34,33 @@ class AttributeCoercionAngleTest {
 
     @Test
     fun `parseSvgAngle bare number parses to that degree value`() {
-        val result = parseSvgAngle("45").let(::assertNotNull)
-        assertEquals(45f, result, absoluteTolerance = 0.001f, message = "bare '45' must be 45 degrees; got $result")
+        val result = parseSvgAngle(raw = "45").let(block = ::assertNotNull)
+        assertEquals(
+            expected = 45f,
+            actual = result,
+            absoluteTolerance = 0.001f,
+            message = "bare '45' must be 45 degrees; got $result",
+        )
     }
 
     @Test
     fun `parseSvgAngle deg suffix parses to that degree value`() {
-        val result = parseSvgAngle("45deg").let(::assertNotNull)
-        assertEquals(45f, result, absoluteTolerance = 0.001f, message = "'45deg' must be 45 degrees; got $result")
+        val result = parseSvgAngle(raw = "45deg").let(block = ::assertNotNull)
+        assertEquals(
+            expected = 45f,
+            actual = result,
+            absoluteTolerance = 0.001f,
+            message = "'45deg' must be 45 degrees; got $result",
+        )
     }
 
     @Test
     fun `parseSvgAngle rad suffix converts radians to degrees`() {
-        val result = parseSvgAngle("1.5rad").let(::assertNotNull)
+        val result = parseSvgAngle(raw = "1.5rad").let(block = ::assertNotNull)
         val expected = (1.5f * 180f / PI).toFloat()
         assertEquals(
-            expected,
-            result,
+            expected = expected,
+            actual = result,
             absoluteTolerance = 0.01f,
             message = "1.5rad must convert to ~$expected degrees (1.5 × 180/π); got $result",
         )
@@ -58,32 +68,53 @@ class AttributeCoercionAngleTest {
 
     @Test
     fun `parseSvgAngle grad suffix converts gradians to degrees`() {
-        val result = parseSvgAngle("40grad").let(::assertNotNull)
-        assertEquals(36f, result, absoluteTolerance = 0.001f, message = "40grad must be 36 degrees (40 × 0.9); got $result")
+        val result = parseSvgAngle(raw = "40grad").let(block = ::assertNotNull)
+        assertEquals(
+            expected = 36f,
+            actual = result,
+            absoluteTolerance = 0.001f,
+            message = "40grad must be 36 degrees (40 × 0.9); got $result",
+        )
     }
 
     @Test
     fun `parseSvgAngle turn suffix converts turns to degrees`() {
-        val result = parseSvgAngle("0.25turn").let(::assertNotNull)
-        assertEquals(90f, result, absoluteTolerance = 0.001f, message = "0.25turn must be 90 degrees (0.25 × 360); got $result")
+        val result = parseSvgAngle(raw = "0.25turn").let(block = ::assertNotNull)
+        assertEquals(
+            expected = 90f,
+            actual = result,
+            absoluteTolerance = 0.001f,
+            message = "0.25turn must be 90 degrees (0.25 × 360); got $result",
+        )
     }
 
     @Test
     fun `parseSvgAngle negative bare number preserves sign`() {
-        val result = parseSvgAngle("-45").let(::assertNotNull)
-        assertEquals(-45f, result, absoluteTolerance = 0.001f, message = "'-45' must be -45 degrees; got $result")
+        val result = parseSvgAngle(raw = "-45").let(block = ::assertNotNull)
+        assertEquals(
+            expected = -45f,
+            actual = result,
+            absoluteTolerance = 0.001f,
+            message = "'-45' must be -45 degrees; got $result",
+        )
     }
 
     @Test
     fun `parseSvgAngle non-numeric garbage returns null`() {
-        val result = parseSvgAngle("auto")
-        assertNull(result, "parseSvgAngle(\"auto\") must return null for a non-numeric token; got $result")
+        val result = parseSvgAngle(raw = "auto")
+        assertNull(
+            actual = result,
+            message = "parseSvgAngle(\"auto\") must return null for a non-numeric token; got $result",
+        )
     }
 
     @Test
     fun `parseSvgAngle unknown unit returns null`() {
-        val result = parseSvgAngle("45rx")
-        assertNull(result, "parseSvgAngle(\"45rx\") must return null for an unknown unit; got $result")
+        val result = parseSvgAngle(raw = "45rx")
+        assertNull(
+            actual = result,
+            message = "parseSvgAngle(\"45rx\") must return null for an unknown unit; got $result",
+        )
     }
 
     // =========================================================================
@@ -92,33 +123,33 @@ class AttributeCoercionAngleTest {
 
     @Test
     fun `parseSvgOrient auto returns Auto`() {
-        val result = parseSvgOrient("auto")
+        val result = parseSvgOrient(raw = "auto")
         assertIs<MarkerOrient.Auto>(
-            result,
-            "parseSvgOrient(\"auto\") must return MarkerOrient.Auto; got $result",
+            value = result,
+            message = "parseSvgOrient(\"auto\") must return MarkerOrient.Auto; got $result",
         )
     }
 
     @Test
     fun `parseSvgOrient auto-start-reverse returns AutoStartReverse`() {
-        val result = parseSvgOrient("auto-start-reverse")
+        val result = parseSvgOrient(raw = "auto-start-reverse")
         assertIs<MarkerOrient.AutoStartReverse>(
-            result,
-            "parseSvgOrient(\"auto-start-reverse\") must return MarkerOrient.AutoStartReverse; got $result",
+            value = result,
+            message = "parseSvgOrient(\"auto-start-reverse\") must return MarkerOrient.AutoStartReverse; got $result",
         )
     }
 
     @Test
     fun `parseSvgOrient degree angle returns Angle with degrees`() {
-        val result = parseSvgOrient("30deg")
+        val result = parseSvgOrient(raw = "30deg")
         val angle =
             assertIs<MarkerOrient.Angle>(
-                result,
-                "parseSvgOrient(\"30deg\") must return MarkerOrient.Angle; got $result",
+                value = result,
+                message = "parseSvgOrient(\"30deg\") must return MarkerOrient.Angle; got $result",
             )
         assertEquals(
-            30f,
-            angle.degrees,
+            expected = 30f,
+            actual = angle.degrees,
             absoluteTolerance = 0.001f,
             message = "angle must be 30 degrees; got ${angle.degrees}",
         )
@@ -126,7 +157,10 @@ class AttributeCoercionAngleTest {
 
     @Test
     fun `parseSvgOrient garbage returns null`() {
-        val result = parseSvgOrient("bogus")
-        assertNull(result, "parseSvgOrient(\"bogus\") must return null for unrecognised input; got $result")
+        val result = parseSvgOrient(raw = "bogus")
+        assertNull(
+            actual = result,
+            message = "parseSvgOrient(\"bogus\") must return null for unrecognised input; got $result",
+        )
     }
 }

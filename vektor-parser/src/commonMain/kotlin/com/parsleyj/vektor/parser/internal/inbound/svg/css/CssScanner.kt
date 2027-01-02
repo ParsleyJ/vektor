@@ -32,8 +32,8 @@ internal const val BLOCK_END: String = "}"
 internal class CssScanner(
     raw: String,
 ) {
-    private val text: String = withoutComments(raw)
-    private val urls = UrlEnds(text)
+    private val text: String = withoutComments(raw = raw)
+    private val urls = UrlEnds(text = text)
     private var pos = 0
 
     /**
@@ -48,8 +48,8 @@ internal class CssScanner(
         while (pos < text.length) {
             when {
                 text[pos].isWhitespace() -> pos++
-                text.startsWith(HTML_COMMENT_START, pos) -> pos += HTML_COMMENT_START.length
-                text.startsWith(HTML_COMMENT_END, pos) -> pos += HTML_COMMENT_END.length
+                text.startsWith(prefix = HTML_COMMENT_START, startIndex = pos) -> pos += HTML_COMMENT_START.length
+                text.startsWith(prefix = HTML_COMMENT_END, startIndex = pos) -> pos += HTML_COMMENT_END.length
                 else -> return true
             }
         }
@@ -57,7 +57,7 @@ internal class CssScanner(
     }
 
     /** The next character, or `null` at the end. */
-    internal fun peek(): Char? = text.getOrNull(pos)
+    internal fun peek(): Char? = text.getOrNull(index = pos)
 
     /** Go past the delimiter that [readUntil] or [skipUntil] stopped at, and return it; `null` at the end. */
     internal fun readDelimiter(): Char? = peek().also { pos++ }
@@ -68,8 +68,8 @@ internal class CssScanner(
         preserveWhitespace: Boolean = false,
     ): String {
         val start = pos
-        skipUntil(delimiters)
-        val raw = text.substring(start, pos)
+        skipUntil(delimiters = delimiters)
+        val raw = text.substring(startIndex = start, endIndex = pos)
         return if (preserveWhitespace) {
             raw
         } else {
@@ -83,7 +83,7 @@ internal class CssScanner(
         var braces = 0
         while (pos < text.length) {
             val c = text[pos]
-            isDataUriCut = isDataUriCut || (brackets == 0 && endsDataScheme(c))
+            isDataUriCut = isDataUriCut || (brackets == 0 && endsDataScheme(delimiter = c))
             if (brackets == 0 && braces == 0 && c in delimiters) {
                 return
             }
@@ -97,20 +97,20 @@ internal class CssScanner(
                 }
 
                 '(', '[' -> {
-                    if (opensUrl(text, pos)) {
-                        pos = urls.endOf(pos)
+                    if (opensUrl(text = text, open = pos)) {
+                        pos = urls.endOf(open = pos)
                     } else {
                         brackets++
                     }
                 }
 
                 ')', ']' -> {
-                    brackets = maxOf(brackets - 1, 0)
+                    brackets = maxOf(a = brackets - 1, b = 0)
                 }
 
                 '{', '}' -> {
                     if (brackets == 0) {
-                        braces = bracesAfter(c, braces)
+                        braces = bracesAfter(delimiter = c, open = braces)
                     }
                 }
             }
@@ -138,13 +138,14 @@ internal class CssScanner(
         val declarations = mutableListOf<StyleDeclaration>()
         do {
             val followsDataUri = isDataUriCut
-            val name = readUntil(nameEnd)
+            val name = readUntil(delimiters = nameEnd)
             var delimiter = readDelimiter()
             if (delimiter == ':') {
-                val value = readUntil(valueEnd)
+                val value = readUntil(delimiters = valueEnd)
                 delimiter = readDelimiter()
                 if (name.isNotEmpty()) {
-                    declarations += declarationOf(name, value, followsDataUri).longhands()
+                    declarations +=
+                        declarationOf(name = name, value = value, followsDataUri = followsDataUri).longhands()
                 }
             }
         } while (delimiter == ';')
@@ -154,16 +155,25 @@ internal class CssScanner(
     /** Stop at the end of the string that starts here. */
     private fun skipString(spansLines: Boolean) {
         val start = pos
-        pos = endOfString(text, start, spansLines)
-        val content = text.substring(start + 1, pos)
-        val isWhole = text.getOrNull(pos) == text[start] && content.trimStart().startsWith("$DATA_SCHEME_NAME:", ignoreCase = true)
+        pos = endOfString(text = text, start = start, spansLines = spansLines)
+        val content = text.substring(startIndex = start + 1, endIndex = pos)
+        val isWhole =
+            text.getOrNull(index = pos) == text[start] &&
+                content.trimStart().startsWith(prefix = "$DATA_SCHEME_NAME:", ignoreCase = true)
         isDataUriCut = isDataUriCut || (!isWhole && content.holdsDataUri())
     }
 
     /** Whether the [delimiter] at [pos] ends the scheme of a data URI. */
     private fun endsDataScheme(delimiter: Char): Boolean {
         val start = pos - DATA_SCHEME_NAME.length
-        return delimiter == ':' && text.regionMatches(start, DATA_SCHEME_NAME, 0, DATA_SCHEME_NAME.length, ignoreCase = true)
+        return delimiter == ':' &&
+            text.regionMatches(
+                thisOffset = start,
+                other = DATA_SCHEME_NAME,
+                otherOffset = 0,
+                length = DATA_SCHEME_NAME.length,
+                ignoreCase = true,
+            )
     }
 }
 
@@ -174,7 +184,7 @@ private fun bracesAfter(
 ): Int =
     when (delimiter) {
         '{' -> open + 1
-        '}' -> maxOf(open - 1, 0)
+        '}' -> maxOf(a = open - 1, b = 0)
         else -> open
     }
 
@@ -184,18 +194,23 @@ private fun declarationOf(
     followsDataUri: Boolean,
 ): StyleDeclaration {
     val property =
-        if (name.startsWith(CUSTOM_PROPERTY_PREFIX)) {
+        if (name.startsWith(prefix = CUSTOM_PROPERTY_PREFIX)) {
             name
         } else {
             name.lowercase()
         }
-    if (value.endsWith(IMPORTANT_KEYWORD, ignoreCase = true)) {
-        val marked = value.dropLast(IMPORTANT_KEYWORD.length).trimEnd()
-        if (marked.endsWith('!')) {
-            return StyleDeclaration(property, marked.dropLast(1).trimEnd(), important = true, followsDataUri)
+    if (value.endsWith(suffix = IMPORTANT_KEYWORD, ignoreCase = true)) {
+        val marked = value.dropLast(n = IMPORTANT_KEYWORD.length).trimEnd()
+        if (marked.endsWith(char = '!')) {
+            return StyleDeclaration(
+                property = property,
+                value = marked.dropLast(n = 1).trimEnd(),
+                important = true,
+                followsDataUri = followsDataUri,
+            )
         }
     }
-    return StyleDeclaration(property, value, important = false, followsDataUri)
+    return StyleDeclaration(property = property, value = value, important = false, followsDataUri = followsDataUri)
 }
 
 /**
@@ -211,7 +226,7 @@ private fun withoutComments(raw: String): String {
         return raw
     }
     val out = StringBuilder(raw.length)
-    val urls = UrlEnds(raw)
+    val urls = UrlEnds(text = raw)
     var copied = 0
     var pos = 0
     var brackets = 0
@@ -220,12 +235,14 @@ private fun withoutComments(raw: String): String {
     var commentGap = ""
     while (pos < raw.length) {
         val c = raw[pos]
-        commentGap = commentGapAfter(c, commentGap)
-        if (raw.startsWith(COMMENT_START, pos)) {
-            commentEnd = endOfComment(raw, pos, commentEnd)
+        commentGap = commentGapAfter(c = c, before = commentGap)
+        if (raw.startsWith(prefix = COMMENT_START, startIndex = pos)) {
+            commentEnd = endOfComment(text = raw, start = pos, known = commentEnd)
             if (pos >= urlEnd) {
                 out.append(raw, copied, pos)
-                out.append(gapBetween(out.lastOrNull(), raw.getOrNull(commentEnd), commentGap))
+                out.append(
+                    gapBetween(before = out.lastOrNull(), after = raw.getOrNull(index = commentEnd), gap = commentGap),
+                )
                 copied = commentEnd
                 pos = commentEnd
             } else {
@@ -243,11 +260,11 @@ private fun withoutComments(raw: String): String {
             }
 
             c in QUOTES -> {
-                pos = endOfString(raw, pos, spansLines = brackets > 0)
+                pos = endOfString(text = raw, start = pos, spansLines = brackets > 0)
             }
 
-            opensUrl(raw, pos) -> {
-                urlEnd = urls.endOf(pos)
+            opensUrl(text = raw, open = pos) -> {
+                urlEnd = urls.endOf(open = pos)
             }
 
             c in OPENING_BRACKETS -> {
@@ -255,7 +272,7 @@ private fun withoutComments(raw: String): String {
             }
 
             c in CLOSING_BRACKETS -> {
-                brackets = maxOf(brackets - 1, 0)
+                brackets = maxOf(a = brackets - 1, b = 0)
             }
         }
         pos++
@@ -280,7 +297,7 @@ private fun gapBetween(
     after: Char?,
     gap: String,
 ): String =
-    if (before != null && after != null && canBeInName(before) && canBeInName(after)) {
+    if (before != null && after != null && canBeInName(c = before) && canBeInName(c = after)) {
         " "
     } else {
         gap
@@ -296,7 +313,7 @@ private fun endOfComment(
     if (known - COMMENT_END.length >= content) {
         return known
     }
-    val end = text.indexOf(COMMENT_END, content)
+    val end = text.indexOf(string = COMMENT_END, startIndex = content)
     return if (end < 0) {
         text.length
     } else {
@@ -321,7 +338,7 @@ internal fun endOfString(
             }
 
             '\\' -> {
-                pos = consumeCssEscape(text, pos)
+                pos = consumeCssEscape(text = text, start = pos)
                 continue
             }
 
@@ -341,7 +358,7 @@ internal fun withEndClosed(value: String): String {
     if ('(' !in value) {
         return value
     }
-    val urls = UrlEnds(value)
+    val urls = UrlEnds(text = value)
     var open = 0
     var quote = ""
     var pos = 0
@@ -349,9 +366,9 @@ internal fun withEndClosed(value: String): String {
         when (value[pos]) {
             '(' -> {
                 open++
-                if (opensUrl(value, pos)) {
+                if (opensUrl(text = value, open = pos)) {
                     // The next turn finds the closing one.
-                    pos = urls.endOf(pos) - 1
+                    pos = urls.endOf(open = pos) - 1
                 }
             }
 
@@ -361,7 +378,7 @@ internal fun withEndClosed(value: String): String {
 
             '"', '\'' -> {
                 val start = pos
-                pos = endOfString(value, start, spansLines = true)
+                pos = endOfString(text = value, start = start, spansLines = true)
                 if (pos == value.length) {
                     quote = value[start].toString()
                 }
@@ -370,7 +387,7 @@ internal fun withEndClosed(value: String): String {
         pos++
     }
     return if (open > 0) {
-        value + quote + FUNCTION_END.repeat(open)
+        value + quote + FUNCTION_END.repeat(n = open)
     } else {
         value
     }
@@ -385,16 +402,24 @@ private fun opensUrl(
     open: Int,
 ): Boolean {
     val start = open - URL_FUNCTION.length
-    val isUrl = text[open] == '(' && text.regionMatches(start, URL_FUNCTION, 0, URL_FUNCTION.length, ignoreCase = true)
-    val before = text.getOrNull(start - 1)
-    if (!isUrl || (before != null && canBeInName(before))) {
+    val isUrl =
+        text[open] == '(' &&
+            text.regionMatches(
+                thisOffset = start,
+                other = URL_FUNCTION,
+                otherOffset = 0,
+                length = URL_FUNCTION.length,
+                ignoreCase = true,
+            )
+    val before = text.getOrNull(index = start - 1)
+    if (!isUrl || (before != null && canBeInName(c = before))) {
         return false
     }
     var pos = open + 1
     while (pos < text.length && text[pos].isWhitespace()) {
         pos++
     }
-    val first = text.getOrNull(pos)
+    val first = text.getOrNull(index = pos)
     return first != '"' && first != '\''
 }
 
@@ -430,7 +455,7 @@ internal class UrlEnds(
                     if (depth == 0 || !isBalanced) {
                         return pos
                     }
-                    firstEnd = minOf(firstEnd, pos)
+                    firstEnd = minOf(a = firstEnd, b = pos)
                 }
             }
             pos++

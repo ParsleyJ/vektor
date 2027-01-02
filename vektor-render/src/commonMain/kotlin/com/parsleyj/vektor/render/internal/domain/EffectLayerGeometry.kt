@@ -94,24 +94,24 @@ internal fun effectLayerGeometry(
     scaleY: Float = 1f,
     visible: Rect? = null,
 ): EffectLayerGeometry {
-    val wantedX = sanitizeEffectScale(scaleX)
-    val wantedY = sanitizeEffectScale(scaleY)
+    val wantedX = sanitizeEffectScale(scale = scaleX)
+    val wantedY = sanitizeEffectScale(scale = scaleY)
     val area =
-        if (visible == null || max(wantedX, wantedY) <= effectLayerScaleCap(bounds)) {
+        if (visible == null || max(a = wantedX, b = wantedY) <= effectLayerScaleCap(bounds = bounds)) {
             bounds
         } else {
-            bounds.partIn(visible)
+            bounds.partIn(other = visible)
         }
-    val cap = effectLayerScaleCap(area)
-    val sx = min(wantedX, cap)
-    val sy = min(wantedY, cap)
+    val cap = effectLayerScaleCap(bounds = area)
+    val sx = min(a = wantedX, b = cap)
+    val sy = min(a = wantedY, b = cap)
     return EffectLayerGeometry(
         recordDx = -area.x,
         recordDy = -area.y,
         compositeDx = area.x,
         compositeDy = area.y,
-        bitmapWidth = max(1, ceil(area.width * sx).toInt()),
-        bitmapHeight = max(1, ceil(area.height * sy).toInt()),
+        bitmapWidth = max(a = 1, b = ceil(x = area.width * sx).toInt()),
+        bitmapHeight = max(a = 1, b = ceil(x = area.height * sy).toInt()),
         scaleX = sx,
         scaleY = sy,
         reductionX = sx / wantedX,
@@ -127,12 +127,12 @@ internal fun effectLayerGeometry(
  * Pure: no platform types, safe to call from commonTest.
  */
 internal fun effectLayerScaleCap(bounds: Rect): Float {
-    val width = max(bounds.width, 0f)
-    val height = max(bounds.height, 0f)
-    val edgeCap = EFFECT_LAYER_MAX_EDGE_PX / max(width, height)
+    val width = max(a = bounds.width, b = 0f)
+    val height = max(a = bounds.height, b = 0f)
+    val edgeCap = EFFECT_LAYER_MAX_EDGE_PX / max(a = width, b = height)
     // In Double: the product of two large sides is infinite in Float.
-    val areaCap = sqrt(EFFECT_LAYER_MAX_PIXELS / (width.toDouble() * height)).toFloat()
-    return min(edgeCap, areaCap)
+    val areaCap = sqrt(x = EFFECT_LAYER_MAX_PIXELS / (width.toDouble() * height)).toFloat()
+    return min(a = edgeCap, b = areaCap)
 }
 
 /**
@@ -145,7 +145,7 @@ internal fun effectLayerScaleCap(bounds: Rect): Float {
 internal fun canvasAxisScale(
     a: Float,
     b: Float,
-): Float = sqrt(a * a + b * b)
+): Float = sqrt(x = a * a + b * b)
 
 /** Converts a horizontal user-unit length (blur σ, offset dx, morphology rx) to device pixels. */
 internal fun EffectLayerGeometry.deviceX(userLength: Float): Float = userLength * scaleX
@@ -157,15 +157,17 @@ internal fun EffectLayerGeometry.deviceY(userLength: Float): Float = userLength 
  * Converts a horizontal blur σ to pixels of the layer. One above [MAX_BLUR_SIGMA] counts as that many
  * pixels of the canvas, also in a layer with fewer.
  */
-internal fun EffectLayerGeometry.blurX(sigma: Float): Float = limitedSigma(deviceX(sigma), reductionX)
+internal fun EffectLayerGeometry.blurX(sigma: Float): Float =
+    limitedSigma(sigma = deviceX(userLength = sigma), reduction = reductionX)
 
 /** Converts a vertical blur σ to pixels of the layer, as [blurX] does. */
-internal fun EffectLayerGeometry.blurY(sigma: Float): Float = limitedSigma(deviceY(sigma), reductionY)
+internal fun EffectLayerGeometry.blurY(sigma: Float): Float =
+    limitedSigma(sigma = deviceY(userLength = sigma), reduction = reductionY)
 
 private fun limitedSigma(
     sigma: Float,
     reduction: Float,
-): Float = min(sigma, MAX_BLUR_SIGMA * reduction)
+): Float = min(a = sigma, b = MAX_BLUR_SIGMA * reduction)
 
 /** A requested scale that is not finite and positive falls back to 1. */
 internal fun sanitizeEffectScale(scale: Float): Float =

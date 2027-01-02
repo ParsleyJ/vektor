@@ -23,50 +23,54 @@ class UseParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><use href="#star" x="10" y="5" width="20" height="30" fill="red"/></svg>""",
+                    xml = """<svg><use href="#star" x="10" y="5" width="20" height="30" fill="red"/></svg>""",
                 )
             val use =
                 assertIs<SvgUse>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals("star", use.href)
-            assertEquals(10f, use.x)
-            assertEquals(5f, use.y)
-            assertEquals(20f, use.width)
-            assertEquals(30f, use.height)
-            assertIs<Paint.Solid>(use.style.fill)
-            assertTrue(result.issues.isEmpty(), "got ${result.issues}")
+            assertEquals(expected = "star", actual = use.href)
+            assertEquals(expected = 10f, actual = use.x)
+            assertEquals(expected = 5f, actual = use.y)
+            assertEquals(expected = 20f, actual = use.width)
+            assertEquals(expected = 30f, actual = use.height)
+            assertIs<Paint.Solid>(value = use.style.fill)
+            assertTrue(actual = result.issues.isEmpty(), message = "got ${result.issues}")
         }
 
     @Test
     fun `legacy xlink href is accepted`() =
         runTest {
-            val result = VektorParser.parse("""<svg><use xlink:href="#star"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><use xlink:href="#star"/></svg>""")
             assertEquals(
-                "star",
-                assertIs<SvgUse>(
-                    result.doc.root.children
-                        .single(),
-                ).href,
+                expected = "star",
+                actual =
+                    assertIs<SvgUse>(
+                        value =
+                            result.doc.root.children
+                                .single(),
+                    ).href,
             )
-            assertTrue(result.issues.isEmpty(), "got ${result.issues}")
+            assertTrue(actual = result.issues.isEmpty(), message = "got ${result.issues}")
         }
 
     /** @covers SVG11.5.6.02 */
     @Test
     fun `use defaults x y to zero and width height to unset`() =
         runTest {
-            val result = VektorParser.parse("""<svg><use href="#star"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><use href="#star"/></svg>""")
             val use =
                 assertIs<SvgUse>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(0f, use.x)
-            assertEquals(0f, use.y)
-            assertNull(use.width)
-            assertNull(use.height)
+            assertEquals(expected = 0f, actual = use.x)
+            assertEquals(expected = 0f, actual = use.y)
+            assertNull(actual = use.width)
+            assertNull(actual = use.height)
         }
 
     // ---- float-attr funnel on <use> (readFloatAttr → readAttr) ----
@@ -76,33 +80,39 @@ class UseParseTest {
     @Test
     fun `malformed use x falls back to zero and records exactly one warning naming x`() =
         runTest {
-            val result = VektorParser.parse("""<svg><use href="#star" x="abc"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><use href="#star" x="abc"/></svg>""")
             val use =
                 assertIs<SvgUse>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(0f, use.x, "a malformed x must fall back to the 0f default")
+            assertEquals(expected = 0f, actual = use.x, message = "a malformed x must fall back to the 0f default")
             assertEquals(
-                1,
-                result.issues.count { it.severity == Severity.Warning && "x" in it.message },
-                "exactly one x warning expected; got ${result.issues}",
+                expected = 1,
+                actual = result.issues.count { it.severity == Severity.Warning && "x" in it.message },
+                message = "exactly one x warning expected; got ${result.issues}",
             )
         }
 
     @Test
     fun `use x inherit falls back to zero without warning`() =
         runTest {
-            val result = VektorParser.parse("""<svg><use href="#star" x="inherit"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><use href="#star" x="inherit"/></svg>""")
             val use =
                 assertIs<SvgUse>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(0f, use.x, "inherit unsets the read, so the caller-side 0f default applies")
+            assertEquals(
+                expected = 0f,
+                actual = use.x,
+                message = "inherit unsets the read, so the caller-side 0f default applies",
+            )
             assertTrue(
-                result.issues.none { it.severity == Severity.Warning },
-                "inherit is legal and must not warn; got ${result.issues}",
+                actual = result.issues.none { it.severity == Severity.Warning },
+                message = "inherit is legal and must not warn; got ${result.issues}",
             )
         }
 
@@ -111,16 +121,17 @@ class UseParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><symbol id="sym" viewBox="0 0 10 10"><circle r="5"/></symbol></svg>""",
+                    xml = """<svg><symbol id="sym" viewBox="0 0 10 10"><circle r="5"/></symbol></svg>""",
                 )
             val symbol =
                 assertIs<SvgSymbol>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals("sym", symbol.id)
-            assertEquals(Rect(0f, 0f, 10f, 10f), symbol.viewBox)
-            assertIs<SvgCircle>(symbol.children.single())
-            assertTrue(result.issues.isEmpty(), "got ${result.issues}")
+            assertEquals(expected = "sym", actual = symbol.id)
+            assertEquals(expected = Rect(x = 0f, y = 0f, width = 10f, height = 10f), actual = symbol.viewBox)
+            assertIs<SvgCircle>(value = symbol.children.single())
+            assertTrue(actual = result.issues.isEmpty(), message = "got ${result.issues}")
         }
 }

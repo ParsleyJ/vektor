@@ -92,11 +92,11 @@ class OnIssueLivenessTest {
             val gate = CompletableDeferred<Unit>()
             val useB = mutableStateOf(value = false)
             setContent {
-                val document = remember { oneImageDoc("test://gated") }
-                val resolver = remember { GatedNullResolver(gate) }
+                val document = remember { oneImageDoc(href = "test://gated") }
+                val resolver = remember { GatedNullResolver(gate = gate) }
                 Vektor(
                     document = document,
-                    modifier = Modifier.size(100.dp),
+                    modifier = Modifier.size(size = 100.dp),
                     assetResolver = resolver,
                     onIssue =
                         if (useB.value) {
@@ -112,7 +112,7 @@ class OnIssueLivenessTest {
             waitForIdle() // process the A→B recomposition; load still gated
             // Let the in-flight load finish: the resolver returns null →
             // loadAssets emits a "did not resolve" Warning.
-            gate.complete(Unit)
+            gate.complete(value = Unit)
             // Poll for the load's Warning to reach EITHER callback, then
             // assert WHICH one. We deliberately do NOT waitForIdle() here:
             // completing the gate resumes the load and the
@@ -125,12 +125,12 @@ class OnIssueLivenessTest {
                     listB.any { "did not resolve" in it.message }
             }
             assertTrue(
-                listB.any { it.severity == Severity.Warning && "did not resolve" in it.message },
-                "the in-flight load's Warning must reach the LIVE callback (B); got A=$listA B=$listB",
+                actual = listB.any { it.severity == Severity.Warning && "did not resolve" in it.message },
+                message = "the in-flight load's Warning must reach the LIVE callback (B); got A=$listA B=$listB",
             )
             assertTrue(
-                listA.none { "did not resolve" in it.message },
-                "the in-flight load's Warning must NOT reach the stale callback (A) after the swap; got A=$listA",
+                actual = listA.none { "did not resolve" in it.message },
+                message = "the in-flight load's Warning must NOT reach the stale callback (A) after the swap; got A=$listA",
             )
         }
 
@@ -145,27 +145,27 @@ class OnIssueLivenessTest {
             val issues = mutableListOf<SvgIssue>()
             val gate = CompletableDeferred<Unit>()
             setContent {
-                val document = remember { oneImageDoc("test://unresolved") }
-                val resolver = remember { GatedNullResolver(gate) }
+                val document = remember { oneImageDoc(href = "test://unresolved") }
+                val resolver = remember { GatedNullResolver(gate = gate) }
                 Vektor(
                     document = document,
-                    modifier = Modifier.size(100.dp),
+                    modifier = Modifier.size(size = 100.dp),
                     assetResolver = resolver,
                     onIssue = { issues += it },
                 )
             }
             waitForIdle() // load launched, gated
-            gate.complete(Unit)
+            gate.complete(value = Unit)
             waitUntil(timeoutMillis = 10_000) { issues.any { "did not resolve" in it.message } }
             assertTrue(
-                issues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
-                "the asset load's Warning must reach the mount onIssue; got $issues",
+                actual = issues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
+                message = "the asset load's Warning must reach the mount onIssue; got $issues",
             )
         }
 
     private fun oneImageDoc(href: String): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 image(href = href, x = 0f, y = 0f, width = 100f, height = 100f, id = "img")
             }
         }

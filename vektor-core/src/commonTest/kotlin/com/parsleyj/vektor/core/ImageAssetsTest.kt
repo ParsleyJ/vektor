@@ -67,18 +67,22 @@ class ImageAssetsTest {
     @Test
     fun `base64 data uri round-trips to the encoded bytes`() =
         runTest {
-            val bytes = DataUriAssetResolver().resolve(pngDataUri).let { checkNotNull(it) }
-            assertEquals(80, bytes.size)
+            val bytes = DataUriAssetResolver().resolve(href = pngDataUri).let { checkNotNull(value = it) }
+            assertEquals(expected = 80, actual = bytes.size)
             // PNG magic.
-            assertEquals(0x89.toByte(), bytes[0])
-            assertEquals('P'.code.toByte(), bytes[1])
+            assertEquals(expected = 0x89.toByte(), actual = bytes[0])
+            assertEquals(expected = 'P'.code.toByte(), actual = bytes[1])
         }
 
     @Test
     fun `percent-encoded data uri decodes`() =
         runTest {
-            val bytes = DataUriAssetResolver().resolve("data:image/svg+xml,%3Csvg%3E%20ok").let { checkNotNull(it) }
-            assertEquals("<svg> ok", bytes.decodeToString())
+            val bytes =
+                DataUriAssetResolver()
+                    .resolve(
+                        href = "data:image/svg+xml,%3Csvg%3E%20ok",
+                    ).let { checkNotNull(value = it) }
+            assertEquals(expected = "<svg> ok", actual = bytes.decodeToString())
         }
 
     @Test
@@ -86,26 +90,36 @@ class ImageAssetsTest {
         runTest {
             val resolver = DataUriAssetResolver()
             val prefix = "data:image/svg+xml,"
-            assertNull(resolver.resolve("${prefix}abc%4"))
-            assertContentEquals("abc\uD83D".encodeToByteArray(), resolver.resolve("${prefix}abc\uD83D"))
-            assertContentEquals("<svg>😀 é</svg>".encodeToByteArray(), resolver.resolve("$prefix<svg>😀%20é</svg>"))
+            assertNull(actual = resolver.resolve(href = "${prefix}abc%4"))
+            assertContentEquals(
+                expected = "abc\uD83D".encodeToByteArray(),
+                actual = resolver.resolve(href = "${prefix}abc\uD83D"),
+            )
+            assertContentEquals(
+                expected = "<svg>😀 é</svg>".encodeToByteArray(),
+                actual = resolver.resolve(href = "$prefix<svg>😀%20é</svg>"),
+            )
         }
 
     @Test
     fun `plus and literal characters survive the percent decode`() =
         runTest {
-            val bytes = DataUriAssetResolver().resolve("data:text/plain,a+b%2Bc").let { checkNotNull(it) }
+            val bytes =
+                DataUriAssetResolver()
+                    .resolve(
+                        href = "data:text/plain,a+b%2Bc",
+                    ).let { checkNotNull(value = it) }
             // RFC 2397 rides on URL syntax where '+' is literal in the path.
-            assertEquals("a+b+c", bytes.decodeToString())
+            assertEquals(expected = "a+b+c", actual = bytes.decodeToString())
         }
 
     @Test
     fun `malformed and foreign hrefs resolve to null`() =
         runTest {
             val r = DataUriAssetResolver()
-            assertNull(r.resolve("https://example.com/icon.png"), "not a data: URI")
-            assertNull(r.resolve("data:image/png;base64,@@@not-base64@@@"), "broken base64")
-            assertNull(r.resolve("data:no-comma"), "missing the comma separator")
+            assertNull(actual = r.resolve(href = "https://example.com/icon.png"), message = "not a data: URI")
+            assertNull(actual = r.resolve(href = "data:image/png;base64,@@@not-base64@@@"), message = "broken base64")
+            assertNull(actual = r.resolve(href = "data:no-comma"), message = "missing the comma separator")
         }
 
     @Test
@@ -113,9 +127,9 @@ class ImageAssetsTest {
         runTest {
             val bytes =
                 DataUriAssetResolver()
-                    .resolve("data:text/plain;charset=utf-8,Hi")
-                    .let { checkNotNull(it) }
-            assertEquals("Hi", bytes.decodeToString())
+                    .resolve(href = "data:text/plain;charset=utf-8,Hi")
+                    .let { checkNotNull(value = it) }
+            assertEquals(expected = "Hi", actual = bytes.decodeToString())
         }
 
     @Test
@@ -123,9 +137,9 @@ class ImageAssetsTest {
         runTest {
             val bytes =
                 DataUriAssetResolver()
-                    .resolve("data:text/plain;utf8,Hi")
-                    .let { checkNotNull(it) }
-            assertEquals("Hi", bytes.decodeToString())
+                    .resolve(href = "data:text/plain;utf8,Hi")
+                    .let { checkNotNull(value = it) }
+            assertEquals(expected = "Hi", actual = bytes.decodeToString())
         }
 
     @Test
@@ -136,10 +150,10 @@ class ImageAssetsTest {
             // decoding.
             val bytes =
                 DataUriAssetResolver()
-                    .resolve("data:image/png;charset=x;base64,$pngBase64")
-                    .let { checkNotNull(it) }
-            assertEquals(80, bytes.size)
-            assertEquals(0x89.toByte(), bytes[0]) // PNG magic byte survives
+                    .resolve(href = "data:image/png;charset=x;base64,$pngBase64")
+                    .let { checkNotNull(value = it) }
+            assertEquals(expected = 80, actual = bytes.size)
+            assertEquals(expected = 0x89.toByte(), actual = bytes[0]) // PNG magic byte survives
         }
 
     // ---- loadAssets -------------------------------------------------------------
@@ -162,9 +176,9 @@ class ImageAssetsTest {
             val never = AssetResolver { null }
             val bytes = "hit".encodeToByteArray()
             val always = AssetResolver { bytes }
-            assertSame(bytes, never.chain(always).resolve("x"))
-            assertSame(bytes, always.chain(never).resolve("x"))
-            assertNull(never.chain(never).resolve("x"))
+            assertSame(expected = bytes, actual = never.chain(other = always).resolve(href = "x"))
+            assertSame(expected = bytes, actual = always.chain(other = never).resolve(href = "x"))
+            assertNull(actual = never.chain(other = never).resolve(href = "x"))
         }
 
     @Test
@@ -178,14 +192,14 @@ class ImageAssetsTest {
                 }
             val decoder = stubDecoder()
             val issues = mutableListOf<SvgIssue>()
-            val out = loadAssets(doc, DataUriAssetResolver(), decoder) { issues += it }
-            assertTrue(issues.isEmpty(), "clean load reports nothing; got $issues")
-            val img = assertIs<SvgImage>(out.root.children.single())
-            val resolved = assertIs<ImageRef.Resolved>(img.href)
-            assertEquals(8, resolved.width)
-            assertEquals(8, resolved.height)
-            assertEquals(80, assertIs<StubKey>(resolved.key).bytes.size)
-            assertEquals(1, decoder.calls)
+            val out = loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = decoder) { issues += it }
+            assertTrue(actual = issues.isEmpty(), message = "clean load reports nothing; got $issues")
+            val img = assertIs<SvgImage>(value = out.root.children.single())
+            val resolved = assertIs<ImageRef.Resolved>(value = img.href)
+            assertEquals(expected = 8, actual = resolved.width)
+            assertEquals(expected = 8, actual = resolved.height)
+            assertEquals(expected = 80, actual = assertIs<StubKey>(value = resolved.key).bytes.size)
+            assertEquals(expected = 1, actual = decoder.calls)
         }
 
     @Test
@@ -198,12 +212,12 @@ class ImageAssetsTest {
                     }
                 }
             val issues = mutableListOf<SvgIssue>()
-            val out = loadAssets(doc, DataUriAssetResolver(), stubDecoder()) { issues += it }
-            val img = assertIs<SvgImage>(out.root.children.single())
-            assertIs<ImageRef.Unresolved>(img.href)
+            val out = loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = stubDecoder()) { issues += it }
+            val img = assertIs<SvgImage>(value = out.root.children.single())
+            assertIs<ImageRef.Unresolved>(value = img.href)
             val issue = issues.single()
-            assertEquals(Severity.Warning, issue.severity)
-            assertTrue("missing.png" in issue.message, "names the href; got ${issue.message}")
+            assertEquals(expected = Severity.Warning, actual = issue.severity)
+            assertTrue(actual = "missing.png" in issue.message, message = "names the href; got ${issue.message}")
         }
 
     @Test
@@ -220,27 +234,38 @@ class ImageAssetsTest {
                     override suspend fun decode(bytes: ByteArray): DecodedImage? = null
                 }
             val issues = mutableListOf<SvgIssue>()
-            val out = loadAssets(doc, DataUriAssetResolver(), failing) { issues += it }
-            assertIs<ImageRef.Unresolved>(assertIs<SvgImage>(out.root.children.single()).href)
-            assertEquals(Severity.Warning, issues.single().severity)
+            val out = loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = failing) { issues += it }
+            assertIs<ImageRef.Unresolved>(value = assertIs<SvgImage>(value = out.root.children.single()).href)
+            assertEquals(expected = Severity.Warning, actual = issues.single().severity)
         }
 
     @Test
     fun `failed image decodes report the media type and length without the payload`() =
         runTest {
-            val href = "data:image/png;base64," + "PRIVATE0".repeat(25_000)
+            val href = "data:image/png;base64," + "PRIVATE0".repeat(n = 25_000)
             val failing =
                 object : ImageDecoder {
                     override suspend fun decode(bytes: ByteArray): DecodedImage? = null
                 }
-            for (doc in listOf(imageDocument(href), patternDocument(href), feImageDocument(href))) {
+            for (doc in listOf(
+                imageDocument(href = href),
+                patternDocument(href = href),
+                feImageDocument(href = href),
+            )) {
                 val issues = mutableListOf<SvgIssue>()
-                assertSame(doc, loadAssets(doc, DataUriAssetResolver(), failing) { issues += it })
+                assertSame(
+                    expected = doc,
+                    actual =
+                        loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = failing) {
+                            issues +=
+                                it
+                        },
+                )
                 val message = issues.single().message
-                assertTrue(message.length <= 300, "decode warning has ${message.length} characters")
-                assertTrue("PRIVATE" !in message)
-                assertTrue("data:image/png (${href.length} characters)" in message)
-                assertTrue("did not decode" in message)
+                assertTrue(actual = message.length <= 300, message = "decode warning has ${message.length} characters")
+                assertTrue(actual = "PRIVATE" !in message)
+                assertTrue(actual = "data:image/png (${href.length} characters)" in message)
+                assertTrue(actual = "did not decode" in message)
             }
         }
 
@@ -263,11 +288,11 @@ class ImageAssetsTest {
             // The mediatype gate is GONE: svg+xml payloads resolve
             // and reach the decoder, which decides (the render tier's
             // SvgAwareImageDecoder rasterizes them; this stub happily decodes).
-            val out = loadAssets(doc, DataUriAssetResolver(), stubDecoder()) { issues += it }
+            val out = loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = stubDecoder()) { issues += it }
             assertIs<ImageRef.Resolved>(
-                assertIs<SvgImage>(out.root.children.single()).href,
+                value = assertIs<SvgImage>(value = out.root.children.single()).href,
             )
-            assertTrue(issues.isEmpty(), "no rejection issue anymore; got $issues")
+            assertTrue(actual = issues.isEmpty(), message = "no rejection issue anymore; got $issues")
         }
 
     @Test
@@ -288,11 +313,11 @@ class ImageAssetsTest {
                     }
                 }
             val issues = mutableListOf<SvgIssue>()
-            val out = loadAssets(doc, DataUriAssetResolver(), stubDecoder()) { issues += it }
+            val out = loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = stubDecoder()) { issues += it }
             assertIs<ImageRef.Resolved>(
-                assertIs<SvgImage>(out.root.children.single()).href,
+                value = assertIs<SvgImage>(value = out.root.children.single()).href,
             )
-            assertTrue(issues.isEmpty(), "no rejection issue anymore; got $issues")
+            assertTrue(actual = issues.isEmpty(), message = "no rejection issue anymore; got $issues")
         }
 
     @Test
@@ -302,7 +327,10 @@ class ImageAssetsTest {
                 Build.document {
                     svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f) }
                 }
-            assertSame(doc, loadAssets(doc, DataUriAssetResolver(), stubDecoder()))
+            assertSame(
+                expected = doc,
+                actual = loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = stubDecoder()),
+            )
         }
 
     // ---- projection ---------------------------------------------------------------
@@ -320,16 +348,16 @@ class ImageAssetsTest {
                             y = 6f,
                             width = 20f,
                             height = 10f,
-                            transform = Affine.translate(1f, 0f),
+                            transform = Affine.translate(tx = 1f, ty = 0f),
                         )
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val img = assertIs<ImageLike>(root.children.single())
-        assertEquals(node.nodeId, img.nodeId)
-        assertEquals(Rect(5f, 6f, 20f, 10f), img.dst)
-        assertEquals(Affine.translate(1f, 0f), img.ctm)
-        assertEquals(PreserveAspectRatio.DEFAULT, img.fit)
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val img = assertIs<ImageLike>(value = root.children.single())
+        assertEquals(expected = node.nodeId, actual = img.nodeId)
+        assertEquals(expected = Rect(x = 5f, y = 6f, width = 20f, height = 10f), actual = img.dst)
+        assertEquals(expected = Affine.translate(tx = 1f, ty = 0f), actual = img.ctm)
+        assertEquals(expected = PreserveAspectRatio.DEFAULT, actual = img.fit)
     }
 
     @Test
@@ -340,9 +368,9 @@ class ImageAssetsTest {
                     image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f)
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val img = assertIs<ImageLike>(root.children.single())
-        assertEquals(Rect(0f, 0f, 16f, 4f), img.dst)
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val img = assertIs<ImageLike>(value = root.children.single())
+        assertEquals(expected = Rect(x = 0f, y = 0f, width = 16f, height = 4f), actual = img.dst)
     }
 
     @Test
@@ -356,9 +384,15 @@ class ImageAssetsTest {
                     image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f, height = 8f)
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        assertEquals(Rect(0f, 0f, 8f, 2f), assertIs<ImageLike>(root.children[0]).dst)
-        assertEquals(Rect(0f, 0f, 32f, 8f), assertIs<ImageLike>(root.children[1]).dst)
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        assertEquals(
+            expected = Rect(x = 0f, y = 0f, width = 8f, height = 2f),
+            actual = assertIs<ImageLike>(value = root.children[0]).dst,
+        )
+        assertEquals(
+            expected = Rect(x = 0f, y = 0f, width = 32f, height = 8f),
+            actual = assertIs<ImageLike>(value = root.children[1]).dst,
+        )
     }
 
     @Test
@@ -370,11 +404,15 @@ class ImageAssetsTest {
                 }
             }
         val issues = mutableListOf<SvgIssue>()
-        val root = assertIs<Container>(pg(doc, null) { issues += it }.single())
-        val img = assertIs<ImageLike>(root.children.single())
-        assertIs<ImageRef.Unresolved>(img.source)
-        assertEquals(Rect(0f, 0f, 10f, 10f), img.dst, "bounds preserved per the lenient contract")
-        assertEquals(Severity.Warning, issues.single().severity)
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null) { issues += it }.single())
+        val img = assertIs<ImageLike>(value = root.children.single())
+        assertIs<ImageRef.Unresolved>(value = img.source)
+        assertEquals(
+            expected = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+            actual = img.dst,
+            message = "bounds preserved per the lenient contract",
+        )
+        assertEquals(expected = Severity.Warning, actual = issues.single().severity)
     }
 
     @Test
@@ -388,9 +426,9 @@ class ImageAssetsTest {
                 }
             }
         val issues = mutableListOf<SvgIssue>()
-        val root = assertIs<Container>(pg(doc, null) { issues += it }.single())
-        assertEquals(1, root.children.size, "only the rect renders")
-        assertTrue(issues.isNotEmpty())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null) { issues += it }.single())
+        assertEquals(expected = 1, actual = root.children.size, message = "only the rect renders")
+        assertTrue(actual = issues.isNotEmpty())
     }
 
     @Test
@@ -400,7 +438,7 @@ class ImageAssetsTest {
             // the container tree, reachable only by descending into the tile.
             val tileImage =
                 Build.image(
-                    href = ImageRef.Unresolved(pngDataUri),
+                    href = ImageRef.Unresolved(href = pngDataUri),
                     x = 0f,
                     y = 0f,
                     width = 10f,
@@ -410,34 +448,39 @@ class ImageAssetsTest {
                 Build.pattern(
                     id = "pat",
                     tile = persistentListOf(tileImage),
-                    width = Length(10f, LengthUnit.USER),
-                    height = Length(10f, LengthUnit.USER),
+                    width = Length(value = 10f, unit = LengthUnit.USER),
+                    height = Length(value = 10f, unit = LengthUnit.USER),
                 )
             val doc =
                 SvgDocument.fromRoot(
-                    Build.svg(
-                        viewBox = null,
-                        children = persistentListOf(pat),
-                    ),
+                    root =
+                        Build.svg(
+                            viewBox = null,
+                            children = persistentListOf(pat),
+                        ),
                 )
 
             val decoder = stubDecoder()
             val issues = mutableListOf<SvgIssue>()
-            val out = loadAssets(doc, DataUriAssetResolver(), decoder) { issues += it }
+            val out = loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = decoder) { issues += it }
 
             // Retrieve the pattern from the output document.
             val outPat =
                 out.root.children
                     .filterIsInstance<SvgPattern>()
                     .single()
-            val outImage = assertIs<SvgImage>(outPat.tile.single())
+            val outImage = assertIs<SvgImage>(value = outPat.tile.single())
 
             assertIs<ImageRef.Resolved>(
-                outImage.href,
-                "tile <image> must be Resolved after loadAssets; was ${outImage.href::class.simpleName}",
+                value = outImage.href,
+                message = "tile <image> must be Resolved after loadAssets; was ${outImage.href::class.simpleName}",
             )
-            assertTrue(issues.isEmpty(), "clean tile-image load must not emit issues; got $issues")
-            assertEquals(1, decoder.calls, "decoder must be called exactly once for the tile image")
+            assertTrue(actual = issues.isEmpty(), message = "clean tile-image load must not emit issues; got $issues")
+            assertEquals(
+                expected = 1,
+                actual = decoder.calls,
+                message = "decoder must be called exactly once for the tile image",
+            )
         }
 
     @Test
@@ -447,7 +490,7 @@ class ImageAssetsTest {
             // deeper inside a tile container.
             val tileImage =
                 Build.image(
-                    href = ImageRef.Unresolved(pngDataUri),
+                    href = ImageRef.Unresolved(href = pngDataUri),
                     x = 0f,
                     y = 0f,
                     width = 10f,
@@ -461,34 +504,39 @@ class ImageAssetsTest {
                 Build.pattern(
                     id = "pat",
                     tile = persistentListOf(tileG),
-                    width = Length(10f, LengthUnit.USER),
-                    height = Length(10f, LengthUnit.USER),
+                    width = Length(value = 10f, unit = LengthUnit.USER),
+                    height = Length(value = 10f, unit = LengthUnit.USER),
                 )
             val doc =
                 SvgDocument.fromRoot(
-                    Build.svg(
-                        viewBox = null,
-                        children = persistentListOf(pat),
-                    ),
+                    root =
+                        Build.svg(
+                            viewBox = null,
+                            children = persistentListOf(pat),
+                        ),
                 )
 
             val decoder = stubDecoder()
             val issues = mutableListOf<SvgIssue>()
-            val out = loadAssets(doc, DataUriAssetResolver(), decoder) { issues += it }
+            val out = loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = decoder) { issues += it }
 
             // Retrieve the pattern from the output document and descend into its tile.
             val outPat =
                 out.root.children
                     .filterIsInstance<SvgPattern>()
                     .single()
-            val outG = assertIs<SvgG>(outPat.tile.single())
-            val outImage = assertIs<SvgImage>(outG.children.single())
+            val outG = assertIs<SvgG>(value = outPat.tile.single())
+            val outImage = assertIs<SvgImage>(value = outG.children.single())
 
             assertIs<ImageRef.Resolved>(
-                outImage.href,
-                "tile <image> nested in <g> must be Resolved; was ${outImage.href::class.simpleName}",
+                value = outImage.href,
+                message = "tile <image> nested in <g> must be Resolved; was ${outImage.href::class.simpleName}",
             )
-            assertEquals(1, decoder.calls, "decoder must be called once for the nested tile image")
+            assertEquals(
+                expected = 1,
+                actual = decoder.calls,
+                message = "decoder must be called once for the nested tile image",
+            )
         }
 
     // ---- cancellation while the resolver runs -----------------------------
@@ -497,45 +545,55 @@ class ImageAssetsTest {
     fun `loadAssets ends cancelled when cancelled while resolving an image`() =
         runTest {
             val decoder = stubDecoder()
-            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { ByteArray(1) }
-            assertIs<CancellationException>(failure)
-            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+            val failure =
+                loadWithSelfCancellingResolver(doc = imageDocument(), decoder = decoder) { ByteArray(size = 1) }
+            assertIs<CancellationException>(value = failure)
+            assertEquals(expected = 0, actual = decoder.calls, message = "a cancelled load must not decode")
         }
 
     @Test
     fun `loadAssets ends cancelled when cancelled while resolving a pattern tile image`() =
         runTest {
             val decoder = stubDecoder()
-            val failure = loadWithSelfCancellingResolver(patternDocument(), decoder) { ByteArray(1) }
-            assertIs<CancellationException>(failure)
-            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+            val failure =
+                loadWithSelfCancellingResolver(doc = patternDocument(), decoder = decoder) { ByteArray(size = 1) }
+            assertIs<CancellationException>(value = failure)
+            assertEquals(expected = 0, actual = decoder.calls, message = "a cancelled load must not decode")
         }
 
     @Test
     fun `cancellation wins over a resolver exception`() =
         runTest {
             val decoder = stubDecoder()
-            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { error("resolver failed") }
-            assertIs<CancellationException>(failure)
-            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+            val failure =
+                loadWithSelfCancellingResolver(
+                    doc = imageDocument(),
+                    decoder = decoder,
+                ) { error(message = "resolver failed") }
+            assertIs<CancellationException>(value = failure)
+            assertEquals(expected = 0, actual = decoder.calls, message = "a cancelled load must not decode")
         }
 
     @Test
     fun `loadAssets ends cancelled when the resolver returns null after cancelling`() =
         runTest {
             val decoder = stubDecoder()
-            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { null }
-            assertIs<CancellationException>(failure)
-            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+            val failure = loadWithSelfCancellingResolver(doc = imageDocument(), decoder = decoder) { null }
+            assertIs<CancellationException>(value = failure)
+            assertEquals(expected = 0, actual = decoder.calls, message = "a cancelled load must not decode")
         }
 
     @Test
     fun `cancellation wins over a resolver's own cancellation`() =
         runTest {
             val decoder = stubDecoder()
-            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { throw CancellationException("resolver") }
-            assertIs<CancellationException>(failure)
-            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+            val failure =
+                loadWithSelfCancellingResolver(
+                    doc = imageDocument(),
+                    decoder = decoder,
+                ) { throw CancellationException("resolver") }
+            assertIs<CancellationException>(value = failure)
+            assertEquals(expected = 0, actual = decoder.calls, message = "a cancelled load must not decode")
         }
 
     @Test
@@ -544,8 +602,8 @@ class ImageAssetsTest {
             val outcomes =
                 listOf<(CancellationException) -> ByteArray?>(
                     { throw it },
-                    { error("resolver failed") },
-                    { ByteArray(1) },
+                    { error(message = "resolver failed") },
+                    { ByteArray(size = 1) },
                     { null },
                 )
             for (outcome in outcomes) {
@@ -555,13 +613,19 @@ class ImageAssetsTest {
                     launch {
                         failure =
                             runCatching {
-                                loadAssets(imageDocument(), WaitingResolver(outcome), decoder) { fail("a cancelled load must not warn") }
+                                loadAssets(
+                                    doc = imageDocument(),
+                                    resolver = WaitingResolver(outcome = outcome),
+                                    decoder = decoder,
+                                ) {
+                                    fail(message = "a cancelled load must not warn")
+                                }
                             }.exceptionOrNull()
                     }
                 yield() // the load now waits in its resolver
                 load.cancelAndJoin()
-                assertIs<CancellationException>(failure)
-                assertEquals(0, decoder.calls, "a cancelled load must not decode")
+                assertIs<CancellationException>(value = failure)
+                assertEquals(expected = 0, actual = decoder.calls, message = "a cancelled load must not decode")
             }
         }
 
@@ -570,7 +634,14 @@ class ImageAssetsTest {
         runTest {
             assertFailsWith<TimeoutCancellationException> {
                 withTimeout(timeMillis = 10) {
-                    loadAssets(imageDocument(), WaitingResolver { throw it }, stubDecoder()) { fail("a cancelled load must not warn") }
+                    loadAssets(
+                        doc = imageDocument(),
+                        resolver =
+                            WaitingResolver {
+                                throw it
+                            },
+                        decoder = stubDecoder(),
+                    ) { fail(message = "a cancelled load must not warn") }
                 }
             }
         }
@@ -580,18 +651,19 @@ class ImageAssetsTest {
         runTest {
             val decoder = stubDecoder()
             val thrown = AssertionError("resolver")
-            val failure = loadWithSelfCancellingResolver(imageDocument(), decoder) { throw thrown }
-            assertSame(thrown, failure)
-            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+            val failure = loadWithSelfCancellingResolver(doc = imageDocument(), decoder = decoder) { throw thrown }
+            assertSame(expected = thrown, actual = failure)
+            assertEquals(expected = 0, actual = decoder.calls, message = "a cancelled load must not decode")
         }
 
     @Test
     fun `loadAssets ends cancelled when cancelled while resolving a raster feImage`() =
         runTest {
             val decoder = stubDecoder()
-            val failure = loadWithSelfCancellingResolver(feImageDocument(), decoder) { ByteArray(1) }
-            assertIs<CancellationException>(failure)
-            assertEquals(0, decoder.calls, "a cancelled load must not decode")
+            val failure =
+                loadWithSelfCancellingResolver(doc = feImageDocument(), decoder = decoder) { ByteArray(size = 1) }
+            assertIs<CancellationException>(value = failure)
+            assertEquals(expected = 0, actual = decoder.calls, message = "a cancelled load must not decode")
         }
 
     @Test
@@ -600,9 +672,13 @@ class ImageAssetsTest {
             val thrown = AssertionError("resolver")
             val failure =
                 runCatching {
-                    loadAssets(imageDocument(), AssetResolver { throw thrown }, stubDecoder())
+                    loadAssets(
+                        doc = imageDocument(),
+                        resolver = AssetResolver { throw thrown },
+                        decoder = stubDecoder(),
+                    )
                 }.exceptionOrNull()
-            assertSame(thrown, failure)
+            assertSame(expected = thrown, actual = failure)
         }
 
     // ---- a resolver that throws -----------------------------------------------
@@ -619,10 +695,24 @@ class ImageAssetsTest {
             for (case in expected) {
                 val decoder = stubDecoder()
                 val issues = mutableListOf<SvgIssue>()
-                val out = loadAssets(case.first, AssetResolver { error("offline") }, decoder) { issues += it }
-                assertSame(case.first, out, "nothing resolved, so nothing changes")
-                assertEquals(listOf(SvgIssue(Severity.Warning, case.second, null)), issues)
-                assertEquals(0, decoder.calls)
+                val out =
+                    loadAssets(
+                        doc = case.first,
+                        resolver = AssetResolver { error(message = "offline") },
+                        decoder = decoder,
+                    ) {
+                        issues +=
+                            it
+                    }
+                assertSame(expected = case.first, actual = out, message = "nothing resolved, so nothing changes")
+                assertEquals(
+                    expected =
+                        listOf(
+                            element = SvgIssue(severity = Severity.Warning, message = case.second, source = null),
+                        ),
+                    actual = issues,
+                )
+                assertEquals(expected = 0, actual = decoder.calls)
             }
         }
 
@@ -637,16 +727,25 @@ class ImageAssetsTest {
                         image(href = "b.png", x = 0f, y = 0f, width = 4f, height = 4f)
                     }
                 }
-            val offline = AssetResolver { href -> error("no route to $href") }
+            val offline = AssetResolver { href -> error(message = "no route to $href") }
             val issues = mutableListOf<SvgIssue>()
-            val out = loadAssets(doc, DataUriAssetResolver().chain(offline), stubDecoder()) { issues += it }
-            assertEquals(listOf("a.png", "b.png"), unresolvedHrefs(out))
+            val out =
+                loadAssets(
+                    doc = doc,
+                    resolver = DataUriAssetResolver().chain(other = offline),
+                    decoder = stubDecoder(),
+                ) {
+                    issues +=
+                        it
+                }
+            assertEquals(expected = listOf("a.png", "b.png"), actual = unresolvedHrefs(doc = out))
             assertEquals(
-                listOf(
-                    "image href 'a.png' did not resolve (no route to a.png); leaving unresolved",
-                    "image href 'b.png' did not resolve (no route to b.png); leaving unresolved",
-                ),
-                issues.map { it.message },
+                expected =
+                    listOf(
+                        "image href 'a.png' did not resolve (no route to a.png); leaving unresolved",
+                        "image href 'b.png' did not resolve (no route to b.png); leaving unresolved",
+                    ),
+                actual = issues.map { it.message },
             )
         }
 
@@ -654,10 +753,16 @@ class ImageAssetsTest {
     fun `the reason in the warning is one short line and falls back to the exception type`() =
         runTest {
             val type = IllegalStateException().toString()
-            assertEquals("(first second)", reasonFor(IllegalStateException("first\n  second\r\n")))
-            assertEquals("($type)", reasonFor(IllegalStateException()))
-            assertEquals("($type)", reasonFor(IllegalStateException(" \n")))
-            assertEquals("(${"x".repeat(200)})", reasonFor(IllegalStateException("x".repeat(201))))
+            assertEquals(
+                expected = "(first second)",
+                actual = reasonFor(thrown = IllegalStateException("first\n  second\r\n")),
+            )
+            assertEquals(expected = "($type)", actual = reasonFor(thrown = IllegalStateException()))
+            assertEquals(expected = "($type)", actual = reasonFor(thrown = IllegalStateException(" \n")))
+            assertEquals(
+                expected = "(${"x".repeat(n = 200)})",
+                actual = reasonFor(thrown = IllegalStateException("x".repeat(n = 201))),
+            )
         }
 
     @Test
@@ -672,19 +777,29 @@ class ImageAssetsTest {
                 }
             val slow = AssetResolver { withTimeout(timeMillis = 5_000) { awaitCancellation() } }
             val issues = mutableListOf<SvgIssue>()
-            val out = loadAssets(doc, DataUriAssetResolver().chain(slow), stubDecoder()) { issues += it }
-            assertEquals(listOf("slow.png"), unresolvedHrefs(out))
-            assertContains(issues.single().message, "image href 'slow.png' did not resolve (Timed out")
+            val out =
+                loadAssets(doc = doc, resolver = DataUriAssetResolver().chain(other = slow), decoder = stubDecoder()) {
+                    issues +=
+                        it
+                }
+            assertEquals(expected = listOf(element = "slow.png"), actual = unresolvedHrefs(doc = out))
+            assertContains(
+                charSequence = issues.single().message,
+                other = "image href 'slow.png' did not resolve (Timed out",
+            )
         }
 
     @Test
     fun `a cancellation from elsewhere is a failed picture while the caller is active`() =
         runTest {
             val gone = CompletableDeferred<ByteArray>()
-            gone.cancel(CancellationException("download dropped"))
+            gone.cancel(cause = CancellationException("download dropped"))
             val issues = mutableListOf<SvgIssue>()
-            loadAssets(imageDocument(), AssetResolver { gone.await() }, stubDecoder()) { issues += it }
-            assertContains(issues.single().message, "did not resolve (download dropped)")
+            loadAssets(doc = imageDocument(), resolver = AssetResolver { gone.await() }, decoder = stubDecoder()) {
+                issues +=
+                    it
+            }
+            assertContains(charSequence = issues.single().message, other = "did not resolve (download dropped)")
         }
 
     // ---- a decoder that throws ------------------------------------------------
@@ -694,15 +809,35 @@ class ImageAssetsTest {
         runTest {
             val expected =
                 listOf(
-                    imageDocument() to "image href '$shownDataUri' resolved but did not decode (bad data); leaving unresolved",
-                    patternDocument() to "image href '$shownDataUri' resolved but did not decode (bad data); leaving unresolved",
-                    feImageDocument() to "feImage href '$shownDataUri' resolved but did not decode (bad data); primitive disabled",
+                    imageDocument() to
+                        "image href '$shownDataUri' resolved but did not decode (bad data); leaving unresolved",
+                    patternDocument() to
+                        "image href '$shownDataUri' resolved but did not decode (bad data); leaving unresolved",
+                    feImageDocument() to
+                        "feImage href '$shownDataUri' resolved but did not decode (bad data); primitive disabled",
                 )
             for (case in expected) {
                 val issues = mutableListOf<SvgIssue>()
-                val out = loadAssets(case.first, DataUriAssetResolver(), LambdaDecoder { error("bad data") }) { issues += it }
-                assertSame(case.first, out, "nothing decoded, so nothing changes")
-                assertEquals(listOf(SvgIssue(Severity.Warning, case.second, null)), issues)
+                val out =
+                    loadAssets(
+                        doc = case.first,
+                        resolver = DataUriAssetResolver(),
+                        decoder =
+                            LambdaDecoder {
+                                error(message = "bad data")
+                            },
+                    ) {
+                        issues +=
+                            it
+                    }
+                assertSame(expected = case.first, actual = out, message = "nothing decoded, so nothing changes")
+                assertEquals(
+                    expected =
+                        listOf(
+                            element = SvgIssue(severity = Severity.Warning, message = case.second, source = null),
+                        ),
+                    actual = issues,
+                )
             }
         }
 
@@ -721,12 +856,19 @@ class ImageAssetsTest {
                     if (bytes.decodeToString() == "slow.png") {
                         withTimeout(timeMillis = 5_000) { awaitCancellation() }
                     }
-                    DecodedImage(8, 8, StubKey(bytes))
+                    DecodedImage(width = 8, height = 8, key = StubKey(bytes = bytes))
                 }
             val issues = mutableListOf<SvgIssue>()
-            val out = loadAssets(doc, AssetResolver { it.encodeToByteArray() }, decoder) { issues += it }
-            assertEquals(listOf("slow.png"), unresolvedHrefs(out))
-            assertContains(issues.single().message, "image href 'slow.png' resolved but did not decode (Timed out")
+            val out =
+                loadAssets(doc = doc, resolver = AssetResolver { it.encodeToByteArray() }, decoder = decoder) {
+                    issues +=
+                        it
+                }
+            assertEquals(expected = listOf(element = "slow.png"), actual = unresolvedHrefs(doc = out))
+            assertContains(
+                charSequence = issues.single().message,
+                other = "image href 'slow.png' resolved but did not decode (Timed out",
+            )
         }
 
     @Test
@@ -735,8 +877,8 @@ class ImageAssetsTest {
             val outcomes =
                 listOf<(CancellationException) -> DecodedImage?>(
                     { throw it },
-                    { error("decoder failed") },
-                    { DecodedImage(8, 8, StubKey(ByteArray(0))) },
+                    { error(message = "decoder failed") },
+                    { DecodedImage(width = 8, height = 8, key = StubKey(bytes = ByteArray(size = 0))) },
                     { null },
                 )
             for (outcome in outcomes) {
@@ -754,12 +896,14 @@ class ImageAssetsTest {
                         launch {
                             failure =
                                 runCatching {
-                                    loadAssets(doc, DataUriAssetResolver(), decoder) { fail("a cancelled load must not warn") }
+                                    loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = decoder) {
+                                        fail(message = "a cancelled load must not warn")
+                                    }
                                 }.exceptionOrNull()
                         }
                     yield() // the load now waits in its decoder
                     load.cancelAndJoin()
-                    assertIs<CancellationException>(failure)
+                    assertIs<CancellationException>(value = failure)
                 }
             }
         }
@@ -770,24 +914,34 @@ class ImageAssetsTest {
             val thrown = AssertionError("decoder")
             val failure =
                 runCatching {
-                    loadAssets(imageDocument(), DataUriAssetResolver(), LambdaDecoder { throw thrown })
+                    loadAssets(
+                        doc = imageDocument(),
+                        resolver = DataUriAssetResolver(),
+                        decoder = LambdaDecoder { throw thrown },
+                    )
                 }.exceptionOrNull()
-            assertSame(thrown, failure)
+            assertSame(expected = thrown, actual = failure)
         }
 
     private fun unresolvedHrefs(doc: SvgDocument): List<String> =
         doc.root.children
-            .map { assertIs<SvgImage>(it).href }
+            .map { assertIs<SvgImage>(value = it).href }
             .filterIsInstance<ImageRef.Unresolved>()
             .map { it.href }
 
     /** The bracketed reason in the warning for a picture whose resolver throws [thrown]. */
     private suspend fun reasonFor(thrown: Exception): String {
         val issues = mutableListOf<SvgIssue>()
-        loadAssets(imageDocument(), AssetResolver { throw thrown }, stubDecoder()) { issues += it }
+        loadAssets(doc = imageDocument(), resolver = AssetResolver { throw thrown }, decoder = stubDecoder()) {
+            issues +=
+                it
+        }
         val message = issues.single().message
-        assertEquals(1, message.lines().size, message)
-        return message.substringAfter("did not resolve ").substringBefore("; leaving unresolved")
+        assertEquals(expected = 1, actual = message.lines().size, message = message)
+        return message
+            .substringAfter(
+                delimiter = "did not resolve ",
+            ).substringBefore(delimiter = "; leaving unresolved")
     }
 
     private suspend fun loadWithSelfCancellingResolver(
@@ -800,7 +954,9 @@ class ImageAssetsTest {
             launch {
                 failure =
                     runCatching {
-                        loadAssets(doc, SelfCancellingResolver(outcome), decoder) { fail("a cancelled load must not warn") }
+                        loadAssets(doc = doc, resolver = SelfCancellingResolver(outcome = outcome), decoder = decoder) {
+                            fail(message = "a cancelled load must not warn")
+                        }
                     }.exceptionOrNull()
             }.join()
         }
@@ -816,21 +972,28 @@ class ImageAssetsTest {
 
     private fun patternDocument(href: String = pngDataUri): SvgDocument =
         SvgDocument.fromRoot(
-            Build.svg(
-                viewBox = null,
-                children =
-                    persistentListOf(
-                        Build.pattern(
-                            id = "pat",
-                            tile =
-                                persistentListOf(
-                                    Build.image(href = ImageRef.Unresolved(href), x = 0f, y = 0f, width = 10f, height = 10f),
-                                ),
-                            width = Length(10f, LengthUnit.USER),
-                            height = Length(10f, LengthUnit.USER),
+            root =
+                Build.svg(
+                    viewBox = null,
+                    children =
+                        persistentListOf(
+                            Build.pattern(
+                                id = "pat",
+                                tile =
+                                    persistentListOf(
+                                        Build.image(
+                                            href = ImageRef.Unresolved(href = href),
+                                            x = 0f,
+                                            y = 0f,
+                                            width = 10f,
+                                            height = 10f,
+                                        ),
+                                    ),
+                                width = Length(value = 10f, unit = LengthUnit.USER),
+                                height = Length(value = 10f, unit = LengthUnit.USER),
+                            ),
                         ),
-                    ),
-            ),
+                ),
         )
 
     private fun feImageDocument(href: String = pngDataUri): SvgDocument =
@@ -843,7 +1006,7 @@ class ImageAssetsTest {
                             FilterPrimitive.Image(
                                 href = href,
                                 preserveAspectRatio = PreserveAspectRatio.DEFAULT,
-                                image = ImageRef.Unresolved(href),
+                                image = ImageRef.Unresolved(href = href),
                             ),
                         ),
                 )
@@ -852,7 +1015,7 @@ class ImageAssetsTest {
                     y = 0f,
                     width = 4f,
                     height = 4f,
-                    style = Style(filter = FilterValue.Ref("f")),
+                    style = Style(filter = FilterValue.Ref(id = "f")),
                 )
             }
         }
@@ -899,12 +1062,12 @@ class ImageAssetsTest {
 
         override suspend fun decode(bytes: ByteArray): DecodedImage? {
             calls++
-            return DecodedImage(width, height, StubKey(bytes))
+            return DecodedImage(width = width, height = height, key = StubKey(bytes = bytes))
         }
     }
 
     private fun resolvedImage(
         width: Int = 8,
         height: Int = 8,
-    ): ImageRef.Resolved = ImageRef.Resolved(StubKey(ByteArray(0)), width, height)
+    ): ImageRef.Resolved = ImageRef.Resolved(key = StubKey(bytes = ByteArray(size = 0)), width = width, height = height)
 }

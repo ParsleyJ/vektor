@@ -45,10 +45,22 @@ class PatternTemplateInheritanceTest {
                     "<unknown/>",
                     """<animate attributeName="x" from="0" to="1" dur="1s"/>""",
                 )
-            val inheritsBase = cases.filter { paints(projectedPattern(parsePatternTile(it).doc).tile) }
-            assertEquals(emptyList(), inheritsBase, "These authored elements should block tile inheritance")
+            val inheritsBase =
+                cases.filter {
+                    paints(
+                        tile = projectedPattern(doc = parsePatternTile(children = it).doc).tile,
+                    )
+                }
+            assertEquals(
+                expected = emptyList(),
+                actual = inheritsBase,
+                message = "These authored elements should block tile inheritance",
+            )
             for (children in cases) {
-                assertTrue(parsedPattern(parsePatternTile(children).doc).tile.isNotEmpty(), children)
+                assertTrue(
+                    actual = parsedPattern(doc = parsePatternTile(children = children).doc).tile.isNotEmpty(),
+                    message = children,
+                )
             }
         }
 
@@ -57,11 +69,15 @@ class PatternTemplateInheritanceTest {
     fun emptyPatternAndTextAndCommentsInheritTheBaseTile() =
         runTest {
             for (children in listOf("", "text", "<!-- just a comment -->", "text<!-- with a comment -->")) {
-                val doc = parsePatternTile(children).doc
-                assertTrue(parsedPattern(doc).tile.isEmpty(), children)
-                val tileRect = assertIs<PathLike>(projectedPattern(doc).tile.single(), children)
-                assertEquals(RED, assertIs<ResolvedPaint.Solid>(tileRect.fill).color, children)
-                assertEquals(Affine.scale(10f, 12f), tileRect.ctm, children)
+                val doc = parsePatternTile(children = children).doc
+                assertTrue(actual = parsedPattern(doc = doc).tile.isEmpty(), message = children)
+                val tileRect = assertIs<PathLike>(value = projectedPattern(doc = doc).tile.single(), message = children)
+                assertEquals(
+                    expected = RED,
+                    actual = assertIs<ResolvedPaint.Solid>(value = tileRect.fill).color,
+                    message = children,
+                )
+                assertEquals(expected = Affine.scale(sx = 10f, sy = 12f), actual = tileRect.ctm, message = children)
             }
         }
 
@@ -69,28 +85,28 @@ class PatternTemplateInheritanceTest {
     @Test
     fun conditionalTileKeepsItsOwnChildOrAnEmptyGroupAndInheritsGeometryThroughTheChain() =
         runTest {
-            val matching = parsePatternTile(CONDITIONAL_RECT, systemLanguages = listOf("fr"))
-            assertIs<SvgRect>(parsedPattern(matching.doc).tile.single())
-            val visible = assertIs<PathLike>(projectedPattern(matching.doc).tile.single())
-            assertEquals(BLUE, assertIs<ResolvedPaint.Solid>(visible.fill).color)
-            assertEquals(Affine.scale(10f, 12f), visible.ctm)
+            val matching = parsePatternTile(children = CONDITIONAL_RECT, systemLanguages = listOf(element = "fr"))
+            assertIs<SvgRect>(value = parsedPattern(doc = matching.doc).tile.single())
+            val visible = assertIs<PathLike>(value = projectedPattern(doc = matching.doc).tile.single())
+            assertEquals(expected = BLUE, actual = assertIs<ResolvedPaint.Solid>(value = visible.fill).color)
+            assertEquals(expected = Affine.scale(sx = 10f, sy = 12f), actual = visible.ctm)
 
-            val excluded = parsePatternTile(CONDITIONAL_RECT)
-            assertTrue(excluded.issues.isEmpty(), excluded.issues.toString())
+            val excluded = parsePatternTile(children = CONDITIONAL_RECT)
+            assertTrue(actual = excluded.issues.isEmpty(), message = excluded.issues.toString())
             val issues = mutableListOf<SvgIssue>()
-            val empty = projectedPattern(excluded.doc, onIssue = issues::add)
-            assertFalse(paints(empty.tile))
-            assertTrue(issues.isEmpty(), issues.toString())
-            assertEquals(Rect(2f, 3f, 4f, 5f), empty.tileRect)
-            assertEquals(Affine.identity(), empty.transform)
-            assertEmptyGroup(parsedPattern(excluded.doc))
+            val empty = projectedPattern(doc = excluded.doc, onIssue = issues::add)
+            assertFalse(actual = paints(tile = empty.tile))
+            assertTrue(actual = issues.isEmpty(), message = issues.toString())
+            assertEquals(expected = Rect(x = 2f, y = 3f, width = 4f, height = 5f), actual = empty.tileRect)
+            assertEquals(expected = Affine.identity(), actual = empty.transform)
+            assertEmptyGroup(pattern = parsedPattern(doc = excluded.doc))
         }
 
     @Test
     fun droppedChildrenProduceAnUnstyledAnonymousGroup() =
         runTest {
             for (children in listOf("<unknown/>", "<style>pattern > g { fill: blue }</style>")) {
-                assertEmptyGroup(parsedPattern(parsePatternTile(children).doc))
+                assertEmptyGroup(pattern = parsedPattern(doc = parsePatternTile(children = children).doc))
             }
         }
 
@@ -98,58 +114,63 @@ class PatternTemplateInheritanceTest {
     @Test
     fun replacingTheTileWithAnEmptyListRestoresInheritance() =
         runTest {
-            val doc = parsePatternTile(CONDITIONAL_RECT).doc
-            val original = parsedPattern(doc)
-            assertEmptyGroup(original)
-            val edited = doc.replace(original.nodeId, Build.pattern(id = original.id, href = original.href))
-            val inherited = assertIs<PathLike>(projectedPattern(edited).tile.single())
-            assertEquals(RED, assertIs<ResolvedPaint.Solid>(inherited.fill).color)
+            val doc = parsePatternTile(children = CONDITIONAL_RECT).doc
+            val original = parsedPattern(doc = doc)
+            assertEmptyGroup(pattern = original)
+            val edited =
+                doc.replace(
+                    nodeId = original.nodeId,
+                    new = Build.pattern(id = original.id, href = original.href),
+                )
+            val inherited = assertIs<PathLike>(value = projectedPattern(doc = edited).tile.single())
+            assertEquals(expected = RED, actual = assertIs<ResolvedPaint.Solid>(value = inherited.fill).color)
         }
 }
 
 private const val CONDITIONAL_RECT = """<rect width="1" height="1" fill="blue" systemLanguage="fr"/>"""
-private val RED = Color.Resolved(1f, 0f, 0f, 1f)
-private val BLUE = Color.Resolved(0f, 0f, 1f, 1f)
+private val RED = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
+private val BLUE = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)
 
 private suspend fun parsePatternTile(
     children: String,
-    systemLanguages: List<String> = listOf("en"),
+    systemLanguages: List<String> = listOf(element = "en"),
 ): ParseResult =
     VektorParser.parse(
-        """
-        <svg viewBox="0 0 20 20">
-          <defs>
-            <pattern id="base" x="2" y="3" width="4" height="5"
-                     patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox">
-              <rect width="1" height="1" fill="red"/>
-            </pattern>
-            <pattern id="p" href="#base">$children</pattern>
-            <pattern id="alias" href="#p"/>
-          </defs>
-          <rect x="3" y="4" width="10" height="12" fill="url(#alias)"/>
-        </svg>
-        """.trimIndent(),
+        xml =
+            """
+            <svg viewBox="0 0 20 20">
+              <defs>
+                <pattern id="base" x="2" y="3" width="4" height="5"
+                         patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox">
+                  <rect width="1" height="1" fill="red"/>
+                </pattern>
+                <pattern id="p" href="#base">$children</pattern>
+                <pattern id="alias" href="#p"/>
+              </defs>
+              <rect x="3" y="4" width="10" height="12" fill="url(#alias)"/>
+            </svg>
+            """.trimIndent(),
         systemLanguages = systemLanguages,
     )
 
-private fun parsedPattern(doc: SvgDocument): SvgPattern = assertIs<SvgPattern>(doc.getElementById("p"))
+private fun parsedPattern(doc: SvgDocument): SvgPattern = assertIs<SvgPattern>(value = doc.getElementById(svgId = "p"))
 
 private fun assertEmptyGroup(pattern: SvgPattern) {
-    val group = assertIs<SvgG>(assertNotNull(pattern.tile.singleOrNull()))
-    assertTrue(group.children.isEmpty())
-    assertNull(group.id)
-    assertNull(group.href)
-    assertTrue(group.data.isEmpty())
-    assertEquals(Style(), group.style)
+    val group = assertIs<SvgG>(value = assertNotNull(actual = pattern.tile.singleOrNull()))
+    assertTrue(actual = group.children.isEmpty())
+    assertNull(actual = group.id)
+    assertNull(actual = group.href)
+    assertTrue(actual = group.data.isEmpty())
+    assertEquals(expected = Style(), actual = group.style)
 }
 
 private fun projectedPattern(
     doc: SvgDocument,
     onIssue: (SvgIssue) -> Unit = {},
 ): ResolvedPaint.Pattern {
-    val root = assertIs<Container>(VektorPipeline.renderTree(doc, onIssue = onIssue).single())
-    val shape = assertIs<PathLike>(root.children.single())
-    return assertIs<ResolvedPaint.Pattern>(shape.fill)
+    val root = assertIs<Container>(value = VektorPipeline.renderTree(document = doc, onIssue = onIssue).single())
+    val shape = assertIs<PathLike>(value = root.children.single())
+    return assertIs<ResolvedPaint.Pattern>(value = shape.fill)
 }
 
 /** Whether [tile] holds more than empty groups. */

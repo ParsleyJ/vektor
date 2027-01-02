@@ -39,10 +39,10 @@ class UnsupportedFeaturesTest {
     @Test
     fun `aggregates distinct unsupported features into a set`() =
         runTest {
-            val result = VektorParser.parse("""<svg><foreignObject/><script></script></svg>""")
+            val result = VektorParser.parse(xml = """<svg><foreignObject/><script></script></svg>""")
             assertEquals(
-                setOf("element:foreignObject", "element:script"),
-                result.unsupportedFeatures(),
+                expected = setOf("element:foreignObject", "element:script"),
+                actual = result.unsupportedFeatures(),
             )
         }
 
@@ -54,8 +54,8 @@ class UnsupportedFeaturesTest {
     @Test
     fun `nested svg is no longer an unsupported feature`() =
         runTest {
-            val result = VektorParser.parse("""<svg><svg></svg></svg>""")
-            assertEquals(emptySet(), result.unsupportedFeatures())
+            val result = VektorParser.parse(xml = """<svg><svg></svg></svg>""")
+            assertEquals(expected = emptySet(), actual = result.unsupportedFeatures())
         }
 
     // -----------------------------------------------------------------------
@@ -68,10 +68,10 @@ class UnsupportedFeaturesTest {
     @Test
     fun `same feature twice yields one entry`() =
         runTest {
-            val result = VektorParser.parse("""<svg><foreignObject/><foreignObject/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><foreignObject/><foreignObject/></svg>""")
             assertEquals(
-                setOf("element:foreignObject"),
-                result.unsupportedFeatures(),
+                expected = setOf(element = "element:foreignObject"),
+                actual = result.unsupportedFeatures(),
             )
         }
 
@@ -86,8 +86,8 @@ class UnsupportedFeaturesTest {
     @Test
     fun `self-closing empty svg yields empty set`() =
         runTest {
-            val result = VektorParser.parse("<svg/>")
-            assertEquals(emptySet(), result.unsupportedFeatures())
+            val result = VektorParser.parse(xml = "<svg/>")
+            assertEquals(expected = emptySet(), actual = result.unsupportedFeatures())
         }
 
     /**
@@ -97,8 +97,8 @@ class UnsupportedFeaturesTest {
     @Test
     fun `svg with only supported elements yields empty set`() =
         runTest {
-            val result = VektorParser.parse("<svg><circle cx='0' cy='0' r='1'/></svg>")
-            assertEquals(emptySet(), result.unsupportedFeatures())
+            val result = VektorParser.parse(xml = "<svg><circle cx='0' cy='0' r='1'/></svg>")
+            assertEquals(expected = emptySet(), actual = result.unsupportedFeatures())
         }
 
     // -----------------------------------------------------------------------
@@ -118,16 +118,16 @@ class UnsupportedFeaturesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg style="frobnicate:7"><circle cx='0' cy='0' r='1'/></svg>""",
+                    xml = """<svg style="frobnicate:7"><circle cx='0' cy='0' r='1'/></svg>""",
                 )
             // Confirm the fixture actually records at least one issue so
             // the test is genuinely discriminating (it is NOT testing an
             // empty-issues document).
             assertTrue(
-                result.issues.isNotEmpty(),
-                "expected at least one issue from bad style property; got ${result.issues}",
+                actual = result.issues.isNotEmpty(),
+                message = "expected at least one issue from bad style property; got ${result.issues}",
             )
-            assertEquals(emptySet(), result.unsupportedFeatures())
+            assertEquals(expected = emptySet(), actual = result.unsupportedFeatures())
         }
 
     // -----------------------------------------------------------------------
@@ -145,13 +145,14 @@ class UnsupportedFeaturesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width='1' height='1' fill="url(#missing) red"/></svg>""",
+                    xml = """<svg><rect width='1' height='1' fill="url(#missing) red"/></svg>""",
                 )
             assertEquals(
-                emptySet(),
-                result.unsupportedFeatures(),
-                "url() fallback is supported now; unsupportedFeatures() should be empty; " +
-                    "got ${result.unsupportedFeatures()} with issues ${result.issues}",
+                expected = emptySet(),
+                actual = result.unsupportedFeatures(),
+                message =
+                    "url() fallback is supported now; unsupportedFeatures() should be empty; " +
+                        "got ${result.unsupportedFeatures()} with issues ${result.issues}",
             )
         }
 
@@ -169,16 +170,17 @@ class UnsupportedFeaturesTest {
                     "<g><widget/></g>" to "",
                     "<linearGradient><widget/></linearGradient>" to " inside <linearGradient>",
                     "<radialGradient><widget/></radialGradient>" to " inside <radialGradient>",
-                    "<filter><feComponentTransfer><widget/></feComponentTransfer></filter>" to " inside <feComponentTransfer>",
+                    "<filter><feComponentTransfer><widget/></feComponentTransfer></filter>" to
+                        " inside <feComponentTransfer>",
                     "<filter><feMerge><widget/></feMerge></filter>" to " inside <feMerge>",
                 )
             for (entry in places) {
-                val issue = VektorParser.parse("<svg>${entry.key}</svg>").issues.single()
-                assertEquals("skipping unsupported element <widget>${entry.value}", issue.message)
-                assertEquals("element:widget", issue.unsupportedFeature, entry.key)
+                val issue = VektorParser.parse(xml = "<svg>${entry.key}</svg>").issues.single()
+                assertEquals(expected = "skipping unsupported element <widget>${entry.value}", actual = issue.message)
+                assertEquals(expected = "element:widget", actual = issue.unsupportedFeature, message = entry.key)
             }
-            val style = VektorParser.parse("<svg><style/></svg>", css = CssPolicy.None).issues.single()
-            assertEquals("element:style", style.unsupportedFeature)
+            val style = VektorParser.parse(xml = "<svg><style/></svg>", css = CssPolicy.None).issues.single()
+            assertEquals(expected = "element:style", actual = style.unsupportedFeature)
         }
 
     /** The wording of a message neither adds a feature nor hides one. */
@@ -187,11 +189,16 @@ class UnsupportedFeaturesTest {
         runTest {
             val issues =
                 listOf(
-                    SvgIssue(Severity.Info, "skipping unsupported element <fake>", source = null),
-                    SvgIssue(Severity.Info, "reworded", source = null, unsupportedFeature = "element:real"),
+                    SvgIssue(severity = Severity.Info, message = "skipping unsupported element <fake>", source = null),
+                    SvgIssue(
+                        severity = Severity.Info,
+                        message = "reworded",
+                        source = null,
+                        unsupportedFeature = "element:real",
+                    ),
                 )
-            val result = VektorParser.parse("<svg/>").copy(issues = issues)
-            assertEquals(setOf("element:real"), result.unsupportedFeatures())
+            val result = VektorParser.parse(xml = "<svg/>").copy(issues = issues)
+            assertEquals(expected = setOf(element = "element:real"), actual = result.unsupportedFeatures())
         }
 
     /** A value of the file that a message quotes cannot pass for the parser's own wording. */
@@ -204,9 +211,15 @@ class UnsupportedFeaturesTest {
                     listOf("fill:$wording", "$wording:red", "filter:$wording(1)").map { """<rect style="$it"/>""" } +
                     "<style>rect { $wording: red }</style><rect/>"
             for (shape in shapes) {
-                val result = VektorParser.parse("<svg>$shape</svg>")
-                assertTrue(result.issues.any { "skipping unsupported element <fake>" in it.message }, "$shape gave ${result.issues}")
-                assertEquals(emptySet(), result.unsupportedFeatures(), shape)
+                val result = VektorParser.parse(xml = "<svg>$shape</svg>")
+                assertTrue(
+                    actual =
+                        result.issues.any {
+                            "skipping unsupported element <fake>" in it.message
+                        },
+                    message = "$shape gave ${result.issues}",
+                )
+                assertEquals(expected = emptySet(), actual = result.unsupportedFeatures(), message = shape)
             }
         }
 }

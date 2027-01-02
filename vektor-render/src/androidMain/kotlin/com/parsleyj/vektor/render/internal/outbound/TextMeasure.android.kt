@@ -27,7 +27,7 @@ private const val MAX_METRIC_DENSITY = 100f
 internal actual fun baselineMetricDensity(style: TextStyle): Density? {
     val size = style.fontSize.value
     return if (style.fontSize.isSp && size > 0f && size < METRIC_FONT_SIZE) {
-        Density((METRIC_FONT_SIZE / size).coerceAtMost(MAX_METRIC_DENSITY))
+        Density(density = (METRIC_FONT_SIZE / size).coerceAtMost(maximumValue = MAX_METRIC_DENSITY))
     } else {
         null
     }

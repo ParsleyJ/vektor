@@ -84,9 +84,9 @@ internal actual fun renderWithEffect(
             r = bounds.x + bounds.width,
             b = bounds.y + bounds.height,
         )
-    when (triageEffect(effect)) {
+    when (triageEffect(effect = effect)) {
         EffectTriage.Unfiltered -> {
-            withGroupAlphaLayer(scope, skiaRect, opacity, drawChildren)
+            withGroupAlphaLayer(scope = scope, layerRect = skiaRect, opacity = opacity, block = drawChildren)
             return
         }
 
@@ -103,7 +103,14 @@ internal actual fun renderWithEffect(
     // Single-node feFlood fast path: a GENERATOR that paints
     // the bounds rect directly with the flood colour and returns, without a
     // saveLayer and without drawing the source.
-    if (ShaderEffectRenderer.render(scope, pass, opacity, drawNodes, drawChildren)) {
+    if (ShaderEffectRenderer.render(
+            scope = scope,
+            pass = pass,
+            opacity = opacity,
+            drawNodes = drawNodes,
+            drawChildren = drawChildren,
+        )
+    ) {
         return
     }
     val soleNode = effect.nodes.singleOrNull()
@@ -111,17 +118,17 @@ internal actual fun renderWithEffect(
     if (soleOp is RenderEffectSpec.Flood) {
         // An authored primitive subregion (F3, SVG §15.7.3) bounds the flood;
         // otherwise it fills the whole filter region ([bounds]).
-        drawFlood(scope, soleOp, soleNode.subregion ?: bounds, opacity)
+        drawFlood(scope = scope, flood = soleOp, floodBounds = soleNode.subregion ?: bounds, opacity = opacity)
         return
     }
 
-    val composed = composedFilter(scope, effect, drawNodes, pass)
+    val composed = composedFilter(scope = scope, effect = effect, drawNodes = drawNodes, pass = pass)
     if (composed == null) {
         // The whole chain lowered to a pass-through (e.g. a single disabled
         // blur/morphology reading SourceGraphic): draw unfiltered, preserving
         // the earlier disable-guard behaviour — but still honour the
         // element's group opacity, which is this seam's responsibility.
-        withGroupAlphaLayer(scope, skiaRect, opacity, drawChildren)
+        withGroupAlphaLayer(scope = scope, layerRect = skiaRect, opacity = opacity, block = drawChildren)
         return
     }
 
@@ -131,11 +138,11 @@ internal actual fun renderWithEffect(
     // gamma with an offset) paints the whole clip at the filter layer's
     // restore, well beyond [bounds] — a bounds hint on the enclosing layer
     // would crop that halo away (caught by feComponentTransfer/mixed-types).
-    withGroupAlphaLayer(scope, layerRect = null, opacity) {
+    withGroupAlphaLayer(scope = scope, layerRect = null, opacity = opacity) {
         // The layer keeps its own reference: a filter can hold a bitmap as large as its region.
         SkiaPaint().use { filterPaint ->
             composed.use { filterPaint.imageFilter = it }
-            skCanvas.saveLayer(skiaRect, filterPaint)
+            skCanvas.saveLayer(bounds = skiaRect, paint = filterPaint)
         }
         try {
             scope.drawChildren()
@@ -159,21 +166,50 @@ private object ShaderEffectRenderer {
                 ?.op
                 ?.shaderStepOrNull() != null
         ) {
-            renderShaderAtDeviceScale(scope, pass, opacity, drawNodes, drawChildren)
+            renderShaderAtDeviceScale(
+                scope = scope,
+                pass = pass,
+                opacity = opacity,
+                drawNodes = drawNodes,
+                drawChildren = drawChildren,
+            )
             return true
         }
         val lastNode = effect.nodes.last()
         if (lastNode.op.shaderStepOrNull() == null ||
-            lastNode.inputs.singleOrNull() != FilterInputSpec.Node(effect.nodes.lastIndex - 1)
+            lastNode.inputs.singleOrNull() != FilterInputSpec.Node(index = effect.nodes.lastIndex - 1)
         ) {
             return false
         }
-        val shaderGraph = effect.copy(nodes = persistentListOf(lastNode.copy(inputs = persistentListOf(FilterInputSpec.SourceGraphic))))
-        val filterGraph = effect.copy(nodes = effect.nodes.dropLast(1).toPersistentList())
-        val shaderPass = EffectPassContext(pass.bounds, shaderGraph, pass.inputs, pass.documentBounds, pass.backdrop)
-        val filterPass = EffectPassContext(pass.bounds, filterGraph, pass.inputs, pass.documentBounds, null)
-        renderShaderAtDeviceScale(scope, shaderPass, opacity, drawNodes) {
-            renderWithEffect(this, filterPass, 1f, drawNodes, drawChildren)
+        val shaderGraph =
+            effect.copy(
+                nodes = persistentListOf(lastNode.copy(inputs = persistentListOf(FilterInputSpec.SourceGraphic))),
+            )
+        val filterGraph = effect.copy(nodes = effect.nodes.dropLast(n = 1).toPersistentList())
+        val shaderPass =
+            EffectPassContext(
+                bounds = pass.bounds,
+                effect = shaderGraph,
+                inputs = pass.inputs,
+                documentBounds = pass.documentBounds,
+                backdrop = pass.backdrop,
+            )
+        val filterPass =
+            EffectPassContext(
+                bounds = pass.bounds,
+                effect = filterGraph,
+                inputs = pass.inputs,
+                documentBounds = pass.documentBounds,
+                backdrop = null,
+            )
+        renderShaderAtDeviceScale(scope = scope, pass = shaderPass, opacity = opacity, drawNodes = drawNodes) {
+            renderWithEffect(
+                scope = this,
+                pass = filterPass,
+                opacity = 1f,
+                drawNodes = drawNodes,
+                drawChildren = drawChildren,
+            )
         }
         return true
     }
@@ -187,30 +223,45 @@ private object ShaderEffectRenderer {
     ) {
         val canvas = scope.drawContext.canvas.skiaCanvas
         val matrix = canvas.localToDeviceAsMatrix33.mat
-        val sx = sanitizeEffectScale(canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX]))
-        val sy = sanitizeEffectScale(canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX]))
+        val sx = sanitizeEffectScale(scale = canvasAxisScale(a = matrix[0], b = matrix[SKEW_Y_INDEX]))
+        val sy = sanitizeEffectScale(scale = canvasAxisScale(a = matrix[1], b = matrix[SCALE_Y_INDEX]))
         val bounds = pass.bounds
-        val scaled = Rect(bounds.x * sx, bounds.y * sy, bounds.width * sx, bounds.height * sy)
-        val scaledPass = EffectPassContext(scaled, pass.effect, pass.inputs, pass.documentBounds, pass.backdrop)
+        val scaled = Rect(x = bounds.x * sx, y = bounds.y * sy, width = bounds.width * sx, height = bounds.height * sy)
+        val scaledPass =
+            EffectPassContext(
+                bounds = scaled,
+                effect = pass.effect,
+                inputs = pass.inputs,
+                documentBounds = pass.documentBounds,
+                backdrop = pass.backdrop,
+            )
         canvas.save()
         try {
-            canvas.scale(1f / sx, 1f / sy)
-            val filter = composedFilter(scope, pass.effect, drawNodes, scaledPass, sx, sy)
+            canvas.scale(sx = 1f / sx, sy = 1f / sy)
+            val filter =
+                composedFilter(
+                    scope = scope,
+                    effect = pass.effect,
+                    drawNodes = drawNodes,
+                    pass = scaledPass,
+                    shaderScaleX = sx,
+                    shaderScaleY = sy,
+                )
             if (filter == null) {
-                canvas.scale(sx, sy)
-                withGroupAlphaLayer(scope, null, opacity, drawChildren)
+                canvas.scale(sx = sx, sy = sy)
+                withGroupAlphaLayer(scope = scope, layerRect = null, opacity = opacity, block = drawChildren)
                 return
             }
-            withGroupAlphaLayer(scope, null, opacity) {
+            withGroupAlphaLayer(scope = scope, layerRect = null, opacity = opacity) {
                 SkiaPaint().use { paint ->
                     filter.use { paint.imageFilter = it }
                     canvas.saveLayer(
-                        SkiaRect.makeLTRB(scaled.x, scaled.y, scaled.right, scaled.bottom),
-                        paint,
+                        bounds = SkiaRect.makeLTRB(l = scaled.x, t = scaled.y, r = scaled.right, b = scaled.bottom),
+                        paint = paint,
                     )
                 }
                 try {
-                    canvas.scale(sx, sy)
+                    canvas.scale(sx = sx, sy = sy)
                     scope.drawChildren()
                 } finally {
                     canvas.restore()
@@ -235,7 +286,7 @@ private fun drawFlood(
     // group-alpha layer the general path opens, without the layer cost.
     val floodPaint =
         SkiaPaint().apply {
-            color = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
+            color = Color.Resolved(r = c.r, g = c.g, b = c.b, a = c.a * opacity).toArgb()
         }
     val floodRect =
         SkiaRect.makeLTRB(
@@ -244,14 +295,14 @@ private fun drawFlood(
             r = floodBounds.x + floodBounds.width,
             b = floodBounds.y + floodBounds.height,
         )
-    skCanvas.drawRect(floodRect, floodPaint)
+    skCanvas.drawRect(r = floodRect, paint = floodPaint)
 }
 
 /** Whether [node] computes in linearRGB: it does nothing when it is disabled, and then stays out of the conversions. */
 private fun worksInLinearRgb(
     node: FilterNodeSpec,
     effect: FilterGraphSpec,
-): Boolean = (node.linearRgb ?: effect.linearRgb) && !isDisabledPassThrough(node.op)
+): Boolean = (node.linearRgb ?: effect.linearRgb) && !isDisabledPassThrough(op = node.op)
 
 /**
  * [effect] as one filter, or `null` when it changes nothing. A function of its own, so that what it needs
@@ -271,12 +322,19 @@ private fun composedFilter(
     // an absent input — so a disabled node whose input is SourceGraphic memoizes
     // to null and downstream consumers naturally read the source.
     val localToDevice = scope.drawContext.canvas.skiaCanvas.localToDeviceAsMatrix33
-    val deviceScale = deviceScaleOf(localToDevice)
+    val deviceScale = deviceScaleOf(localToDevice = localToDevice)
     val fragmentRasterizer =
         FragmentRasterizer { content, region, dx, dy ->
-            rasterizeFragment(content, region, dx, dy, deviceScale, drawNodes)
+            rasterizeFragment(
+                content = content,
+                region = region,
+                dx = dx,
+                dy = dy,
+                deviceScale = deviceScale,
+                drawNodes = drawNodes,
+            )
         }
-    val memo = arrayOfNulls<ImageFilter?>(nodes.size)
+    val memo = arrayOfNulls<ImageFilter?>(size = nodes.size)
     for (indexed in nodes.withIndex()) {
         val index = indexed.index
         val node = indexed.value
@@ -290,19 +348,19 @@ private fun composedFilter(
         // pass-through per SVG semantics: it must not pay the LUT round-trip
         // (and a whole-graph pass-through must stay null so the element
         // draws unfiltered, exactly as before).
-        val isLinear = worksInLinearRgb(node, effect)
-        val mixes = isLinear && opMixesColor(node.op)
-        val generates = isLinear && opGeneratesWorkingSpace(node.op)
-        val rawInputs = node.inputs.map { lowerInput(it, memo) }
+        val isLinear = worksInLinearRgb(node = node, effect = effect)
+        val mixes = isLinear && opMixesColor(op = node.op)
+        val generates = isLinear && opGeneratesWorkingSpace(op = node.op)
+        val rawInputs = node.inputs.map { lowerInput(input = it, memo = memo) }
         val inputFilters =
             if (mixes) {
-                rawInputs.map { linearizeFilter(it) }
+                rawInputs.map { linearizeFilter(input = it) }
             } else {
                 rawInputs
             }
         val op =
             if (isLinear) {
-                withLinearColor(node.op)
+                withLinearColor(op = node.op)
             } else {
                 node.op
             }
@@ -310,31 +368,37 @@ private fun composedFilter(
         val shader = op.shaderStepOrNull()
         val lowered =
             if (shader != null) {
-                shaderFilter(shader, inputFilters.firstOrNull(), localToDevice, pass, ShaderLayerScale(shaderScaleX, shaderScaleY))
+                shaderFilter(
+                    op = shader,
+                    input = inputFilters.firstOrNull(),
+                    localToDevice = localToDevice,
+                    pass = pass,
+                    shaderScale = ShaderLayerScale(x = shaderScaleX, y = shaderScaleY),
+                )
             } else {
                 skiaImageFilterFor(
-                    op,
-                    inputFilters,
-                    node.subregion,
-                    tileSource(node, nodes, region),
-                    region,
-                    fragmentRasterizer,
-                    localToDevice,
+                    spec = op,
+                    inputs = inputFilters,
+                    subregion = node.subregion,
+                    tileSrc = tileSource(node = node, nodes = nodes, region = region),
+                    region = region,
+                    fragments = fragmentRasterizer,
+                    localToDevice = localToDevice,
                 )
             }
         if (mixes) {
-            closeFilters(inputFilters)
+            closeFilters(filters = inputFilters)
         }
         memo[index] =
             if ((mixes || generates) && lowered != null) {
-                lowered.use { encodeFilter(it) }
+                lowered.use { encodeFilter(filter = it) }
             } else {
                 lowered
             }
     }
     val composed = memo[nodes.size - 1]
     // A node that changes nothing shares the filter of its input.
-    closeFilters(memo.toSet() - composed)
+    closeFilters(filters = memo.toSet() - composed)
     return composed
 }
 
@@ -350,7 +414,11 @@ private fun closeFilters(filters: Collection<ImageFilter?>) {
 private fun deviceScaleOf(localToDevice: Matrix33): Float {
     val matrix = localToDevice.mat
     return sanitizeEffectScale(
-        maxOf(canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX]), canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX])),
+        scale =
+            maxOf(
+                a = canvasAxisScale(a = matrix[0], b = matrix[SKEW_Y_INDEX]),
+                b = canvasAxisScale(a = matrix[1], b = matrix[SCALE_Y_INDEX]),
+            ),
     )
 }
 
@@ -397,7 +465,7 @@ private inline fun withGroupAlphaLayer(
         return
     }
     val skCanvas = scope.drawContext.canvas.skiaCanvas
-    skCanvas.saveLayer(layerRect, SkiaPaint().apply { setAlphaf(opacity) })
+    skCanvas.saveLayer(bounds = layerRect, paint = SkiaPaint().apply { setAlphaf(a = opacity) })
     try {
         scope.block()
     } finally {
@@ -423,7 +491,11 @@ private fun lowerInput(
         // RGBA, so zeroing the RGB rows and keeping the A row yields
         // black-at-source-coverage, per SVG §15.7.2.
         FilterInputSpec.SourceAlpha -> {
-            ImageFilter.makeColorFilter(ColorFilter.makeMatrix(ColorMatrix(SOURCE_ALPHA_MATRIX)), null, null)
+            ImageFilter.makeColorFilter(
+                f = ColorFilter.makeMatrix(matrix = ColorMatrix(mat = SOURCE_ALPHA_MATRIX)),
+                input = null,
+                crop = null,
+            )
         }
 
         is FilterInputSpec.Node -> {

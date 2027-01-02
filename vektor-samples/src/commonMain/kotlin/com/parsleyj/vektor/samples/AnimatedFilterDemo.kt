@@ -50,22 +50,24 @@ private const val SHADOW_OPACITY: Float = 0.45f
  */
 @Composable
 internal fun AnimatedFilterDemo() {
-    var scene by remember { mutableStateOf(buildFilterScene()) }
-    var phase by remember { mutableFloatStateOf(0f) }
+    var scene by remember { mutableStateOf(value = buildFilterScene()) }
+    var phase by remember { mutableFloatStateOf(value = 0f) }
     var playing by remember { mutableStateOf(value = true) }
     PlaybackFrames(playing = playing) { delta ->
         phase += delta
-        scene = applyFilterFrame(scene, phase)
+        scene = applyFilterFrame(scene = scene, phase = phase)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(ANIMATED_CONTROL_GAP_DP.dp)) {
-        AnimatedCanvas(scene.doc)
-        SvgSourceBox(scene.doc)
+    Column(verticalArrangement = Arrangement.spacedBy(space = ANIMATED_CONTROL_GAP_DP.dp)) {
+        AnimatedCanvas(doc = scene.doc)
+        SvgSourceBox(document = scene.doc)
         PlayPauseButton(playing = playing) { playing = !playing }
     }
 }
 
 /** Bob height in `[0, BOB_AMPLITUDE]` after [phase] seconds. */
-internal fun bobHeight(phase: Float): Float = BOB_AMPLITUDE * easeInOutSine(triangleWave(periodicProgress(phase, BOB_PERIOD_SECONDS)))
+internal fun bobHeight(phase: Float): Float =
+    BOB_AMPLITUDE *
+        easeInOutSine(progress = triangleWave(progress = periodicProgress(phase = phase, period = BOB_PERIOD_SECONDS)))
 
 /** Shadow geometry for the drop shadow: vertical offset and blur sigma. */
 internal data class ShadowParams(
@@ -98,38 +100,42 @@ private fun buildFilterScene(): FilterScene {
             r = BOB_RADIUS,
             style =
                 Style(
-                    fill = Paint.Solid(color(BOB_CSS)),
-                    filter = FilterValue.Ref(FILTER_ID),
+                    fill = Paint.Solid(color = color(css = BOB_CSS)),
+                    filter = FilterValue.Ref(id = FILTER_ID),
                 ),
         )
     val filter =
         Build.filter(
             id = FILTER_ID,
-            primitives = shadowPrimitives(shadowForHeight(0f)),
+            primitives = shadowPrimitives(shadow = shadowForHeight(height = 0f)),
             filterUnits = FilterUnits.USER_SPACE_ON_USE,
-            x = Length(0f, LengthUnit.USER),
-            y = Length(0f, LengthUnit.USER),
-            width = Length(ANIMATED_CANVAS_SIZE, LengthUnit.USER),
-            height = Length(ANIMATED_CANVAS_SIZE, LengthUnit.USER),
+            x = Length(value = 0f, unit = LengthUnit.USER),
+            y = Length(value = 0f, unit = LengthUnit.USER),
+            width = Length(value = ANIMATED_CANVAS_SIZE, unit = LengthUnit.USER),
+            height = Length(value = ANIMATED_CANVAS_SIZE, unit = LengthUnit.USER),
         )
     val root =
         Build.svg(
-            viewBox = Rect(0f, 0f, ANIMATED_CANVAS_SIZE, ANIMATED_CANVAS_SIZE),
+            viewBox = Rect(x = 0f, y = 0f, width = ANIMATED_CANVAS_SIZE, height = ANIMATED_CANVAS_SIZE),
             children = persistentListOf<SvgNode>(Build.defs(children = persistentListOf<SvgNode>(filter)), bob),
         )
-    return FilterScene(Build.document(root), bob.nodeId, filter.nodeId)
+    return FilterScene(doc = Build.document(root = root), bobId = bob.nodeId, filterId = filter.nodeId)
 }
 
 private fun applyFilterFrame(
     scene: FilterScene,
     phase: Float,
 ): FilterScene {
-    val height = bobHeight(phase)
+    val height = bobHeight(phase = phase)
     val doc =
         scene.doc
-            .set(scene.bobId, Attributes.Transform, Affine.translate(0f, -height))
-            .set(scene.filterId, SvgFilter.Primitives, shadowPrimitives(shadowForHeight(height)))
-    return FilterScene(doc, scene.bobId, scene.filterId)
+            .set(id = scene.bobId, attr = Attributes.Transform, value = Affine.translate(tx = 0f, ty = -height))
+            .set(
+                id = scene.filterId,
+                attr = SvgFilter.Primitives,
+                value = shadowPrimitives(shadow = shadowForHeight(height = height)),
+            )
+    return FilterScene(doc = doc, bobId = scene.bobId, filterId = scene.filterId)
 }
 
 private fun shadowPrimitives(shadow: ShadowParams): ImmutableList<FilterPrimitive> =
@@ -138,7 +144,7 @@ private fun shadowPrimitives(shadow: ShadowParams): ImmutableList<FilterPrimitiv
             dx = 0f,
             dy = shadow.offsetY,
             stdDeviation = shadow.blur,
-            floodColor = Color.Resolved(0f, 0f, 0f, OPAQUE_ALPHA),
+            floodColor = Color.Resolved(r = 0f, g = 0f, b = 0f, a = OPAQUE_ALPHA),
             floodOpacity = SHADOW_OPACITY,
         ),
     )

@@ -52,7 +52,7 @@ class FeFloodRenderTest {
     fun `feFlood fills the element region with the flood color`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "blue-flood",
                         primitives =
@@ -70,23 +70,23 @@ class FeFloodRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.GREEN),
-                                filter = FilterValue.Ref("blue-flood"),
+                                fill = Paint.Solid(color = TestColors.GREEN),
+                                filter = FilterValue.Ref(id = "blue-flood"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         val centre = px[32, 32]
         assertTrue(
-            centre.blue > 0.7f,
-            "centre pixel (32,32) must be blue (flood fills region); got $centre",
+            actual = centre.blue > 0.7f,
+            message = "centre pixel (32,32) must be blue (flood fills region); got $centre",
         )
         assertTrue(
-            centre.red < 0.3f,
-            "centre pixel (32,32) must have low red (not white); got $centre",
+            actual = centre.red < 0.3f,
+            message = "centre pixel (32,32) must have low red (not white); got $centre",
         )
     }
 
@@ -107,7 +107,7 @@ class FeFloodRenderTest {
     fun `feFlood replaces the source content with the flood color`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "replace-red-with-blue",
                         primitives =
@@ -125,25 +125,25 @@ class FeFloodRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("replace-red-with-blue"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "replace-red-with-blue"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         val centre = px[32, 32]
         // If generator semantics work: centre is BLUE (b>0.7, r<0.3).
         // If drawChildren were called: centre would be RED (r>0.7).
         assertTrue(
-            centre.blue > 0.7f,
-            "generator: centre (32,32) must be blue (source RED replaced); got $centre",
+            actual = centre.blue > 0.7f,
+            message = "generator: centre (32,32) must be blue (source RED replaced); got $centre",
         )
         assertTrue(
-            centre.red < 0.3f,
-            "generator: centre (32,32) must NOT be red (source graphic suppressed); got $centre",
+            actual = centre.red < 0.3f,
+            message = "generator: centre (32,32) must NOT be red (source graphic suppressed); got $centre",
         )
     }
 
@@ -164,13 +164,13 @@ class FeFloodRenderTest {
     fun `feFlood honors flood-opacity over a backdrop`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "semi-flood",
                         primitives =
                             persistentListOf(
                                 FilterPrimitive.Flood(
-                                    floodColor = Color.Resolved(0f, 0f, 1f, 1f),
+                                    floodColor = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f),
                                     floodOpacity = 0.5f,
                                 ),
                             ),
@@ -180,24 +180,24 @@ class FeFloodRenderTest {
                         y = 16f,
                         width = 32f,
                         height = 32f,
-                        style = Style(filter = FilterValue.Ref("semi-flood")),
+                        style = Style(filter = FilterValue.Ref(id = "semi-flood")),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // 50% blue over white background → b should stay high (the blue channel of
         // a 50% blue blend over white is 0.5*1 + 0.5*1 = 1.0; but red/green receive
         // 50% white: r≈0.5, g≈0.5). Use a conservative threshold.
         val centre = px[32, 32]
         assertTrue(
-            centre.blue > 0.7f,
-            "semi-transparent flood: centre blue must be high (blue flood over white); got $centre",
+            actual = centre.blue > 0.7f,
+            message = "semi-transparent flood: centre blue must be high (blue flood over white); got $centre",
         )
         assertTrue(
-            centre.red < 0.8f,
-            "semi-transparent flood: centre red must be < 1 (not fully white); got $centre",
+            actual = centre.red < 0.8f,
+            message = "semi-transparent flood: centre red must be < 1 (not fully white); got $centre",
         )
     }
 
@@ -216,13 +216,13 @@ class FeFloodRenderTest {
     fun `feFlood with default values floods opaque black`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "black-flood",
                         primitives =
                             persistentListOf(
                                 FilterPrimitive.Flood(
-                                    floodColor = Color.Resolved(0f, 0f, 0f, 1f),
+                                    floodColor = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f),
                                     floodOpacity = 1f,
                                 ),
                             ),
@@ -234,27 +234,27 @@ class FeFloodRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.WHITE),
-                                filter = FilterValue.Ref("black-flood"),
+                                fill = Paint.Solid(color = TestColors.WHITE),
+                                filter = FilterValue.Ref(id = "black-flood"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         val centre = px[32, 32]
         assertTrue(
-            centre.red < 0.3f,
-            "black flood: centre red must be low; got $centre",
+            actual = centre.red < 0.3f,
+            message = "black flood: centre red must be low; got $centre",
         )
         assertTrue(
-            centre.green < 0.3f,
-            "black flood: centre green must be low; got $centre",
+            actual = centre.green < 0.3f,
+            message = "black flood: centre green must be low; got $centre",
         )
         assertTrue(
-            centre.blue < 0.3f,
-            "black flood: centre blue must be low; got $centre",
+            actual = centre.blue < 0.3f,
+            message = "black flood: centre blue must be low; got $centre",
         )
     }
 }

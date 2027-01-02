@@ -41,4 +41,7 @@ import com.parsleyj.vektor.core.SvgIssue
  * }
  * ```
  */
-public fun ParseResult.unsupportedFeatures(): Set<String> = issues.mapNotNullTo(mutableSetOf()) { it.unsupportedFeature }
+public fun ParseResult.unsupportedFeatures(): Set<String> =
+    issues.mapNotNullTo(destination = mutableSetOf()) {
+        it.unsupportedFeature
+    }

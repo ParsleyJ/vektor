@@ -39,11 +39,14 @@ class StrokeRenderTest {
      */
     @Test
     fun `stroke edge midpoint pixel is red for solid red stroke`() {
-        val pixels = RenderTestSupport.rasterizeToPixels(redStrokeNoFillDoc())
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = redStrokeNoFillDoc())
         val px = pixels[32, 16]
-        assertTrue(px.red > 0.5f, "expected red channel > 0.5 at stroke midpoint (32,16), got $px")
-        assertTrue(px.green < 0.2f, "expected green channel < 0.2 at stroke midpoint (32,16), got $px")
-        assertTrue(px.blue < 0.2f, "expected blue channel < 0.2 at stroke midpoint (32,16), got $px")
+        assertTrue(actual = px.red > 0.5f, message = "expected red channel > 0.5 at stroke midpoint (32,16), got $px")
+        assertTrue(
+            actual = px.green < 0.2f,
+            message = "expected green channel < 0.2 at stroke midpoint (32,16), got $px",
+        )
+        assertTrue(actual = px.blue < 0.2f, message = "expected blue channel < 0.2 at stroke midpoint (32,16), got $px")
     }
 
     /**
@@ -53,11 +56,11 @@ class StrokeRenderTest {
      */
     @Test
     fun `rect interior center pixel is white when fill is none`() {
-        val pixels = RenderTestSupport.rasterizeToPixels(redStrokeNoFillDoc())
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = redStrokeNoFillDoc())
         val px = pixels[32, 32]
         assertTrue(
-            px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
-            "expected white background at interior center (32,32) with fill=none, got $px",
+            actual = px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
+            message = "expected white background at interior center (32,32) with fill=none, got $px",
         )
     }
 
@@ -70,11 +73,11 @@ class StrokeRenderTest {
      */
     @Test
     fun `pixel outside stroke band is white`() {
-        val pixels = RenderTestSupport.rasterizeToPixels(redStrokeNoFillDoc())
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = redStrokeNoFillDoc())
         val px = pixels[32, 8]
         assertTrue(
-            px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
-            "expected white background at (32,8) outside stroke band, got $px",
+            actual = px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
+            message = "expected white background at (32,8) outside stroke band, got $px",
         )
     }
 
@@ -90,25 +93,25 @@ class StrokeRenderTest {
      */
     @Test
     fun `stroke at 50 percent opacity composites correctly over white background`() {
-        val pixels = RenderTestSupport.rasterizeToPixels(redStrokeHalfOpacityDoc())
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = redStrokeHalfOpacityDoc())
         // Sample the top-edge midpoint — same center of the stroke band.
         val px = pixels[32, 16]
         // Red channel: near 1.0 (full red contribution).
         RenderTestSupport.assertChannelClose(
-            1.0f,
-            px.red,
+            expected = 1.0f,
+            actual = px.red,
             message = "red channel at half-opacity stroke midpoint (32,16)",
         )
         // Green channel: near 0.5 (white background bleeds through).
         RenderTestSupport.assertChannelClose(
-            0.5f,
-            px.green,
+            expected = 0.5f,
+            actual = px.green,
             message = "green channel at half-opacity stroke midpoint (32,16)",
         )
         // Blue channel: near 0.5 (white background bleeds through).
         RenderTestSupport.assertChannelClose(
-            0.5f,
-            px.blue,
+            expected = 0.5f,
+            actual = px.blue,
             message = "blue channel at half-opacity stroke midpoint (32,16)",
         )
     }
@@ -119,7 +122,7 @@ class StrokeRenderTest {
      */
     private fun redStrokeNoFillDoc() =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                 rect(
                     x = 16f,
                     y = 16f,
@@ -128,7 +131,7 @@ class StrokeRenderTest {
                     style =
                         Style(
                             fill = Paint.None,
-                            stroke = Paint.Solid(TestColors.RED),
+                            stroke = Paint.Solid(color = TestColors.RED),
                             strokeWidth = 8f,
                         ),
                 )
@@ -142,7 +145,7 @@ class StrokeRenderTest {
      */
     private fun redStrokeHalfOpacityDoc() =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                 rect(
                     x = 16f,
                     y = 16f,
@@ -151,7 +154,7 @@ class StrokeRenderTest {
                     style =
                         Style(
                             fill = Paint.None,
-                            stroke = Paint.Solid(TestColors.RED),
+                            stroke = Paint.Solid(color = TestColors.RED),
                             strokeWidth = 8f,
                             strokeOpacity = 0.5f,
                         ),

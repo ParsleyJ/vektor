@@ -71,12 +71,13 @@ class MixBlendModeRenderTest {
         // Threshold 0.4f: multiply (0.25) passes; source-over (0.5) fails.
         val midGray =
             Paint.Solid(
-                com.parsleyj.vektor.core.paint.Color
-                    .Resolved(0.5f, 0.5f, 0.5f, 1f),
+                color =
+                    com.parsleyj.vektor.core.paint.Color
+                        .Resolved(r = 0.5f, g = 0.5f, b = 0.5f, a = 1f),
             )
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     // Backdrop: full-canvas mid-gray rect (no blend mode).
                     rect(
                         x = 0f,
@@ -95,7 +96,7 @@ class MixBlendModeRenderTest {
                     )
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Probe at (32,32) — full canvas overlap, both rects present.
         // Multiply expected: 0.5 × 0.5 = 0.25 (below threshold 0.4).
@@ -103,17 +104,18 @@ class MixBlendModeRenderTest {
         val probe = pixels[32, 32]
         val threshold = 0.4f
         assertTrue(
-            probe.red < threshold,
-            "multiply blend: probe (32,32) red must be < $threshold (multiply 0.5×0.5=0.25); " +
-                "got red=${probe.red}. At scaffold source-over renders ~0.5 which is > $threshold.",
+            actual = probe.red < threshold,
+            message =
+                "multiply blend: probe (32,32) red must be < $threshold (multiply 0.5×0.5=0.25); " +
+                    "got red=${probe.red}. At scaffold source-over renders ~0.5 which is > $threshold.",
         )
         assertTrue(
-            probe.green < threshold,
-            "multiply blend: probe (32,32) green must be < $threshold; got green=${probe.green}",
+            actual = probe.green < threshold,
+            message = "multiply blend: probe (32,32) green must be < $threshold; got green=${probe.green}",
         )
         assertTrue(
-            probe.blue < threshold,
-            "multiply blend: probe (32,32) blue must be < $threshold; got blue=${probe.blue}",
+            actual = probe.blue < threshold,
+            message = "multiply blend: probe (32,32) blue must be < $threshold; got blue=${probe.blue}",
         )
     }
 
@@ -136,12 +138,13 @@ class MixBlendModeRenderTest {
     fun `normal blend leaves the top color unchanged over a backdrop`() {
         val midGray =
             Paint.Solid(
-                com.parsleyj.vektor.core.paint.Color
-                    .Resolved(0.5f, 0.5f, 0.5f, 1f),
+                color =
+                    com.parsleyj.vektor.core.paint.Color
+                        .Resolved(r = 0.5f, g = 0.5f, b = 0.5f, a = 1f),
             )
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     // Backdrop: full-canvas mid-gray.
                     rect(
                         x = 0f,
@@ -160,7 +163,7 @@ class MixBlendModeRenderTest {
                     )
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Probe at (32,32): Normal blend → top color wins → 0.5.
         // Normal must keep the probe above 0.4 (same threshold used for multiply to distinguish).
@@ -169,17 +172,18 @@ class MixBlendModeRenderTest {
         val probe = pixels[32, 32]
         val expectedLow = 0.4f // must be above this (source-over of 0.5 on 0.5 = 0.5)
         assertTrue(
-            probe.red > expectedLow,
-            "normal blend: probe (32,32) red must be > $expectedLow (source-over = 0.5); " +
-                "got red=${probe.red}",
+            actual = probe.red > expectedLow,
+            message =
+                "normal blend: probe (32,32) red must be > $expectedLow (source-over = 0.5); " +
+                    "got red=${probe.red}",
         )
         assertTrue(
-            probe.green > expectedLow,
-            "normal blend: probe (32,32) green must be > $expectedLow; got green=${probe.green}",
+            actual = probe.green > expectedLow,
+            message = "normal blend: probe (32,32) green must be > $expectedLow; got green=${probe.green}",
         )
         assertTrue(
-            probe.blue > expectedLow,
-            "normal blend: probe (32,32) blue must be > $expectedLow; got blue=${probe.blue}",
+            actual = probe.blue > expectedLow,
+            message = "normal blend: probe (32,32) blue must be > $expectedLow; got blue=${probe.blue}",
         )
     }
 
@@ -232,14 +236,14 @@ class MixBlendModeRenderTest {
     fun `isolate confines a child blend to its group so the page backdrop is unaffected`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     // Page-level blue backdrop covers the full canvas (behind everything).
                     rect(
                         x = 0f,
                         y = 0f,
                         width = 64f,
                         height = 64f,
-                        style = Style(fill = Paint.Solid(TestColors.BLUE)),
+                        style = Style(fill = Paint.Solid(color = TestColors.BLUE)),
                     )
                     // Isolated group in the upper half (y=0..32).
                     // isolation:isolate forces an offscreen layer starting transparent.
@@ -258,26 +262,27 @@ class MixBlendModeRenderTest {
                             height = 32f,
                             style =
                                 Style(
-                                    fill = Paint.Solid(TestColors.GREEN),
+                                    fill = Paint.Solid(color = TestColors.GREEN),
                                     mixBlendMode = BlendMode.Multiply,
                                 ),
                         )
                     }
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Probe at (32,16) — inside the isolated group's upper half, where the child blend fires.
         // With correct isolation: probe is GREEN (green ≈ 1, green > 0.5).
         // Without isolation (non-isolated Multiply of green over blue = black → green ≈ 0 < 0.5).
         val probe = pixels[32, 16]
         assertTrue(
-            probe.green > 0.5f,
-            "isolation: probe (32,16) must be GREEN-dominant " +
-                "(isolation confines green×blue Multiply to the group's transparent backdrop; " +
-                "kMultiply of green against transparent = green; group source-overs → green); " +
-                "got red=${probe.red} green=${probe.green} blue=${probe.blue}. " +
-                "Without isolation: green×blue via kMultiply = black (green.g×blue.g=0).",
+            actual = probe.green > 0.5f,
+            message =
+                "isolation: probe (32,16) must be GREEN-dominant " +
+                    "(isolation confines green×blue Multiply to the group's transparent backdrop; " +
+                    "kMultiply of green against transparent = green; group source-overs → green); " +
+                    "got red=${probe.red} green=${probe.green} blue=${probe.blue}. " +
+                    "Without isolation: green×blue via kMultiply = black (green.g×blue.g=0).",
         )
     }
 }

@@ -69,11 +69,11 @@ class FeColorMatrixProjectionTest {
                 1f,
                 0f, // A unchanged
             )
-        val doc = docWithColorMatrix(ColorMatrixType.Matrix(custom20))
-        val matrix = resolveMatrix(doc)
-        assertEquals(20, matrix.size, "lowered matrix must have exactly 20 floats")
+        val doc = docWithColorMatrix(type = ColorMatrixType.Matrix(values = custom20))
+        val matrix = resolveMatrix(doc = doc)
+        assertEquals(expected = 20, actual = matrix.size, message = "lowered matrix must have exactly 20 floats")
         custom20.forEachIndexed { i, expected ->
-            assertFloatEquals(expected, matrix[i], message = "matrix[$i]")
+            assertFloatEquals(expected = expected, actual = matrix[i], message = "matrix[$i]")
         }
     }
 
@@ -92,27 +92,27 @@ class FeColorMatrixProjectionTest {
     @Test
     fun `feColorMatrix saturate lowers to the spec saturation matrix`() {
         val s = 0.5f
-        val doc = docWithColorMatrix(ColorMatrixType.Saturate(s))
-        val m = resolveMatrix(doc)
+        val doc = docWithColorMatrix(type = ColorMatrixType.Saturate(s = s))
+        val m = resolveMatrix(doc = doc)
 
         // R row (indices 0..4): Rr, Rg, Rb, Ra=0, Rbias=0
-        assertFloatEquals(0.213f + 0.787f * s, m[0], message = "m[0] (Rr)")
-        assertFloatEquals(0.715f - 0.715f * s, m[1], message = "m[1] (Rg)")
-        assertFloatEquals(0.072f - 0.072f * s, m[2], message = "m[2] (Rb)")
-        assertFloatEquals(0f, m[3], message = "m[3] (Ra) must be 0")
-        assertFloatEquals(0f, m[4], message = "m[4] (Rbias) must be 0")
+        assertFloatEquals(expected = 0.213f + 0.787f * s, actual = m[0], message = "m[0] (Rr)")
+        assertFloatEquals(expected = 0.715f - 0.715f * s, actual = m[1], message = "m[1] (Rg)")
+        assertFloatEquals(expected = 0.072f - 0.072f * s, actual = m[2], message = "m[2] (Rb)")
+        assertFloatEquals(expected = 0f, actual = m[3], message = "m[3] (Ra) must be 0")
+        assertFloatEquals(expected = 0f, actual = m[4], message = "m[4] (Rbias) must be 0")
 
         // G row (indices 5..9)
-        assertFloatEquals(0.213f - 0.213f * s, m[5], message = "m[5] (Gr)")
-        assertFloatEquals(0.715f + 0.285f * s, m[6], message = "m[6] (Gg)")
-        assertFloatEquals(0.072f - 0.072f * s, m[7], message = "m[7] (Gb)")
+        assertFloatEquals(expected = 0.213f - 0.213f * s, actual = m[5], message = "m[5] (Gr)")
+        assertFloatEquals(expected = 0.715f + 0.285f * s, actual = m[6], message = "m[6] (Gg)")
+        assertFloatEquals(expected = 0.072f - 0.072f * s, actual = m[7], message = "m[7] (Gb)")
 
         // A row (indices 15..19): [0, 0, 0, 1, 0] — alpha pass-through
-        assertFloatEquals(0f, m[15], message = "m[15] (Ar) must be 0")
-        assertFloatEquals(0f, m[16], message = "m[16] (Ag) must be 0")
-        assertFloatEquals(0f, m[17], message = "m[17] (Ab) must be 0")
-        assertFloatEquals(1f, m[18], message = "m[18] (Aa) must be 1")
-        assertFloatEquals(0f, m[19], message = "m[19] (Abias) must be 0")
+        assertFloatEquals(expected = 0f, actual = m[15], message = "m[15] (Ar) must be 0")
+        assertFloatEquals(expected = 0f, actual = m[16], message = "m[16] (Ag) must be 0")
+        assertFloatEquals(expected = 0f, actual = m[17], message = "m[17] (Ab) must be 0")
+        assertFloatEquals(expected = 1f, actual = m[18], message = "m[18] (Aa) must be 1")
+        assertFloatEquals(expected = 0f, actual = m[19], message = "m[19] (Abias) must be 0")
     }
 
     // ---- T3: HueRotate at 0 degrees (constant matrix) -------------------
@@ -132,21 +132,21 @@ class FeColorMatrixProjectionTest {
      */
     @Test
     fun `feColorMatrix hueRotate zero degrees lowers to the spec constant matrix`() {
-        val doc = docWithColorMatrix(ColorMatrixType.HueRotate(0f))
-        val m = resolveMatrix(doc)
+        val doc = docWithColorMatrix(type = ColorMatrixType.HueRotate(degrees = 0f))
+        val m = resolveMatrix(doc = doc)
 
         // At deg=0, the matrix should equal the identity.
-        assertFloatEquals(1f, m[0], message = "m[0] (Rr) at 0deg must be 1.0")
-        assertFloatEquals(0f, m[1], message = "m[1] (Rg) at 0deg must be 0")
-        assertFloatEquals(0f, m[2], message = "m[2] (Rb) at 0deg must be 0")
-        assertFloatEquals(0f, m[5], message = "m[5] (Gr) at 0deg must be 0")
-        assertFloatEquals(1f, m[6], message = "m[6] (Gg) at 0deg must be 1.0")
-        assertFloatEquals(0f, m[7], message = "m[7] (Gb) at 0deg must be 0")
-        assertFloatEquals(0f, m[10], message = "m[10] (Br) at 0deg must be 0")
-        assertFloatEquals(0f, m[11], message = "m[11] (Bg) at 0deg must be 0")
-        assertFloatEquals(1f, m[12], message = "m[12] (Bb) at 0deg must be 1.0")
-        assertFloatEquals(1f, m[18], message = "m[18] (Aa) must be 1")
-        assertFloatEquals(0f, m[3], message = "m[3] (Ra) must be 0")
+        assertFloatEquals(expected = 1f, actual = m[0], message = "m[0] (Rr) at 0deg must be 1.0")
+        assertFloatEquals(expected = 0f, actual = m[1], message = "m[1] (Rg) at 0deg must be 0")
+        assertFloatEquals(expected = 0f, actual = m[2], message = "m[2] (Rb) at 0deg must be 0")
+        assertFloatEquals(expected = 0f, actual = m[5], message = "m[5] (Gr) at 0deg must be 0")
+        assertFloatEquals(expected = 1f, actual = m[6], message = "m[6] (Gg) at 0deg must be 1.0")
+        assertFloatEquals(expected = 0f, actual = m[7], message = "m[7] (Gb) at 0deg must be 0")
+        assertFloatEquals(expected = 0f, actual = m[10], message = "m[10] (Br) at 0deg must be 0")
+        assertFloatEquals(expected = 0f, actual = m[11], message = "m[11] (Bg) at 0deg must be 0")
+        assertFloatEquals(expected = 1f, actual = m[12], message = "m[12] (Bb) at 0deg must be 1.0")
+        assertFloatEquals(expected = 1f, actual = m[18], message = "m[18] (Aa) must be 1")
+        assertFloatEquals(expected = 0f, actual = m[3], message = "m[3] (Ra) must be 0")
     }
 
     // ---- T4: HueRotate at 90 degrees (hand-computed) --------------------
@@ -174,8 +174,8 @@ class FeColorMatrixProjectionTest {
     fun `feColorMatrix hueRotate ninety degrees lowers to spec coefficients`() {
         val deg = 90f
         val theta = deg * PI.toFloat() / 180f
-        val c = cos(theta)
-        val s = sin(theta)
+        val c = cos(x = theta)
+        val s = sin(x = theta)
 
         // Compute expected using the SVG spec tables inline.
         // c0, c1, c2 for each row (columns = Rr, Rg, Rb):
@@ -191,36 +191,39 @@ class FeColorMatrixProjectionTest {
         val expectedBg = 0.715f + c * (-0.715f) + s * 0.715f
         val expectedBb = 0.072f + c * 0.928f + s * 0.072f
 
-        val doc = docWithColorMatrix(ColorMatrixType.HueRotate(deg))
-        val m = resolveMatrix(doc)
+        val doc = docWithColorMatrix(type = ColorMatrixType.HueRotate(degrees = deg))
+        val m = resolveMatrix(doc = doc)
 
-        assertFloatEquals(expectedRr, m[0], eps = 0.002f, message = "m[0] (Rr) at 90deg")
-        assertFloatEquals(expectedRg, m[1], eps = 0.002f, message = "m[1] (Rg) at 90deg")
-        assertFloatEquals(expectedRb, m[2], eps = 0.002f, message = "m[2] (Rb) at 90deg")
-        assertFloatEquals(0f, m[3], message = "m[3] (Ra) must be 0")
+        assertFloatEquals(expected = expectedRr, actual = m[0], eps = 0.002f, message = "m[0] (Rr) at 90deg")
+        assertFloatEquals(expected = expectedRg, actual = m[1], eps = 0.002f, message = "m[1] (Rg) at 90deg")
+        assertFloatEquals(expected = expectedRb, actual = m[2], eps = 0.002f, message = "m[2] (Rb) at 90deg")
+        assertFloatEquals(expected = 0f, actual = m[3], message = "m[3] (Ra) must be 0")
 
-        assertFloatEquals(expectedGr, m[5], eps = 0.002f, message = "m[5] (Gr) at 90deg")
-        assertFloatEquals(expectedGg, m[6], eps = 0.002f, message = "m[6] (Gg) at 90deg")
-        assertFloatEquals(expectedGb, m[7], eps = 0.002f, message = "m[7] (Gb) at 90deg")
+        assertFloatEquals(expected = expectedGr, actual = m[5], eps = 0.002f, message = "m[5] (Gr) at 90deg")
+        assertFloatEquals(expected = expectedGg, actual = m[6], eps = 0.002f, message = "m[6] (Gg) at 90deg")
+        assertFloatEquals(expected = expectedGb, actual = m[7], eps = 0.002f, message = "m[7] (Gb) at 90deg")
 
-        assertFloatEquals(expectedBr, m[10], eps = 0.002f, message = "m[10] (Br) at 90deg")
-        assertFloatEquals(expectedBg, m[11], eps = 0.002f, message = "m[11] (Bg) at 90deg")
-        assertFloatEquals(expectedBb, m[12], eps = 0.002f, message = "m[12] (Bb) at 90deg")
+        assertFloatEquals(expected = expectedBr, actual = m[10], eps = 0.002f, message = "m[10] (Br) at 90deg")
+        assertFloatEquals(expected = expectedBg, actual = m[11], eps = 0.002f, message = "m[11] (Bg) at 90deg")
+        assertFloatEquals(expected = expectedBb, actual = m[12], eps = 0.002f, message = "m[12] (Bb) at 90deg")
 
         // Alpha row: [0, 0, 0, 1, 0]
-        assertFloatEquals(0f, m[15], message = "m[15] (Ar) must be 0")
-        assertFloatEquals(1f, m[18], message = "m[18] (Aa) must be 1")
-        assertFloatEquals(0f, m[19], message = "m[19] (Abias) must be 0")
+        assertFloatEquals(expected = 0f, actual = m[15], message = "m[15] (Ar) must be 0")
+        assertFloatEquals(expected = 1f, actual = m[18], message = "m[18] (Aa) must be 1")
+        assertFloatEquals(expected = 0f, actual = m[19], message = "m[19] (Abias) must be 0")
     }
 
     @Test
     fun `feColorMatrix hueRotate stays finite at any angle`() {
         for (degrees in listOf(3e38f, -3e38f)) {
-            val m = resolveMatrix(docWithColorMatrix(ColorMatrixType.HueRotate(degrees)))
-            assertTrue(m.all { it.isFinite() }, "$degrees: $m")
+            val m = resolveMatrix(doc = docWithColorMatrix(type = ColorMatrixType.HueRotate(degrees = degrees)))
+            assertTrue(actual = m.all { it.isFinite() }, message = "$degrees: $m")
         }
-        val turned = resolveMatrix(docWithColorMatrix(ColorMatrixType.HueRotate(450f)))
-        assertEquals(resolveMatrix(docWithColorMatrix(ColorMatrixType.HueRotate(90f))), turned)
+        val turned = resolveMatrix(doc = docWithColorMatrix(type = ColorMatrixType.HueRotate(degrees = 450f)))
+        assertEquals(
+            expected = resolveMatrix(doc = docWithColorMatrix(type = ColorMatrixType.HueRotate(degrees = 90f))),
+            actual = turned,
+        )
     }
 
     // ---- T5: LuminanceToAlpha lowering ----------------------------------
@@ -235,20 +238,35 @@ class FeColorMatrixProjectionTest {
      */
     @Test
     fun `feColorMatrix luminanceToAlpha lowers to luminance weights in the alpha row`() {
-        val doc = docWithColorMatrix(ColorMatrixType.LuminanceToAlpha)
-        val m = resolveMatrix(doc)
+        val doc = docWithColorMatrix(type = ColorMatrixType.LuminanceToAlpha)
+        val m = resolveMatrix(doc = doc)
 
         // RGB rows zeroed out.
-        assertFloatEquals(0f, m[0], message = "m[0] (Rr) must be 0")
-        assertFloatEquals(0f, m[6], message = "m[6] (Gg) must be 0")
-        assertFloatEquals(0f, m[12], message = "m[12] (Bb) must be 0")
+        assertFloatEquals(expected = 0f, actual = m[0], message = "m[0] (Rr) must be 0")
+        assertFloatEquals(expected = 0f, actual = m[6], message = "m[6] (Gg) must be 0")
+        assertFloatEquals(expected = 0f, actual = m[12], message = "m[12] (Bb) must be 0")
 
         // Alpha row carries the luminance coefficients.
-        assertFloatEquals(0.2125f, m[15], eps = 0.0005f, message = "m[15] (Ar) luminance weight for R")
-        assertFloatEquals(0.7154f, m[16], eps = 0.0005f, message = "m[16] (Ag) luminance weight for G")
-        assertFloatEquals(0.0721f, m[17], eps = 0.0005f, message = "m[17] (Ab) luminance weight for B")
-        assertFloatEquals(0f, m[18], message = "m[18] (Aa) must be 0 for luminanceToAlpha")
-        assertFloatEquals(0f, m[19], message = "m[19] (Abias) must be 0")
+        assertFloatEquals(
+            expected = 0.2125f,
+            actual = m[15],
+            eps = 0.0005f,
+            message = "m[15] (Ar) luminance weight for R",
+        )
+        assertFloatEquals(
+            expected = 0.7154f,
+            actual = m[16],
+            eps = 0.0005f,
+            message = "m[16] (Ag) luminance weight for G",
+        )
+        assertFloatEquals(
+            expected = 0.0721f,
+            actual = m[17],
+            eps = 0.0005f,
+            message = "m[17] (Ab) luminance weight for B",
+        )
+        assertFloatEquals(expected = 0f, actual = m[18], message = "m[18] (Aa) must be 0 for luminanceToAlpha")
+        assertFloatEquals(expected = 0f, actual = m[19], message = "m[19] (Abias) must be 0")
     }
 
     // ---- T6: outset bounds is zero for ColorMatrix ----------------------
@@ -299,27 +317,30 @@ class FeColorMatrixProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(identityMatrix)),
-                                        ),
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.ColorMatrix(
+                                                    type = ColorMatrixType.Matrix(values = identityMatrix),
+                                                ),
+                                            ),
                                     ),
                             ),
                     )
                 }
             }
-        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, NoopIssueSink).single())
-        val wrapper = assertIs<Container>(rootContainer.children.single())
-        val effect = assertNotNull(wrapper.effect, "wrapper must carry a ColorMatrix effect")
-        assertIs<RenderEffectSpec.ColorMatrix>(effect.singleOp)
+        val rootContainer = assertIs<Container>(value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single())
+        val wrapper = assertIs<Container>(value = rootContainer.children.single())
+        val effect = assertNotNull(actual = wrapper.effect, message = "wrapper must carry a ColorMatrix effect")
+        assertIs<RenderEffectSpec.ColorMatrix>(value = effect.singleOp)
         // The wrapper bounds must equal the rect bounds (no outset for a colour op).
         // Rect x=5, y=5, w=20, h=10 → bounds.width=20, bounds.height=10.
         assertTrue(
-            abs(wrapper.bounds.width - 20f) <= 0.5f,
-            "bounds.width must not be outset for ColorMatrix; got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - 20f) <= 0.5f,
+            message = "bounds.width must not be outset for ColorMatrix; got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - 10f) <= 0.5f,
-            "bounds.height must not be outset for ColorMatrix; got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - 10f) <= 0.5f,
+            message = "bounds.height must not be outset for ColorMatrix; got ${wrapper.bounds.height}",
         )
     }
 }
@@ -333,14 +354,14 @@ private fun docWithColorMatrix(type: ColorMatrixType): SvgDocument =
         svg(viewBox = null) {
             filter(
                 id = "cm",
-                primitives = persistentListOf(FilterPrimitive.ColorMatrix(type)),
+                primitives = persistentListOf(FilterPrimitive.ColorMatrix(type = type)),
             )
             rect(
                 x = 0f,
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(filter = FilterValue.Ref("cm")),
+                style = Style(filter = FilterValue.Ref(id = "cm")),
             )
         }
     }
@@ -348,14 +369,14 @@ private fun docWithColorMatrix(type: ColorMatrixType): SvgDocument =
 /** Project [doc] and unwrap the [RenderEffectSpec.ColorMatrix.matrix] from the wrapper Container. */
 private fun resolveMatrix(doc: SvgDocument): kotlinx.collections.immutable.ImmutableList<Float> {
     val pg = BasicShapesProjectGeometry()
-    val rootContainer = assertIs<Container>(pg.projectUnculled(doc, NoopIssueSink).single())
+    val rootContainer = assertIs<Container>(value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single())
     val wrapper =
         assertIs<Container>(
-            rootContainer.children.single(),
-            "filtered rect must project to a wrapping Container",
+            value = rootContainer.children.single(),
+            message = "filtered rect must project to a wrapping Container",
         )
-    val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect")
-    val colorMatrix = assertIs<RenderEffectSpec.ColorMatrix>(effect.singleOp)
+    val effect = assertNotNull(actual = wrapper.effect, message = "wrapper must carry an effect")
+    val colorMatrix = assertIs<RenderEffectSpec.ColorMatrix>(value = effect.singleOp)
     return colorMatrix.matrix
 }
 
@@ -365,11 +386,12 @@ private fun assertFloatEquals(
     eps: Float = 0.0002f,
     message: String? = null,
 ) {
-    val diff = abs(expected - actual)
+    val diff = abs(x = expected - actual)
     assertTrue(
-        diff <= eps,
-        (message?.let { "$it: " } ?: "") +
-            "expected $actual ≈ $expected (tolerance $eps, diff=$diff)",
+        actual = diff <= eps,
+        message =
+            (message?.let { "$it: " } ?: "") +
+                "expected $actual ≈ $expected (tolerance $eps, diff=$diff)",
     )
 }
 
@@ -377,4 +399,4 @@ private fun assertFloatEquals(
 private fun BasicShapesProjectGeometry.projectUnculled(
     doc: com.parsleyj.vektor.core.model.SvgDocument,
     onIssue: com.parsleyj.vektor.core.IssueSink,
-): List<Renderable> = this(doc, null, onIssue)
+): List<Renderable> = this(doc = doc, viewport = null, onIssue = onIssue)

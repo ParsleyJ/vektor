@@ -61,7 +61,7 @@ internal class ProjectionEdit(
     val viewport: Rect? = null,
 ) {
     /** The [NodeId] of the node carrying SVG id [svgId]; edits keep node ids. */
-    fun nodeId(svgId: String): NodeId = after.node(svgId).nodeId
+    fun nodeId(svgId: String): NodeId = after.node(svgId = svgId).nodeId
 }
 
 /** The three projections of a [ProjectionEdit] and the cache misses of the re-projection. */
@@ -71,23 +71,23 @@ internal class EditedProjection(
     val reference: List<Renderable>,
     val missesAfterEdit: Int,
 ) {
-    fun before(nodeId: NodeId): Renderable? = findRenderable(before, nodeId)
+    fun before(nodeId: NodeId): Renderable? = findRenderable(tree = before, nodeId = nodeId)
 
-    fun after(nodeId: NodeId): Renderable? = findRenderable(after, nodeId)
+    fun after(nodeId: NodeId): Renderable? = findRenderable(tree = after, nodeId = nodeId)
 
-    fun reference(nodeId: NodeId): Renderable? = findRenderable(reference, nodeId)
+    fun reference(nodeId: NodeId): Renderable? = findRenderable(tree = reference, nodeId = nodeId)
 }
 
 /** Warm a fresh cache on [ProjectionEdit.before], then re-project [ProjectionEdit.after] with it. */
 internal fun projectEdit(edit: ProjectionEdit): EditedProjection {
     val cache = ProjectionCache()
-    val before = projectThrough(cache, edit.before, edit.viewport)
+    val before = projectThrough(cache = cache, doc = edit.before, viewport = edit.viewport)
     cache.resetMisses()
-    val after = projectThrough(cache, edit.after, edit.viewport)
+    val after = projectThrough(cache = cache, doc = edit.after, viewport = edit.viewport)
     return EditedProjection(
         before = before,
         after = after,
-        reference = projectThrough(ProjectionCache(maxEntries = 0), edit.after, edit.viewport),
+        reference = projectThrough(cache = ProjectionCache(maxEntries = 0), doc = edit.after, viewport = edit.viewport),
         missesAfterEdit = cache.misses,
     )
 }
@@ -102,26 +102,33 @@ internal fun assertIncrementalEdit(
     spineDepth: Int,
     reusedIds: List<String>,
 ): EditedProjection {
-    val projection = projectEdit(edit)
+    val projection = projectEdit(edit = edit)
     assertEquals(
-        projection.reference,
-        projection.after,
-        "cached re-projection after the edit must equal the no-memo reference",
+        expected = projection.reference,
+        actual = projection.after,
+        message = "cached re-projection after the edit must equal the no-memo reference",
     )
-    val edited = edit.nodeId(EDITED_ID)
+    val edited = edit.nodeId(svgId = EDITED_ID)
     assertNotEquals(
-        projection.before(edited),
-        projection.after(edited),
-        "the edited leaf must re-project to a new value",
+        illegal = projection.before(nodeId = edited),
+        actual = projection.after(nodeId = edited),
+        message = "the edited leaf must re-project to a new value",
     )
     for (svgId in reusedIds) {
-        val reused = edit.nodeId(svgId)
-        val previous = projection.before(reused).let { assertNotNull(it, "\"$svgId\" missing before the edit") }
-        assertSame(previous, projection.after(reused), "\"$svgId\" is untouched and must be the pre-edit instance")
+        val reused = edit.nodeId(svgId = svgId)
+        val previous =
+            projection.before(nodeId = reused).let {
+                assertNotNull(actual = it, message = "\"$svgId\" missing before the edit")
+            }
+        assertSame(
+            expected = previous,
+            actual = projection.after(nodeId = reused),
+            message = "\"$svgId\" is untouched and must be the pre-edit instance",
+        )
     }
     assertTrue(
-        projection.missesAfterEdit <= spineDepth,
-        "misses ${projection.missesAfterEdit} exceed the spine depth $spineDepth",
+        actual = projection.missesAfterEdit <= spineDepth,
+        message = "misses ${projection.missesAfterEdit} exceed the spine depth $spineDepth",
     )
     return projection
 }
@@ -130,7 +137,8 @@ internal fun assertIncrementalEdit(
 internal fun SvgDocument.restyle(
     svgId: String,
     restyled: (Style) -> Style,
-): SvgDocument = set(svgId, Attributes.Style, restyled(get(svgId, Attributes.Style)))
+): SvgDocument =
+    set(svgId = svgId, attr = Attributes.Style, value = restyled(get(svgId = svgId, attr = Attributes.Style)))
 
 /** The cache-backed pipeline every edit case runs through, built by constructor. */
 internal fun projectThrough(
@@ -139,11 +147,11 @@ internal fun projectThrough(
     viewport: Rect?,
 ): List<Renderable> =
     VektorPipeline(
-        InliningExpandUses(),
-        InheritingCascadeStyle(),
-        BasicShapesProjectGeometry(cache),
-        RootFitToCanvas(),
-    ).renderTree(doc, viewport = viewport)
+        expandUses = InliningExpandUses(),
+        cascadeStyle = InheritingCascadeStyle(),
+        projectGeometry = BasicShapesProjectGeometry(cache = cache),
+        fitToCanvas = RootFitToCanvas(),
+    ).renderTree(document = doc, viewport = viewport)
 
 /** Every edit-then-re-project case, for the pipeline parity probe. */
 internal fun allProjectionEdits(): List<ProjectionEdit> = strokeEdits() + visibilityEdits() + ctmEdits()
@@ -159,7 +167,7 @@ internal fun findRenderable(
         }
         val nested: Renderable? =
             when (renderable) {
-                is Container -> findRenderable(renderable.children, nodeId)
+                is Container -> findRenderable(tree = renderable.children, nodeId = nodeId)
 
                 is PathLike,
                 is ImageLike,

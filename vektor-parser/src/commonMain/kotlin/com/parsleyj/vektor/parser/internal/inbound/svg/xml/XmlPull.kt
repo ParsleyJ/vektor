@@ -148,23 +148,24 @@ internal class XmlPull(
         // START that gets no END): its namespace scope goes out of scope
         // before the next tag is read.
         if ((event == XmlEvent.END || (event == XmlEvent.START && selfClose)) && mutableNamespaceScopes.isNotEmpty()) {
-            mutableNamespaceScopes.removeAt(mutableNamespaceScopes.lastIndex)
+            mutableNamespaceScopes.removeAt(index = mutableNamespaceScopes.lastIndex)
         }
         attrList.clear()
         selfClose = false
         val next = tags.next()
         if (next == XmlEvent.START) {
             mutableNamespaceScopes.add(
-                attrList
-                    .filter { it.name.startsWith(XMLNS_DECLARATION_PREFIX) }
-                    .associate { it.name.removePrefix(XMLNS_DECLARATION_PREFIX) to it.value },
+                element =
+                    attrList
+                        .filter { it.name.startsWith(prefix = XMLNS_DECLARATION_PREFIX) }
+                        .associate { it.name.removePrefix(prefix = XMLNS_DECLARATION_PREFIX) to it.value },
             )
         }
         return next
     }
 
     private fun skipUntil(needle: String) {
-        val idx = src.indexOf(needle, pos)
+        val idx = src.indexOf(string = needle, startIndex = pos)
         pos =
             if (idx < 0) {
                 src.length
@@ -185,18 +186,18 @@ internal class XmlPull(
             if (doctypeSeen) {
                 -1
             } else {
-                findSubsetStart(src, pos + DOCTYPE_OPEN.length)
+                findSubsetStart(src = src, from = pos + DOCTYPE_OPEN.length)
             }
         doctypeSeen = true
         val subset =
             if (bracket < 0) {
                 null
             } else {
-                scanSubset(src, bracket + 1)
+                scanSubset(src = src, from = bracket + 1)
             }
         if (subset == null) {
             // No internal subset, or an unterminated one: skip as before.
-            skipUntil(DECLARATION_END)
+            skipUntil(needle = DECLARATION_END)
             return
         }
         for (entry in subset.entities) {
@@ -205,7 +206,7 @@ internal class XmlPull(
             // XML: the first declaration binds. Not yet bound while its own
             // value decodes, so a self-reference stays literal.
             if (name !in entities) {
-                entities[name] = decodeEntities(withLineFeeds(raw), inAttribute = false)
+                entities[name] = decodeEntities(s = withLineFeeds(raw = raw), inAttribute = false)
             }
         }
         pos = subset.end
@@ -226,7 +227,7 @@ internal class XmlPull(
             }
             pos++
         }
-        return src.substring(start, pos)
+        return src.substring(startIndex = start, endIndex = pos)
     }
 
     private fun readAttributes() {
@@ -256,21 +257,37 @@ internal class XmlPull(
                     while (pos < src.length && src[pos] != quote) {
                         pos++
                     }
-                    val raw = src.substring(vStart, pos)
+                    val raw = src.substring(startIndex = vStart, endIndex = pos)
                     if (pos < src.length) {
                         pos++
                     }
-                    attrList += XmlAttr(n, decodeEntities(spacesForBreaks(withLineFeeds(raw)), inAttribute = true))
+                    attrList +=
+                        XmlAttr(
+                            name = n,
+                            value =
+                                decodeEntities(
+                                    s = spacesForBreaks(text = withLineFeeds(raw = raw)),
+                                    inAttribute = true,
+                                ),
+                        )
                 } else {
                     // Unquoted — read to next whitespace, '/' or '>'.
                     val vStart = pos
                     while (pos < src.length && !src[pos].isWhitespace() && src[pos] != '>' && src[pos] != '/') {
                         pos++
                     }
-                    attrList += XmlAttr(n, decodeEntities(src.substring(vStart, pos), inAttribute = true))
+                    attrList +=
+                        XmlAttr(
+                            name = n,
+                            value =
+                                decodeEntities(
+                                    s = src.substring(startIndex = vStart, endIndex = pos),
+                                    inAttribute = true,
+                                ),
+                        )
                 }
             } else {
-                attrList += XmlAttr(n, "")
+                attrList += XmlAttr(name = n, value = "")
             }
         }
     }
@@ -288,24 +305,24 @@ internal class XmlPull(
         while (i < s.length) {
             val c = s[i]
             if (c == '&') {
-                val semi = findReferenceEnd(s, i + 1)
+                val semi = findReferenceEnd(s = s, from = i + 1)
                 if (semi < 0) {
                     out.append(c)
                     i++
                     continue
                 }
-                val ent = s.substring(i + 1, semi)
-                val declared = withinExpansionBudget(entities[ent], expansionBudget)
+                val ent = s.substring(startIndex = i + 1, endIndex = semi)
+                val declared = withinExpansionBudget(value = entities[ent], budget = expansionBudget)
                 if (declared != null) {
                     expansionBudget -= declared.length
                 }
                 val text =
                     if (inAttribute) {
-                        declared?.let(::spacesForBreaks)
+                        declared?.let(block = ::spacesForBreaks)
                     } else {
                         declared
                     }
-                val replacement = NAMED_ENTITIES[ent] ?: text ?: decodeCharRef(ent)
+                val replacement = NAMED_ENTITIES[ent] ?: text ?: decodeCharRef(ent = ent)
                 if (replacement != null) {
                     out.append(replacement)
                     i = semi + 1
@@ -332,19 +349,19 @@ internal class XmlPull(
          * For each name how many closing tags the file has too many, or too few when negative, less the faults
          * that were settled before. Only the first fault makes it count, in a second reading of the tags.
          */
-        private val surplus: MutableMap<String, Int> by lazy { XmlPull(src) {}.tags.count() }
+        private val surplus: MutableMap<String, Int> by lazy { XmlPull(src = src) {}.tags.count() }
 
         fun next(): XmlEvent {
             while (true) {
                 val tag = reader.closing
                 val found =
                     when {
-                        tag != null -> close(tag)
+                        tag != null -> close(tag = tag)
                         pos >= src.length -> endOfInput()
                         else -> reader.read()
                     }
                 if (found == XmlEvent.START && !selfClose) {
-                    open.add(name)
+                    open.add(name = name)
                 }
                 if (found != null) {
                     return found
@@ -356,9 +373,9 @@ internal class XmlPull(
             val counts = HashMap<String, Int>()
             while (pos < src.length) {
                 if (reader.read() == XmlEvent.START && !selfClose) {
-                    counts.add(name, -1)
+                    counts.add(name = name, difference = -1)
                 }
-                reader.closing?.let { counts.add(it, 1) }
+                reader.closing?.let { counts.add(name = it, difference = 1) }
                 reader.closing = null
             }
             return counts
@@ -368,35 +385,36 @@ internal class XmlPull(
         private fun close(tag: String): XmlEvent? {
             val inner = open.innermost
             if (inner == null) {
-                skipOutside(tag)
+                skipOutside(tag = tag)
                 return null
             }
-            if (inner == tag && !isRootEndTooEarly(tag)) {
+            if (inner == tag && !isRootEndTooEarly(tag = tag)) {
                 reader.closing = null
-                return endInnermost(inner)
+                return endInnermost(inner = inner)
             }
-            val isInnerUnclosed = surplusOf(inner) < 0
-            if (open.holds(tag) && (isInnerUnclosed || surplusOf(tag) <= 0)) {
+            val isInnerUnclosed = surplusOf(name = inner) < 0
+            if (open.holds(name = tag) && (isInnerUnclosed || surplusOf(name = tag) <= 0)) {
                 onError("<${inner.issueName()}> is not closed before </${tag.issueName()}>")
-                surplus.add(inner, 1)
-                return endInnermost(inner)
+                surplus.add(name = inner, difference = 1)
+                return endInnermost(inner = inner)
             }
             reader.closing = null
-            surplus.add(tag, -1)
+            surplus.add(name = tag, difference = -1)
             if (!isInnerUnclosed) {
                 onError("skipping </${tag.issueName()}>: no element is left for it to close")
                 return null
             }
             onError("</${tag.issueName()}> closes <${inner.issueName()}>, which has no closing tag of its own")
-            surplus.add(inner, 1)
-            return endInnermost(inner)
+            surplus.add(name = inner, difference = 1)
+            return endInnermost(inner = inner)
         }
 
-        private fun surplusOf(name: String): Int = surplus.getOrElse(name) { 0 }
+        private fun surplusOf(name: String): Int = surplus.getOrElse(key = name) { 0 }
 
         /** Whether [tag] would end the root although a later one can. The search spares sound files the count. */
         private fun isRootEndTooEarly(tag: String): Boolean =
-            open.isRootInnermost && src.indexOf("$CLOSING_TAG_OPEN$tag", pos) >= 0 && surplusOf(tag) > 0
+            open.isRootInnermost && src.indexOf(string = "$CLOSING_TAG_OPEN$tag", startIndex = pos) >= 0 &&
+                surplusOf(name = tag) > 0
 
         /** [tag] stands before or after the root, where one report says it all. */
         private fun skipOutside(tag: String) {
@@ -418,7 +436,7 @@ internal class XmlPull(
                 isCutOff = true
                 onError("reached end of input without closing <${inner.issueName()}>")
             }
-            return endInnermost(inner)
+            return endInnermost(inner = inner)
         }
 
         private fun endInnermost(inner: String): XmlEvent {
@@ -438,14 +456,14 @@ internal class XmlPull(
             if (src[pos] != '<') {
                 return readTextEvent()
             }
-            return when (src.getOrNull(pos + 1)) {
+            return when (src.getOrNull(index = pos + 1)) {
                 '?' -> {
-                    skipUntil(PROCESSING_INSTRUCTION_END)
+                    skipUntil(needle = PROCESSING_INSTRUCTION_END)
                     null
                 }
 
                 '!' -> {
-                    if (src.startsWith(CDATA_OPEN, pos)) {
+                    if (src.startsWith(prefix = CDATA_OPEN, startIndex = pos)) {
                         readCdataEvent()
                     } else {
                         skipDeclaration()
@@ -466,18 +484,18 @@ internal class XmlPull(
 
         private fun skipDeclaration() {
             when {
-                src.startsWith(COMMENT_OPEN, pos) -> {
+                src.startsWith(prefix = COMMENT_OPEN, startIndex = pos) -> {
                     pos += COMMENT_OPEN.length
-                    skipUntil(COMMENT_END)
+                    skipUntil(needle = COMMENT_END)
                 }
 
-                src.startsWith(DOCTYPE_OPEN, pos) -> {
+                src.startsWith(prefix = DOCTYPE_OPEN, startIndex = pos) -> {
                     readDoctype()
                 }
 
                 else -> {
                     // Other declaration: skip.
-                    skipUntil(DECLARATION_END)
+                    skipUntil(needle = DECLARATION_END)
                 }
             }
         }
@@ -485,14 +503,14 @@ internal class XmlPull(
         private fun readCdataEvent(): XmlEvent {
             eventOffset = pos
             pos += CDATA_OPEN.length
-            val end = src.indexOf(CDATA_END, pos)
+            val end = src.indexOf(string = CDATA_END, startIndex = pos)
             text =
                 if (end < 0) {
-                    val t = src.substring(pos)
+                    val t = src.substring(startIndex = pos)
                     pos = src.length
                     t
                 } else {
-                    val t = src.substring(pos, end)
+                    val t = src.substring(startIndex = pos, endIndex = end)
                     pos = end + CDATA_END.length
                     t
                 }
@@ -537,18 +555,18 @@ internal class XmlPull(
         private fun readTextEvent(): XmlEvent {
             // Text run until next '<'.
             eventOffset = pos
-            val end = src.indexOf('<', pos)
+            val end = src.indexOf(char = '<', startIndex = pos)
             val raw =
                 if (end < 0) {
-                    val t = src.substring(pos)
+                    val t = src.substring(startIndex = pos)
                     pos = src.length
                     t
                 } else {
-                    val t = src.substring(pos, end)
+                    val t = src.substring(startIndex = pos, endIndex = end)
                     pos = end
                     t
                 }
-            text = decodeEntities(raw, inAttribute = false)
+            text = decodeEntities(s = raw, inAttribute = false)
             event = XmlEvent.TEXT
             return event
         }
@@ -563,15 +581,15 @@ private class OpenTags {
     val innermost: String? get() = names.lastOrNull()
     val isRootInnermost: Boolean get() = names.size == 1
 
-    fun holds(name: String): Boolean = counts.getOrElse(name) { 0 } > 0
+    fun holds(name: String): Boolean = counts.getOrElse(key = name) { 0 } > 0
 
     fun add(name: String) {
         names += name
-        counts.add(name, 1)
+        counts.add(name = name, difference = 1)
     }
 
     fun removeInnermost() {
-        counts.add(names.removeAt(names.lastIndex), -1)
+        counts.add(name = names.removeAt(names.lastIndex), difference = -1)
     }
 }
 
@@ -579,13 +597,13 @@ private fun MutableMap<String, Int>.add(
     name: String,
     difference: Int,
 ) {
-    this[name] = getOrElse(name) { 0 } + difference
+    this[name] = getOrElse(key = name) { 0 } + difference
 }
 
 /** [raw] text of the file with one line feed for each CR LF (XML 1.0, section 2.11); [raw] itself when it holds none. */
 private fun withLineFeeds(raw: String): String =
     if ('\r' in raw) {
-        raw.replace("\r\n", "\n")
+        raw.replace(oldValue = "\r\n", newValue = "\n")
     } else {
         raw
     }
@@ -598,7 +616,7 @@ internal fun spacesForBreaks(text: String): String =
     if (text.none { it < ' ' }) {
         text
     } else {
-        buildString(text.length) {
+        buildString(capacity = text.length) {
             for (c in text) {
                 append(
                     when (c) {
@@ -622,7 +640,7 @@ private fun findReferenceEnd(
     s: String,
     from: Int,
 ): Int {
-    val limit = minOf(s.length, from + MAX_REFERENCE_NAME_LENGTH + 1)
+    val limit = minOf(a = s.length, b = from + MAX_REFERENCE_NAME_LENGTH + 1)
     for (j in from until limit) {
         when (s[j]) {
             ';' -> return j
@@ -633,13 +651,13 @@ private fun findReferenceEnd(
 }
 
 private fun decodeCharRef(ent: String): String? {
-    if (!ent.startsWith('#')) {
+    if (!ent.startsWith(char = '#')) {
         return null
     }
-    val codeStr = ent.substring(1)
+    val codeStr = ent.substring(startIndex = 1)
     val code =
-        if (codeStr.startsWith('x') || codeStr.startsWith('X')) {
-            codeStr.substring(1).toIntOrNull(HEX_RADIX)
+        if (codeStr.startsWith(char = 'x') || codeStr.startsWith(char = 'X')) {
+            codeStr.substring(startIndex = 1).toIntOrNull(radix = HEX_RADIX)
         } else {
             codeStr.toIntOrNull()
         } ?: return null
@@ -705,7 +723,7 @@ private fun findSubsetStart(
     while (i < src.length) {
         when (src[i]) {
             '"', '\'' -> {
-                val close = src.indexOf(src[i], i + 1)
+                val close = src.indexOf(char = src[i], startIndex = i + 1)
                 if (close < 0) {
                     return -1
                 }
@@ -743,26 +761,27 @@ private fun scanSubset(
                     j++
                 }
                 if (j < src.length && src[j] == '>') {
-                    return InternalSubset(found, j + 1)
+                    return InternalSubset(entities = found, end = j + 1)
                 }
                 i++
             }
 
-            src.startsWith(COMMENT_OPEN, i) -> {
-                val close = src.indexOf(COMMENT_END, i + COMMENT_OPEN.length)
+            src.startsWith(prefix = COMMENT_OPEN, startIndex = i) -> {
+                val close = src.indexOf(string = COMMENT_END, startIndex = i + COMMENT_OPEN.length)
                 if (close < 0) {
                     return null
                 }
                 i = close + COMMENT_END.length
             }
 
-            src.startsWith(DECLARATION_OPEN, i) || src.startsWith(PROCESSING_INSTRUCTION_OPEN, i) -> {
+            src.startsWith(prefix = DECLARATION_OPEN, startIndex = i) ||
+                src.startsWith(prefix = PROCESSING_INSTRUCTION_OPEN, startIndex = i) -> {
                 val tokens = ArrayList<DeclToken>()
-                i = scanDecl(src, i + 2, tokens)
+                i = scanDecl(src = src, from = i + 2, out = tokens)
                 if (i < 0) {
                     return null
                 }
-                entityOf(tokens)?.let(found::add)
+                entityOf(tokens = tokens)?.let(block = found::add)
             }
 
             else -> {
@@ -788,11 +807,11 @@ private fun scanDecl(
             }
 
             c == '"' || c == '\'' -> {
-                val close = src.indexOf(c, i + 1)
+                val close = src.indexOf(char = c, startIndex = i + 1)
                 if (close < 0) {
                     return -1
                 }
-                out += DeclToken(src.substring(i + 1, close), quoted = true)
+                out += DeclToken(text = src.substring(startIndex = i + 1, endIndex = close), quoted = true)
                 i = close + 1
             }
 
@@ -805,7 +824,7 @@ private fun scanDecl(
                 while (i < src.length && !src[i].isWhitespace() && src[i] != '>' && src[i] != '"' && src[i] != '\'') {
                     i++
                 }
-                out += DeclToken(src.substring(start, i), quoted = false)
+                out += DeclToken(text = src.substring(startIndex = start, endIndex = i), quoted = false)
             }
         }
     }
@@ -814,7 +833,9 @@ private fun scanDecl(
 
 /** `ENTITY name "value"` as a pair; parameter (`%`) and external (`SYSTEM`/`PUBLIC`) entities give null. */
 private fun entityOf(tokens: List<DeclToken>): Pair<String, String>? {
-    if (tokens.size < ENTITY_DECLARATION_MIN_TOKENS || tokens[0].quoted || tokens[0].text != ENTITY_DECLARATION_KEYWORD) {
+    if (tokens.size < ENTITY_DECLARATION_MIN_TOKENS || tokens[0].quoted ||
+        tokens[0].text != ENTITY_DECLARATION_KEYWORD
+    ) {
         return null
     }
     val name = tokens[1]

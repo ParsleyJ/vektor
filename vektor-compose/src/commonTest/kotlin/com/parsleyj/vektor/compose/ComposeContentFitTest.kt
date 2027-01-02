@@ -45,7 +45,7 @@ class ComposeContentFitTest {
         val fit =
             composeContentFit(
                 viewBox = null,
-                canvasSize = Size(200f, 200f),
+                canvasSize = Size(width = 200f, height = 200f),
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.Center,
                 layoutDirection = LayoutDirection.Ltr,
@@ -60,8 +60,8 @@ class ComposeContentFitTest {
     fun `Fit and Center scales uniformly to the smaller axis and centers vertically`() {
         val fit =
             composeContentFit(
-                viewBox = Rect(0f, 0f, 100f, 50f),
-                canvasSize = Size(200f, 200f),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 50f),
+                canvasSize = Size(width = 200f, height = 200f),
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.Center,
                 layoutDirection = LayoutDirection.Ltr,
@@ -78,8 +78,8 @@ class ComposeContentFitTest {
     fun `Crop and Center scales uniformly to the larger axis and centers the crop`() {
         val fit =
             composeContentFit(
-                viewBox = Rect(0f, 0f, 100f, 50f),
-                canvasSize = Size(200f, 200f),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 50f),
+                canvasSize = Size(width = 200f, height = 200f),
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.Center,
                 layoutDirection = LayoutDirection.Ltr,
@@ -96,8 +96,8 @@ class ComposeContentFitTest {
     fun `FillBounds stretches axes independently and produces no offset`() {
         val fit =
             composeContentFit(
-                viewBox = Rect(0f, 0f, 100f, 50f),
-                canvasSize = Size(200f, 200f),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 50f),
+                canvasSize = Size(width = 200f, height = 200f),
                 contentScale = ContentScale.FillBounds,
                 alignment = Alignment.Center,
                 layoutDirection = LayoutDirection.Ltr,
@@ -112,8 +112,8 @@ class ComposeContentFitTest {
     fun `None and TopStart LTR keeps identity scale with zero offset`() {
         val fit =
             composeContentFit(
-                viewBox = Rect(0f, 0f, 100f, 50f),
-                canvasSize = Size(200f, 200f),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 50f),
+                canvasSize = Size(width = 200f, height = 200f),
                 contentScale = ContentScale.None,
                 alignment = Alignment.TopStart,
                 layoutDirection = LayoutDirection.Ltr,
@@ -129,8 +129,8 @@ class ComposeContentFitTest {
     fun `None and Center LTR translates content to the canvas centre`() {
         val fit =
             composeContentFit(
-                viewBox = Rect(0f, 0f, 100f, 50f),
-                canvasSize = Size(200f, 200f),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 50f),
+                canvasSize = Size(width = 200f, height = 200f),
                 contentScale = ContentScale.None,
                 alignment = Alignment.Center,
                 layoutDirection = LayoutDirection.Ltr,
@@ -145,8 +145,8 @@ class ComposeContentFitTest {
     fun `FillWidth fills the canvas width uniformly — overflows height in tall canvas`() {
         val fit =
             composeContentFit(
-                viewBox = Rect(0f, 0f, 100f, 50f),
-                canvasSize = Size(300f, 100f),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 50f),
+                canvasSize = Size(width = 300f, height = 100f),
                 contentScale = ContentScale.FillWidth,
                 alignment = Alignment.Center,
                 layoutDirection = LayoutDirection.Ltr,
@@ -163,8 +163,8 @@ class ComposeContentFitTest {
     fun `Fit on wide canvas scales to the height axis when that is the tighter constraint`() {
         val fit =
             composeContentFit(
-                viewBox = Rect(0f, 0f, 100f, 50f),
-                canvasSize = Size(300f, 100f),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 50f),
+                canvasSize = Size(width = 300f, height = 100f),
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.Center,
                 layoutDirection = LayoutDirection.Ltr,
@@ -183,8 +183,8 @@ class ComposeContentFitTest {
     fun `None and TopStart RTL anchors to the right edge`() {
         val fit =
             composeContentFit(
-                viewBox = Rect(0f, 0f, 100f, 50f),
-                canvasSize = Size(200f, 200f),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 50f),
+                canvasSize = Size(width = 200f, height = 200f),
                 contentScale = ContentScale.None,
                 alignment = Alignment.TopStart,
                 layoutDirection = LayoutDirection.Rtl,
@@ -201,8 +201,8 @@ class ComposeContentFitTest {
     fun `non-zero viewBox origin folds the pre-translate into the affine`() {
         val fit =
             composeContentFit(
-                viewBox = Rect(10f, 20f, 100f, 50f),
-                canvasSize = Size(200f, 200f),
+                viewBox = Rect(x = 10f, y = 20f, width = 100f, height = 50f),
+                canvasSize = Size(width = 200f, height = 200f),
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.Center,
                 layoutDirection = LayoutDirection.Ltr,
@@ -228,12 +228,12 @@ class ComposeContentFitTest {
             } else {
                 "[$label] "
             }
-        assertClose(a, actual.a, "${pfx}a")
-        assertClose(b, actual.b, "${pfx}b")
-        assertClose(c, actual.c, "${pfx}c")
-        assertClose(d, actual.d, "${pfx}d")
-        assertClose(e, actual.e, "${pfx}e")
-        assertClose(f, actual.f, "${pfx}f")
+        assertClose(expected = a, actual = actual.a, message = "${pfx}a")
+        assertClose(expected = b, actual = actual.b, message = "${pfx}b")
+        assertClose(expected = c, actual = actual.c, message = "${pfx}c")
+        assertClose(expected = d, actual = actual.d, message = "${pfx}d")
+        assertClose(expected = e, actual = actual.e, message = "${pfx}e")
+        assertClose(expected = f, actual = actual.f, message = "${pfx}f")
     }
 
     // ---- Non-zero viewBox origin -------------------------------------------------------
@@ -243,10 +243,11 @@ class ComposeContentFitTest {
         actual: Float,
         message: String,
     ) {
-        if (abs(expected - actual) > epsilon) {
+        if (abs(x = expected - actual) > epsilon) {
             fail(
-                "$message: expected <$expected> close to <$actual> within <$epsilon>" +
-                    " (diff=${abs(expected - actual)})",
+                message =
+                    "$message: expected <$expected> close to <$actual> within <$epsilon>" +
+                        " (diff=${abs(x = expected - actual)})",
             )
         }
     }

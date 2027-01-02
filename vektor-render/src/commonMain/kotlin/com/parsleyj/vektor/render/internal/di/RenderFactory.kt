@@ -16,9 +16,9 @@ import com.parsleyj.vektor.render.internal.outbound.PlatformDroppedEffectReporte
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser
 import com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgRasterizer
 
-internal fun projectDocument(): ProjectDocument = ProjectDocument(PlatformDroppedEffectReporter)
+internal fun projectDocument(): ProjectDocument = ProjectDocument(droppedEffects = PlatformDroppedEffectReporter)
 
-internal fun reuseProjection(): ReuseProjection = ReuseProjection(PlatformDroppedEffectReporter)
+internal fun reuseProjection(): ReuseProjection = ReuseProjection(droppedEffects = PlatformDroppedEffectReporter)
 
 internal fun svgAwareDecoder(
     rasterizer: VektorRasterizer,
@@ -29,20 +29,21 @@ internal fun svgAwareDecoder(
     depth: Int = 0,
 ): SvgAwareImageDecoder =
     SvgAwareImageDecoder(
-        rasterizer,
-        platform,
-        resolver,
-        ResolveNestedSvg(),
-        nestedSvgRasterizerFactory,
-        pictures,
+        rasterizer = rasterizer,
+        platform = platform,
+        resolver = resolver,
+        resolveNestedSvg = ResolveNestedSvg(),
+        rasterizerFactory = nestedSvgRasterizerFactory,
+        pictures = pictures,
         fontResolver = fontResolver,
         depth = depth,
     )
 
-internal val nestedSvgRasterizerFactory: NestedSvgRasterizerFactory = NestedSvgRasterizerFactory(::nestedSvgRasterizer)
+internal val nestedSvgRasterizerFactory: NestedSvgRasterizerFactory =
+    NestedSvgRasterizerFactory(function = ::nestedSvgRasterizer)
 
 internal fun nestedSvgParser(rasterizer: VektorRasterizer): NestedSvgParser =
-    VektorNestedSvgParser { text -> rasterizer.parser.parse(text).doc }
+    VektorNestedSvgParser { text -> rasterizer.parser.parse(xml = text).doc }
 
 internal fun nestedSvgRasterizer(
     rasterizer: VektorRasterizer,
@@ -51,6 +52,18 @@ internal fun nestedSvgRasterizer(
     fontResolver: FontResolver?,
     pictures: EmbeddedPictureCount,
 ): NestedSvgRasterizer =
-    VektorNestedSvgRasterizer(rasterizer, resolver, fontResolver, pictures) { depth ->
-        svgAwareDecoder(rasterizer, platform, resolver, fontResolver, pictures, depth)
+    VektorNestedSvgRasterizer(
+        rasterizer = rasterizer,
+        resolver = resolver,
+        fontResolver = fontResolver,
+        pictures = pictures,
+    ) { depth ->
+        svgAwareDecoder(
+            rasterizer = rasterizer,
+            platform = platform,
+            resolver = resolver,
+            fontResolver = fontResolver,
+            pictures = pictures,
+            depth = depth,
+        )
     }

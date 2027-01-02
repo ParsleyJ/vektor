@@ -38,8 +38,8 @@ internal data class UseReach(
 
 internal fun useReach(doc: SvgDocument): UseReach {
     val scan = UseScan()
-    scan.visit(doc.root, parent = null)
-    return scan.reach(doc)
+    scan.visit(node = doc.root, parent = null)
+    return scan.reach(doc = doc)
 }
 
 /** Collects from the elements the writer writes; the content of a dropped element counts for nothing. */
@@ -63,60 +63,60 @@ private class UseScan {
             }
 
             is SvgPattern -> {
-                add(node, parent)
+                add(node = node, parent = parent)
                 for (child in node.tile) {
-                    visit(child, node.nodeId)
+                    visit(node = child, parent = node.nodeId)
                 }
             }
 
             is SvgMarker -> {
-                visitContainer(node, parent)
+                visitContainer(node = node, parent = parent)
                 hasMarkerElement = true
             }
 
             is SvgContainer -> {
-                visitContainer(node, parent)
+                visitContainer(node = node, parent = parent)
             }
 
             is SvgUse -> {
-                add(node, parent)
+                add(node = node, parent = parent)
                 uses += node
             }
 
             is SvgText -> {
-                add(node, parent)
-                if (node.runs.any { anyStyle(it, ::hasContextPaint) }) {
+                add(node = node, parent = parent)
+                if (node.runs.any { anyStyle(run = it, test = ::hasContextPaint) }) {
                     aroundContextPaints += node.nodeId
                 }
             }
 
             is SvgGraphic -> {
-                add(node, parent)
+                add(node = node, parent = parent)
                 graphics += node.nodeId
             }
         }
     }
 
     internal fun reach(doc: SvgDocument): UseReach {
-        val targets = uses.mapNotNull { doc.nodeById(it.href)?.nodeId }.filter { it in parents }.toSet()
+        val targets = uses.mapNotNull { doc.nodeById(svgId = it.href)?.nodeId }.filter { it in parents }.toSet()
         val donors = mutableMapOf<NodeId, Style>()
-        for (start in startsOfUses(targets) + startsOfMarkers()) {
+        for (start in startsOfUses(targets = targets) + startsOfMarkers()) {
             var id = start
             while (id != null && id !in donors) {
-                donors[id] = styles.getValue(id)
+                donors[id] = styles.getValue(key = id)
                 id = parents[id]
             }
         }
-        return UseReach(targets, donors)
+        return UseReach(targets = targets, donors = donors)
     }
 
     private fun visitContainer(
         node: SvgContainer,
         parent: NodeId?,
     ) {
-        add(node, parent)
+        add(node = node, parent = parent)
         for (child in node.children) {
-            visit(child, node.nodeId)
+            visit(node = child, parent = node.nodeId)
         }
     }
 
@@ -128,7 +128,7 @@ private class UseScan {
         }
 
     private fun startsOfMarkers(): List<NodeId?> =
-        if (hasMarkerElement && aroundContextPaints.isNotEmpty() && styles.values.any(::hasMarker)) {
+        if (hasMarkerElement && aroundContextPaints.isNotEmpty() && styles.values.any(predicate = ::hasMarker)) {
             graphics + aroundContextPaints
         } else {
             emptyList()
@@ -140,7 +140,7 @@ private class UseScan {
     ) {
         parents[node.nodeId] = parent
         styles[node.nodeId] = node.style
-        if (hasContextPaint(node.style)) {
+        if (hasContextPaint(style = node.style)) {
             aroundContextPaints += parent
         }
     }
@@ -150,7 +150,10 @@ private val CONTEXT_PAINTS: Set<Paint> = setOf(Paint.ContextFill, Paint.ContextS
 
 private fun hasContextPaint(style: Style): Boolean = style.fill in CONTEXT_PAINTS || style.stroke in CONTEXT_PAINTS
 
-private fun hasMarker(style: Style): Boolean = listOf(style.markerStart, style.markerMid, style.markerEnd).any { !it.isNullOrEmpty() }
+private fun hasMarker(style: Style): Boolean =
+    listOf(style.markerStart, style.markerMid, style.markerEnd).any {
+        !it.isNullOrEmpty()
+    }
 
 /** True when [test] holds for the style of [run] or of a run in it. */
 internal fun anyStyle(
@@ -159,7 +162,7 @@ internal fun anyStyle(
 ): Boolean =
     when (run) {
         is SvgTextRun.Text -> false
-        is SvgTextRun.Tspan -> test(run.style) || run.runs.any { anyStyle(it, test) }
+        is SvgTextRun.Tspan -> test(run.style) || run.runs.any { anyStyle(run = it, test = test) }
         is SvgTextRun.Tref -> test(run.style)
-        is SvgTextRun.TextPath -> test(run.style) || run.runs.any { anyStyle(it, test) }
+        is SvgTextRun.TextPath -> test(run.style) || run.runs.any { anyStyle(run = it, test = test) }
     }

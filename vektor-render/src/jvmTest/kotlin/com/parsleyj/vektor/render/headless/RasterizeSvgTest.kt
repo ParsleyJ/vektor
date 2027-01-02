@@ -1,18 +1,18 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.render.width
-import com.parsleyj.vektor.render.height
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.parser.UnknownPolicy
+import com.parsleyj.vektor.render.height
+import com.parsleyj.vektor.render.toRasterPixelMap
+import com.parsleyj.vektor.render.width
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -64,24 +64,24 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
-                    size = PixelSize(100, 100),
+                    size = PixelSize(width = 100, height = 100),
                     background = ArgbColor.WHITE,
                 )
             }
 
-        assertEquals(100, result.bitmap.width, "bitmap width mismatch")
-        assertEquals(100, result.bitmap.height, "bitmap height mismatch")
+        assertEquals(expected = 100, actual = result.bitmap.width, message = "bitmap width mismatch")
+        assertEquals(expected = 100, actual = result.bitmap.height, message = "bitmap height mismatch")
 
         val pixels = result.bitmap.toRasterPixelMap()
         val centre = pixels[50, 50]
         assertTrue(
-            centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
-            "expected green at circle centre (50, 50), got $centre",
+            actual = centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
+            message = "expected green at circle centre (50, 50), got $centre",
         )
         val corner = pixels[5, 5]
         assertTrue(
-            corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
-            "expected white background at corner (5, 5), got $corner",
+            actual = corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
+            message = "expected white background at corner (5, 5), got $corner",
         )
     }
 
@@ -103,13 +103,13 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                 )
             }
         assertTrue(
-            result.issues.isEmpty(),
-            "expected no issues for a clean SVG string; got ${result.issues}",
+            actual = result.issues.isEmpty(),
+            message = "expected no issues for a clean SVG string; got ${result.issues}",
         )
     }
 
@@ -137,7 +137,7 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = SVG_WITH_UNKNOWN_FOREIGNOBJECT,
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                 )
             }
@@ -146,8 +146,8 @@ class RasterizeSvgTest {
                 it.severity == Severity.Info && "foreignObject" in it.message
             }
         assertTrue(
-            parseInfoIssue != null,
-            "expected an Info issue mentioning 'foreignObject' in result.issues; got ${result.issues}",
+            actual = parseInfoIssue != null,
+            message = "expected an Info issue mentioning 'foreignObject' in result.issues; got ${result.issues}",
         )
     }
 
@@ -178,7 +178,7 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = SVG_WITH_UNKNOWN_ELEMENT_AND_IMAGE,
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                     assetResolver = NullResolverForSvgTest,
                 )
@@ -194,17 +194,18 @@ class RasterizeSvgTest {
             }
 
         assertTrue(
-            firstParseIssueIndex >= 0,
-            "expected a parse Info issue for unknown <foreignObject>; got ${result.issues}",
+            actual = firstParseIssueIndex >= 0,
+            message = "expected a parse Info issue for unknown <foreignObject>; got ${result.issues}",
         )
         assertTrue(
-            firstRenderIssueIndex >= 0,
-            "expected a render Warning for unresolved image href; got ${result.issues}",
+            actual = firstRenderIssueIndex >= 0,
+            message = "expected a render Warning for unresolved image href; got ${result.issues}",
         )
         assertTrue(
-            firstParseIssueIndex < firstRenderIssueIndex,
-            "parse issue (index $firstParseIssueIndex) must appear BEFORE render issue " +
-                "(index $firstRenderIssueIndex) in causal order; got ${result.issues}",
+            actual = firstParseIssueIndex < firstRenderIssueIndex,
+            message =
+                "parse issue (index $firstParseIssueIndex) must appear BEFORE render issue " +
+                    "(index $firstRenderIssueIndex) in causal order; got ${result.issues}",
         )
     }
 
@@ -231,7 +232,7 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = SVG_WITH_UNKNOWN_FOREIGNOBJECT,
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                     onIssue = { callbackIssues += it },
                 )
@@ -239,22 +240,31 @@ class RasterizeSvgTest {
 
         // Both channels must have the parse Info issue
         assertTrue(
-            callbackIssues.any { it.severity == Severity.Info && "foreignObject" in it.message },
-            "onIssue callback must receive the parse Info issue; got $callbackIssues",
+            actual = callbackIssues.any { it.severity == Severity.Info && "foreignObject" in it.message },
+            message = "onIssue callback must receive the parse Info issue; got $callbackIssues",
         )
         assertTrue(
-            result.issues.any { it.severity == Severity.Info && "foreignObject" in it.message },
-            "result.issues must contain the parse Info issue; got ${result.issues}",
+            actual = result.issues.any { it.severity == Severity.Info && "foreignObject" in it.message },
+            message = "result.issues must contain the parse Info issue; got ${result.issues}",
         )
 
         // Same count — no double-reporting
-        val callbackForeignObjectIssues = callbackIssues.filter { it.severity == Severity.Info && "foreignObject" in it.message }
-        val resultForeignObjectIssues = result.issues.filter { it.severity == Severity.Info && "foreignObject" in it.message }
+        val callbackForeignObjectIssues =
+            callbackIssues.filter {
+                it.severity == Severity.Info &&
+                    "foreignObject" in it.message
+            }
+        val resultForeignObjectIssues =
+            result.issues.filter {
+                it.severity == Severity.Info &&
+                    "foreignObject" in it.message
+            }
         assertEquals(
-            callbackForeignObjectIssues.size,
-            resultForeignObjectIssues.size,
-            "onIssue and result.issues must see the same number of 'foreignObject' Info issues; " +
-                "callback=$callbackForeignObjectIssues result=$resultForeignObjectIssues",
+            expected = callbackForeignObjectIssues.size,
+            actual = resultForeignObjectIssues.size,
+            message =
+                "onIssue and result.issues must see the same number of 'foreignObject' Info issues; " +
+                    "callback=$callbackForeignObjectIssues result=$resultForeignObjectIssues",
         )
     }
 
@@ -278,7 +288,7 @@ class RasterizeSvgTest {
         runBlocking {
             VektorRasterizer.rasterizeSvg(
                 xml = SVG_WITH_UNKNOWN_ELEMENT_AND_IMAGE,
-                size = PixelSize(64, 64),
+                size = PixelSize(width = 64, height = 64),
                 background = ArgbColor.WHITE,
                 assetResolver = NullResolverForSvgTest,
                 onIssue = { callbackIssues += it },
@@ -295,17 +305,18 @@ class RasterizeSvgTest {
             }
 
         assertTrue(
-            firstParseCallbackIndex >= 0,
-            "onIssue must receive a parse Info issue mentioning 'foreignObject'; got $callbackIssues",
+            actual = firstParseCallbackIndex >= 0,
+            message = "onIssue must receive a parse Info issue mentioning 'foreignObject'; got $callbackIssues",
         )
         assertTrue(
-            firstRenderCallbackIndex >= 0,
-            "onIssue must receive a render Warning mentioning 'did not resolve'; got $callbackIssues",
+            actual = firstRenderCallbackIndex >= 0,
+            message = "onIssue must receive a render Warning mentioning 'did not resolve'; got $callbackIssues",
         )
         assertTrue(
-            firstParseCallbackIndex < firstRenderCallbackIndex,
-            "parse issue (callback index $firstParseCallbackIndex) must fire BEFORE render issue " +
-                "(callback index $firstRenderCallbackIndex); got $callbackIssues",
+            actual = firstParseCallbackIndex < firstRenderCallbackIndex,
+            message =
+                "parse issue (callback index $firstParseCallbackIndex) must fire BEFORE render issue " +
+                    "(callback index $firstRenderCallbackIndex); got $callbackIssues",
         )
     }
 
@@ -335,7 +346,7 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                 )
             }
@@ -343,26 +354,27 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                 )
             }
 
         assertEquals(
-            result1.bitmap.width,
-            result2.bitmap.width,
-            "repeated rasterizeSvg calls must produce bitmaps of the same width",
+            expected = result1.bitmap.width,
+            actual = result2.bitmap.width,
+            message = "repeated rasterizeSvg calls must produce bitmaps of the same width",
         )
         assertEquals(
-            result1.bitmap.height,
-            result2.bitmap.height,
-            "repeated rasterizeSvg calls must produce bitmaps of the same height",
+            expected = result1.bitmap.height,
+            actual = result2.bitmap.height,
+            message = "repeated rasterizeSvg calls must produce bitmaps of the same height",
         )
         assertEquals(
-            result1.issues.size,
-            result2.issues.size,
-            "repeated rasterizeSvg calls on the same string must produce the same issue count " +
-                "(parse determinism); got ${result1.issues} vs ${result2.issues}",
+            expected = result1.issues.size,
+            actual = result2.issues.size,
+            message =
+                "repeated rasterizeSvg calls on the same string must produce the same issue count " +
+                    "(parse determinism); got ${result1.issues} vs ${result2.issues}",
         )
     }
 }

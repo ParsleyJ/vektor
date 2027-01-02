@@ -13,7 +13,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.SvgParser
  */
 internal suspend fun parseWith(
     xml: String,
-    systemLanguages: List<String> = listOf("en"),
+    systemLanguages: List<String> = listOf(element = "en"),
     css: CssPolicy = CssPolicy.None,
 ) = SvgParser(
     xml = xml,

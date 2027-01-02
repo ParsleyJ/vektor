@@ -42,8 +42,8 @@ import kotlin.test.fail
  * default [bounds].
  */
 internal fun docWithPattern(
-    width: Length? = Length(10f, LengthUnit.USER),
-    height: Length? = Length(10f, LengthUnit.USER),
+    width: Length? = Length(value = 10f, unit = LengthUnit.USER),
+    height: Length? = Length(value = 10f, unit = LengthUnit.USER),
     x: Length? = null,
     y: Length? = null,
     patternUnits: PatternUnits? = null,
@@ -73,9 +73,14 @@ internal fun docWithPattern(
             y = 20f,
             width = 40f,
             height = 30f,
-            style = Style(fill = Paint.Ref(id)),
+            style = Style(fill = Paint.Ref(id = id)),
         )
-    return svgDocOf(*definitions.toTypedArray(), pat, refRect, viewBox = Rect(0f, 0f, 200f, 100f))
+    return svgDocOf(
+        *definitions.toTypedArray(),
+        pat,
+        refRect,
+        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
+    )
 }
 
 internal data class PatternResolution(
@@ -89,18 +94,18 @@ internal data class PatternResolution(
 internal fun resolvePat(
     doc: SvgDocument,
     refId: String = "pat",
-    bounds: Rect = Rect(10f, 20f, 40f, 30f),
+    bounds: Rect = Rect(x = 10f, y = 20f, width = 40f, height = 30f),
     alpha: Float = 1f,
     visited: Set<String> = emptySet(),
 ): PatternResolution {
     val issues = IssueRecorder()
     val paint =
         PaintProjection.projectPaint(
-            paint = Paint.Ref(refId),
+            paint = Paint.Ref(id = refId),
             currentColor = TestColors.BLACK,
             alpha = alpha,
             bounds = bounds,
-            references = ReferenceResolution(doc, visited, issues),
+            references = ReferenceResolution(doc = doc, visited = visited, onIssue = issues),
         )
-    return PatternResolution(paint, issues.issues)
+    return PatternResolution(paint = paint, issues = issues.issues)
 }

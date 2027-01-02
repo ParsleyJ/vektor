@@ -17,7 +17,7 @@ import com.parsleyj.vektor.RasterPixels
 internal class RasterImageImpl(
     private val bitmap: ImageBitmap,
 ) : RasterImage {
-    override val size: PixelSize get() = PixelSize(bitmap.width, bitmap.height)
+    override val size: PixelSize get() = PixelSize(width = bitmap.width, height = bitmap.height)
 
     internal fun asImageBitmap(): ImageBitmap = bitmap
 
@@ -25,26 +25,26 @@ internal class RasterImageImpl(
         x: Int,
         y: Int,
     ): ArgbColor {
-        require(x in 0 until bitmap.width && y in 0 until bitmap.height) {
+        require(value = x in 0 until bitmap.width && y in 0 until bitmap.height) {
             "pixel ($x, $y) is outside ${bitmap.width}x${bitmap.height}"
         }
-        val buffer = IntArray(1)
-        bitmap.readPixels(buffer, x, y, 1, 1)
-        return ArgbColor(buffer[0])
+        val buffer = IntArray(size = 1)
+        bitmap.readPixels(buffer = buffer, startX = x, startY = y, width = 1, height = 1)
+        return ArgbColor(argb = buffer[0])
     }
 
     override fun readPixels(): RasterPixels {
-        val buffer = IntArray(bitmap.width * bitmap.height)
-        bitmap.readPixels(buffer)
-        return RasterPixels(buffer, size)
+        val buffer = IntArray(size = bitmap.width * bitmap.height)
+        bitmap.readPixels(buffer = buffer)
+        return RasterPixels(data = buffer, size = size)
     }
 
     override fun encode(
         format: ImageFormat,
         quality: Int,
     ): EncodedImage {
-        require(quality in 0..MAX_QUALITY) { "quality must be in 0..100, was $quality" }
-        return EncodedImage(encodeImage(bitmap, format, quality))
+        require(value = quality in 0..MAX_QUALITY) { "quality must be in 0..100, was $quality" }
+        return EncodedImage(data = encodeImage(bitmap = bitmap, format = format, quality = quality))
     }
 }
 

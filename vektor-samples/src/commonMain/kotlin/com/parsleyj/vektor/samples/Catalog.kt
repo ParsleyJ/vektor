@@ -628,6 +628,6 @@ internal object Catalog {
      */
     public fun findExample(id: String): Example? =
         groups.firstNotNullOfOrNull { group ->
-            group.entries.firstOrNull { exampleId(group, it) == id }
+            group.entries.firstOrNull { exampleId(group = group, example = it) == id }
         }
 }

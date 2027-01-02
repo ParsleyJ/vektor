@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -20,22 +20,44 @@ class CachedDrawingIssuesTest {
     fun `every call reports the issues of the drawing and of its load`() =
         runTest {
             val cache = InMemoryDocumentProjectionCache()
-            val rasterizer = VektorRasterizer(VektorParser, VektorPipeline, ComposeCanvasRenderer(), cache)
-            val doc = VektorParser.parse(FAULTY_DRAWING).doc
-            val live = List(CALLS) { mutableListOf<SvgIssue>() }
+            val rasterizer =
+                VektorRasterizer(
+                    parser = VektorParser,
+                    pipeline = VektorPipeline,
+                    treeRenderer = ComposeCanvasRenderer(),
+                    projectionCache = cache,
+                )
+            val doc = VektorParser.parse(xml = FAULTY_DRAWING).doc
+            val live = List(size = CALLS) { mutableListOf<SvgIssue>() }
 
             val results =
                 live.map { heard ->
-                    rasterizer.rasterize(doc, PixelSize(20, 20), assetResolver = PICTURES, onIssue = { heard += it }).issues
+                    rasterizer
+                        .rasterize(
+                            document = doc,
+                            size =
+                                PixelSize(
+                                    width = 20,
+                                    height = 20,
+                                ),
+                            assetResolver = PICTURES,
+                            onIssue = {
+                                heard +=
+                                    it
+                            },
+                        ).issues
                 }
 
-            assertEquals(1, cache.misses, "only the first call projects")
+            assertEquals(expected = 1, actual = cache.misses, message = "only the first call projects")
             val first = results.first()
             for (part in listOf("nothing", "broken.png", "absent")) {
-                assertTrue(first.any { part in it.message }, "no issue about '$part': ${first.map { it.message }}")
+                assertTrue(
+                    actual = first.any { part in it.message },
+                    message = "no issue about '$part': ${first.map { it.message }}",
+                )
             }
-            assertEquals(List(CALLS) { first }, results)
-            assertEquals(results, live)
+            assertEquals(expected = List(size = CALLS) { first }, actual = results)
+            assertEquals(expected = results, actual = live)
         }
 
     @Test
@@ -44,10 +66,19 @@ class CachedDrawingIssuesTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>""",
+                        xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>""",
                     ).doc
 
-            assertEquals(List(CALLS) { emptyList() }, List(CALLS) { VektorRasterizer.rasterize(doc, PixelSize(9, 9)).issues })
+            assertEquals(
+                expected =
+                    List(size = CALLS) {
+                        emptyList()
+                    },
+                actual =
+                    List(size = CALLS) {
+                        VektorRasterizer.rasterize(document = doc, size = PixelSize(width = 9, height = 9)).issues
+                    },
+            )
         }
 }
 

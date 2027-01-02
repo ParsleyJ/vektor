@@ -73,8 +73,18 @@ class FallbackFontTextTest {
     fun `the line gap of the requested font does not move a turned letter off its column`() {
         val turned = """<text x="1" y="0.5" font-size="1" font-family="Noto Sans" writing-mode="tb">H</text>"""
         assertSpan(
-            expected = inkOf(turned, size = 1f, notoSansWithLineHeight(ascent = 1f, lineGap = 0f)).columns,
-            actual = inkOf(turned, size = 1f, notoSansWithLineHeight(ascent = 1f, lineGap = 0.5f)).columns,
+            expected =
+                inkOf(
+                    text = turned,
+                    size = 1f,
+                    fonts = notoSansWithLineHeight(ascent = 1f, lineGap = 0f),
+                ).columns,
+            actual =
+                inkOf(
+                    text = turned,
+                    size = 1f,
+                    fonts = notoSansWithLineHeight(ascent = 1f, lineGap = 0.5f),
+                ).columns,
         )
     }
 
@@ -84,61 +94,82 @@ class FallbackFontTextTest {
         for (font in listOf("Noto Sans", "Mplus 1p")) {
             val upright = """x="1" y="0.5" font-size="1" font-family="$font" writing-mode="tb""""
             for (letter in listOf("半", "한", "、", "ー")) {
-                val expected = inkOf("<text $upright>$letter</text>", size = 1f, resvgRasterFontResolver).columns
+                val expected =
+                    inkOf(
+                        text = "<text $upright>$letter</text>",
+                        size = 1f,
+                        fonts = resvgRasterFontResolver,
+                    ).columns
                 for (spacing in listOf(0.4f, 2f)) {
                     val spaced = """<text $upright letter-spacing="$spacing">$letter</text>"""
-                    val actual = inkOf(spaced, size = 1f, resvgRasterFontResolver).columns
-                    if (!matches(expected, actual)) {
+                    val actual = inkOf(text = spaced, size = 1f, fonts = resvgRasterFontResolver).columns
+                    if (!matches(expected = expected, actual = actual)) {
                         misplaced += "$font $letter $spacing: $actual instead of $expected"
                     }
                 }
             }
         }
-        assertTrue(misplaced.isEmpty(), "ink in the wrong columns: $misplaced")
+        assertTrue(actual = misplaced.isEmpty(), message = "ink in the wrong columns: $misplaced")
     }
 
     private fun assertInkAtBaseline(
         vararg letters: String,
         fonts: RasterFontResolver = resvgRasterFontResolver,
     ) {
-        val bounds = letters.map(::inkInItsOwnFont)
+        val bounds = letters.map(transform = ::inkInItsOwnFont)
         val top = BASELINE_ROW + bounds.minOf { it.top }.roundToInt()
         val bottom = BASELINE_ROW + bounds.maxOf { it.bottom }.roundToInt()
         val misplaced =
             listOf(0.2f, 1f, 16f, 200f)
                 .associateWith { size ->
-                    val spans = letters.joinToString("") { "<tspan>$it</tspan>" }
+                    val spans = letters.joinToString(separator = "") { "<tspan>$it</tspan>" }
                     val position = """x="${size / 4}" y="${size * 1.5f}" font-size="$size""""
-                    inkOf("""<text $position font-family="Noto Sans">$spans</text>""", size, fonts).rows
-                }.filterValues { rows -> !matches(top..bottom, rows) }
-        assertTrue(misplaced.isEmpty(), "expected the ink of ${letters.toList()} in rows $top..$bottom, but by font size: $misplaced")
+                    inkOf(
+                        text = """<text $position font-family="Noto Sans">$spans</text>""",
+                        size = size,
+                        fonts = fonts,
+                    ).rows
+                }.filterValues { rows -> !matches(expected = top..bottom, actual = rows) }
+        assertTrue(
+            actual = misplaced.isEmpty(),
+            message = "expected the ink of ${letters.toList()} in rows $top..$bottom, but by font size: $misplaced",
+        )
     }
 
     private fun assertSpan(
         expected: IntRange,
         actual: IntRange,
     ) {
-        assertTrue(matches(expected, actual), "expected the ink in $expected, but it is in $actual")
+        assertTrue(
+            actual = matches(expected = expected, actual = actual),
+            message = "expected the ink in $expected, but it is in $actual",
+        )
     }
 
     private fun matches(
         expected: IntRange,
         actual: IntRange,
-    ): Boolean = abs(actual.first - expected.first) <= TOLERANCE && abs(actual.last - expected.last) <= TOLERANCE
+    ): Boolean =
+        abs(n = actual.first - expected.first) <= TOLERANCE && abs(n = actual.last - expected.last) <= TOLERANCE
 
     /** The ink of [letter] around a baseline at zero, in the font that supplies it. */
     private fun inkInItsOwnFont(letter: String): Rect {
-        val codePoint = letter.codePointAt(0)
-        val requested = assertNotNull(FontMgr.default.makeFromFile(NOTO_SANS), NOTO_SANS)
+        val codePoint = letter.codePointAt(index = 0)
+        val requested = assertNotNull(actual = FontMgr.default.makeFromFile(path = NOTO_SANS), message = NOTO_SANS)
         val supplier: Typeface? =
-            if (requested.getUTF32Glyph(codePoint) != MISSING_GLYPH) {
+            if (requested.getUTF32Glyph(unichar = codePoint) != MISSING_GLYPH) {
                 requested
             } else {
-                FontMgr.default.matchFamilyStyleCharacter(null, FontStyle.NORMAL, null, codePoint)
+                FontMgr.default.matchFamilyStyleCharacter(
+                    familyName = null,
+                    style = FontStyle.NORMAL,
+                    bcp47 = null,
+                    character = codePoint,
+                )
             }
         assumeTrue("no font on this machine has $letter", supplier != null)
-        val font = Font(supplier, PIXELS_PER_EM.toFloat())
-        return font.getBounds(font.getStringGlyphs(letter)).single()
+        val font = Font(typeface = supplier, size = PIXELS_PER_EM.toFloat())
+        return font.getBounds(glyphs = font.getStringGlyphs(s = letter)).single()
     }
 
     /** Where the ink lies when [text] is drawn with one em of its font [size] on [PIXELS_PER_EM] pixels. */
@@ -150,8 +181,8 @@ class FallbackFontTextTest {
         val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${2 * size} ${2 * size}">$text</svg>"""
         val pixels =
             RenderTestSupport.rasterizeToPixels(
-                runBlocking { VektorParser.parse(svg) }.doc,
-                IntSize(2 * PIXELS_PER_EM, 2 * PIXELS_PER_EM),
+                doc = runBlocking { VektorParser.parse(xml = svg) }.doc,
+                size = IntSize(width = 2 * PIXELS_PER_EM, height = 2 * PIXELS_PER_EM),
                 background = Color.Transparent,
                 fontResolver = fonts,
             )
@@ -182,7 +213,7 @@ class FallbackFontTextTest {
         for (entry in 0 until data.getShort(TABLE_COUNT)) {
             val record = TABLE_RECORDS + entry * TABLE_RECORD_SIZE
             val table = data.getInt(record + TABLE_OFFSET)
-            when (String(font, record, TABLE_TAG_SIZE)) {
+            when (String(bytes = font, offset = record, length = TABLE_TAG_SIZE)) {
                 "hhea" -> {
                     data.putShort(table + HHEA_ASCENDER, ascentUnits)
                     data.putShort(table + HHEA_LINE_GAP, lineGapUnits)
@@ -195,8 +226,8 @@ class FallbackFontTextTest {
                 }
             }
         }
-        val face = FontData("Noto Sans, ascent $ascent, line gap $lineGap", font)
-        return rasterFontResolverOf(mapOf("Noto Sans" to face))
+        val face = FontData(identity = "Noto Sans, ascent $ascent, line gap $lineGap", data = font)
+        return rasterFontResolverOf(families = mapOf(pair = "Noto Sans" to face))
     }
 
     /** The columns and the rows from the first to the last with ink. */

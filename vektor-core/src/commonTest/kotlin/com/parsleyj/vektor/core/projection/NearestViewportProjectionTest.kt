@@ -40,25 +40,48 @@ class NearestViewportProjectionTest {
     fun `percentages measure the nearest viewport`() {
         val places =
             mapOf(
-                document(content, viewBox = Rect(50f, 20f, 200f, 100f)) to Size(200f, 100f),
-                document(content, viewBox = null, size = Size(300f, 120f)) to Size(300f, 120f),
-                document(listOf(nested(viewBox = Rect(9f, 9f, 400f, 300f)))) to Size(400f, 300f),
-                document(listOf(nested(viewBox = null))) to Size(50f, 40f),
+                document(children = content, viewBox = Rect(x = 50f, y = 20f, width = 200f, height = 100f)) to
+                    Size(width = 200f, height = 100f),
+                document(children = content, viewBox = null, size = Size(width = 300f, height = 120f)) to
+                    Size(width = 300f, height = 120f),
+                document(
+                    children = listOf(element = nested(viewBox = Rect(x = 9f, y = 9f, width = 400f, height = 300f))),
+                ) to
+                    Size(width = 400f, height = 300f),
+                document(children = listOf(element = nested(viewBox = null))) to Size(width = 50f, height = 40f),
             )
         for (place in places) {
-            assertEquals(measuring(place.value), measured(VektorPipeline.renderTree(place.key)), "${place.value}")
+            assertEquals(
+                expected = measuring(size = place.value),
+                actual = measured(tree = VektorPipeline.renderTree(document = place.key)),
+                message = "${place.value}",
+            )
         }
     }
 
     @Test
     fun `an edit of the nearest viewport projects through the cache like a fresh projection`() {
-        val doc = document(content)
-        val inNested = document(listOf(nested(viewBox = Rect(0f, 0f, 400f, 400f))))
-        val outer = inNested.nodeAs<SvgG>("nested")
-        val wider = outer.viewport?.copy(viewBox = Rect(0f, 0f, 800f, 600f))
+        val doc = document(children = content)
+        val inNested =
+            document(children = listOf(element = nested(viewBox = Rect(x = 0f, y = 0f, width = 400f, height = 400f))))
+        val outer = inNested.nodeAs<SvgG>(svgId = "nested")
+        val wider = outer.viewport?.copy(viewBox = Rect(x = 0f, y = 0f, width = 800f, height = 600f))
 
-        assertEdit(doc, doc.set(doc.root.nodeId, SvgSvg.ViewBox, Rect(0f, 0f, 400f, 200f)), Size(400f, 200f))
-        assertEdit(inNested, inNested.replace(outer.nodeId, outer.copy(viewport = wider)), Size(800f, 600f))
+        assertEdit(
+            before = doc,
+            after =
+                doc.set(
+                    id = doc.root.nodeId,
+                    attr = SvgSvg.ViewBox,
+                    value = Rect(x = 0f, y = 0f, width = 400f, height = 200f),
+                ),
+            expected = Size(width = 400f, height = 200f),
+        )
+        assertEdit(
+            before = inNested,
+            after = inNested.replace(nodeId = outer.nodeId, new = outer.copy(viewport = wider)),
+            expected = Size(width = 800f, height = 600f),
+        )
     }
 }
 
@@ -70,69 +93,89 @@ private data class Percentages(
 
 /** The marker is half of [size], the clip region leaves a quarter on each side, the text is half as wide. */
 private fun measuring(size: Size): Percentages {
-    val half = Size(size.width / 2f, size.height / 2f)
+    val half = Size(width = size.width / 2f, height = size.height / 2f)
     return Percentages(
         clips =
             listOf(
-                ShapeGeometry.sharpRectPath(0f, 0f, half.width, half.height),
-                ShapeGeometry.sharpRectPath(size.width / 4f, size.height / 4f, half.width, half.height),
+                ShapeGeometry.sharpRectPath(x = 0f, y = 0f, w = half.width, h = half.height),
+                ShapeGeometry.sharpRectPath(x = size.width / 4f, y = size.height / 4f, w = half.width, h = half.height),
             ),
-        textLengths = listOf(half.width),
+        textLengths = listOf(element = half.width),
     )
 }
 
-private fun percent(value: Float): Length = Length(value, LengthUnit.PERCENT)
+private fun percent(value: Float): Length = Length(value = value, unit = LengthUnit.PERCENT)
 
 private val content: List<SvgNode>
     get() {
-        val quarter = percent(25f)
-        val inset = BasicShape.Inset(quarter, quarter, quarter, quarter, InsetRadii.SHARP)
+        val quarter = percent(value = 25f)
+        val inset =
+            BasicShape.Inset(
+                top = quarter,
+                right = quarter,
+                bottom = quarter,
+                left = quarter,
+                radii = InsetRadii.SHARP,
+            )
         return listOf(
             Build.marker(
-                persistentListOf(Build.rect(0f, 0f, 500f, 500f)),
+                children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 500f, height = 500f)),
                 id = "m",
-                markerWidth = percent(50f),
-                markerHeight = percent(50f),
+                markerWidth = percent(value = 50f),
+                markerHeight = percent(value = 50f),
                 markerUnits = MarkerUnits.USER_SPACE_ON_USE,
             ),
-            Build.line(5f, 5f, 45f, 5f, style = Style(markerStart = "m")),
-            Build.rect(0f, 0f, 500f, 500f, style = Style(clipPath = ClipPathValue.Shape(inset, GeometryBox.ViewBox))),
-            Build.text(runs = persistentListOf(SvgTextRun.Text("ab")), textLength = percent(50f)),
+            Build.line(x1 = 5f, y1 = 5f, x2 = 45f, y2 = 5f, style = Style(markerStart = "m")),
+            Build.rect(
+                x = 0f,
+                y = 0f,
+                width = 500f,
+                height = 500f,
+                style = Style(clipPath = ClipPathValue.Shape(shape = inset, referenceBox = GeometryBox.ViewBox)),
+            ),
+            Build.text(runs = persistentListOf(SvgTextRun.Text(content = "ab")), textLength = percent(value = 50f)),
         )
     }
 
 private fun nested(viewBox: Rect?): SvgNode =
     Build.viewportG(
-        persistentListOf(Build.g(persistentListOf(*content.toTypedArray()))),
-        NestedSvgViewport(Size(50f, 40f), viewBox, PreserveAspectRatio.DEFAULT, sizeAuthored = true),
+        children = persistentListOf(Build.g(children = persistentListOf(*content.toTypedArray()))),
+        viewport =
+            NestedSvgViewport(
+                size = Size(width = 50f, height = 40f),
+                viewBox = viewBox,
+                preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+                sizeAuthored = true,
+            ),
         id = "nested",
     )
 
 private fun document(
     children: List<SvgNode>,
-    viewBox: Rect? = Rect(0f, 0f, 200f, 100f),
+    viewBox: Rect? = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
     size: Size? = null,
 ): SvgDocument =
     Build.document(
-        Build.svg(
-            viewBox,
-            persistentListOf(*children.toTypedArray()),
-            width = size?.let { Length(it.width, LengthUnit.USER) },
-            height = size?.let { Length(it.height, LengthUnit.USER) },
-        ),
+        root =
+            Build.svg(
+                viewBox = viewBox,
+                children = persistentListOf(*children.toTypedArray()),
+                width = size?.let { Length(value = it.width, unit = LengthUnit.USER) },
+                height = size?.let { Length(value = it.height, unit = LengthUnit.USER) },
+            ),
     )
 
 private fun measured(tree: List<Renderable>): Percentages {
     val clips = mutableListOf<ClipDefinition>()
     val lengths = mutableListOf<Float>()
-    tree.walk(Affine.identity()) { node, _ ->
+    tree.walk(parentCtm = Affine.identity()) { node, _ ->
         when (node) {
             is Container -> {
-                clips += listOfNotNull(node.clip)
+                clips += listOfNotNull(element = node.clip)
             }
 
             is PathLike -> {
-                clips += listOfNotNull(node.clip)
+                clips += listOfNotNull(element = node.clip)
             }
 
             is TextLike -> {
@@ -146,8 +189,11 @@ private fun measured(tree: List<Renderable>): Percentages {
             }
         }
     }
-    val viewportClip = ShapeGeometry.sharpRectPath(0f, 0f, 50f, 40f)
-    return Percentages(clips.map { it.children.single().path }.filter { it != viewportClip }, lengths)
+    val viewportClip = ShapeGeometry.sharpRectPath(x = 0f, y = 0f, w = 50f, h = 40f)
+    return Percentages(
+        clips = clips.map { it.children.single().path }.filter { it != viewportClip },
+        textLengths = lengths,
+    )
 }
 
 /** [after] measures [expected], through the cache of [before] as well as without a cache. */
@@ -156,9 +202,21 @@ private fun assertEdit(
     after: SvgDocument,
     expected: Size,
 ) {
-    val projection = projectEdit(ProjectionEdit(before, after))
+    val projection = projectEdit(edit = ProjectionEdit(before = before, after = after))
 
-    assertNotEquals(measured(projection.before), measured(projection.reference), "the edit must change what is measured")
-    assertEquals(measuring(expected), measured(projection.reference), "without a cache")
-    assertEquals(measuring(expected), measured(projection.after), "through the cache")
+    assertNotEquals(
+        illegal = measured(tree = projection.before),
+        actual = measured(tree = projection.reference),
+        message = "the edit must change what is measured",
+    )
+    assertEquals(
+        expected = measuring(size = expected),
+        actual = measured(tree = projection.reference),
+        message = "without a cache",
+    )
+    assertEquals(
+        expected = measuring(size = expected),
+        actual = measured(tree = projection.after),
+        message = "through the cache",
+    )
 }

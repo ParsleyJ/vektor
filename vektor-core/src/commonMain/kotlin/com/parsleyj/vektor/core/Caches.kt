@@ -20,8 +20,11 @@ public interface TextMeasureCache
 
 /** Creates the opaque subtree memo used by a projection cache implementation. */
 @InternalVektorApi
-public fun createSubtreeMemo(maxEntries: Int, maxBytes: Long, budget: ProjectionCacheBudget): Any =
-    SubtreeMemo(maxEntries, maxBytes, budget)
+public fun createSubtreeMemo(
+    maxEntries: Int,
+    maxBytes: Long,
+    budget: ProjectionCacheBudget,
+): Any = SubtreeMemo(maxEntries = maxEntries, maxBytes = maxBytes, budget = budget)
 
 /** Coordination contract for the two projection-cache tiers. */
 @InternalVektorApi
@@ -30,7 +33,10 @@ public interface ProjectionCacheBudget {
     public fun <T> locked(action: () -> T): T
 
     /** Registers a tier's oldest-entry timestamp and eviction operation. */
-    public fun register(oldestUse: () -> Long, evict: () -> Boolean)
+    public fun register(
+        oldestUse: () -> Long,
+        evict: () -> Boolean,
+    )
 
     /** Accounts for a change in retained bytes and evicts until within budget. */
     public fun changed(bytes: Long)

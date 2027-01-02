@@ -59,13 +59,14 @@ internal fun List<Renderable>.collectInputTargets(
 ): List<InputTarget> {
     val wanted = HashMap<NodeId, String>()
     for (id in ids) {
-        document.getElementById(id)?.let { node -> wanted[node.nodeId] = id }
+        document.getElementById(svgId = id)?.let { node -> wanted[node.nodeId] = id }
     }
     val found = LinkedHashMap<NodeId, InputTarget>()
-    walk(Affine.identity()) { node, abs ->
+    walk(parentCtm = Affine.identity()) { node, abs ->
         val id = wanted[node.nodeId]
         if (id != null && node.nodeId !in found) {
-            found[node.nodeId] = InputTarget(id, TapRegion(node.nodeId, node.localBounds, abs))
+            found[node.nodeId] =
+                InputTarget(id = id, region = TapRegion(nodeId = node.nodeId, bounds = node.localBounds, ctm = abs))
         }
     }
     return found.values.toList()
@@ -87,18 +88,28 @@ internal fun TemplateTapBox(
     viewState: VektorViewState,
     onTap: (Point) -> Unit,
 ) {
-    val placement = remember(region) { overlayPlacement(region.bounds, region.ctm) }
-    val currentOnTap = rememberUpdatedState(onTap)
+    val placement = remember(key1 = region) { overlayPlacement(bounds = region.bounds, ctm = region.ctm) }
+    val currentOnTap = rememberUpdatedState(newValue = onTap)
     Layout(
         content = {},
         modifier =
             Modifier
-                .layoutId(TapEntry(region.nodeId))
-                .graphicsLayer { applyPlacement(overlayPlacement(region.bounds, viewState.viewTransform * region.ctm)) }
-                .sharedSlotInput()
-                .pointerInput(region) { awaitTemplateTaps(region, viewState.slotHost, currentOnTap) },
+                .layoutId(layoutId = TapEntry(nodeId = region.nodeId))
+                .graphicsLayer {
+                    applyPlacement(
+                        placement =
+                            overlayPlacement(
+                                bounds = region.bounds,
+                                ctm =
+                                    viewState.viewTransform * region.ctm,
+                            ),
+                    )
+                }.sharedSlotInput()
+                .pointerInput(key1 = region) {
+                    awaitTemplateTaps(region = region, slotHost = viewState.slotHost, onTap = currentOnTap)
+                },
     ) { _, _ ->
-        layout(placement.widthPx, placement.heightPx) {}
+        layout(width = placement.widthPx, height = placement.heightPx) {}
     }
 }
 
@@ -110,13 +121,13 @@ private suspend fun PointerInputScope.awaitTemplateTaps(
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = true)
-        val point = region.canvasPoint(down.position)
+        val point = region.canvasPoint(local = down.position)
         val tree =
             slotHost.published
                 ?.spliced
                 ?.tree
                 .orEmpty()
-        if (tree.hitsSubtree(region.nodeId, point)) {
+        if (tree.hitsSubtree(id = region.nodeId, point = point)) {
             down.consume()
             val up = waitForUpOrCancellation()
             if (up != null) {
@@ -128,7 +139,15 @@ private suspend fun PointerInputScope.awaitTemplateTaps(
 }
 
 /** The canvas point under [local], a position in the tap box's pixels. */
-private fun TapRegion.canvasPoint(local: Offset): Point = ctm.apply(Point(bounds.x + local.x, bounds.y + local.y))
+private fun TapRegion.canvasPoint(local: Offset): Point =
+    ctm.apply(
+        p =
+            Point(
+                x = bounds.x + local.x,
+                y =
+                    bounds.y + local.y,
+            ),
+    )
 
 /** Whether a painted leaf under [point] is the node [id] or one of its descendants. */
 private fun List<Renderable>.hitsSubtree(
@@ -136,8 +155,13 @@ private fun List<Renderable>.hitsSubtree(
     point: Point,
 ): Boolean {
     val subtree = HashSet<NodeId>()
-    findNode(id)?.let { node -> listOf(node).walk(Affine.identity()) { visited, _ -> subtree += visited.nodeId } }
-    return subtree.isNotEmpty() && hitTestAll(point).any { hit -> hit in subtree }
+    findNode(id = id)?.let { node ->
+        listOf(element = node).walk(parentCtm = Affine.identity()) { visited, _ ->
+            subtree +=
+                visited.nodeId
+        }
+    }
+    return subtree.isNotEmpty() && hitTestAll(point = point).any { hit -> hit in subtree }
 }
 
 /** The first node with [id], depth first in paint order. */
@@ -148,7 +172,7 @@ private fun List<Renderable>.findNode(id: NodeId): Renderable? {
         }
         val found =
             when (node) {
-                is Container -> node.children.findNode(id)
+                is Container -> node.children.findNode(id = id)
 
                 is PathLike,
                 is ImageLike,

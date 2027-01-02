@@ -22,8 +22,8 @@ class InheritedCurrentColorRenderTest {
             """<g fill="currentColor" color="#ff0000"><rect width="50" height="50" color="#0000ff"/></g>"""
         val explicit =
             """<g fill="#0000ff" color="#ff0000"><rect width="50" height="50" color="#0000ff"/></g>"""
-        assertEquals(0, differingPixels(explicit, inherited))
-        assertEquals(Color.Blue, pixelsOf(inherited)[25, 25])
+        assertEquals(expected = 0, actual = differingPixels(first = explicit, second = inherited))
+        assertEquals(expected = Color.Blue, actual = pixelsOf(content = inherited)[25, 25])
     }
 
     /** @covers SVG11.12.2.01 */
@@ -33,7 +33,7 @@ class InheritedCurrentColorRenderTest {
             """<text fill="currentColor" color="#ff0000" y="40" x="55" font-size="40"><tspan color="#0000ff">A</tspan></text>"""
         val explicit =
             """<text fill="#0000ff" color="#ff0000" y="40" x="55" font-size="40"><tspan color="#0000ff">A</tspan></text>"""
-        assertEquals(0, differingPixels(explicit, inherited))
+        assertEquals(expected = 0, actual = differingPixels(first = explicit, second = inherited))
     }
 
     /** @covers SVG11.12.2.01 */
@@ -45,7 +45,7 @@ class InheritedCurrentColorRenderTest {
         val explicit =
             """<g stroke="#0000ff" color="#ff0000" fill="none">""" +
                 """<rect x="10" y="10" width="30" height="30" color="#0000ff" stroke-width="8"/></g>"""
-        assertEquals(0, differingPixels(explicit, inherited))
+        assertEquals(expected = 0, actual = differingPixels(first = explicit, second = inherited))
     }
 
     @Test
@@ -54,18 +54,19 @@ class InheritedCurrentColorRenderTest {
             """<g fill="currentColor" color="#ff0000"><g color="#008000"><rect width="50" height="50"/></g></g>"""
         val explicit =
             """<g fill="#008000" color="#ff0000"><g color="#008000"><rect width="50" height="50"/></g></g>"""
-        assertEquals(0, differingPixels(explicit, inherited))
+        assertEquals(expected = 0, actual = differingPixels(first = explicit, second = inherited))
     }
 
     @Test
     fun `two siblings paint an inherited currentColor each with its own color`() {
         val drawn =
             pixelsOf(
-                """<g fill="currentColor" color="#ff0000">""" +
-                    """<rect width="25" height="50"/><rect x="25" width="25" height="50" color="#0000ff"/></g>""",
+                content =
+                    """<g fill="currentColor" color="#ff0000">""" +
+                        """<rect width="25" height="50"/><rect x="25" width="25" height="50" color="#0000ff"/></g>""",
             )
-        assertEquals(Color.Red, drawn[12, 25])
-        assertEquals(Color.Blue, drawn[37, 25])
+        assertEquals(expected = Color.Red, actual = drawn[12, 25])
+        assertEquals(expected = Color.Blue, actual = drawn[37, 25])
     }
 
     @Test
@@ -76,7 +77,7 @@ class InheritedCurrentColorRenderTest {
                 """</marker></defs>"""
         val shape =
             """<path d="M10 25 H90" stroke="none" fill="currentColor" color="#0000ff" marker-end="url(#m)"/>"""
-        val explicit = marker.replace("context-fill", "#ff0000") + shape
-        assertEquals(0, differingPixels(explicit, marker + shape))
+        val explicit = marker.replace(oldValue = "context-fill", newValue = "#ff0000") + shape
+        assertEquals(expected = 0, actual = differingPixels(first = explicit, second = marker + shape))
     }
 }

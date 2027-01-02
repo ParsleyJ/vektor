@@ -43,10 +43,11 @@ class OverflowCascadeTest {
         // ResolvedStyle.overflow returns style.overflow ?: Overflow.HIDDEN.
         val style = Style()
         assertEquals(
-            Overflow.HIDDEN,
-            ResolvedStyle(style).overflow,
-            "ResolvedStyle must default unset overflow to Overflow.HIDDEN (SVG UA viewport default); " +
-                "got ${ResolvedStyle(style).overflow}",
+            expected = Overflow.HIDDEN,
+            actual = ResolvedStyle(style = style).overflow,
+            message =
+                "ResolvedStyle must default unset overflow to Overflow.HIDDEN (SVG UA viewport default); " +
+                    "got ${ResolvedStyle(style = style).overflow}",
         )
     }
 
@@ -68,12 +69,13 @@ class OverflowCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val child = out.root.children.single() as SvgCircle
         assertNull(
-            child.style.overflow,
-            "overflow must NOT inherit: child.style.overflow must be null " +
-                "(parent has VISIBLE); got ${child.style.overflow}",
+            actual = child.style.overflow,
+            message =
+                "overflow must NOT inherit: child.style.overflow must be null " +
+                    "(parent has VISIBLE); got ${child.style.overflow}",
         )
     }
 
@@ -92,12 +94,12 @@ class OverflowCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(overflow = Overflow.VISIBLE))
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val child = out.root.children.single() as SvgCircle
         assertEquals(
-            Overflow.VISIBLE,
-            child.style.overflow,
-            "child's own overflow=VISIBLE must survive cascade; got ${child.style.overflow}",
+            expected = Overflow.VISIBLE,
+            actual = child.style.overflow,
+            message = "child's own overflow=VISIBLE must survive cascade; got ${child.style.overflow}",
         )
     }
 }

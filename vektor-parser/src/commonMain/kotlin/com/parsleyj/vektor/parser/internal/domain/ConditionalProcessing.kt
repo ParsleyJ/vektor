@@ -73,7 +73,7 @@ internal fun applyConditionalProcessing(
     root: SvgSvg,
 ): SvgSvg {
     val rejected = mutableSetOf<NodeId>()
-    if (evaluateConditional(conditionalAttrs[root.nodeId], systemLanguages)) {
+    if (evaluateConditional(cp = conditionalAttrs[root.nodeId], systemLanguages = systemLanguages)) {
         collectOutsideSwitchRemovals(
             container = root,
             conditionalAttrs = conditionalAttrs,
@@ -83,12 +83,19 @@ internal fun applyConditionalProcessing(
         )
     } else {
         // A failing root is a blank canvas. Matches the resvg oracle for on-svg.svg.
-        root.children.mapTo(rejected) { it.nodeId }
+        root.children.mapTo(destination = rejected) { it.nodeId }
     }
     return when {
         rejected.isEmpty() -> root
-        rejected.size <= MAX_SINGLE_REMOVALS -> rejected.fold(Build.document(root)) { doc, id -> doc.remove(id) }.root
-        else -> withoutRejected(root, rejected)
+
+        rejected.size <= MAX_SINGLE_REMOVALS ->
+            rejected
+                .fold(
+                    initial = Build.document(root = root),
+                ) { doc, id -> doc.remove(nodeId = id) }
+                .root
+
+        else -> withoutRejected(root = root, rejected = rejected)
     }
 }
 
@@ -107,26 +114,26 @@ private fun withoutRejected(
 ): SvgSvg {
     val shelf = Build.g(children = persistentListOf())
     val bin = Build.g(children = persistentListOf(shelf))
-    val original = Build.document(root)
-    var doc = original.append(root.nodeId, bin)
+    val original = Build.document(root = root)
+    var doc = original.append(parentId = root.nodeId, child = bin)
     var binSize = bin.children.size
-    for (container in rejected.mapNotNull { original.parentOf(it) }.distinctBy { it.nodeId }) {
+    for (container in rejected.mapNotNull { original.parentOf(nodeId = it) }.distinctBy { it.nodeId }) {
         val firstRejected = container.children.indexOfFirst { it.nodeId in rejected }
-        val tail = container.children.drop(firstRejected).map { it.nodeId }
+        val tail = container.children.drop(n = firstRejected).map { it.nodeId }
         var shelfSize = 0
         for (nodeId in tail.asReversed()) {
             doc =
                 if (nodeId in rejected) {
-                    doc.move(nodeId, bin.nodeId, binSize++)
+                    doc.move(nodeId = nodeId, parentId = bin.nodeId, index = binSize++)
                 } else {
-                    doc.move(nodeId, shelf.nodeId, shelfSize++)
+                    doc.move(nodeId = nodeId, parentId = shelf.nodeId, index = shelfSize++)
                 }
         }
         tail.filter { it !in rejected }.forEachIndexed { offset, nodeId ->
-            doc = doc.move(nodeId, container.nodeId, firstRejected + offset)
+            doc = doc.move(nodeId = nodeId, parentId = container.nodeId, index = firstRejected + offset)
         }
     }
-    return doc.remove(bin.nodeId).root
+    return doc.remove(nodeId = bin.nodeId).root
 }
 
 /**
@@ -145,18 +152,24 @@ private fun collectSwitchChildRemovals(
     var winnerFound = false
     for (child in container.children) {
         val cp = conditionalAttrs[child.nodeId]
-        val passes = evaluateConditional(cp, systemLanguages)
+        val passes = evaluateConditional(cp = cp, systemLanguages = systemLanguages)
         when {
             !winnerFound && passes -> {
                 winnerFound = true
                 // Recurse into the winner for nested conditional handling.
-                recurseIfContainer(child, conditionalAttrs, switchGroups, systemLanguages, out)
+                recurseIfContainer(
+                    node = child,
+                    conditionalAttrs = conditionalAttrs,
+                    switchGroups = switchGroups,
+                    systemLanguages = systemLanguages,
+                    out = out,
+                )
             }
 
             else -> {
                 // Either this is after the winner, or this child failed —
                 // either way, drop it.
-                out.add(child.nodeId)
+                out.add(element = child.nodeId)
             }
         }
     }
@@ -183,17 +196,29 @@ private fun collectOutsideSwitchRemovals(
     out: MutableSet<NodeId>,
 ) {
     for (child in container.children) {
-        if (isConditionallyImmune(child)) {
+        if (isConditionallyImmune(node = child)) {
             // Definition nodes are never removed on the outside-switch path;
             // recurse into them so their own children can still be processed.
-            recurseIfContainer(child, conditionalAttrs, switchGroups, systemLanguages, out)
+            recurseIfContainer(
+                node = child,
+                conditionalAttrs = conditionalAttrs,
+                switchGroups = switchGroups,
+                systemLanguages = systemLanguages,
+                out = out,
+            )
         } else {
             val cp = conditionalAttrs[child.nodeId]
-            val passes = evaluateConditional(cp, systemLanguages)
+            val passes = evaluateConditional(cp = cp, systemLanguages = systemLanguages)
             if (!passes) {
-                out.add(child.nodeId)
+                out.add(element = child.nodeId)
             } else {
-                recurseIfContainer(child, conditionalAttrs, switchGroups, systemLanguages, out)
+                recurseIfContainer(
+                    node = child,
+                    conditionalAttrs = conditionalAttrs,
+                    switchGroups = switchGroups,
+                    systemLanguages = systemLanguages,
+                    out = out,
+                )
             }
         }
     }
@@ -262,9 +287,21 @@ private fun recurseIfContainer(
     when (node) {
         is SvgContainer -> {
             if (node.nodeId in switchGroups) {
-                collectSwitchChildRemovals(node, conditionalAttrs, switchGroups, systemLanguages, out)
+                collectSwitchChildRemovals(
+                    container = node,
+                    conditionalAttrs = conditionalAttrs,
+                    switchGroups = switchGroups,
+                    systemLanguages = systemLanguages,
+                    out = out,
+                )
             } else {
-                collectOutsideSwitchRemovals(node, conditionalAttrs, switchGroups, systemLanguages, out)
+                collectOutsideSwitchRemovals(
+                    container = node,
+                    conditionalAttrs = conditionalAttrs,
+                    switchGroups = switchGroups,
+                    systemLanguages = systemLanguages,
+                    out = out,
+                )
             }
         }
 
@@ -317,9 +354,9 @@ internal fun evaluateConditional(
     if (cp == null) {
         return true
     }
-    return evaluateRequiredExtensions(cp.requiredExtensions) &&
-        evaluateRequiredFeatures(cp.requiredFeatures) &&
-        evaluateSystemLanguage(cp.systemLanguage, systemLanguages)
+    return evaluateRequiredExtensions(requiredExtensions = cp.requiredExtensions) &&
+        evaluateRequiredFeatures(requiredFeatures = cp.requiredFeatures) &&
+        evaluateSystemLanguage(systemLanguage = cp.systemLanguage, systemLanguages = systemLanguages)
 }
 
 /**
@@ -359,7 +396,7 @@ private fun evaluateSystemLanguage(
     if (systemLanguage == null) {
         return true
     }
-    return systemLanguage.any { tag -> matchesAnyConfiguredLanguage(tag, systemLanguages) }
+    return systemLanguage.any { tag -> matchesAnyConfiguredLanguage(tag = tag, systemLanguages = systemLanguages) }
 }
 
 /**
@@ -378,7 +415,7 @@ private fun matchesAnyConfiguredLanguage(
     val tagLower = tag.lowercase()
     return systemLanguages.any { config ->
         val configLower = config.lowercase()
-        tagLower == configLower || tagLower.startsWith("$configLower-")
+        tagLower == configLower || tagLower.startsWith(prefix = "$configLower-")
     }
 }
 

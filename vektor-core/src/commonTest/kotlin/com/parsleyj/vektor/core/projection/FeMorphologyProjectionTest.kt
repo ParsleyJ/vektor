@@ -37,10 +37,11 @@ import kotlin.test.assertTrue
 class FeMorphologyProjectionTest {
     @Test
     fun `huge finite morphology radii are bounded before device scaling`() {
-        val wrapper = resolveWrapper(docWithMorphology(operator = MorphologyOperator.Erode, rx = 3e38f, ry = 3e38f))
-        val effect = assertIs<RenderEffectSpec.Morphology>(assertNotNull(wrapper.effect).singleOp)
-        assertTrue(effect.rx <= 1e18f)
-        assertTrue(effect.ry <= 1e18f)
+        val wrapper =
+            resolveWrapper(doc = docWithMorphology(operator = MorphologyOperator.Erode, rx = 3e38f, ry = 3e38f))
+        val effect = assertIs<RenderEffectSpec.Morphology>(value = assertNotNull(actual = wrapper.effect).singleOp)
+        assertTrue(actual = effect.rx <= 1e18f)
+        assertTrue(actual = effect.ry <= 1e18f)
     }
 
     // ---- T1: primitive → RenderEffectSpec pass-through (forward lock) -------
@@ -55,20 +56,20 @@ class FeMorphologyProjectionTest {
     @Test
     fun `feMorphology primitive projects to a Morphology effect carrying operator and radii`() {
         val doc = docWithMorphology(operator = MorphologyOperator.Dilate, rx = 12f, ry = 8f)
-        val wrapper = resolveWrapper(doc)
-        val effect = assertNotNull(wrapper.effect, "wrapper must carry a Morphology effect")
-        val morphEffect = assertIs<RenderEffectSpec.Morphology>(effect.singleOp)
+        val wrapper = resolveWrapper(doc = doc)
+        val effect = assertNotNull(actual = wrapper.effect, message = "wrapper must carry a Morphology effect")
+        val morphEffect = assertIs<RenderEffectSpec.Morphology>(value = effect.singleOp)
         assertIs<MorphologyOperator.Dilate>(
-            morphEffect.operator,
-            "effect.operator must be Dilate",
+            value = morphEffect.operator,
+            message = "effect.operator must be Dilate",
         )
         assertTrue(
-            abs(morphEffect.rx - 12f) <= 0.0001f,
-            "effect.rx must be 12; got ${morphEffect.rx}",
+            actual = abs(x = morphEffect.rx - 12f) <= 0.0001f,
+            message = "effect.rx must be 12; got ${morphEffect.rx}",
         )
         assertTrue(
-            abs(morphEffect.ry - 8f) <= 0.0001f,
-            "effect.ry must be 8; got ${morphEffect.ry}",
+            actual = abs(x = morphEffect.ry - 8f) <= 0.0001f,
+            message = "effect.ry must be 8; got ${morphEffect.ry}",
         )
     }
 
@@ -99,33 +100,36 @@ class FeMorphologyProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.Morphology(
-                                                operator = MorphologyOperator.Dilate,
-                                                radiusX = rx,
-                                                radiusY = ry,
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.Morphology(
+                                                    operator = MorphologyOperator.Dilate,
+                                                    radiusX = rx,
+                                                    radiusY = ry,
+                                                ),
                                             ),
-                                        ),
                                     ),
                             ),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
 
         val expectedWidth = origWidth + 2f * rx
         val expectedHeight = origHeight + 2f * ry
 
         assertTrue(
-            abs(wrapper.bounds.width - expectedWidth) <= 0.5f,
-            "bounds.width must be outset to $expectedWidth (orig $origWidth + 2×$rx); " +
-                "got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - expectedWidth) <= 0.5f,
+            message =
+                "bounds.width must be outset to $expectedWidth (orig $origWidth + 2×$rx); " +
+                    "got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - expectedHeight) <= 0.5f,
-            "bounds.height must be outset to $expectedHeight (orig $origHeight + 2×$ry); " +
-                "got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - expectedHeight) <= 0.5f,
+            message =
+                "bounds.height must be outset to $expectedHeight (orig $origHeight + 2×$ry); " +
+                    "got ${wrapper.bounds.height}",
         )
     }
 
@@ -156,31 +160,32 @@ class FeMorphologyProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.Morphology(
-                                                operator = MorphologyOperator.Erode,
-                                                radiusX = radius,
-                                                radiusY = radius,
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.Morphology(
+                                                    operator = MorphologyOperator.Erode,
+                                                    radiusX = radius,
+                                                    radiusY = radius,
+                                                ),
                                             ),
-                                        ),
                                     ),
                             ),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
 
         val expectedWidth = origWidth + 2f * radius
         val expectedHeight = origHeight + 2f * radius
 
         assertTrue(
-            abs(wrapper.bounds.width - expectedWidth) <= 0.5f,
-            "erode: bounds.width must be outset to $expectedWidth; got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - expectedWidth) <= 0.5f,
+            message = "erode: bounds.width must be outset to $expectedWidth; got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - expectedHeight) <= 0.5f,
-            "erode: bounds.height must be outset to $expectedHeight; got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - expectedHeight) <= 0.5f,
+            message = "erode: bounds.height must be outset to $expectedHeight; got ${wrapper.bounds.height}",
         )
     }
 
@@ -210,28 +215,29 @@ class FeMorphologyProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.Morphology(
-                                                operator = MorphologyOperator.Dilate,
-                                                radiusX = rx,
-                                                radiusY = ry,
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.Morphology(
+                                                    operator = MorphologyOperator.Dilate,
+                                                    radiusX = rx,
+                                                    radiusY = ry,
+                                                ),
                                             ),
-                                        ),
                                     ),
                             ),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
 
         assertTrue(
-            abs(wrapper.bounds.width - (origWidth + 2f * rx)) <= 0.5f,
-            "anisotropic: bounds.width must be outset by 2×$rx; got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - (origWidth + 2f * rx)) <= 0.5f,
+            message = "anisotropic: bounds.width must be outset by 2×$rx; got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - (origHeight + 2f * ry)) <= 0.5f,
-            "anisotropic: bounds.height must be outset by 2×$ry; got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - (origHeight + 2f * ry)) <= 0.5f,
+            message = "anisotropic: bounds.height must be outset by 2×$ry; got ${wrapper.bounds.height}",
         )
     }
 
@@ -261,28 +267,29 @@ class FeMorphologyProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.Morphology(
-                                                operator = MorphologyOperator.Dilate,
-                                                radiusX = 0f,
-                                                radiusY = 0f,
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.Morphology(
+                                                    operator = MorphologyOperator.Dilate,
+                                                    radiusX = 0f,
+                                                    radiusY = 0f,
+                                                ),
                                             ),
-                                        ),
                                     ),
                             ),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
 
         assertTrue(
-            abs(wrapper.bounds.width - origWidth) <= 0.5f,
-            "zero-radius: bounds.width must not be outset; got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - origWidth) <= 0.5f,
+            message = "zero-radius: bounds.width must not be outset; got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - origHeight) <= 0.5f,
-            "zero-radius: bounds.height must not be outset; got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - origHeight) <= 0.5f,
+            message = "zero-radius: bounds.height must not be outset; got ${wrapper.bounds.height}",
         )
     }
 }
@@ -314,7 +321,7 @@ private fun docWithMorphology(
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(filter = FilterValue.Ref("morph")),
+                style = Style(filter = FilterValue.Ref(id = "morph")),
             )
         }
     }
@@ -324,12 +331,12 @@ private fun resolveWrapper(doc: SvgDocument): Container {
     val pg = BasicShapesProjectGeometry()
     val rootContainer =
         assertIs<Container>(
-            pg.projectUnculled(doc, NoopIssueSink).single(),
-            "root must project to a Container",
+            value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single(),
+            message = "root must project to a Container",
         )
     return assertIs<Container>(
-        rootContainer.children.single(),
-        "filtered rect must project to a wrapping Container",
+        value = rootContainer.children.single(),
+        message = "filtered rect must project to a wrapping Container",
     )
 }
 
@@ -337,4 +344,4 @@ private fun resolveWrapper(doc: SvgDocument): Container {
 private fun BasicShapesProjectGeometry.projectUnculled(
     doc: SvgDocument,
     onIssue: com.parsleyj.vektor.core.IssueSink,
-): List<Renderable> = this(doc, null, onIssue)
+): List<Renderable> = this(doc = doc, viewport = null, onIssue = onIssue)

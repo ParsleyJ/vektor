@@ -64,8 +64,8 @@ internal fun alphaToOpacity(
     doc: SvgDocument,
     reach: UseReach,
 ): SvgSvg =
-    if (hasTranslucentPaint(doc.root)) {
-        AlphaToOpacity(reach).root(doc.root)
+    if (hasTranslucentPaint(node = doc.root)) {
+        AlphaToOpacity(reach = reach).root(root = doc.root)
     } else {
         doc.root
     }
@@ -73,19 +73,20 @@ internal fun alphaToOpacity(
 private fun hasTranslucentPaint(node: SvgNode): Boolean =
     when (node) {
         is SvgContainer -> {
-            hasTranslucentPaint(node.style) || node.children.any(::hasTranslucentPaint)
+            hasTranslucentPaint(style = node.style) || node.children.any(predicate = ::hasTranslucentPaint)
         }
 
         is SvgText -> {
-            hasTranslucentPaint(node.style) || node.runs.any { anyStyle(it, ::hasTranslucentPaint) }
+            hasTranslucentPaint(style = node.style) ||
+                node.runs.any { anyStyle(run = it, test = ::hasTranslucentPaint) }
         }
 
         is SvgGraphic, is SvgUse -> {
-            hasTranslucentPaint(node.style)
+            hasTranslucentPaint(style = node.style)
         }
 
         is SvgPattern -> {
-            hasTranslucentPaint(node.style) || node.tile.any(::hasTranslucentPaint)
+            hasTranslucentPaint(style = node.style) || node.tile.any(predicate = ::hasTranslucentPaint)
         }
 
         is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView,
@@ -95,7 +96,11 @@ private fun hasTranslucentPaint(node: SvgNode): Boolean =
         }
     }
 
-private fun hasTranslucentPaint(style: Style): Boolean = listOf(style.fill, style.stroke).any { it != null && translucentColor(it) != null }
+private fun hasTranslucentPaint(style: Style): Boolean =
+    listOf(style.fill, style.stroke).any {
+        it != null &&
+            translucentColor(paint = it) != null
+    }
 
 /**
  * An element can take only the colour or only the opacity from its parent, so an element below a changed
@@ -106,19 +111,22 @@ private class AlphaToOpacity(
 ) {
     private val atTarget =
         PaintOpacities(
-            fill = atTarget(reach.donors.values.map { it.fillOpacity }),
-            stroke = atTarget(reach.donors.values.map { it.strokeOpacity }),
+            fill = atTarget(donorOpacities = reach.donors.values.map { it.fillOpacity }),
+            stroke = atTarget(donorOpacities = reach.donors.values.map { it.strokeOpacity }),
         )
 
     internal fun root(root: SvgSvg): SvgSvg {
-        val written = write(root, PaintOpacities(INITIAL_OPACITY, INITIAL_OPACITY))
-        return root.copy(style = written.style, children = children(root.children, written.inEffect))
+        val written = write(node = root, parent = PaintOpacities(fill = INITIAL_OPACITY, stroke = INITIAL_OPACITY))
+        return root.copy(
+            style = written.style,
+            children = children(nodes = root.children, inherited = written.inEffect),
+        )
     }
 
     private fun children(
         nodes: List<SvgNode>,
         inherited: PaintOpacities,
-    ): PersistentList<SvgNode> = nodes.map { node(it, inherited) }.toPersistentList()
+    ): PersistentList<SvgNode> = nodes.map { node(node = it, inherited = inherited) }.toPersistentList()
 
     private fun node(
         node: SvgNode,
@@ -126,25 +134,34 @@ private class AlphaToOpacity(
     ): SvgNode =
         when (node) {
             is SvgContainer -> {
-                val written = write(node, inherited)
-                node.withChildren(children(node.children, written.inEffect)).withStyle(written.style)
+                val written = write(node = node, parent = inherited)
+                node
+                    .withChildren(
+                        newChildren = children(nodes = node.children, inherited = written.inEffect),
+                    ).withStyle(style = written.style)
             }
 
             is SvgText -> {
-                val written = write(node, inherited)
+                val written = write(node = node, parent = inherited)
                 node.copy(
                     style = written.style,
-                    runs = runs(node.runs, written.inEffect, canMoveAlpha = node.nodeId !in reach.donors),
+                    runs =
+                        runs(
+                            runs = node.runs,
+                            inherited = written.inEffect,
+                            canMoveAlpha =
+                                node.nodeId !in reach.donors,
+                        ),
                 )
             }
 
             is SvgGraphic, is SvgUse -> {
-                node.withStyle(write(node, inherited).style)
+                node.withStyle(style = write(node = node, parent = inherited).style)
             }
 
             is SvgPattern -> {
-                val written = write(node, inherited)
-                node.copy(style = written.style, tile = children(node.tile, written.inEffect))
+                val written = write(node = node, parent = inherited)
+                node.copy(style = written.style, tile = children(nodes = node.tile, inherited = written.inEffect))
             }
 
             is SvgGradient, is SvgSolidColor, is SvgFilter, is SvgView,
@@ -165,7 +182,7 @@ private class AlphaToOpacity(
             } else {
                 parent
             }
-        return writtenStyle(node.style, inherited, canMoveAlpha = node.nodeId !in reach.donors)
+        return writtenStyle(own = node.style, inherited = inherited, canMoveAlpha = node.nodeId !in reach.donors)
     }
 }
 
@@ -181,7 +198,11 @@ private fun runs(
     runs: List<SvgTextRun>,
     inherited: PaintOpacities,
     canMoveAlpha: Boolean,
-): PersistentList<SvgTextRun> = runs.map { run(it, inherited, canMoveAlpha) }.toPersistentList()
+): PersistentList<SvgTextRun> =
+    runs
+        .map {
+            run(run = it, inherited = inherited, canMoveAlpha = canMoveAlpha)
+        }.toPersistentList()
 
 private fun run(
     run: SvgTextRun,
@@ -194,17 +215,23 @@ private fun run(
         }
 
         is SvgTextRun.Tspan -> {
-            val written = writtenStyle(run.style, inherited, canMoveAlpha)
-            run.copy(style = written.style, runs = runs(run.runs, written.inEffect, canMoveAlpha))
+            val written = writtenStyle(own = run.style, inherited = inherited, canMoveAlpha = canMoveAlpha)
+            run.copy(
+                style = written.style,
+                runs = runs(runs = run.runs, inherited = written.inEffect, canMoveAlpha = canMoveAlpha),
+            )
         }
 
         is SvgTextRun.Tref -> {
-            run.copy(style = writtenStyle(run.style, inherited, canMoveAlpha).style)
+            run.copy(style = writtenStyle(own = run.style, inherited = inherited, canMoveAlpha = canMoveAlpha).style)
         }
 
         is SvgTextRun.TextPath -> {
-            val written = writtenStyle(run.style, inherited, canMoveAlpha)
-            run.copy(style = written.style, runs = runs(run.runs, written.inEffect, canMoveAlpha))
+            val written = writtenStyle(own = run.style, inherited = inherited, canMoveAlpha = canMoveAlpha)
+            run.copy(
+                style = written.style,
+                runs = runs(runs = run.runs, inherited = written.inEffect, canMoveAlpha = canMoveAlpha),
+            )
         }
     }
 
@@ -213,11 +240,29 @@ private fun writtenStyle(
     inherited: PaintOpacities,
     canMoveAlpha: Boolean,
 ): WrittenStyle {
-    val fill = writtenPaint(own.fill, own.fillOpacity, inherited.fill, canMoveAlpha)
-    val stroke = writtenPaint(own.stroke, own.strokeOpacity, inherited.stroke, canMoveAlpha)
+    val fill =
+        writtenPaint(
+            own = own.fill,
+            ownOpacity = own.fillOpacity,
+            inherited = inherited.fill,
+            canMoveAlpha = canMoveAlpha,
+        )
+    val stroke =
+        writtenPaint(
+            own = own.stroke,
+            ownOpacity = own.strokeOpacity,
+            inherited = inherited.stroke,
+            canMoveAlpha = canMoveAlpha,
+        )
     return WrittenStyle(
-        own.copy(fill = fill.paint, stroke = stroke.paint, fillOpacity = fill.opacity, strokeOpacity = stroke.opacity),
-        PaintOpacities(fill.inEffect, stroke.inEffect),
+        style =
+            own.copy(
+                fill = fill.paint,
+                stroke = stroke.paint,
+                fillOpacity = fill.opacity,
+                strokeOpacity = stroke.opacity,
+            ),
+        inEffect = PaintOpacities(fill = fill.inEffect, stroke = stroke.inEffect),
     )
 }
 
@@ -230,7 +275,7 @@ private fun writtenPaint(
     val opacity = ownOpacity ?: inherited.authored
     val moved =
         if (canMoveAlpha && opacity != null) {
-            own?.let(::translucentColor)
+            own?.let(block = ::translucentColor)
         } else {
             null
         }
@@ -240,9 +285,9 @@ private fun writtenPaint(
             moved != null -> moved.a
             else -> 1f
         }
-    val inEffect = OpacityInEffect(opacity, alpha)
+    val inEffect = OpacityInEffect(authored = opacity, alpha = alpha)
     return WrittenPaint(
-        paint = moved?.let { Paint.Solid(it.copy(a = 1f)) } ?: own,
+        paint = moved?.let { Paint.Solid(color = it.copy(a = 1f)) } ?: own,
         opacity =
             if (ownOpacity != null || inEffect != inherited) {
                 opacity?.let { it * alpha }
@@ -257,7 +302,7 @@ private fun writtenPaint(
 internal fun translucentColor(paint: Paint): Color.Resolved? =
     when (paint) {
         is Paint.Solid -> {
-            translucent(paint.color)
+            translucent(c = paint.color)
         }
 
         is Paint.None, is Paint.CurrentColor, is Paint.Ref, is Paint.ContextFill, is Paint.ContextStroke -> {

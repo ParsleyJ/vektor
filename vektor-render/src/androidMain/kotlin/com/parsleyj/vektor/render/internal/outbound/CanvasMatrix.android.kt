@@ -12,7 +12,7 @@ internal actual fun Canvas.deviceMatrix(): Affine {
     val matrix = Matrix()
     @Suppress("DEPRECATION")
     nativeCanvas.getMatrix(matrix)
-    val values = FloatArray(MATRIX_VALUE_COUNT)
+    val values = FloatArray(size = MATRIX_VALUE_COUNT)
     matrix.getValues(values)
     return Affine(
         a = values[Matrix.MSCALE_X],

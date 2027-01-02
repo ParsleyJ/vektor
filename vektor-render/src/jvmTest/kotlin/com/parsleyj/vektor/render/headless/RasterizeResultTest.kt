@@ -1,15 +1,12 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.render.width
-import com.parsleyj.vektor.render.height
-import com.parsleyj.vektor.Insets
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.Insets
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.image
@@ -21,6 +18,9 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.render.height
+import com.parsleyj.vektor.render.toRasterPixelMap
+import com.parsleyj.vektor.render.width
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -48,20 +48,21 @@ class RasterizeResultTest {
      */
     @Test
     fun `rasterize returns issues for an unresolved image href`() {
-        val doc = oneImageDoc("test://unresolved")
+        val doc = oneImageDoc(href = "test://unresolved")
         val result =
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                     assetResolver = NullResolver,
                 )
             }
         assertTrue(
-            result.issues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
-            "expected a 'did not resolve' Warning in result.issues for an unresolved href; " +
-                "got issues=${result.issues}",
+            actual = result.issues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
+            message =
+                "expected a 'did not resolve' Warning in result.issues for an unresolved href; " +
+                    "got issues=${result.issues}",
         )
     }
 
@@ -85,24 +86,24 @@ class RasterizeResultTest {
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = PixelSize(100, 100),
+                    size = PixelSize(width = 100, height = 100),
                     background = ArgbColor.WHITE,
                 )
             }
         val pixels = result.bitmap.toRasterPixelMap()
 
-        assertEquals(100, result.bitmap.width, "bitmap width mismatch")
-        assertEquals(100, result.bitmap.height, "bitmap height mismatch")
+        assertEquals(expected = 100, actual = result.bitmap.width, message = "bitmap width mismatch")
+        assertEquals(expected = 100, actual = result.bitmap.height, message = "bitmap height mismatch")
 
         val centre = pixels[50, 50]
         assertTrue(
-            centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
-            "expected green at circle centre (50, 50), got $centre",
+            actual = centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
+            message = "expected green at circle centre (50, 50), got $centre",
         )
         val corner = pixels[5, 5]
         assertTrue(
-            corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
-            "expected white background at corner (5, 5), got $corner",
+            actual = corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
+            message = "expected white background at corner (5, 5), got $corner",
         )
     }
 
@@ -122,13 +123,13 @@ class RasterizeResultTest {
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                 )
             }
         assertTrue(
-            result.issues.isEmpty(),
-            "expected no issues for a clean document; got ${result.issues}",
+            actual = result.issues.isEmpty(),
+            message = "expected no issues for a clean document; got ${result.issues}",
         )
     }
 
@@ -146,13 +147,13 @@ class RasterizeResultTest {
      */
     @Test
     fun `onIssue callback co-fires alongside result issues collection`() {
-        val doc = oneImageDoc("test://unresolved")
+        val doc = oneImageDoc(href = "test://unresolved")
         val callbackIssues = mutableListOf<SvgIssue>()
         val result =
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                     assetResolver = NullResolver,
                     onIssue = { callbackIssues += it },
@@ -161,22 +162,23 @@ class RasterizeResultTest {
 
         // Both channels must have the same warning
         assertTrue(
-            callbackIssues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
-            "onIssue callback must receive the 'did not resolve' Warning; got $callbackIssues",
+            actual = callbackIssues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
+            message = "onIssue callback must receive the 'did not resolve' Warning; got $callbackIssues",
         )
         assertTrue(
-            result.issues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
-            "result.issues must contain the 'did not resolve' Warning; got ${result.issues}",
+            actual = result.issues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
+            message = "result.issues must contain the 'did not resolve' Warning; got ${result.issues}",
         )
 
         // Same count and same order — collector must forward without duplication
         val callbackDidNotResolve = callbackIssues.filter { "did not resolve" in it.message }
         val resultDidNotResolve = result.issues.filter { "did not resolve" in it.message }
         assertEquals(
-            callbackDidNotResolve.size,
-            resultDidNotResolve.size,
-            "onIssue and result.issues must see the same number of 'did not resolve' warnings; " +
-                "callback=$callbackDidNotResolve result=$resultDidNotResolve",
+            expected = callbackDidNotResolve.size,
+            actual = resultDidNotResolve.size,
+            message =
+                "onIssue and result.issues must see the same number of 'did not resolve' warnings; " +
+                    "callback=$callbackDidNotResolve result=$resultDidNotResolve",
         )
     }
 
@@ -201,17 +203,19 @@ class RasterizeResultTest {
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = PixelSize(100, 100),
+                    size = PixelSize(width = 100, height = 100),
                     background = ArgbColor.WHITE,
-                    padding = Insets(200f, 200f, 200f, 200f),
+                    padding = Insets(left = 200f, top = 200f, right = 200f, bottom = 200f),
                 )
             }
         assertTrue(
-            result.issues.any {
-                it.severity == Severity.Warning && "padding exceeds" in it.message
-            },
-            "expected a 'padding exceeds' Warning in result.issues for over-padded rasterize; " +
-                "got ${result.issues}",
+            actual =
+                result.issues.any {
+                    it.severity == Severity.Warning && "padding exceeds" in it.message
+                },
+            message =
+                "expected a 'padding exceeds' Warning in result.issues for over-padded rasterize; " +
+                    "got ${result.issues}",
         )
     }
 }
@@ -227,7 +231,7 @@ class RasterizeResultTest {
  */
 private fun oneImageDoc(href: String): SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
             image(href = href, x = 0f, y = 0f, width = 100f, height = 100f, id = "img")
         }
     }
@@ -238,12 +242,12 @@ private fun oneImageDoc(href: String): SvgDocument =
  */
 private fun greenCircleDoc(): SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
             circle(
                 cx = 50f,
                 cy = 50f,
                 r = 30f,
-                style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                style = Style(fill = Paint.Solid(color = TestColors.GREEN)),
             )
         }
     }

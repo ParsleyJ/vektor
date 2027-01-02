@@ -1,18 +1,18 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.assertTrue
@@ -37,10 +37,10 @@ internal object RenderTestSupport {
      * The canonical headless render canvas: a 64×64 viewBox rasterized 1:1
      * so assertions can sample pixels by integer coordinate.
      */
-    val DEFAULT_CANVAS: IntSize = IntSize(64, 64)
+    val DEFAULT_CANVAS: IntSize = IntSize(width = 64, height = 64)
 
     /** Wide canvas for text/anchor evidence (200×60 viewBox at 1:1). */
-    val WIDE_CANVAS: IntSize = IntSize(200, 60)
+    val WIDE_CANVAS: IntSize = IntSize(width = 200, height = 60)
 
     /**
      * The render suite's single pixel-channel tolerance. Skia premultiplies
@@ -67,7 +67,13 @@ internal object RenderTestSupport {
         onIssue: (SvgIssue) -> Unit = {},
     ): PixelMap =
         runBlocking {
-            VektorRasterizer.rasterize(doc, PixelSize(size.width, size.height), background = ArgbColor((background).toArgb()), fontResolver = fontResolver, onIssue = onIssue)
+            VektorRasterizer.rasterize(
+                document = doc,
+                size = PixelSize(width = size.width, height = size.height),
+                background = ArgbColor(argb = (background).toArgb()),
+                fontResolver = fontResolver,
+                onIssue = onIssue,
+            )
         }.bitmap.toRasterPixelMap()
 
     /**
@@ -78,13 +84,17 @@ internal object RenderTestSupport {
         first: String,
         second: String,
     ): Int {
-        val one = pixelsOf(first)
-        val two = pixelsOf(second)
-        assertTrue(one.inkIn(0, 0, one.width, one.height) > 0, "nothing drawn: $first")
+        val one = pixelsOf(content = first)
+        val two = pixelsOf(content = second)
+        assertTrue(
+            actual = one.inkIn(x0 = 0, y0 = 0, x1 = one.width, y1 = one.height) > 0,
+            message = "nothing drawn: $first",
+        )
         return (0 until one.width * one.height).count { i ->
             val a = one[i % one.width, i / one.width]
             val b = two[i % one.width, i / one.width]
-            maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue)) > DEFAULT_EPS
+            maxOf(a = abs(x = a.red - b.red), b = abs(x = a.green - b.green), c = abs(x = a.blue - b.blue)) >
+                DEFAULT_EPS
         }
     }
 
@@ -100,15 +110,21 @@ internal object RenderTestSupport {
         message: String? = null,
     ) {
         assertTrue(
-            abs(expected - actual) <= eps,
-            message ?: "expected $actual within $eps of $expected",
+            actual = abs(x = expected - actual) <= eps,
+            message = message ?: "expected $actual within $eps of $expected",
         )
     }
 
     /** The drawing of [content] in a 400x200 `<svg>`, over white. */
     internal fun pixelsOf(content: String): PixelMap {
         val svg = """<svg xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 200">$content</svg>"""
-        return rasterizeToPixels(runBlocking { VektorParser.parse(svg).doc }, IntSize(400, 200))
+        return rasterizeToPixels(
+            doc =
+                runBlocking {
+                    VektorParser.parse(xml = svg).doc
+                },
+            size = IntSize(width = 400, height = 200),
+        )
     }
 }
 

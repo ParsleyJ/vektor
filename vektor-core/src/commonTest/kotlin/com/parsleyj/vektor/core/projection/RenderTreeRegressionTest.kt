@@ -32,54 +32,54 @@ class RenderTreeRegressionTest {
         // The standard circle document used as a VeKTor demo fixture:
         // viewBox 0 0 200 200, one circle at cx=100 cy=100 r=80.
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 200f, 200f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f)) {
                 circle(cx = 100f, cy = 100f, r = 80f)
             }
 
-        val tree = VektorPipeline.renderTree(doc)
+        val tree = VektorPipeline.renderTree(document = doc)
 
         // Output: one root Container wrapping one PathLike.
-        assertEquals(1, tree.size, "expected one root Container")
-        val root = asContainer(tree[0])
-        assertEquals(1, root.children.size, "expected one child PathLike")
-        val leaf = asPathLike(root.children[0])
+        assertEquals(expected = 1, actual = tree.size, message = "expected one root Container")
+        val root = asContainer(node = tree[0])
+        assertEquals(expected = 1, actual = root.children.size, message = "expected one child PathLike")
+        val leaf = asPathLike(node = root.children[0])
 
         // Root CTM must be identity — no fit applied by renderTree.
         assertEquals(
-            Affine.identity(),
-            root.ctm,
-            "root Container CTM must be identity in viewBox space",
+            expected = Affine.identity(),
+            actual = root.ctm,
+            message = "root Container CTM must be identity in viewBox space",
         )
 
         // Leaf CTM must also be identity (no local transform on the circle).
         assertEquals(
-            Affine.identity(),
-            leaf.ctm,
-            "leaf PathLike CTM must be identity in viewBox space",
+            expected = Affine.identity(),
+            actual = leaf.ctm,
+            message = "leaf PathLike CTM must be identity in viewBox space",
         )
     }
 
     @Test
     fun `renderTree output is stable across two calls on the same document`() {
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 200f, 200f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f)) {
                 circle(cx = 100f, cy = 100f, r = 80f)
             }
 
-        val tree1 = VektorPipeline.renderTree(doc)
-        val tree2 = VektorPipeline.renderTree(doc)
+        val tree1 = VektorPipeline.renderTree(document = doc)
+        val tree2 = VektorPipeline.renderTree(document = doc)
 
         // Both calls must produce structurally identical results.
-        assertEquals(1, tree1.size)
-        assertEquals(1, tree2.size)
-        val root1 = asContainer(tree1[0])
-        val root2 = asContainer(tree2[0])
-        assertEquals(root1.ctm, root2.ctm, "ctm must be deterministic across calls")
-        assertEquals(root1.children.size, root2.children.size)
+        assertEquals(expected = 1, actual = tree1.size)
+        assertEquals(expected = 1, actual = tree2.size)
+        val root1 = asContainer(node = tree1[0])
+        val root2 = asContainer(node = tree2[0])
+        assertEquals(expected = root1.ctm, actual = root2.ctm, message = "ctm must be deterministic across calls")
+        assertEquals(expected = root1.children.size, actual = root2.children.size)
         assertEquals(
-            root1.children[0].ctm,
-            root2.children[0].ctm,
-            "leaf ctm must be deterministic",
+            expected = root1.children[0].ctm,
+            actual = root2.children[0].ctm,
+            message = "leaf ctm must be deterministic",
         )
     }
 
@@ -88,15 +88,15 @@ class RenderTreeRegressionTest {
         // A document with a large viewBox.  renderTree must NOT scale the
         // tree — canvas-space transform is toCanvas's responsibility.
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 1000f, 1000f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 1000f, height = 1000f)) {
                 circle(cx = 500f, cy = 500f, r = 100f)
             }
-        val tree = VektorPipeline.renderTree(doc)
-        val root = asContainer(tree.single())
+        val tree = VektorPipeline.renderTree(document = doc)
+        val root = asContainer(node = tree.single())
         assertEquals(
-            Affine.identity(),
-            root.ctm,
-            "renderTree must not apply viewBox scaling to the root CTM",
+            expected = Affine.identity(),
+            actual = root.ctm,
+            message = "renderTree must not apply viewBox scaling to the root CTM",
         )
     }
 }

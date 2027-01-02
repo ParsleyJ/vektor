@@ -16,24 +16,26 @@ internal class ShaderUniformDeclarations(
 internal enum class UniformType(
     internal val floatCount: Int,
 ) {
-    FLOAT(1),
-    FLOAT2(2),
-    FLOAT3(3),
-    FLOAT4(4),
-    INT(0),
-    SHADER(0),
+    FLOAT(floatCount = 1),
+    FLOAT2(floatCount = 2),
+    FLOAT3(floatCount = 3),
+    FLOAT4(floatCount = 4),
+    INT(floatCount = 0),
+    SHADER(floatCount = 0),
 }
 
 internal fun scanShaderUniforms(program: String): ShaderUniformDeclarations {
-    val withoutComments = program.replace(COMMENTS, COMMENT_REPLACEMENT)
+    val withoutComments = program.replace(regex = COMMENTS, replacement = COMMENT_REPLACEMENT)
     val types =
         STATEMENTS
-            .findAll(withoutComments)
+            .findAll(input = withoutComments)
             .mapNotNull { statement ->
                 if (statement.groupValues[TERMINATOR_GROUP] != SEMICOLON) {
                     return@mapNotNull null
                 }
-                val match = DECLARATION.matchEntire(statement.groupValues[STATEMENT_GROUP].trim()) ?: return@mapNotNull null
+                val match =
+                    DECLARATION.matchEntire(input = statement.groupValues[STATEMENT_GROUP].trim())
+                        ?: return@mapNotNull null
                 val type =
                     when (match.groupValues[TYPE_GROUP]) {
                         FLOAT, HALF -> UniformType.FLOAT
@@ -45,7 +47,7 @@ internal fun scanShaderUniforms(program: String): ShaderUniformDeclarations {
                     }
                 match.groupValues[NAME_GROUP] to type
             }.toMap()
-    return ShaderUniformDeclarations(types)
+    return ShaderUniformDeclarations(types = types)
 }
 
 private const val DECLARATION_PATTERN: String =
@@ -53,9 +55,9 @@ private const val DECLARATION_PATTERN: String =
         """\s+([A-Za-z_]\w*)"""
 private const val COMMENTS_PATTERN: String = """//[^\r\n]*|/\*[\s\S]*?(?:\*/|$)"""
 private const val STATEMENTS_PATTERN: String = """([^;{}]*)([;{}])"""
-private val DECLARATION: Regex = Regex(DECLARATION_PATTERN)
-private val COMMENTS: Regex = Regex(COMMENTS_PATTERN)
-private val STATEMENTS: Regex = Regex(STATEMENTS_PATTERN)
+private val DECLARATION: Regex = Regex(pattern = DECLARATION_PATTERN)
+private val COMMENTS: Regex = Regex(pattern = COMMENTS_PATTERN)
+private val STATEMENTS: Regex = Regex(pattern = STATEMENTS_PATTERN)
 private const val COMMENT_REPLACEMENT: String = " "
 private const val SEMICOLON: String = ";"
 private const val STATEMENT_GROUP: Int = 1

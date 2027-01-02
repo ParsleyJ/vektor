@@ -30,13 +30,13 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="2" kernelMatrix="1 0 0 1"/>
                 </filter></svg>""",
                 )
-            assertEquals(2, c.orderX, "orderX must be 2 for order=\"2\"")
-            assertEquals(2, c.orderY, "orderY must be 2 for order=\"2\"")
-            assertFalse(c.inError, "a valid 2×2 kernel must not be in-error")
+            assertEquals(expected = 2, actual = c.orderX, message = "orderX must be 2 for order=\"2\"")
+            assertEquals(expected = 2, actual = c.orderY, message = "orderY must be 2 for order=\"2\"")
+            assertFalse(actual = c.inError, message = "a valid 2×2 kernel must not be in-error")
         }
 
     // =========================================================================
@@ -54,13 +54,13 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="4 2" kernelMatrix="1 0 0 0  0 1 0 0"/>
                 </filter></svg>""",
                 )
-            assertEquals(4, c.orderX, "orderX must be 4 for order=\"4 2\"")
-            assertEquals(2, c.orderY, "orderY must be 2 for order=\"4 2\"")
-            assertFalse(c.inError, "a valid 4×2 kernel must not be in-error")
+            assertEquals(expected = 4, actual = c.orderX, message = "orderX must be 4 for order=\"4 2\"")
+            assertEquals(expected = 2, actual = c.orderY, message = "orderY must be 2 for order=\"4 2\"")
+            assertFalse(actual = c.inError, message = "a valid 4×2 kernel must not be in-error")
         }
 
     @Test
@@ -68,25 +68,29 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order=" 2 " kernelMatrix="1 0 0 1" targetX=" 0" targetY="0 "/>
                 </filter></svg>""",
                 )
-            assertEquals(2, c.orderX)
-            assertEquals(0, c.targetX)
-            assertEquals(0, c.targetY)
-            assertFalse(c.inError)
+            assertEquals(expected = 2, actual = c.orderX)
+            assertEquals(expected = 0, actual = c.targetX)
+            assertEquals(expected = 0, actual = c.targetY)
+            assertFalse(actual = c.inError)
         }
 
     @Test
     fun `decimal order or target is an error`() =
         runTest {
-            for (attributes in listOf("""order="2.0"""", """order="2" targetX="1.0"""", """order="2" targetY=" 1.0"""")) {
+            for (attributes in listOf(
+                """order="2.0"""",
+                """order="2" targetX="1.0"""",
+                """order="2" targetY=" 1.0"""",
+            )) {
                 val c =
                     parseSingleConvolve(
-                        """<svg><filter id="f"><feConvolveMatrix $attributes kernelMatrix="1 0 0 1"/></filter></svg>""",
+                        svg = """<svg><filter id="f"><feConvolveMatrix $attributes kernelMatrix="1 0 0 1"/></filter></svg>""",
                     )
-                assertTrue(c.inError, attributes)
+                assertTrue(actual = c.inError, message = attributes)
             }
         }
 
@@ -101,13 +105,13 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix kernelMatrix="0 0 0  0 1 0  0 0 0"/>
                 </filter></svg>""",
                 )
-            assertEquals(3, c.orderX, "absent order must default orderX to 3")
-            assertEquals(3, c.orderY, "absent order must default orderY to 3")
-            assertFalse(c.inError, "a valid 3×3 default-order kernel must not be in-error")
+            assertEquals(expected = 3, actual = c.orderX, message = "absent order must default orderX to 3")
+            assertEquals(expected = 3, actual = c.orderY, message = "absent order must default orderY to 3")
+            assertFalse(actual = c.inError, message = "a valid 3×3 default-order kernel must not be in-error")
         }
 
     /**
@@ -119,15 +123,15 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="3" kernelMatrix="0 0 0  0 1 0  0 0 0"/>
                 </filter></svg>""",
                 )
-            assertEquals(9, c.kernel.size, "3×3 kernel must produce a 9-element list")
-            assertCloseTo(0f, c.kernel[0], message = "kernel[0] must be 0")
-            assertCloseTo(1f, c.kernel[4], message = "kernel[4] (centre) must be 1")
-            assertCloseTo(0f, c.kernel[8], message = "kernel[8] must be 0")
-            assertFalse(c.inError, "identity kernel must not be in-error")
+            assertEquals(expected = 9, actual = c.kernel.size, message = "3×3 kernel must produce a 9-element list")
+            assertCloseTo(expected = 0f, actual = c.kernel[0], message = "kernel[0] must be 0")
+            assertCloseTo(expected = 1f, actual = c.kernel[4], message = "kernel[4] (centre) must be 1")
+            assertCloseTo(expected = 0f, actual = c.kernel[8], message = "kernel[8] must be 0")
+            assertFalse(actual = c.inError, message = "identity kernel must not be in-error")
         }
 
     // ---- kernelMatrix --------------------------------------------------------
@@ -141,12 +145,15 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="2" kernelMatrix="1 1 0 0"/>
                 </filter></svg>""",
                 )
-            assertCloseTo(2f, c.divisor, message = "divisor must default to kernel sum (1+1+0+0=2)")
-            assertFalse(c.inError, "kernel summing to 2 without explicit divisor must not be in-error")
+            assertCloseTo(expected = 2f, actual = c.divisor, message = "divisor must default to kernel sum (1+1+0+0=2)")
+            assertFalse(
+                actual = c.inError,
+                message = "kernel summing to 2 without explicit divisor must not be in-error",
+            )
         }
 
     // ---- divisor -------------------------------------------------------------
@@ -161,12 +168,16 @@ class FeConvolveMatrixParseTest {
             // 2×2 kernel: 1 -1 -1 1 — sum=0
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="2" kernelMatrix="1 -1  -1 1"/>
                 </filter></svg>""",
                 )
-            assertCloseTo(1f, c.divisor, message = "zero-sum kernel without divisor must use divisor=1")
-            assertFalse(c.inError, "zero-sum kernel with implicit divisor=1 must not be in-error")
+            assertCloseTo(
+                expected = 1f,
+                actual = c.divisor,
+                message = "zero-sum kernel without divisor must use divisor=1",
+            )
+            assertFalse(actual = c.inError, message = "zero-sum kernel with implicit divisor=1 must not be in-error")
         }
 
     /**
@@ -181,22 +192,22 @@ class FeConvolveMatrixParseTest {
             // Test default (absent bias) with identity kernel
             val defaultC =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="1" kernelMatrix="1"/>
                 </filter></svg>""",
                 )
-            assertCloseTo(0f, defaultC.bias, message = "absent bias must default to 0")
-            assertFalse(defaultC.inError, "identity 1×1 kernel must not be in-error")
+            assertCloseTo(expected = 0f, actual = defaultC.bias, message = "absent bias must default to 0")
+            assertFalse(actual = defaultC.inError, message = "identity 1×1 kernel must not be in-error")
 
             // Test explicit negative bias
             val negC =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="1" kernelMatrix="1" bias="-0.5"/>
                 </filter></svg>""",
                 )
-            assertCloseTo(-0.5f, negC.bias, message = "explicit negative bias must be preserved")
-            assertFalse(negC.inError, "kernel with explicit negative bias must not be in-error")
+            assertCloseTo(expected = -0.5f, actual = negC.bias, message = "explicit negative bias must be preserved")
+            assertFalse(actual = negC.inError, message = "kernel with explicit negative bias must not be in-error")
         }
 
     // ---- bias ----------------------------------------------------------------
@@ -212,13 +223,13 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="3" kernelMatrix="0 0 0  0 1 0  0 0 0"/>
                 </filter></svg>""",
                 )
-            assertEquals(1, c.targetX, "absent targetX must default to floor(3/2)=1")
-            assertEquals(1, c.targetY, "absent targetY must default to floor(3/2)=1")
-            assertFalse(c.inError, "default-target identity kernel must not be in-error")
+            assertEquals(expected = 1, actual = c.targetX, message = "absent targetX must default to floor(3/2)=1")
+            assertEquals(expected = 1, actual = c.targetY, message = "absent targetY must default to floor(3/2)=1")
+            assertFalse(actual = c.inError, message = "default-target identity kernel must not be in-error")
         }
 
     // ---- targetX / targetY defaults -----------------------------------------
@@ -231,12 +242,12 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="1" kernelMatrix="1" edgeMode="duplicate"/>
                 </filter></svg>""",
                 )
-            assertIs<ConvolveEdgeMode.Duplicate>(c.edgeMode)
-            assertFalse(c.inError, "valid edgeMode=duplicate must not be in-error")
+            assertIs<ConvolveEdgeMode.Duplicate>(value = c.edgeMode)
+            assertFalse(actual = c.inError, message = "valid edgeMode=duplicate must not be in-error")
         }
 
     // ---- edgeMode keywords --------------------------------------------------
@@ -249,12 +260,12 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="1" kernelMatrix="1" edgeMode="wrap"/>
                 </filter></svg>""",
                 )
-            assertIs<ConvolveEdgeMode.Wrap>(c.edgeMode)
-            assertFalse(c.inError, "valid edgeMode=wrap must not be in-error")
+            assertIs<ConvolveEdgeMode.Wrap>(value = c.edgeMode)
+            assertFalse(actual = c.inError, message = "valid edgeMode=wrap must not be in-error")
         }
 
     /**
@@ -265,12 +276,12 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="1" kernelMatrix="1" edgeMode="none"/>
                 </filter></svg>""",
                 )
-            assertIs<ConvolveEdgeMode.None>(c.edgeMode)
-            assertFalse(c.inError, "valid edgeMode=none must not be in-error")
+            assertIs<ConvolveEdgeMode.None>(value = c.edgeMode)
+            assertFalse(actual = c.inError, message = "valid edgeMode=none must not be in-error")
         }
 
     /**
@@ -281,20 +292,20 @@ class FeConvolveMatrixParseTest {
         runTest {
             val trueC =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="1" kernelMatrix="1" preserveAlpha="true"/>
                 </filter></svg>""",
                 )
-            assertTrue(trueC.preserveAlpha, "preserveAlpha=\"true\" must parse to true")
-            assertFalse(trueC.inError, "valid kernel with preserveAlpha=true must not be in-error")
+            assertTrue(actual = trueC.preserveAlpha, message = "preserveAlpha=\"true\" must parse to true")
+            assertFalse(actual = trueC.inError, message = "valid kernel with preserveAlpha=true must not be in-error")
 
             val defaultC =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="1" kernelMatrix="1"/>
                 </filter></svg>""",
                 )
-            assertFalse(defaultC.preserveAlpha, "absent preserveAlpha must default to false")
+            assertFalse(actual = defaultC.preserveAlpha, message = "absent preserveAlpha must default to false")
         }
 
     // ---- preserveAlpha -------------------------------------------------------
@@ -310,11 +321,11 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="1" kernelMatrix="1" divisor="0"/>
                 </filter></svg>""",
                 )
-            assertTrue(c.inError, "divisor=0 must mark the primitive in-error")
+            assertTrue(actual = c.inError, message = "divisor=0 must mark the primitive in-error")
         }
 
     // =========================================================================
@@ -329,11 +340,11 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="0" kernelMatrix=""/>
                 </filter></svg>""",
                 )
-            assertTrue(c.inError, "order=0 must mark the primitive in-error")
+            assertTrue(actual = c.inError, message = "order=0 must mark the primitive in-error")
         }
 
     /**
@@ -344,11 +355,11 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="-3" kernelMatrix="1 0 0 1 0 0 1 0 0"/>
                 </filter></svg>""",
                 )
-            assertTrue(c.inError, "negative order must mark the primitive in-error")
+            assertTrue(actual = c.inError, message = "negative order must mark the primitive in-error")
         }
 
     /**
@@ -361,11 +372,11 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="3 3 3" kernelMatrix="0 0 0  0 1 0  0 0 0"/>
                 </filter></svg>""",
                 )
-            assertTrue(c.inError, "order with three tokens must mark the primitive in-error")
+            assertTrue(actual = c.inError, message = "order with three tokens must mark the primitive in-error")
         }
 
     /**
@@ -379,11 +390,11 @@ class FeConvolveMatrixParseTest {
             // order=3 requires 9 values; only 4 supplied
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="3" kernelMatrix="1 0 0 1"/>
                 </filter></svg>""",
                 )
-            assertTrue(c.inError, "fewer kernel values than orderX×orderY must be in-error")
+            assertTrue(actual = c.inError, message = "fewer kernel values than orderX×orderY must be in-error")
         }
 
     /**
@@ -395,11 +406,11 @@ class FeConvolveMatrixParseTest {
             // order=2 requires 4 values; 6 supplied
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="2" kernelMatrix="1 0 0 1 0 0"/>
                 </filter></svg>""",
                 )
-            assertTrue(c.inError, "more kernel values than orderX×orderY must be in-error")
+            assertTrue(actual = c.inError, message = "more kernel values than orderX×orderY must be in-error")
         }
 
     /**
@@ -411,11 +422,11 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="3" kernelMatrix=""/>
                 </filter></svg>""",
                 )
-            assertTrue(c.inError, "empty kernelMatrix must be in-error")
+            assertTrue(actual = c.inError, message = "empty kernelMatrix must be in-error")
         }
 
     /**
@@ -427,11 +438,11 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="3"/>
                 </filter></svg>""",
                 )
-            assertTrue(c.inError, "absent kernelMatrix must be in-error")
+            assertTrue(actual = c.inError, message = "absent kernelMatrix must be in-error")
         }
 
     /**
@@ -444,11 +455,11 @@ class FeConvolveMatrixParseTest {
             // order=3, targetX=3 which equals orderX → out of range
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="3" kernelMatrix="0 0 0  0 1 0  0 0 0" targetX="3"/>
                 </filter></svg>""",
                 )
-            assertTrue(c.inError, "targetX >= orderX must mark the primitive in-error")
+            assertTrue(actual = c.inError, message = "targetX >= orderX must mark the primitive in-error")
         }
 
     /**
@@ -461,22 +472,23 @@ class FeConvolveMatrixParseTest {
         runTest {
             val c =
                 parseSingleConvolve(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feConvolveMatrix order="1" kernelMatrix="1" edgeMode="bogus"/>
                 </filter></svg>""",
                 )
-            assertIs<ConvolveEdgeMode.Duplicate>(c.edgeMode)
-            assertFalse(c.inError, "unknown edgeMode must degrade to Duplicate without in-error")
+            assertIs<ConvolveEdgeMode.Duplicate>(value = c.edgeMode)
+            assertFalse(actual = c.inError, message = "unknown edgeMode must degrade to Duplicate without in-error")
         }
 
     private suspend fun parseSingleConvolve(svg: String): FilterPrimitive.ConvolveMatrix {
-        val result = VektorParser.parse(svg)
+        val result = VektorParser.parse(xml = svg)
         val filter =
             assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
+                value =
+                    result.doc.root.children
+                        .single(),
             )
-        return assertIs<FilterPrimitive.ConvolveMatrix>(filter.primitives.single())
+        return assertIs<FilterPrimitive.ConvolveMatrix>(value = filter.primitives.single())
     }
 }
 

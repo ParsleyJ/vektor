@@ -28,21 +28,27 @@ import kotlin.test.assertTrue
  * any edge, away from antialiasing).
  */
 class ClipRenderTest {
-    private val blue = Style(fill = Paint.Solid(TestColors.BLUE))
+    private val blue = Style(fill = Paint.Solid(color = TestColors.BLUE))
 
     @Test
     fun `rect clipped by a circle keeps only the disc`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     clipPath(id = "c") { circle(cx = 32f, cy = 32f, r = 16f) }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = ClipPathValue.Ref("c")))
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 64f,
+                        height = 64f,
+                        style = blue.copy(clipPath = ClipPathValue.Ref(id = "c")),
+                    )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertBlue(px[32, 32], "disc center")
-        assertWhite(px[8, 32], "left of the disc, inside the rect")
-        assertWhite(px[32, 8], "above the disc, inside the rect")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertBlue(px = px[32, 32], where = "disc center")
+        assertWhite(px = px[8, 32], where = "left of the disc, inside the rect")
+        assertWhite(px = px[32, 8], where = "above the disc, inside the rect")
     }
 
     @Test
@@ -51,17 +57,23 @@ class ClipRenderTest {
         // the clip disc is centered (32,32) with r=16.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
                         circle(cx = 0.5f, cy = 0.5f, r = 0.5f)
                     }
-                    rect(x = 16f, y = 16f, width = 32f, height = 32f, style = blue.copy(clipPath = ClipPathValue.Ref("c")))
+                    rect(
+                        x = 16f,
+                        y = 16f,
+                        width = 32f,
+                        height = 32f,
+                        style = blue.copy(clipPath = ClipPathValue.Ref(id = "c")),
+                    )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertBlue(px[32, 32], "disc center")
-        assertWhite(px[19, 19], "rect corner outside the inscribed disc")
-        assertWhite(px[8, 32], "outside the rect entirely")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertBlue(px = px[32, 32], where = "disc center")
+        assertWhite(px = px[19, 19], where = "rect corner outside the inscribed disc")
+        assertWhite(px = px[8, 32], where = "outside the rect entirely")
     }
 
     /** @covers SVG11.14.3.14 */
@@ -69,18 +81,24 @@ class ClipRenderTest {
     fun `two clip children union`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     clipPath(id = "c") {
                         rect(x = 0f, y = 0f, width = 16f, height = 64f)
                         rect(x = 48f, y = 0f, width = 16f, height = 64f)
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = ClipPathValue.Ref("c")))
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 64f,
+                        height = 64f,
+                        style = blue.copy(clipPath = ClipPathValue.Ref(id = "c")),
+                    )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertBlue(px[8, 32], "left band")
-        assertBlue(px[56, 32], "right band")
-        assertWhite(px[32, 32], "gap between the bands")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertBlue(px = px[8, 32], where = "left band")
+        assertBlue(px = px[56, 32], where = "right band")
+        assertWhite(px = px[32, 32], where = "gap between the bands")
     }
 
     @Test
@@ -89,38 +107,47 @@ class ClipRenderTest {
         // band → visible = disc ∩ band.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     clipPath(id = "band") { rect(x = 0f, y = 24f, width = 64f, height = 16f) }
-                    clipPath(id = "c", style = Style(clipPath = ClipPathValue.Ref("band"))) {
+                    clipPath(id = "c", style = Style(clipPath = ClipPathValue.Ref(id = "band"))) {
                         circle(cx = 32f, cy = 32f, r = 16f)
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = ClipPathValue.Ref("c")))
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 64f,
+                        height = 64f,
+                        style = blue.copy(clipPath = ClipPathValue.Ref(id = "c")),
+                    )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertBlue(px[32, 32], "disc ∩ band center")
-        assertWhite(px[32, 20], "inside the disc, above the band")
-        assertWhite(px[8, 32], "inside the band, outside the disc")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertBlue(px = px[32, 32], where = "disc ∩ band center")
+        assertWhite(px = px[32, 20], where = "inside the disc, above the band")
+        assertWhite(px = px[8, 32], where = "inside the band, outside the disc")
     }
 
     @Test
     fun `clipped group clips all children`() {
-        val red = Style(fill = Paint.Solid(TestColors.RED))
+        val red = Style(fill = Paint.Solid(color = TestColors.RED))
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     clipPath(id = "c") { circle(cx = 32f, cy = 32f, r = 16f) }
-                    g(style = Style(clipPath = ClipPathValue.Ref("c"))) {
+                    g(style = Style(clipPath = ClipPathValue.Ref(id = "c"))) {
                         rect(x = 0f, y = 0f, width = 32f, height = 64f, style = blue)
                         rect(x = 32f, y = 0f, width = 32f, height = 64f, style = red)
                     }
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertBlue(px[26, 32], "left half of the disc (blue child)")
-        assertTrue(px[38, 32].red > 0.8f, "right half of the disc must be the red child; got ${px[38, 32]}")
-        assertWhite(px[8, 32], "left rect outside the disc")
-        assertWhite(px[56, 32], "right rect outside the disc")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertBlue(px = px[26, 32], where = "left half of the disc (blue child)")
+        assertTrue(
+            actual = px[38, 32].red > 0.8f,
+            message = "right half of the disc must be the red child; got ${px[38, 32]}",
+        )
+        assertWhite(px = px[8, 32], where = "left rect outside the disc")
+        assertWhite(px = px[56, 32], where = "right rect outside the disc")
     }
 
     @Test
@@ -129,28 +156,34 @@ class ClipRenderTest {
         // keeps the ring, drops the hole.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     clipPath(id = "ring") {
                         path(style = Style(clipRule = FillRule.EvenOdd)) {
-                            moveTo(8f, 8f)
-                            lineTo(56f, 8f)
-                            lineTo(56f, 56f)
-                            lineTo(8f, 56f)
+                            moveTo(x = 8f, y = 8f)
+                            lineTo(x = 56f, y = 8f)
+                            lineTo(x = 56f, y = 56f)
+                            lineTo(x = 8f, y = 56f)
                             close()
-                            moveTo(24f, 24f)
-                            lineTo(40f, 24f)
-                            lineTo(40f, 40f)
-                            lineTo(24f, 40f)
+                            moveTo(x = 24f, y = 24f)
+                            lineTo(x = 40f, y = 24f)
+                            lineTo(x = 40f, y = 40f)
+                            lineTo(x = 24f, y = 40f)
                             close()
                         }
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = ClipPathValue.Ref("ring")))
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 64f,
+                        height = 64f,
+                        style = blue.copy(clipPath = ClipPathValue.Ref(id = "ring")),
+                    )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertBlue(px[16, 32], "ring band")
-        assertWhite(px[32, 32], "even-odd hole")
-        assertWhite(px[4, 32], "outside the outer ring")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertBlue(px = px[16, 32], where = "ring band")
+        assertWhite(px = px[32, 32], where = "even-odd hole")
+        assertWhite(px = px[4, 32], where = "outside the outer ring")
     }
 
     @Test
@@ -160,7 +193,7 @@ class ClipRenderTest {
         // so the visible part is [16,32]^2 on the page.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     clipPath(id = "corner") { rect(x = 0f, y = 0f, width = 16f, height = 16f) }
                     clipPath(id = "c") {
                         rect(
@@ -168,23 +201,29 @@ class ClipRenderTest {
                             y = 0f,
                             width = 32f,
                             height = 32f,
-                            style = Style(clipPath = ClipPathValue.Ref("corner")),
-                            transform = Affine.translate(16f, 16f),
+                            style = Style(clipPath = ClipPathValue.Ref(id = "corner")),
+                            transform = Affine.translate(tx = 16f, ty = 16f),
                         )
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = ClipPathValue.Ref("c")))
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 64f,
+                        height = 64f,
+                        style = blue.copy(clipPath = ClipPathValue.Ref(id = "c")),
+                    )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertBlue(px[24, 24], "inside the child's chained square, under its translate")
-        assertWhite(px[40, 40], "inside the translated child, outside its chained square")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertBlue(px = px[24, 24], where = "inside the child's chained square, under its translate")
+        assertWhite(px = px[40, 40], where = "inside the translated child, outside its chained square")
     }
 
     private fun assertBlue(
         px: androidx.compose.ui.graphics.Color,
         where: String,
     ) {
-        assertTrue(px.blue > 0.8f && px.red < 0.2f, "$where: expected blue, got $px")
+        assertTrue(actual = px.blue > 0.8f && px.red < 0.2f, message = "$where: expected blue, got $px")
     }
 
     private fun assertWhite(
@@ -192,8 +231,8 @@ class ClipRenderTest {
         where: String,
     ) {
         assertTrue(
-            px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
-            "$where: expected untouched white, got $px",
+            actual = px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
+            message = "$where: expected untouched white, got $px",
         )
     }
 }

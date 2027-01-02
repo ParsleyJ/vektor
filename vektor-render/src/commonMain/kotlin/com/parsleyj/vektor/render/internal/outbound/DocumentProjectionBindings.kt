@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.ProjectionCacheBudget
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.KeptProjection
@@ -55,7 +55,7 @@ internal class InMemoryDocumentProjectionCache(
     private var keptBytes: Long = 0L
 
     init {
-        budget?.register(::oldestUse, ::evictOldest)
+        budget?.register(oldestUse = ::oldestUse, evict = ::evictOldest)
     }
 
     /**
@@ -91,7 +91,7 @@ internal class InMemoryDocumentProjectionCache(
         }
         return locked {
             val entry =
-                touchEntry(key)?.projection?.let {
+                touchEntry(key = key)?.projection?.let {
                     if (!it.dependsOnFonts || it.fontResolver == fontResolver) {
                         it
                     } else {
@@ -120,25 +120,29 @@ internal class InMemoryDocumentProjectionCache(
             locked { missCount++ }
             return
         }
-        val entry = CachedProjection(projection, drawingSizeInBytes(drawn, projection))
+        val entry =
+            CachedProjection(
+                projection = projection,
+                bytes = drawingSizeInBytes(drawn = drawn, projection = projection),
+            )
         locked {
             val before = keptBytes
-            removeEntry(key)
+            removeEntry(key = key)
             if (entry.bytes <= maxBytes) {
                 entry.lastUse = nextUse()
                 map[key] = entry
                 keptBytes += entry.bytes
                 evictEldest()
             }
-            budget?.changed(keptBytes - before)
+            budget?.changed(bytes = keptBytes - before)
         }
     }
 
     private fun <T> locked(action: () -> T): T =
         if (budget == null) {
-            synchronized(lock, action)
+            synchronized(lock = lock, block = action)
         } else {
-            budget.locked(action)
+            budget.locked(action = action)
         }
 
     private fun nextUse(): Long = budget?.nextUse() ?: 0L
@@ -148,8 +152,8 @@ internal class InMemoryDocumentProjectionCache(
     private fun evictOldest(): Boolean {
         val eldest = map.keys.firstOrNull() ?: return false
         val before = keptBytes
-        removeEntry(eldest)
-        budget?.changed(keptBytes - before)
+        removeEntry(key = eldest)
+        budget?.changed(bytes = keptBytes - before)
         return true
     }
 
@@ -166,7 +170,7 @@ internal class InMemoryDocumentProjectionCache(
 
     private fun evictEldest() {
         while (map.size > maxEntries || keptBytes > maxBytes) {
-            removeEntry(map.keys.first())
+            removeEntry(key = map.keys.first())
         }
     }
 

@@ -71,7 +71,7 @@ internal fun readNodeLevelValue(
     sizes: FontSizes,
 ): DeclaredValue {
     val value =
-        if (clearsProperty(raw) && !raw.trim().equals(REVERT_LAYER_KEYWORD, ignoreCase = true)) {
+        if (clearsProperty(raw = raw) && !raw.trim().equals(other = REVERT_LAYER_KEYWORD, ignoreCase = true)) {
             when (property) {
                 TRANSFORM_PROPERTY -> NONE_KEYWORD
                 WIDTH_PROPERTY, HEIGHT_PROPERTY, RX_PROPERTY, RY_PROPERTY -> AUTO_KEYWORD
@@ -81,9 +81,13 @@ internal fun readNodeLevelValue(
             raw
         }
     return if (property == TRANSFORM_PROPERTY) {
-        nodeLevelValue(value, parseCssTransform(value), DeclaredValue::Transform)
+        nodeLevelValue(raw = value, parsed = parseCssTransform(raw = value), valueOf = DeclaredValue::Transform)
     } else {
-        nodeLevelValue(value, coerceGeometryUpdate(property, value, sizes), DeclaredValue::Geometry)
+        nodeLevelValue(
+            raw = value,
+            parsed = coerceGeometryUpdate(property = property, raw = value, sizes = sizes),
+            valueOf = DeclaredValue::Geometry,
+        )
     }
 }
 
@@ -92,7 +96,7 @@ private fun <T> nodeLevelValue(
     parsed: T?,
     valueOf: (T?) -> DeclaredValue,
 ): DeclaredValue =
-    if (parsed == null && !clearsProperty(raw)) {
+    if (parsed == null && !clearsProperty(raw = raw)) {
         DeclaredValue.Unreadable()
     } else {
         valueOf(parsed)
@@ -100,10 +104,10 @@ private fun <T> nodeLevelValue(
 
 /** Parse the value of a CSS `transform`: `none`, or the transform list of the attribute, so without units. */
 private fun parseCssTransform(raw: String): Affine? =
-    if (raw.trim().equals(NONE_KEYWORD, ignoreCase = true)) {
+    if (raw.trim().equals(other = NONE_KEYWORD, ignoreCase = true)) {
         Affine.identity()
     } else {
-        parseSvgTransform(raw.lowercase())
+        parseSvgTransform(raw = raw.lowercase())
     }
 
 /**
@@ -114,15 +118,15 @@ private fun parseCssTransform(raw: String): Affine? =
  */
 private val NUMERIC_GEOMETRY_UPDATES: Map<String, NumericGeometry> =
     mapOf(
-        "x" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::X),
-        "y" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Y),
-        "cx" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::Cx),
-        "cy" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Cy),
-        "r" to NumericGeometry(ViewportAxis.DIAGONAL, GeometryUpdate::R, ::parseSizeInUserUnits),
-        "x1" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::X1),
-        "y1" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Y1),
-        "x2" to NumericGeometry(ViewportAxis.HORIZONTAL, GeometryUpdate::X2),
-        "y2" to NumericGeometry(ViewportAxis.VERTICAL, GeometryUpdate::Y2),
+        "x" to NumericGeometry(axis = ViewportAxis.HORIZONTAL, update = GeometryUpdate::X),
+        "y" to NumericGeometry(axis = ViewportAxis.VERTICAL, update = GeometryUpdate::Y),
+        "cx" to NumericGeometry(axis = ViewportAxis.HORIZONTAL, update = GeometryUpdate::Cx),
+        "cy" to NumericGeometry(axis = ViewportAxis.VERTICAL, update = GeometryUpdate::Cy),
+        "r" to NumericGeometry(axis = ViewportAxis.DIAGONAL, update = GeometryUpdate::R, read = ::parseSizeInUserUnits),
+        "x1" to NumericGeometry(axis = ViewportAxis.HORIZONTAL, update = GeometryUpdate::X1),
+        "y1" to NumericGeometry(axis = ViewportAxis.VERTICAL, update = GeometryUpdate::Y1),
+        "x2" to NumericGeometry(axis = ViewportAxis.HORIZONTAL, update = GeometryUpdate::X2),
+        "y2" to NumericGeometry(axis = ViewportAxis.VERTICAL, update = GeometryUpdate::Y2),
     )
 
 /** A geometry property that is one length: what its percentages measure, the [update] of its value, and how to [read] it. */
@@ -138,7 +142,7 @@ internal fun parseSizeInUserUnits(
     sizes: FontSizes = FontSizes(),
     axis: ViewportAxis = ViewportAxis.DIAGONAL,
 ): Float? =
-    parseLengthInUserUnits(raw, sizes, axis)?.let { size ->
+    parseLengthInUserUnits(raw = raw, sizes = sizes, axis = axis)?.let { size ->
         if (size < 0f) {
             null
         } else {
@@ -153,11 +157,27 @@ private fun coerceGeometryUpdate(
     sizes: FontSizes,
 ): GeometryUpdate? =
     when (property) {
-        WIDTH_PROPERTY -> coerceLengthOrAuto(raw, sizes, ViewportAxis.HORIZONTAL)?.let { GeometryUpdate.Width(it.value) }
-        HEIGHT_PROPERTY -> coerceLengthOrAuto(raw, sizes, ViewportAxis.VERTICAL)?.let { GeometryUpdate.Height(it.value) }
-        "rx" -> coerceLengthOrAuto(raw, sizes, ViewportAxis.HORIZONTAL)?.let { GeometryUpdate.Rx(it.value) }
-        "ry" -> coerceLengthOrAuto(raw, sizes, ViewportAxis.VERTICAL)?.let { GeometryUpdate.Ry(it.value) }
-        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { it.read(raw, sizes, it.axis)?.let(it.update) }
+        WIDTH_PROPERTY ->
+            coerceLengthOrAuto(raw = raw, sizes = sizes, axis = ViewportAxis.HORIZONTAL)?.let {
+                GeometryUpdate.Width(value = it.value)
+            }
+
+        HEIGHT_PROPERTY ->
+            coerceLengthOrAuto(raw = raw, sizes = sizes, axis = ViewportAxis.VERTICAL)?.let {
+                GeometryUpdate.Height(value = it.value)
+            }
+
+        "rx" ->
+            coerceLengthOrAuto(raw = raw, sizes = sizes, axis = ViewportAxis.HORIZONTAL)?.let {
+                GeometryUpdate.Rx(value = it.value)
+            }
+
+        "ry" ->
+            coerceLengthOrAuto(raw = raw, sizes = sizes, axis = ViewportAxis.VERTICAL)?.let {
+                GeometryUpdate.Ry(value = it.value)
+            }
+
+        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { it.read(raw, sizes, it.axis)?.let(block = it.update) }
     }
 
 /**
@@ -175,10 +195,10 @@ private fun coerceLengthOrAuto(
     sizes: FontSizes,
     axis: ViewportAxis,
 ): CoercedLengthOrAuto? =
-    if (raw.trim().equals(AUTO_KEYWORD, ignoreCase = true)) {
-        CoercedLengthOrAuto(null)
+    if (raw.trim().equals(other = AUTO_KEYWORD, ignoreCase = true)) {
+        CoercedLengthOrAuto(value = null)
     } else {
-        parseSizeInUserUnits(raw, sizes, axis)?.let(::CoercedLengthOrAuto)
+        parseSizeInUserUnits(raw = raw, sizes = sizes, axis = axis)?.let(block = ::CoercedLengthOrAuto)
     }
 
 /** The geometry properties that a declaration can set, by element name. */

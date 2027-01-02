@@ -732,7 +732,7 @@ private fun buildInitialStyle(): Style {
     val acc = StyleAccumulator()
     for (row in presentationProps) {
         if (row.seededInInitial) {
-            writeInitialRow(row, acc)
+            writeInitialRow(row = row, acc = acc)
         }
     }
     return acc.toStyle()

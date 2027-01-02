@@ -18,12 +18,12 @@ class VektorNestedSvgParserTest {
     @Test
     fun `markup the parser accepts comes back parsed`() =
         runTest {
-            val adapter = VektorNestedSvgParser { text -> VektorParser.parse(text).doc }
+            val adapter = VektorNestedSvgParser { text -> VektorParser.parse(xml = text).doc }
 
-            val parse = adapter.parse("""<svg xmlns="http://www.w3.org/2000/svg" width="3" height="4"/>""")
+            val parse = adapter.parse(text = """<svg xmlns="http://www.w3.org/2000/svg" width="3" height="4"/>""")
 
-            val doc = assertIs<NestedParse.Parsed>(parse).doc
-            assertEquals(3f, doc.root.width?.value)
+            val doc = assertIs<NestedParse.Parsed>(value = parse).doc
+            assertEquals(expected = 3f, actual = doc.root.width?.value)
         }
 
     @Test
@@ -31,7 +31,7 @@ class VektorNestedSvgParserTest {
         runTest {
             val adapter = VektorNestedSvgParser { text -> throw IllegalArgumentException("cannot parse $text") }
 
-            assertSame(NestedParse.Unparseable, adapter.parse("<svg garbage"))
+            assertSame(expected = NestedParse.Unparseable, actual = adapter.parse(text = "<svg garbage"))
         }
 
     @Test
@@ -41,15 +41,15 @@ class VektorNestedSvgParserTest {
             val parses = mutableListOf<NestedParse>()
             val caller =
                 launch(start = CoroutineStart.UNDISPATCHED) {
-                    parses += adapter.parse("<svg/>")
+                    parses += adapter.parse(text = "<svg/>")
                     yield()
-                    parses += adapter.parse("<svg/>")
+                    parses += adapter.parse(text = "<svg/>")
                 }
 
             caller.cancel()
             caller.join()
 
-            assertTrue(caller.isCancelled)
-            assertEquals(listOf<NestedParse>(NestedParse.Unparseable), parses)
+            assertTrue(actual = caller.isCancelled)
+            assertEquals(expected = listOf<NestedParse>(element = NestedParse.Unparseable), actual = parses)
         }
 }

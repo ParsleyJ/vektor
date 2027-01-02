@@ -50,14 +50,25 @@ internal class MaskRenderer(
             } else {
                 1f
             }
-        withCompositingLayer(opacity, region ?: UNBOUNDED, container.blendMode, isolated = false) {
+        withCompositingLayer(
+            opacity = opacity,
+            bounds = region ?: UNBOUNDED,
+            blendMode = container.blendMode,
+            isolated = false,
+        ) {
             val parentMatrix = drawContext.canvas.deviceMatrix()
             renderWithMask(
                 scope = this,
                 region = region,
                 maskType = mask.maskType,
                 drawMaskContent = {
-                    drawMaskNodes(this, mask, session, parentMatrix, ambientScale)
+                    drawMaskNodes(
+                        scope = this,
+                        mask = mask,
+                        session = session,
+                        parentMatrix = parentMatrix,
+                        ambientScale = ambientScale,
+                    )
                 },
                 drawMaskedContent =
                     if (!effectLayersChangeCoordinates() && session.samplingAdjustment == null) {
@@ -70,7 +81,11 @@ internal class MaskRenderer(
                                 if (session.samplingAdjustment == null) {
                                     drawMasked()
                                 } else {
-                                    withLayerSampling(session, parentMatrix, drawMasked)
+                                    withLayerSampling(
+                                        session = session,
+                                        parentMatrix = parentMatrix,
+                                        block = drawMasked,
+                                    )
                                 }
                             } finally {
                                 session.masked = previousMasked
@@ -89,7 +104,7 @@ internal class MaskRenderer(
         ambientScale: Float,
     ) {
         session.withShadersSuppressedAndNoCutoff {
-            scope.withLayerSampling(session, parentMatrix) {
+            scope.withLayerSampling(session = session, parentMatrix = parentMatrix) {
                 for (maskChild in mask.content) {
                     drawNode(this, maskChild, session, ambientScale)
                 }
@@ -129,8 +144,8 @@ internal inline fun DrawScope.withGroupAlpha(
         else -> {
             val canvas = drawContext.canvas
             canvas.saveLayer(
-                bounds.toComposeRect(),
-                ComposePaint().apply { alpha = opacity },
+                bounds = bounds.toComposeRect(),
+                paint = ComposePaint().apply { alpha = opacity },
             )
             try {
                 block()
@@ -175,11 +190,12 @@ internal inline fun DrawScope.withCompositingLayer(
             val composeBlend = blendMode.toComposeBlendMode()
             val canvas = drawContext.canvas
             canvas.saveLayer(
-                bounds.toComposeRect(),
-                ComposePaint().apply {
-                    alpha = opacity
-                    this.blendMode = composeBlend
-                },
+                bounds = bounds.toComposeRect(),
+                paint =
+                    ComposePaint().apply {
+                        alpha = opacity
+                        this.blendMode = composeBlend
+                    },
             )
             try {
                 block()
@@ -202,7 +218,7 @@ internal inline fun DrawScope.withLayerSampling(
         block()
         return
     }
-    val linear = Affine(matrix.a, matrix.b, matrix.c, matrix.d, 0f, 0f)
+    val linear = Affine(a = matrix.a, b = matrix.b, c = matrix.c, d = matrix.d, e = 0f, f = 0f)
     val inverse =
         try {
             linear.inverse()
@@ -210,7 +226,8 @@ internal inline fun DrawScope.withLayerSampling(
             null
         }
     if (inverse != null) {
-        val parent = Affine(parentMatrix.a, parentMatrix.b, parentMatrix.c, parentMatrix.d, 0f, 0f)
+        val parent =
+            Affine(a = parentMatrix.a, b = parentMatrix.b, c = parentMatrix.c, d = parentMatrix.d, e = 0f, f = 0f)
         session.samplingAdjustment = previous * parent * inverse
     }
     try {

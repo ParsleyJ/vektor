@@ -27,18 +27,19 @@ class TrefParseTest {
     @Test
     fun `tref inside text parses to a Tref run with the href captured`() =
         runTest {
-            val result = VektorParser.parse("""<svg><text><tref xlink:href="#t"/></text></svg>""")
+            val result = VektorParser.parse(xml = """<svg><text><tref xlink:href="#t"/></text></svg>""")
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             val run =
                 assertIs<SvgTextRun.Tref>(
-                    t.runs.single(),
-                    "expected a single Tref run; got ${t.runs}",
+                    value = t.runs.single(),
+                    message = "expected a single Tref run; got ${t.runs}",
                 )
-            assertEquals("t", run.href, "leading '#' must be stripped from href")
+            assertEquals(expected = "t", actual = run.href, message = "leading '#' must be stripped from href")
         }
 
     // -------------------------------------------------------------------------
@@ -54,24 +55,25 @@ class TrefParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text><tref x="33" dx="2" fill="black" xlink:href="#t"/></text></svg>""",
+                    xml = """<svg><text><tref x="33" dx="2" fill="black" xlink:href="#t"/></text></svg>""",
                 )
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             val run =
                 assertIs<SvgTextRun.Tref>(
-                    t.runs.single(),
-                    "expected a single Tref run; got ${t.runs}",
+                    value = t.runs.single(),
+                    message = "expected a single Tref run; got ${t.runs}",
                 )
-            assertEquals(33f, run.x, "x attribute must be parsed")
-            assertEquals(2f, run.dx, "dx attribute must be parsed")
+            assertEquals(expected = 33f, actual = run.x, message = "x attribute must be parsed")
+            assertEquals(expected = 2f, actual = run.dx, message = "dx attribute must be parsed")
             // fill="black" → Paint.Solid with the black colour; any non-null,
             // non-None paint value confirms the attribute landed.
             val fill = run.style.fill
-            assertIs<Paint.Solid>(fill, "fill='black' must produce a Paint.Solid on the tref style")
+            assertIs<Paint.Solid>(value = fill, message = "fill='black' must produce a Paint.Solid on the tref style")
         }
 
     // -------------------------------------------------------------------------
@@ -85,18 +87,19 @@ class TrefParseTest {
     @Test
     fun `tref with href attribute without xlink prefix is read`() =
         runTest {
-            val result = VektorParser.parse("""<svg><text><tref href="#t"/></text></svg>""")
+            val result = VektorParser.parse(xml = """<svg><text><tref href="#t"/></text></svg>""")
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             val run =
                 assertIs<SvgTextRun.Tref>(
-                    t.runs.single(),
-                    "expected a single Tref run from plain href; got ${t.runs}",
+                    value = t.runs.single(),
+                    message = "expected a single Tref run from plain href; got ${t.runs}",
                 )
-            assertEquals("t", run.href, "plain href must work without xlink prefix")
+            assertEquals(expected = "t", actual = run.href, message = "plain href must work without xlink prefix")
         }
 
     // -------------------------------------------------------------------------
@@ -113,21 +116,22 @@ class TrefParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text><tref xlink:href="#t"><title>x</title></tref></text></svg>""",
+                    xml = """<svg><text><tref xlink:href="#t"><title>x</title></tref></text></svg>""",
                 )
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             assertEquals(
-                1,
-                t.runs.size,
-                "exactly one run (the Tref itself); child <title> must not leak into runs",
+                expected = 1,
+                actual = t.runs.size,
+                message = "exactly one run (the Tref itself); child <title> must not leak into runs",
             )
             assertIs<SvgTextRun.Tref>(
-                t.runs.single(),
-                "the single run must be a Tref; got ${t.runs}",
+                value = t.runs.single(),
+                message = "the single run must be a Tref; got ${t.runs}",
             )
         }
 }

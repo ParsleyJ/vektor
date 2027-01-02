@@ -34,78 +34,95 @@ class PatternUnitsResolutionTest {
         // Expected: transform == translate(10,20) * scale(40,30).
         val doc =
             docWithPattern(
-                width = Length(0.25f, LengthUnit.USER),
-                height = Length(0.25f, LengthUnit.USER),
+                width = Length(value = 0.25f, unit = LengthUnit.USER),
+                height = Length(value = 0.25f, unit = LengthUnit.USER),
                 // patternUnits null → defaults to objectBoundingBox
             )
-        val bounds = Rect(10f, 20f, 40f, 30f)
-        val paint = resolvePat(doc, bounds = bounds).paint
+        val bounds = Rect(x = 10f, y = 20f, width = 40f, height = 30f)
+        val paint = resolvePat(doc = doc, bounds = bounds).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "FAILS at scaffold: resolvePattern stub returns None.",
+                value = paint,
+                message = "FAILS at scaffold: resolvePattern stub returns None.",
             )
-        val expectedCtm = Affine.translate(bounds.x, bounds.y) * Affine.scale(bounds.width, bounds.height)
+        val expectedCtm =
+            Affine.translate(tx = bounds.x, ty = bounds.y) * Affine.scale(sx = bounds.width, sy = bounds.height)
         assertEquals(
-            expectedCtm,
-            pattern.transform,
-            "OBB: transform must be translate(bx,by)*scale(bw,bh). " +
-                "FAILS at scaffold: resolvePattern stub returns None.",
+            expected = expectedCtm,
+            actual = pattern.transform,
+            message =
+                "OBB: transform must be translate(bx,by)*scale(bw,bh). " +
+                    "FAILS at scaffold: resolvePattern stub returns None.",
         )
     }
 
     @Test
     fun `patternUnits objectBoundingBox - tileRect carries fraction values`() {
-        val bounds = Rect(10f, 20f, 40f, 30f)
+        val bounds = Rect(x = 10f, y = 20f, width = 40f, height = 30f)
         val doc =
             docWithPattern(
-                width = Length(0.5f, LengthUnit.USER),
-                height = Length(0.25f, LengthUnit.USER),
+                width = Length(value = 0.5f, unit = LengthUnit.USER),
+                height = Length(value = 0.25f, unit = LengthUnit.USER),
             )
-        val paint = resolvePat(doc, bounds = bounds).paint
+        val paint = resolvePat(doc = doc, bounds = bounds).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "FAILS at scaffold: resolvePattern stub returns None.",
+                value = paint,
+                message = "FAILS at scaffold: resolvePattern stub returns None.",
             )
-        assertEquals(0.5f, pattern.tileRect.width, "OBB tileRect.width must be 0.5 fraction")
-        assertEquals(0.25f, pattern.tileRect.height, "OBB tileRect.height must be 0.25 fraction")
+        assertEquals(
+            expected = 0.5f,
+            actual = pattern.tileRect.width,
+            message = "OBB tileRect.width must be 0.5 fraction",
+        )
+        assertEquals(
+            expected = 0.25f,
+            actual = pattern.tileRect.height,
+            message = "OBB tileRect.height must be 0.25 fraction",
+        )
     }
 
     @Test
     fun `patternTransform applies in user space after the bounding box map`() {
-        val translate = Affine.translate(5f, 0f)
+        val translate = Affine.translate(tx = 5f, ty = 0f)
         val doc =
             docWithPattern(
-                width = Length(0.25f, LengthUnit.USER),
-                height = Length(0.25f, LengthUnit.USER),
+                width = Length(value = 0.25f, unit = LengthUnit.USER),
+                height = Length(value = 0.25f, unit = LengthUnit.USER),
                 patternTransform = translate,
             )
-        val pattern = assertIs<ResolvedPaint.Pattern>(resolvePat(doc, bounds = Rect(10f, 20f, 40f, 30f)).paint)
-        assertEquals(translate * Affine.translate(10f, 20f) * Affine.scale(40f, 30f), pattern.transform)
+        val pattern =
+            assertIs<ResolvedPaint.Pattern>(
+                value = resolvePat(doc = doc, bounds = Rect(x = 10f, y = 20f, width = 40f, height = 30f)).paint,
+            )
+        assertEquals(
+            expected = translate * Affine.translate(tx = 10f, ty = 20f) * Affine.scale(sx = 40f, sy = 30f),
+            actual = pattern.transform,
+        )
     }
 
     @Test
     fun `patternUnits userSpaceOnUse - transform is just patternTransform`() {
-        val translate = Affine.translate(3f, 7f)
+        val translate = Affine.translate(tx = 3f, ty = 7f)
         val doc =
             docWithPattern(
-                width = Length(20f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 20f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
                 patternUnits = PatternUnits.USER_SPACE_ON_USE,
                 patternTransform = translate,
             )
-        val paint = resolvePat(doc).paint
+        val paint = resolvePat(doc = doc).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "FAILS at scaffold: resolvePattern stub returns None.",
+                value = paint,
+                message = "FAILS at scaffold: resolvePattern stub returns None.",
             )
         assertEquals(
-            translate,
-            pattern.transform,
-            "userSpaceOnUse: transform must equal patternTransform alone. " +
-                "FAILS at scaffold: resolvePattern stub returns None.",
+            expected = translate,
+            actual = pattern.transform,
+            message =
+                "userSpaceOnUse: transform must equal patternTransform alone. " +
+                    "FAILS at scaffold: resolvePattern stub returns None.",
         )
     }
 
@@ -117,29 +134,29 @@ class PatternUnitsResolutionTest {
     fun `patternContentUnits objectBoundingBox scales tile child coords into bbox`() {
         // Tile child: rect (0,0,1,1) in OBB → maps to the full 40×30 host bbox.
         val tileChild = Build.rect(x = 0f, y = 0f, width = 1f, height = 1f)
-        val bounds = Rect(10f, 20f, 40f, 30f)
+        val bounds = Rect(x = 10f, y = 20f, width = 40f, height = 30f)
         val doc =
             docWithPattern(
-                width = Length(1f, LengthUnit.USER),
-                height = Length(1f, LengthUnit.USER),
+                width = Length(value = 1f, unit = LengthUnit.USER),
+                height = Length(value = 1f, unit = LengthUnit.USER),
                 patternContentUnits = PatternContentUnits.OBJECT_BOUNDING_BOX,
-                tileChildren = listOf(tileChild),
+                tileChildren = listOf(element = tileChild),
             )
-        val paint = resolvePat(doc, bounds = bounds).paint
+        val paint = resolvePat(doc = doc, bounds = bounds).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "FAILS at scaffold: resolvePattern stub returns None.",
+                value = paint,
+                message = "FAILS at scaffold: resolvePattern stub returns None.",
             )
-        val tilePath = asPathLike(pattern.tile.single())
-        val mappedBounds = tilePath.ctm.apply(tilePath.localBounds)
+        val tilePath = asPathLike(node = pattern.tile.single())
+        val mappedBounds = tilePath.ctm.apply(r = tilePath.localBounds)
         assertTrue(
-            mappedBounds.width >= 39f,
-            "OBB contentUnits: mapped width must approach bbox.w (40).",
+            actual = mappedBounds.width >= 39f,
+            message = "OBB contentUnits: mapped width must approach bbox.w (40).",
         )
         assertTrue(
-            mappedBounds.height >= 29f,
-            "OBB contentUnits: mapped height must approach bbox.h (30).",
+            actual = mappedBounds.height >= 29f,
+            message = "OBB contentUnits: mapped height must approach bbox.h (30).",
         )
     }
 
@@ -151,8 +168,8 @@ class PatternUnitsResolutionTest {
     fun `a scaling patternTransform scales the tile children in every unit combination`() {
         // A quarter of the 40x30 host box, in fractions or in user units. The
         // child covers the tile, and the scaled tile is 20x15.
-        val fractions = Rect(0f, 0f, 0.25f, 0.25f)
-        val userUnits = Rect(0f, 0f, 10f, 7.5f)
+        val fractions = Rect(x = 0f, y = 0f, width = 0.25f, height = 0.25f)
+        val userUnits = Rect(x = 0f, y = 0f, width = 10f, height = 7.5f)
         for (units in PatternUnits.entries) {
             val tile =
                 when (units) {
@@ -167,19 +184,22 @@ class PatternUnitsResolutionTest {
                     }
                 val doc =
                     docWithPattern(
-                        width = Length(tile.width, LengthUnit.USER),
-                        height = Length(tile.height, LengthUnit.USER),
+                        width = Length(value = tile.width, unit = LengthUnit.USER),
+                        height = Length(value = tile.height, unit = LengthUnit.USER),
                         patternUnits = units,
                         patternContentUnits = contentUnits,
-                        patternTransform = Affine.scale(2f, 2f),
-                        tileChildren = listOf(Build.rect(0f, 0f, content.width, content.height)),
+                        patternTransform = Affine.scale(sx = 2f, sy = 2f),
+                        tileChildren =
+                            listOf(
+                                element = Build.rect(x = 0f, y = 0f, width = content.width, height = content.height),
+                            ),
                     )
-                val pattern = assertIs<ResolvedPaint.Pattern>(resolvePat(doc).paint)
-                val child = asPathLike(pattern.tile.single())
+                val pattern = assertIs<ResolvedPaint.Pattern>(value = resolvePat(doc = doc).paint)
+                val child = asPathLike(node = pattern.tile.single())
                 assertEquals(
-                    Rect(0f, 0f, 20f, 15f),
-                    child.ctm.apply(child.localBounds),
-                    "patternUnits=$units, patternContentUnits=$contentUnits",
+                    expected = Rect(x = 0f, y = 0f, width = 20f, height = 15f),
+                    actual = child.ctm.apply(r = child.localBounds),
+                    message = "patternUnits=$units, patternContentUnits=$contentUnits",
                 )
             }
         }

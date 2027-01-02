@@ -46,16 +46,16 @@ class DebugOverlayDrawTest {
     fun fast_path_overlay_mounts_without_throwing() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp).testTag("vektor")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "vektor")) {
                     Vektor(
                         document = noSlotDoc(),
-                        modifier = Modifier.size(100.dp),
+                        modifier = Modifier.size(size = 100.dp),
                         debug = DebugOverlay(bounds = true, ids = true, slots = true),
                     )
                 }
             }
             waitForIdle()
-            onNodeWithTag("vektor").assertExists()
+            onNodeWithTag(testTag = "vektor").assertExists()
         }
 
     /**
@@ -67,18 +67,18 @@ class DebugOverlayDrawTest {
     fun slot_path_overlay_mounts_without_throwing() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp).testTag("vektor")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "vektor")) {
                     Vektor(
                         document = slotDoc(),
-                        modifier = Modifier.size(100.dp),
+                        modifier = Modifier.size(size = 100.dp),
                         debug = DebugOverlay(bounds = true, ids = true, slots = true),
                     ) {
-                        Slot(key = "slot1", placement = SlotPlacement.Element("slot1")) {}
+                        Slot(key = "slot1", placement = SlotPlacement.Element(id = "slot1")) {}
                     }
                 }
             }
             waitForIdle()
-            onNodeWithTag("vektor").assertExists()
+            onNodeWithTag(testTag = "vektor").assertExists()
         }
 
     /**
@@ -87,7 +87,7 @@ class DebugOverlayDrawTest {
      */
     private fun noSlotDoc(): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 circle(cx = 25f, cy = 25f, r = 15f, id = "circleA")
                 circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
             }
@@ -101,7 +101,7 @@ class DebugOverlayDrawTest {
      */
     private fun slotDoc(): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 rect(x = 10f, y = 10f, width = 40f, height = 40f, id = "slot1")
                 circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
             }

@@ -54,7 +54,7 @@ class PointerDispatchTest {
         runComposeUiTest {
             val events = mutableListOf<SvgPointerEvent>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         document = oneRectDoc(),
                         modifier = Modifier.fillMaxSize(),
@@ -63,21 +63,30 @@ class PointerDispatchTest {
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput {
-                down(Offset(width * 0.4f, height * 0.5f))
-                moveTo(Offset(width * 0.9f, height * 0.9f))
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                down(position = Offset(x = width * 0.4f, y = height * 0.5f))
+                moveTo(position = Offset(x = width * 0.9f, y = height * 0.9f))
                 up()
             }
             waitForIdle()
 
             val down = events.first { it.kind == SvgPointerKind.Down }
-            val hit = down.hit.let(::assertNotNull)
-            assertTrue(abs(down.position.x - 40f) < 1f && abs(down.position.y - 50f) < 1f, "down at ${down.position}")
+            val hit = down.hit.let(block = ::assertNotNull)
+            assertTrue(
+                actual = abs(x = down.position.x - 40f) < 1f && abs(x = down.position.y - 50f) < 1f,
+                message = "down at ${down.position}",
+            )
             val moves = events.filter { it.kind == SvgPointerKind.Move }
-            assertTrue(moves.isNotEmpty(), "a drag must report moves; got $events")
-            moves.forEach { assertEquals(hit, it.hit, "a captured drag keeps its node: $it") }
-            assertEquals(SvgPointerKind.Up, events.last().kind)
-            assertEquals(hit, events.last().hit)
+            assertTrue(actual = moves.isNotEmpty(), message = "a drag must report moves; got $events")
+            moves.forEach {
+                assertEquals(
+                    expected = hit,
+                    actual = it.hit,
+                    message = "a captured drag keeps its node: $it",
+                )
+            }
+            assertEquals(expected = SvgPointerKind.Up, actual = events.last().kind)
+            assertEquals(expected = hit, actual = events.last().hit)
         }
 
     // A press over empty space hits nothing, so the Down carries a null hit.
@@ -86,7 +95,7 @@ class PointerDispatchTest {
         runComposeUiTest {
             val events = mutableListOf<SvgPointerEvent>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         document = oneRectDoc(),
                         modifier = Modifier.fillMaxSize(),
@@ -95,13 +104,13 @@ class PointerDispatchTest {
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput {
-                click(Offset(width * 0.9f, height * 0.9f))
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                click(position = Offset(x = width * 0.9f, y = height * 0.9f))
             }
             waitForIdle()
 
             val down = events.first { it.kind == SvgPointerKind.Down }
-            assertNull(down.hit, "an empty-space press must report no hit: $down")
+            assertNull(actual = down.hit, message = "an empty-space press must report no hit: $down")
         }
 
     // A callback swapped to null mid-life removes the pointer input: later gestures report nothing.
@@ -109,9 +118,9 @@ class PointerDispatchTest {
     fun `swapping the callback to null stops all pointer events`() =
         runComposeUiTest {
             val events = mutableListOf<SvgPointerEvent>()
-            var callback by mutableStateOf<((SvgPointerEvent) -> Unit)?>({ events += it })
+            var callback by mutableStateOf<((SvgPointerEvent) -> Unit)?>(value = { events += it })
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         document = oneRectDoc(),
                         modifier = Modifier.fillMaxSize(),
@@ -120,16 +129,34 @@ class PointerDispatchTest {
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput { click(Offset(width * 0.4f, height * 0.5f)) }
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                click(
+                    position =
+                        Offset(
+                            x = width * 0.4f,
+                            y =
+                                height * 0.5f,
+                        ),
+                )
+            }
             waitForIdle()
             val delivered = events.size
-            assertTrue(delivered > 0, "the callback must receive events before the swap")
+            assertTrue(actual = delivered > 0, message = "the callback must receive events before the swap")
 
             runOnIdle { callback = null }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput { click(Offset(width * 0.4f, height * 0.5f)) }
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                click(
+                    position =
+                        Offset(
+                            x = width * 0.4f,
+                            y =
+                                height * 0.5f,
+                        ),
+                )
+            }
             waitForIdle()
-            assertEquals(delivered, events.size, "a null callback must receive nothing")
+            assertEquals(expected = delivered, actual = events.size, message = "a null callback must receive nothing")
         }
 
     // The callback is read live: a swapped non-null callback gets every later event, the old one none.
@@ -138,9 +165,9 @@ class PointerDispatchTest {
         runComposeUiTest {
             val first = mutableListOf<SvgPointerEvent>()
             val second = mutableListOf<SvgPointerEvent>()
-            var callback by mutableStateOf<((SvgPointerEvent) -> Unit)?>({ first += it })
+            var callback by mutableStateOf<((SvgPointerEvent) -> Unit)?>(value = { first += it })
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         document = oneRectDoc(),
                         modifier = Modifier.fillMaxSize(),
@@ -151,10 +178,19 @@ class PointerDispatchTest {
             waitForIdle()
             runOnIdle { callback = { second += it } }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput { click(Offset(width * 0.4f, height * 0.5f)) }
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                click(
+                    position =
+                        Offset(
+                            x = width * 0.4f,
+                            y =
+                                height * 0.5f,
+                        ),
+                )
+            }
             waitForIdle()
-            assertTrue(first.isEmpty(), "the replaced callback must receive nothing; got $first")
-            assertTrue(second.isNotEmpty(), "the swapped-in callback must receive the events")
+            assertTrue(actual = first.isEmpty(), message = "the replaced callback must receive nothing; got $first")
+            assertTrue(actual = second.isNotEmpty(), message = "the swapped-in callback must receive the events")
         }
 
     // Two pointers pressed at once each keep the node they went down on, independently.
@@ -164,7 +200,7 @@ class PointerDispatchTest {
             val events = mutableListOf<SvgPointerEvent>()
             val doc =
                 Build.document {
-                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                    svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                         rect(x = 0f, y = 0f, width = 20f, height = 20f)
                         rect(x = 60f, y = 60f, width = 20f, height = 20f)
                     }
@@ -172,7 +208,7 @@ class PointerDispatchTest {
             val leftNode = doc.root.children[0].nodeId
             val rightNode = doc.root.children[1].nodeId
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         document = doc,
                         modifier = Modifier.fillMaxSize(),
@@ -181,13 +217,13 @@ class PointerDispatchTest {
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput {
-                down(1, Offset(width * 0.1f, height * 0.1f))
-                down(2, Offset(width * 0.7f, height * 0.7f))
-                moveTo(1, Offset(width * 0.9f, height * 0.9f))
-                moveTo(2, Offset(width * 0.5f, height * 0.5f))
-                up(1)
-                up(2)
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                down(pointerId = 1, position = Offset(x = width * 0.1f, y = height * 0.1f))
+                down(pointerId = 2, position = Offset(x = width * 0.7f, y = height * 0.7f))
+                moveTo(pointerId = 1, position = Offset(x = width * 0.9f, y = height * 0.9f))
+                moveTo(pointerId = 2, position = Offset(x = width * 0.5f, y = height * 0.5f))
+                up(pointerId = 1)
+                up(pointerId = 2)
             }
             waitForIdle()
 
@@ -195,9 +231,24 @@ class PointerDispatchTest {
             val pointerIds = events.filter { it.kind == SvgPointerKind.Down }.map { it.pointerId }
             val firstMoves = events.filter { it.pointerId == pointerIds[0] && it.kind == SvgPointerKind.Move }
             val secondMoves = events.filter { it.pointerId == pointerIds[1] && it.kind == SvgPointerKind.Move }
-            assertTrue(firstMoves.isNotEmpty() && secondMoves.isNotEmpty(), "both pointers must move; got $events")
-            firstMoves.forEach { assertEquals(leftNode, it.hit, "pointer 1 keeps its node: $it") }
-            secondMoves.forEach { assertEquals(rightNode, it.hit, "pointer 2 keeps its node: $it") }
+            assertTrue(
+                actual = firstMoves.isNotEmpty() && secondMoves.isNotEmpty(),
+                message = "both pointers must move; got $events",
+            )
+            firstMoves.forEach {
+                assertEquals(
+                    expected = leftNode,
+                    actual = it.hit,
+                    message = "pointer 1 keeps its node: $it",
+                )
+            }
+            secondMoves.forEach {
+                assertEquals(
+                    expected = rightNode,
+                    actual = it.hit,
+                    message = "pointer 2 keeps its node: $it",
+                )
+            }
         }
 
     // Pins the padding claim (ADR-0033): the pointer input sits after the caller's padding, so a tap at the
@@ -207,19 +258,31 @@ class PointerDispatchTest {
         runComposeUiTest {
             val events = mutableListOf<SvgPointerEvent>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         document = oneRectDoc(),
-                        modifier = Modifier.padding(10.dp).fillMaxSize(),
+                        modifier = Modifier.padding(all = 10.dp).fillMaxSize(),
                         onPointerEvent = { events += it },
                     )
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput { click(Offset(width * 0.1f, height * 0.1f)) }
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                click(
+                    position =
+                        Offset(
+                            x = width * 0.1f,
+                            y =
+                                height * 0.1f,
+                        ),
+                )
+            }
             waitForIdle()
             val down = events.first { it.kind == SvgPointerKind.Down }
-            assertTrue(abs(down.position.x) < 1f && abs(down.position.y) < 1f, "position was ${down.position}")
+            assertTrue(
+                actual = abs(x = down.position.x) < 1f && abs(x = down.position.y) < 1f,
+                message = "position was ${down.position}",
+            )
         }
 
     // A drag that starts over empty space hits nothing, so the canvas consumes nothing and the draggable
@@ -230,25 +293,29 @@ class PointerDispatchTest {
             var dragged = 0f
             setContent {
                 Box(
-                    Modifier
-                        .size(100.dp)
-                        .testTag("canvas")
-                        .draggable(
-                            state = rememberDraggableState { delta -> dragged += delta },
-                            orientation = Orientation.Horizontal,
-                        ),
+                    modifier =
+                        Modifier
+                            .size(size = 100.dp)
+                            .testTag(tag = "canvas")
+                            .draggable(
+                                state = rememberDraggableState { delta -> dragged += delta },
+                                orientation = Orientation.Horizontal,
+                            ),
                 ) {
                     Vektor(document = oneRectDoc(), modifier = Modifier.fillMaxSize(), onPointerEvent = { })
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput {
-                down(Offset(width * 0.9f, height * 0.9f))
-                moveBy(Offset(-width * 0.5f, 0f))
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                down(position = Offset(x = width * 0.9f, y = height * 0.9f))
+                moveBy(delta = Offset(x = -width * 0.5f, y = 0f))
                 up()
             }
             waitForIdle()
-            assertTrue(dragged < 0f, "the parent must still receive a drag over empty space; got $dragged")
+            assertTrue(
+                actual = dragged < 0f,
+                message = "the parent must still receive a drag over empty space; got $dragged",
+            )
         }
 
     // The same for a wheel scroll over empty space: the scrollable parent still receives it.
@@ -258,30 +325,34 @@ class PointerDispatchTest {
             var scrolled = 0f
             setContent {
                 Box(
-                    Modifier
-                        .size(100.dp)
-                        .testTag("canvas")
-                        .scrollable(
-                            state =
-                                rememberScrollableState { delta ->
-                                    scrolled += delta
-                                    delta
-                                },
-                            orientation = Orientation.Vertical,
-                        ),
+                    modifier =
+                        Modifier
+                            .size(size = 100.dp)
+                            .testTag(tag = "canvas")
+                            .scrollable(
+                                state =
+                                    rememberScrollableState { delta ->
+                                        scrolled += delta
+                                        delta
+                                    },
+                                orientation = Orientation.Vertical,
+                            ),
                 ) {
                     Vektor(document = oneRectDoc(), modifier = Modifier.fillMaxSize(), onPointerEvent = { })
                 }
             }
             waitForIdle()
-            onNodeWithTag("canvas").performMouseInput {
-                moveTo(Offset(width * 0.9f, height * 0.9f))
-                scroll(SCROLL_STEPS)
+            onNodeWithTag(testTag = "canvas").performMouseInput {
+                moveTo(position = Offset(x = width * 0.9f, y = height * 0.9f))
+                scroll(delta = SCROLL_STEPS)
             }
             // On single-threaded web targets the synchronous waitForIdle() never yields to the event
             // loop, so a pending wheel scroll cannot settle and it times out; awaitIdle() suspends instead.
             awaitIdle()
-            assertTrue(scrolled != 0f, "the parent must still receive a scroll over empty space; got $scrolled")
+            assertTrue(
+                actual = scrolled != 0f,
+                message = "the parent must still receive a scroll over empty space; got $scrolled",
+            )
         }
 
     // The document swaps to a new viewBox and a press follows at once. Whether or not the prepared tree
@@ -291,9 +362,9 @@ class PointerDispatchTest {
     fun `an event carries the viewBox its position was mapped through after the document changes`() =
         runComposeUiTest {
             val events = mutableListOf<SvgPointerEvent>()
-            var document by mutableStateOf(oneRectDoc())
+            var document by mutableStateOf(value = oneRectDoc())
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         document = document,
                         modifier = Modifier.fillMaxSize(),
@@ -304,26 +375,45 @@ class PointerDispatchTest {
             waitForIdle()
             runOnIdle { document = zoomedDoc() }
             waitForIdle()
-            onNodeWithTag("canvas").performTouchInput { click(Offset(width * 0.4f, height * 0.5f)) }
+            onNodeWithTag(testTag = "canvas").performTouchInput {
+                click(
+                    position =
+                        Offset(
+                            x = width * 0.4f,
+                            y =
+                                height * 0.5f,
+                        ),
+                )
+            }
             waitForIdle()
 
             val down = events.first { it.kind == SvgPointerKind.Down }
             val view = down.viewBox
-            assertEquals(Rect(0f, 0f, 50f, 50f), view, "the press must be mapped through the new viewBox")
-            assertTrue(abs(down.position.x - (view.x + 0.4f * view.width)) < 0.5f, "x of ${down.position} in $view")
-            assertTrue(abs(down.position.y - (view.y + 0.5f * view.height)) < 0.5f, "y of ${down.position} in $view")
+            assertEquals(
+                expected = Rect(x = 0f, y = 0f, width = 50f, height = 50f),
+                actual = view,
+                message = "the press must be mapped through the new viewBox",
+            )
+            assertTrue(
+                actual = abs(x = down.position.x - (view.x + 0.4f * view.width)) < 0.5f,
+                message = "x of ${down.position} in $view",
+            )
+            assertTrue(
+                actual = abs(x = down.position.y - (view.y + 0.5f * view.height)) < 0.5f,
+                message = "y of ${down.position} in $view",
+            )
         }
 
     private fun oneRectDoc(): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 rect(x = 20f, y = 30f, width = 40f, height = 40f)
             }
         }
 
     private fun zoomedDoc(): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 50f, 50f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 50f, height = 50f)) {
                 rect(x = 10f, y = 15f, width = 20f, height = 20f)
             }
         }

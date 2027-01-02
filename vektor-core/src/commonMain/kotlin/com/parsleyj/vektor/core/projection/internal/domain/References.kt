@@ -46,18 +46,30 @@ internal data class Reference(
  */
 internal fun Style.references(vertices: Int): List<Reference> =
     buildList {
-        clipPathId(clipPath)?.let { add(Reference(ReferenceKind.CLIP_PATH, it)) }
-        maskId(mask)?.let { add(Reference(ReferenceKind.MASK, it)) }
-        filterId(filter)?.let { add(Reference(ReferenceKind.FILTER, it)) }
+        clipPathId(value = clipPath)?.let { add(element = Reference(kind = ReferenceKind.CLIP_PATH, id = it)) }
+        maskId(value = mask)?.let { add(element = Reference(kind = ReferenceKind.MASK, id = it)) }
+        filterId(value = filter)?.let { add(element = Reference(kind = ReferenceKind.FILTER, id = it)) }
         if (vertices == 0) {
-            serverId(viewportFill)?.let { add(Reference(ReferenceKind.VIEWPORT_FILL, it)) }
+            serverId(
+                paint = viewportFill,
+            )?.let { add(element = Reference(kind = ReferenceKind.VIEWPORT_FILL, id = it)) }
         } else {
-            addAll(paintReferences())
-            markerStart?.ifEmpty { null }?.let { add(Reference(ReferenceKind.MARKER_START, it)) }
-            markerEnd?.ifEmpty { null }?.let { add(Reference(ReferenceKind.MARKER_END, it)) }
+            addAll(elements = paintReferences())
+            markerStart?.ifEmpty { null }?.let { add(element = Reference(kind = ReferenceKind.MARKER_START, id = it)) }
+            markerEnd?.ifEmpty { null }?.let { add(element = Reference(kind = ReferenceKind.MARKER_END, id = it)) }
         }
         if (vertices > END_VERTICES) {
-            markerMid?.ifEmpty { null }?.let { add(Reference(ReferenceKind.MARKER_MID, it, vertices - END_VERTICES)) }
+            markerMid?.ifEmpty { null }?.let {
+                add(
+                    element =
+                        Reference(
+                            kind = ReferenceKind.MARKER_MID,
+                            id = it,
+                            times =
+                                vertices - END_VERTICES,
+                        ),
+                )
+            }
         }
     }
 
@@ -67,9 +79,9 @@ internal fun Style.without(kind: ReferenceKind): Style =
         ReferenceKind.CLIP_PATH -> copy(clipPath = null)
         ReferenceKind.MASK -> copy(mask = null)
         ReferenceKind.FILTER -> copy(filter = null)
-        ReferenceKind.FILL -> copy(fill = fallbackOf(fill))
-        ReferenceKind.STROKE -> copy(stroke = fallbackOf(stroke))
-        ReferenceKind.VIEWPORT_FILL -> copy(viewportFill = fallbackOf(viewportFill))
+        ReferenceKind.FILL -> copy(fill = fallbackOf(paint = fill))
+        ReferenceKind.STROKE -> copy(stroke = fallbackOf(paint = stroke))
+        ReferenceKind.VIEWPORT_FILL -> copy(viewportFill = fallbackOf(paint = viewportFill))
         ReferenceKind.MARKER_START -> copy(markerStart = null)
         ReferenceKind.MARKER_MID -> copy(markerMid = null)
         ReferenceKind.MARKER_END -> copy(markerEnd = null)

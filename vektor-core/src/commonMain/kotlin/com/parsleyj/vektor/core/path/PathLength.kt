@@ -43,8 +43,8 @@ public fun PathData.pointAtLength(t: Float): Point {
     if (total <= 0f) {
         return sentinel
     }
-    val target = t.coerceIn(0f, 1f) * total
-    return flat.pointAt(target, sentinel)
+    val target = t.coerceIn(minimumValue = 0f, maximumValue = 1f) * total
+    return flat.pointAt(target = target, fallback = sentinel)
 }
 
 /**
@@ -84,10 +84,10 @@ public fun PathData.tangentAtLength(t: Float): Point {
     val total = flat.total
     val sentinel = flat.startPointOrOrigin()
     if (total <= 0f) {
-        return Point(1f, 0f)
+        return Point(x = 1f, y = 0f)
     }
-    val target = t.coerceIn(0f, 1f) * total
-    return flat.frameAt(target, sentinel).tangent
+    val target = t.coerceIn(minimumValue = 0f, maximumValue = 1f) * total
+    return flat.frameAt(target = target, fallback = sentinel).tangent
 }
 
 /**
@@ -106,8 +106,8 @@ public fun PathData.frameAtLength(t: Float): PathFrame {
     val total = flat.total
     val sentinel = flat.startPointOrOrigin()
     if (total <= 0f) {
-        return PathFrame(sentinel, Point(1f, 0f))
+        return PathFrame(point = sentinel, tangent = Point(x = 1f, y = 0f))
     }
-    val target = t.coerceIn(0f, 1f) * total
-    return flat.frameAt(target, sentinel)
+    val target = t.coerceIn(minimumValue = 0f, maximumValue = 1f) * total
+    return flat.frameAt(target = target, fallback = sentinel)
 }

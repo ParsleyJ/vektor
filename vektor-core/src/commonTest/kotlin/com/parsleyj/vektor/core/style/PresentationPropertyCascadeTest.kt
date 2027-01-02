@@ -37,45 +37,50 @@ class PresentationPropertyCascadeTest {
 
     @Test
     fun `every row - an unset child resolves per the row's own inherited flag`() {
-        assertEquals(54, presentationProps.size, "table must be populated before this test is meaningful")
+        assertEquals(
+            expected = 54,
+            actual = presentationProps.size,
+            message = "table must be populated before this test is meaningful",
+        )
 
         val genericRows = presentationProps.filter { it.cssName !in MERGE_SPECIAL_CSS_NAMES }
         assertEquals(
-            49,
-            genericRows.size,
-            "5 rows (${MERGE_SPECIAL_CSS_NAMES.sorted()}) are documented cascade-merge specials " +
-                "and are exempt from the generic inherit-or-initial rule asserted here",
+            expected = 49,
+            actual = genericRows.size,
+            message =
+                "5 rows (${MERGE_SPECIAL_CSS_NAMES.sorted()}) are documented cascade-merge specials " +
+                    "and are exempt from the generic inherit-or-initial rule asserted here",
         )
 
         for (row in genericRows) {
             val value =
                 PresentationPropertyFixtures.valuesByCssName[row.cssName]
-                    ?: error("no fixture value registered for row '${row.cssName}'")
+                    ?: error(message = "no fixture value registered for row '${row.cssName}'")
 
             val parentAcc = StyleAccumulator()
-            PresentationPropertyFixtures.writeRowValue(row, parentAcc, value)
+            PresentationPropertyFixtures.writeRowValue(row = row, acc = parentAcc, value = value)
             val parentStyle = parentAcc.toStyle()
 
             val doc =
                 svgDoc(style = parentStyle) {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
-            val out = cascade(doc, NoopIssueSink)
-            val childStyle = stylable(out.root.children.single()).style
+            val out = cascade(doc = doc, onIssue = NoopIssueSink)
+            val childStyle = stylable(node = out.root.children.single()).style
             // The lines of a text also know the paints of the parent.
             val resolvedOwn = row.get(childStyle).let { (it as? TextDecoration)?.copy() ?: it }
 
             if (row.inherited) {
                 assertEquals(
-                    value,
-                    resolvedOwn,
-                    "row '${row.cssName}' is inherited: an unset child must pick up the parent's value",
+                    expected = value,
+                    actual = resolvedOwn,
+                    message = "row '${row.cssName}' is inherited: an unset child must pick up the parent's value",
                 )
             } else {
                 assertEquals(
-                    null,
-                    resolvedOwn,
-                    "row '${row.cssName}' is NOT inherited: an unset child must stay unset, not pull the parent's value",
+                    expected = null,
+                    actual = resolvedOwn,
+                    message = "row '${row.cssName}' is NOT inherited: an unset child must stay unset, not pull the parent's value",
                 )
             }
         }
@@ -83,24 +88,28 @@ class PresentationPropertyCascadeTest {
 
     @Test
     fun `Style INITIAL equals exactly the table's seeded-row reconstruction`() {
-        assertEquals(54, presentationProps.size, "table must be populated before this reconstruction is meaningful")
         assertEquals(
-            SEEDED_CSS_NAMES,
-            presentationProps.filter { it.seededInInitial }.map { it.cssName }.toSet(),
-            "the seeded set must stay exactly the 21 ADR-0008 rows",
+            expected = 54,
+            actual = presentationProps.size,
+            message = "table must be populated before this reconstruction is meaningful",
+        )
+        assertEquals(
+            expected = SEEDED_CSS_NAMES,
+            actual = presentationProps.filter { it.seededInInitial }.map { it.cssName }.toSet(),
+            message = "the seeded set must stay exactly the 21 ADR-0008 rows",
         )
 
         val acc = StyleAccumulator()
         for (row in presentationProps) {
             if (row.seededInInitial) {
-                PresentationPropertyFixtures.writeRowValue(row, acc, row.resolvedDefault)
+                PresentationPropertyFixtures.writeRowValue(row = row, acc = acc, value = row.resolvedDefault)
             }
         }
 
         assertEquals(
-            Style.INITIAL,
-            acc.toStyle(),
-            "Style.INITIAL must equal exactly the table's seeded-row reconstruction (same 21 fields, same values)",
+            expected = Style.INITIAL,
+            actual = acc.toStyle(),
+            message = "Style.INITIAL must equal exactly the table's seeded-row reconstruction (same 21 fields, same values)",
         )
     }
 
@@ -108,11 +117,15 @@ class PresentationPropertyCascadeTest {
 
     @Test
     fun `exactly 21 rows are seeded into INITIAL`() {
-        assertEquals(54, presentationProps.size, "table must be populated before this count is meaningful")
         assertEquals(
-            21,
-            presentationProps.count { it.seededInInitial },
-            "Style.INITIAL seeds 21 fields (ADR-0008); the table's flags must match that exactly",
+            expected = 54,
+            actual = presentationProps.size,
+            message = "table must be populated before this count is meaningful",
+        )
+        assertEquals(
+            expected = 21,
+            actual = presentationProps.count { it.seededInInitial },
+            message = "Style.INITIAL seeds 21 fields (ADR-0008); the table's flags must match that exactly",
         )
     }
 
@@ -124,9 +137,9 @@ class PresentationPropertyCascadeTest {
             svgDoc(style = Style(writingMode = WritingMode.VERTICAL_RL)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(WritingMode.VERTICAL_RL, child.style.resolved().writingMode)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
+        assertEquals(expected = WritingMode.VERTICAL_RL, actual = child.style.resolved().writingMode)
     }
 
     @Test
@@ -135,9 +148,9 @@ class PresentationPropertyCascadeTest {
             svgDoc(style = Style(dominantBaseline = DominantBaseline.HANGING)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(DominantBaseline.HANGING, child.style.resolved().dominantBaseline)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
+        assertEquals(expected = DominantBaseline.HANGING, actual = child.style.resolved().dominantBaseline)
     }
 
     // ---- Named coverage for the six previously-untested fields ------------
@@ -148,9 +161,9 @@ class PresentationPropertyCascadeTest {
             svgDoc(style = Style(alignmentBaseline = AlignmentBaseline.MIDDLE)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(AlignmentBaseline.BASELINE, child.style.resolved().alignmentBaseline)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
+        assertEquals(expected = AlignmentBaseline.BASELINE, actual = child.style.resolved().alignmentBaseline)
     }
 
     @Test
@@ -159,9 +172,9 @@ class PresentationPropertyCascadeTest {
             svgDoc(style = Style(vectorEffect = VectorEffect.NonScalingStroke)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(VectorEffect.None, child.style.resolved().vectorEffect)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
+        assertEquals(expected = VectorEffect.None, actual = child.style.resolved().vectorEffect)
     }
 
     @Test
@@ -170,9 +183,9 @@ class PresentationPropertyCascadeTest {
             svgDoc(style = Style(viewportFill = PresentationPropertyFixtures.viewportFill)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(null, child.style.resolved().viewportFill)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
+        assertEquals(expected = null, actual = child.style.resolved().viewportFill)
     }
 
     @Test
@@ -181,9 +194,9 @@ class PresentationPropertyCascadeTest {
             svgDoc(style = Style(viewportFillOpacity = 0.4f)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(1f, child.style.resolved().viewportFillOpacity)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
+        assertEquals(expected = 1f, actual = child.style.resolved().viewportFillOpacity)
     }
 
     /** Narrow to [SvgStylable] without a cast, per the sealed-hierarchy house rule. */
@@ -200,7 +213,7 @@ class PresentationPropertyCascadeTest {
             is SvgPattern,
             is SvgSolidColor,
             is SvgView,
-            -> fail("expected a stylable node, got ${node::class.simpleName}")
+            -> fail(message = "expected a stylable node, got ${node::class.simpleName}")
         }
 
     private companion object {

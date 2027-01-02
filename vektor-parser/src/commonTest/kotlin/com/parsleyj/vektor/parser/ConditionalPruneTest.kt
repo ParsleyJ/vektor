@@ -46,12 +46,13 @@ class ConditionalPruneTest {
     @Test
     fun `thousands of failing siblings leave an empty drawing`() =
         runTest {
-            val failing = """<rect width="1" height="1" systemLanguage="xx"/>""".repeat(MANY_FAILING)
-            val result = parseWith("<svg>$failing</svg>")
-            assertTrue(result.issues.isEmpty())
+            val failing = """<rect width="1" height="1" systemLanguage="xx"/>""".repeat(n = MANY_FAILING)
+            val result = parseWith(xml = "<svg>$failing</svg>")
+            assertTrue(actual = result.issues.isEmpty())
             assertTrue(
-                result.doc.root.children
-                    .isEmpty(),
+                actual =
+                    result.doc.root.children
+                        .isEmpty(),
             )
         }
 
@@ -61,7 +62,10 @@ class ConditionalPruneTest {
      */
     @Test
     fun `the number of failing siblings does not change how often the tree is indexed`() {
-        assertEquals(readsOfKeptGroup(failing = FEW_FAILING), readsOfKeptGroup(failing = SOME_FAILING))
+        assertEquals(
+            expected = readsOfKeptGroup(failing = FEW_FAILING),
+            actual = readsOfKeptGroup(failing = SOME_FAILING),
+        )
     }
 
     /** A removed element that a `<use>` references is gone like any other. */
@@ -87,25 +91,28 @@ class ConditionalPruneTest {
         runTest {
             val result =
                 parseWith(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<rect id="ru" x="0" y="0" width="5" height="5" systemLanguage="ru-RU"/>""" +
-                        """<rect id="en" x="10" y="0" width="10" height="10" systemLanguage="en-US"/>""" +
-                        """</svg>""",
-                    systemLanguages = listOf("en"),
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<rect id="ru" x="0" y="0" width="5" height="5" systemLanguage="ru-RU"/>""" +
+                            """<rect id="en" x="10" y="0" width="10" height="10" systemLanguage="en-US"/>""" +
+                            """</svg>""",
+                    systemLanguages = listOf(element = "en"),
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "The ru-RU rect must be pruned; only the en-US rect must survive. " +
-                    "RED: prune is inert so both survive.",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message =
+                    "The ru-RU rect must be pruned; only the en-US rect must survive. " +
+                        "RED: prune is inert so both survive.",
             )
             val survivor =
                 assertIs<SvgRect>(
-                    result.doc.root.children
-                        .single(),
-                    "The survivor must be an SvgRect",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "The survivor must be an SvgRect",
                 )
-            assertEquals("en", survivor.id, "The surviving rect must be the en-US one.")
+            assertEquals(expected = "en", actual = survivor.id, message = "The surviving rect must be the en-US one.")
         }
 
     /**
@@ -123,29 +130,31 @@ class ConditionalPruneTest {
         runTest {
             val result =
                 parseWith(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<defs id="ru-defs" systemLanguage="ru-RU">""" +
-                        """<rect id="g1" x="0" y="0" width="5" height="5"/>""" +
-                        """</defs>""" +
-                        """<rect id="body" x="0" y="0" width="10" height="10"/>""" +
-                        """</svg>""",
-                    systemLanguages = listOf("en"),
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<defs id="ru-defs" systemLanguage="ru-RU">""" +
+                            """<rect id="g1" x="0" y="0" width="5" height="5"/>""" +
+                            """</defs>""" +
+                            """<rect id="body" x="0" y="0" width="10" height="10"/>""" +
+                            """</svg>""",
+                    systemLanguages = listOf(element = "en"),
                 )
             // The defs node must SURVIVE — it is a definitional/immune node.
             val defsCount =
                 result.doc.root.children
                     .count { it is SvgDefs }
             assertEquals(
-                1,
-                defsCount,
-                "The defs element with systemLanguage='ru-RU' must SURVIVE: definitional " +
-                    "nodes are immune to outside-switch conditional pruning (resvg oracle).",
+                expected = 1,
+                actual = defsCount,
+                message =
+                    "The defs element with systemLanguage='ru-RU' must SURVIVE: definitional " +
+                        "nodes are immune to outside-switch conditional pruning (resvg oracle).",
             )
             // Both the defs and the body rect must be present.
             assertEquals(
-                2,
-                result.doc.root.children.size,
-                "Both the defs and the body rect must remain; only renderable nodes are pruned.",
+                expected = 2,
+                actual = result.doc.root.children.size,
+                message = "Both the defs and the body rect must remain; only renderable nodes are pruned.",
             )
         }
 
@@ -164,16 +173,18 @@ class ConditionalPruneTest {
         runTest {
             val result =
                 parseWith(
-                    """<svg viewBox="0 0 100 100" systemLanguage="ru-RU">""" +
-                        """<rect id="child" x="0" y="0" width="10" height="10" fill="green"/>""" +
-                        """</svg>""",
-                    systemLanguages = listOf("en"),
+                    xml =
+                        """<svg viewBox="0 0 100 100" systemLanguage="ru-RU">""" +
+                            """<rect id="child" x="0" y="0" width="10" height="10" fill="green"/>""" +
+                            """</svg>""",
+                    systemLanguages = listOf(element = "en"),
                 )
             assertEquals(
-                0,
-                result.doc.root.children.size,
-                "A root <svg> with failing systemLanguage must yield an empty document " +
-                    "(blank canvas, no surviving children) — matching the resvg oracle.",
+                expected = 0,
+                actual = result.doc.root.children.size,
+                message =
+                    "A root <svg> with failing systemLanguage must yield an empty document " +
+                        "(blank canvas, no surviving children) — matching the resvg oracle.",
             )
         }
 
@@ -197,16 +208,17 @@ class ConditionalPruneTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<defs>""" +
-                        """<rect id="x" x="5" y="5" width="20" height="20"/>""" +
-                        """</defs>""" +
-                        """<switch>""" +
-                        """<use href="#x" """ +
-                        """requiredExtensions="http://example.com/ext"/>""" +
-                        """<use id="good-use" href="#x"/>""" +
-                        """</switch>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<defs>""" +
+                            """<rect id="x" x="5" y="5" width="20" height="20"/>""" +
+                            """</defs>""" +
+                            """<switch>""" +
+                            """<use href="#x" """ +
+                            """requiredExtensions="http://example.com/ext"/>""" +
+                            """<use id="good-use" href="#x"/>""" +
+                            """</switch>""" +
+                            """</svg>""",
                 )
 
             // PARSE phase: the switch group (SvgG) must contain exactly ONE use after prune.
@@ -215,31 +227,39 @@ class ConditionalPruneTest {
                 result.doc.root.children
                     .filterIsInstance<SvgG>()
                     .firstOrNull()
-                    .let(::assertNotNull)
+                    .let(block = ::assertNotNull)
             assertEquals(
-                1,
-                switchGroup.children.size,
-                "Switch collapse must leave only the plain <use> (no requiredExtensions). " +
-                    "RED: prune is inert so both survive at scaffold.",
+                expected = 1,
+                actual = switchGroup.children.size,
+                message =
+                    "Switch collapse must leave only the plain <use> (no requiredExtensions). " +
+                        "RED: prune is inert so both survive at scaffold.",
             )
-            val useNode = assertIs<SvgUse>(switchGroup.children.single(), "surviving child must be SvgUse")
-            assertEquals("x", useNode.href, "The use must reference '#x'.")
+            val useNode =
+                assertIs<SvgUse>(value = switchGroup.children.single(), message = "surviving child must be SvgUse")
+            assertEquals(expected = "x", actual = useNode.href, message = "The use must reference '#x'.")
 
             // PROJECTION phase: renderTree must expand the use.
-            val tree = VektorPipeline.renderTree(result.doc)
+            val tree = VektorPipeline.renderTree(document = result.doc)
             // The SVG root is the first (and normally only) Container in the top-level list.
             val svgRoot =
-                tree.filterIsInstance<Container>().firstOrNull().let(::assertNotNull)
+                tree.filterIsInstance<Container>().firstOrNull().let(block = ::assertNotNull)
             // After switch collapse + use expansion, the svgRoot must have at least one child
             // Container that wraps the inlined rect geometry — NOT a raw SvgUse renderable.
             val switchContainer =
                 svgRoot.children.firstOrNull().let { it ->
-                    assertNotNull(it, "projected switch group must have at least one child after expansion")
-                    assertIs<Container>(it, "the expanded use must project to a Container wrapping the inlined content")
+                    assertNotNull(
+                        actual = it,
+                        message = "projected switch group must have at least one child after expansion",
+                    )
+                    assertIs<Container>(
+                        value = it,
+                        message = "the expanded use must project to a Container wrapping the inlined content",
+                    )
                 }
             assertTrue(
-                switchContainer.children.isNotEmpty(),
-                "The expanded use container must have geometry children.",
+                actual = switchContainer.children.isNotEmpty(),
+                message = "The expanded use container must have geometry children.",
             )
         }
 
@@ -261,71 +281,81 @@ class ConditionalPruneTest {
         runTest {
             val result =
                 parseWith(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<text x="10" y="20">""" +
-                        """<tspan systemLanguage="ru-RU">Russian text</tspan>""" +
-                        """<tspan systemLanguage="en">English text</tspan>""" +
-                        """</text>""" +
-                        """</svg>""",
-                    systemLanguages = listOf("en"),
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<text x="10" y="20">""" +
+                            """<tspan systemLanguage="ru-RU">Russian text</tspan>""" +
+                            """<tspan systemLanguage="en">English text</tspan>""" +
+                            """</text>""" +
+                            """</svg>""",
+                    systemLanguages = listOf(element = "en"),
                 )
             // The <text> must survive and carry both tspan runs (deferred, not pruned).
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "The <text> element must survive.",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "The <text> element must survive.",
             )
             val textNode =
                 assertIs<com.parsleyj.vektor.core.model.SvgText>(
-                    result.doc.root.children
-                        .single(),
-                    "The single child must be SvgText.",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "The single child must be SvgText.",
                 )
             // Both runs must be present — tspan conditional processing is deferred.
             assertEquals(
-                2,
-                textNode.runs.size,
-                "Both tspan runs must survive (tspan prune is deferred; this is intentional). " +
-                    "GREEN-AT-SCAFFOLD: regression guard for the deferral contract.",
+                expected = 2,
+                actual = textNode.runs.size,
+                message =
+                    "Both tspan runs must survive (tspan prune is deferred; this is intentional). " +
+                        "GREEN-AT-SCAFFOLD: regression guard for the deferral contract.",
             )
         }
 }
 
 private fun assertKeptInOrder(failingInGroup: Int) =
     runTest {
-        val failing = """<rect systemLanguage="xx"/>""".repeat(failingInGroup)
+        val failing = """<rect systemLanguage="xx"/>""".repeat(n = failingInGroup)
         val doc =
             parseWith(
-                """<svg><rect id="a"/><rect id="gone" systemLanguage="xx"/>""" +
-                    """<g id="b">$failing<rect id="b1"/><g systemLanguage="xx"><rect/></g>""" +
-                    """<g id="b2"><rect id="b21"/><rect systemLanguage="xx"/></g><rect id="b3"/></g>""" +
-                    """<rect systemLanguage="xx"/><use id="c" href="#gone"/>""" +
-                    """<switch id="d"><rect systemLanguage="xx"/><rect id="d1"/><rect/></switch></svg>""",
+                xml =
+                    """<svg><rect id="a"/><rect id="gone" systemLanguage="xx"/>""" +
+                        """<g id="b">$failing<rect id="b1"/><g systemLanguage="xx"><rect/></g>""" +
+                        """<g id="b2"><rect id="b21"/><rect systemLanguage="xx"/></g><rect id="b3"/></g>""" +
+                        """<rect systemLanguage="xx"/><use id="c" href="#gone"/>""" +
+                        """<switch id="d"><rect systemLanguage="xx"/><rect id="d1"/><rect/></switch></svg>""",
             ).doc
-        assertEquals(listOf("a", "b", "c", "d"), doc.siblingIdsOf("a"))
-        assertEquals(listOf("b1", "b2", "b3"), doc.siblingIdsOf("b1"))
-        assertEquals(listOf("b21"), doc.siblingIdsOf("b21"))
-        assertEquals(listOf("d1"), doc.siblingIdsOf("d1"))
+        assertEquals(expected = listOf("a", "b", "c", "d"), actual = doc.siblingIdsOf(svgId = "a"))
+        assertEquals(expected = listOf("b1", "b2", "b3"), actual = doc.siblingIdsOf(svgId = "b1"))
+        assertEquals(expected = listOf(element = "b21"), actual = doc.siblingIdsOf(svgId = "b21"))
+        assertEquals(expected = listOf(element = "d1"), actual = doc.siblingIdsOf(svgId = "d1"))
     }
 
 private fun readsOfKeptGroup(failing: Int): Int {
     val probe = CountingChildren()
-    val rejected = List(failing) { Build.rect(0f, 0f, 1f, 1f) }
+    val rejected = List(size = failing) { Build.rect(x = 0f, y = 0f, width = 1f, height = 1f) }
     val children = rejected + Build.g(children = probe)
-    val conditions = ConditionalProcessing(null, null, persistentListOf("xx"))
+    val conditions =
+        ConditionalProcessing(
+            requiredFeatures = null,
+            requiredExtensions = null,
+            systemLanguage = persistentListOf("xx"),
+        )
     val result =
         applyConditionalProcessing(
             conditionalAttrs = rejected.associate { it.nodeId to conditions },
             switchGroups = emptySet(),
-            systemLanguages = listOf("en"),
+            systemLanguages = listOf(element = "en"),
             root = Build.svg(viewBox = null, children = children.toPersistentList()),
         )
-    assertEquals<List<SvgNode>>(children.drop(failing), result.children)
+    assertEquals<List<SvgNode>>(expected = children.drop(n = failing), actual = result.children)
     return probe.reads
 }
 
 private class CountingChildren(
-    private val children: ImmutableList<SvgNode> = persistentListOf(Build.rect(0f, 0f, 1f, 1f)),
+    private val children: ImmutableList<SvgNode> =
+        persistentListOf(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f)),
 ) : ImmutableList<SvgNode> by children {
     var reads: Int = 0
         private set
@@ -338,7 +368,7 @@ private class CountingChildren(
 
 /** The ids of all children of the parent of [svgId], itself included. */
 private fun SvgDocument.siblingIdsOf(svgId: String): List<String?> {
-    val node = getElementById(svgId).let(::assertNotNull)
-    val parent = parentOf(node.nodeId).let(::assertNotNull)
+    val node = getElementById(svgId = svgId).let(block = ::assertNotNull)
+    val parent = parentOf(nodeId = node.nodeId).let(block = ::assertNotNull)
     return parent.children.map { it.id }
 }

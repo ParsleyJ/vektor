@@ -55,14 +55,14 @@ class RememberSvgPainterCompositionTest {
         runComposeUiTest {
             val doc =
                 Build.document {
-                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                    svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                         circle(cx = 50f, cy = 50f, r = 20f)
                     }
                 }
 
             setContent {
                 Image(
-                    painter = rememberSvgPainter(doc),
+                    painter = rememberSvgPainter(document = doc),
                     contentDescription = null,
                 )
             }
@@ -71,51 +71,67 @@ class RememberSvgPainterCompositionTest {
         }
 
     @Test
-    fun `loading a document does not compose the caller of the painter again`() = assertCompositionsWith(DOT, 1)
+    fun `loading a document does not compose the caller of the painter again`() =
+        assertCompositionsWith(document = DOT, expected = 1)
 
     @Test
     fun `loading an embedded picture composes the caller once more because its fonts count from then on`() =
-        assertCompositionsWith(embedding(RED_SVG), 2)
+        assertCompositionsWith(document = embedding(href = RED_SVG), expected = 2)
 
     @Test
     fun `the painter keeps its size and shows an image once it is loaded`() =
         runComposeUiTest {
-            val document = embedding(RED_SVG)
+            val document = embedding(href = RED_SVG)
             val gate = CompletableDeferred<Unit>()
             val resolver =
                 AssetResolver { href ->
                     gate.await()
-                    DataUriAssetResolver().resolve(href)
+                    DataUriAssetResolver().resolve(href = href)
                 }
             var size = Size.Unspecified
             setContent {
-                val painter = rememberSvgPainter(document, assetResolver = resolver)
+                val painter = rememberSvgPainter(document = document, assetResolver = resolver)
                 size = painter.intrinsicSize
-                Image(painter, contentDescription = null, modifier = Modifier.testTag(PICTURE).background(Color.White))
+                Image(
+                    painter = painter,
+                    contentDescription = null,
+                    modifier = Modifier.testTag(tag = PICTURE).background(color = Color.White),
+                )
             }
             waitForIdle()
-            assertEquals(Size(SIDE, SIDE), size)
-            assertEquals(Color.White, centre())
+            assertEquals(expected = Size(width = SIDE, height = SIDE), actual = size)
+            assertEquals(expected = Color.White, actual = centre())
 
-            gate.complete(Unit)
+            gate.complete(value = Unit)
             waitForIdle()
-            assertEquals(Size(SIDE, SIDE), size)
-            assertEquals(Color.Red, centre())
+            assertEquals(expected = Size(width = SIDE, height = SIDE), actual = size)
+            assertEquals(expected = Color.Red, actual = centre())
         }
 
     @Test
     fun `a document of another size is laid out in its own size`() =
         runComposeUiTest {
-            val document = mutableStateOf(DOT)
+            val document = mutableStateOf(value = DOT)
             setContent {
-                Image(rememberSvgPainter(document.value), contentDescription = null, modifier = Modifier.testTag(PICTURE))
+                Image(
+                    painter = rememberSvgPainter(document = document.value),
+                    contentDescription = null,
+                    modifier = Modifier.testTag(tag = PICTURE),
+                )
             }
             waitForIdle()
-            assertEquals(SIDE.toInt(), onNodeWithTag(PICTURE).fetchSemanticsNode().size.width)
+            assertEquals(
+                expected = SIDE.toInt(),
+                actual = onNodeWithTag(testTag = PICTURE).fetchSemanticsNode().size.width,
+            )
 
-            document.value = Build.document { svg(viewBox = Rect(0f, 0f, 2f * SIDE, SIDE)) { } }
+            document.value =
+                Build.document { svg(viewBox = Rect(x = 0f, y = 0f, width = 2f * SIDE, height = SIDE)) { } }
             waitForIdle()
-            assertEquals(2 * SIDE.toInt(), onNodeWithTag(PICTURE).fetchSemanticsNode().size.width)
+            assertEquals(
+                expected = 2 * SIDE.toInt(),
+                actual = onNodeWithTag(testTag = PICTURE).fetchSemanticsNode().size.width,
+            )
         }
 }
 
@@ -139,16 +155,16 @@ private fun assertCompositionsWith(
     setContent {
         compositions++
         val painter =
-            rememberSvgPainter(document, assetResolver = DataUriAssetResolver(), fontResolver = NoFonts())
-        Image(painter, contentDescription = null)
+            rememberSvgPainter(document = document, assetResolver = DataUriAssetResolver(), fontResolver = NoFonts())
+        Image(painter = painter, contentDescription = null)
     }
-    repeat(FRAMES) { mainClock.advanceTimeByFrame() }
-    assertEquals(expected, compositions)
+    repeat(times = FRAMES) { mainClock.advanceTimeByFrame() }
+    assertEquals(expected = expected, actual = compositions)
 }
 
 @OptIn(ExperimentalTestApi::class)
 private fun ComposeUiTest.centre(): Color {
-    val pixels = onNodeWithTag(PICTURE).captureToImage().toPixelMap()
+    val pixels = onNodeWithTag(testTag = PICTURE).captureToImage().toPixelMap()
     return pixels[pixels.width / 2, pixels.height / 2]
 }
 
@@ -164,10 +180,12 @@ private const val RED_SVG =
 
 private val DOT: SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, SIDE, SIDE)) { circle(cx = 5f, cy = 5f, r = 2f) }
+        svg(viewBox = Rect(x = 0f, y = 0f, width = SIDE, height = SIDE)) { circle(cx = 5f, cy = 5f, r = 2f) }
     }
 
 private fun embedding(href: String): SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, SIDE, SIDE)) { image(href = href, width = SIDE, height = SIDE) }
+        svg(
+            viewBox = Rect(x = 0f, y = 0f, width = SIDE, height = SIDE),
+        ) { image(href = href, width = SIDE, height = SIDE) }
     }

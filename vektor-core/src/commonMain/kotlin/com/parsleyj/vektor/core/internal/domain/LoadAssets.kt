@@ -63,11 +63,11 @@ internal class LoadAssets {
         val images = mutableListOf<PendingImage>()
         val patterns = mutableListOf<SvgPattern>()
         val filters = mutableListOf<SvgFilter>()
-        doc.walk { node -> collectAssetNode(node, images, patterns, filters) }
-        val loads = ImageLoads(source, codec)
-        val withImages = resolveImages(doc, images, loads, onIssue)
-        val withTiles = resolvePatternTiles(withImages, patterns, loads, onIssue)
-        return resolveFilterImages(withTiles, filters, loads, onIssue)
+        doc.walk { node -> collectAssetNode(node = node, images = images, patterns = patterns, filters = filters) }
+        val loads = ImageLoads(source = source, codec = codec)
+        val withImages = resolveImages(doc = doc, images = images, loads = loads, onIssue = onIssue)
+        val withTiles = resolvePatternTiles(doc = withImages, patterns = patterns, loads = loads, onIssue = onIssue)
+        return resolveFilterImages(doc = withTiles, filters = filters, loads = loads, onIssue = onIssue)
     }
 }
 
@@ -91,7 +91,7 @@ private fun collectAssetNode(
     when (node) {
         is SvgImage -> {
             when (val ref = node.href) {
-                is ImageRef.Unresolved -> images += PendingImage(node.nodeId, ref.href)
+                is ImageRef.Unresolved -> images += PendingImage(nodeId = node.nodeId, href = ref.href)
                 is ImageRef.Resolved -> Unit
             }
         }
@@ -102,7 +102,7 @@ private fun collectAssetNode(
 
         // Fragment (#id) feImage hrefs resolve at projection, not here.
         is SvgFilter -> {
-            if (node.primitives.any(::isRasterFeImage)) {
+            if (node.primitives.any(predicate = ::isRasterFeImage)) {
                 filters += node
             }
         }
@@ -126,7 +126,7 @@ private fun isRasterFeImage(primitive: FilterPrimitive): Boolean =
     primitive is FilterPrimitive.Image &&
         primitive.image is ImageRef.Unresolved &&
         primitive.href.isNotEmpty() &&
-        !primitive.href.startsWith(FRAGMENT_PREFIX)
+        !primitive.href.startsWith(prefix = FRAGMENT_PREFIX)
 
 /**
  * Resolve the document's own `<image>` nodes in [images] order, writing
@@ -142,14 +142,26 @@ private suspend fun resolveImages(
     for (entry in images) {
         val href = entry.href
         val decoded =
-            loads.resolve(href) { problem ->
-                onIssue(SvgIssue(Severity.Warning, "image href '${href.issueValue()}' $problem; leaving unresolved", null))
+            loads.resolve(href = href) { problem ->
+                onIssue(
+                    SvgIssue(
+                        severity = Severity.Warning,
+                        message = "image href '${href.issueValue()}' $problem; leaving unresolved",
+                        source = null,
+                    ),
+                )
             } ?: continue
         out =
             out.setAttrInternal(
-                entry.nodeId,
-                SvgImage.Href,
-                ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize),
+                id = entry.nodeId,
+                attr = SvgImage.Href,
+                value =
+                    ImageRef.Resolved(
+                        key = decoded.key,
+                        width = decoded.width,
+                        height = decoded.height,
+                        hasIntrinsicSize = decoded.hasIntrinsicSize,
+                    ),
             )
     }
     return out
@@ -173,9 +185,9 @@ private suspend fun resolvePatternTiles(
 ): SvgDocument {
     var out = doc
     for (pattern in patterns) {
-        val resolvedTile = resolveTileImages(pattern.tile, loads, onIssue)
+        val resolvedTile = resolveTileImages(nodes = pattern.tile, loads = loads, onIssue = onIssue)
         if (resolvedTile !== pattern.tile) {
-            out = out.setAttrInternal(pattern.nodeId, SvgPattern.Tile, resolvedTile)
+            out = out.setAttrInternal(id = pattern.nodeId, attr = SvgPattern.Tile, value = resolvedTile)
         }
     }
     return out
@@ -194,9 +206,9 @@ private suspend fun resolveFilterImages(
 ): SvgDocument {
     var out = doc
     for (filter in filters) {
-        val resolved = resolveFeImagePrimitives(filter.primitives, loads, onIssue)
+        val resolved = resolveFeImagePrimitives(primitives = filter.primitives, loads = loads, onIssue = onIssue)
         if (resolved !== filter.primitives) {
-            out = out.setAttrInternal(filter.nodeId, SvgFilter.Primitives, resolved)
+            out = out.setAttrInternal(id = filter.nodeId, attr = SvgFilter.Primitives, value = resolved)
         }
     }
     return out
@@ -220,17 +232,23 @@ private suspend fun resolveFeImagePrimitives(
             if (primitive !is FilterPrimitive.Image ||
                 primitive.image !is ImageRef.Unresolved ||
                 primitive.href.isEmpty() ||
-                primitive.href.startsWith(FRAGMENT_PREFIX)
+                primitive.href.startsWith(prefix = FRAGMENT_PREFIX)
             ) {
                 return@map primitive
             }
             val href = primitive.href
             val decoded =
-                loads.resolve(href) { problem ->
-                    onIssue(SvgIssue(Severity.Warning, "feImage href '${href.issueValue()}' $problem; primitive disabled", null))
+                loads.resolve(href = href) { problem ->
+                    onIssue(
+                        SvgIssue(
+                            severity = Severity.Warning,
+                            message = "feImage href '${href.issueValue()}' $problem; primitive disabled",
+                            source = null,
+                        ),
+                    )
                 } ?: return@map primitive
             changed = true
-            primitive.copy(image = ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
+            primitive.copy(image = ImageRef.Resolved(key = decoded.key, width = decoded.width, height = decoded.height))
         }
     return if (changed) {
         out.toPersistentList()
@@ -261,7 +279,7 @@ private suspend fun resolveTileImages(
     var changed = false
     val result =
         nodes.map { node ->
-            val resolved = resolveTileNode(node, loads, onIssue)
+            val resolved = resolveTileNode(node = node, loads = loads, onIssue = onIssue)
             if (resolved !== node) {
                 changed = true
             }
@@ -292,13 +310,13 @@ private suspend fun resolveTileNode(
 ): SvgNode =
     when (node) {
         is SvgImage -> {
-            resolveTileImage(node, loads, onIssue)
+            resolveTileImage(node = node, loads = loads, onIssue = onIssue)
         }
 
         is SvgContainer -> {
-            val resolvedChildren = resolveTileImages(node.children, loads, onIssue)
+            val resolvedChildren = resolveTileImages(nodes = node.children, loads = loads, onIssue = onIssue)
             if (resolvedChildren !== node.children) {
-                node.withChildren(resolvedChildren)
+                node.withChildren(newChildren = resolvedChildren)
             } else {
                 node
             }
@@ -338,8 +356,22 @@ private suspend fun resolveTileImage(
             is ImageRef.Unresolved -> ref.href
         }
     val decoded =
-        loads.resolve(href) { problem ->
-            onIssue(SvgIssue(Severity.Warning, "image href '${href.issueValue()}' $problem; leaving unresolved", null))
+        loads.resolve(href = href) { problem ->
+            onIssue(
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "image href '${href.issueValue()}' $problem; leaving unresolved",
+                    source = null,
+                ),
+            )
         } ?: return node
-    return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize))
+    return node.copy(
+        href =
+            ImageRef.Resolved(
+                key = decoded.key,
+                width = decoded.width,
+                height = decoded.height,
+                hasIntrinsicSize = decoded.hasIntrinsicSize,
+            ),
+    )
 }

@@ -60,24 +60,24 @@ class MarkerGroupProjectionTest {
                 Style(markerStart = "", markerMid = "", markerEnd = ""),
             )
         val counts = listOf(3, 2, 3, 0)
-        for (case in overrides.zip(counts)) {
+        for (case in overrides.zip(other = counts)) {
             val style = case.first
             val count = case.second
             val doc = markedDoc(style = style, groupStyle = inherited)
-            assertEquals(count, markerLeaves(doc).size, "$style")
+            assertEquals(expected = count, actual = markerLeaves(doc = doc).size, message = "$style")
             val issues = IssueRecorder()
-            VektorPipeline.renderTree(doc, onIssue = issues::report)
+            VektorPipeline.renderTree(document = doc, onIssue = issues::report)
             issues.assertNone()
         }
-        assertEquals(0, markerLeaves(markedDoc(style = Style(markerEnd = ""))).size)
+        assertEquals(expected = 0, actual = markerLeaves(doc = markedDoc(style = Style(markerEnd = ""))).size)
         val issues = IssueRecorder()
-        VektorPipeline.renderTree(markedDoc(style = Style(markerEnd = "")), onIssue = issues::report)
+        VektorPipeline.renderTree(document = markedDoc(style = Style(markerEnd = "")), onIssue = issues::report)
         issues.assertNone()
     }
 
     @Test
     fun `descendants inherit none and can set a marker again`() {
-        val leaf = Build.path(openSquare, id = EDITED_ID)
+        val leaf = Build.path(d = openSquare, id = EDITED_ID)
         for (case in listOf(Style() to 0, Style(markerEnd = "k") to 1)) {
             val style = case.first
             val count = case.second
@@ -85,15 +85,19 @@ class MarkerGroupProjectionTest {
                 svgDocOf(
                     marker(),
                     Build.g(
-                        persistentListOf(
-                            Build.g(persistentListOf(leaf.copy(style = style)), style = Style(markerEnd = "")),
-                        ),
+                        children =
+                            persistentListOf(
+                                Build.g(
+                                    children = persistentListOf(leaf.copy(style = style)),
+                                    style = Style(markerEnd = ""),
+                                ),
+                            ),
                         style = Style(markerEnd = "k"),
                     ),
                 )
-            assertEquals(count, markerLeaves(doc).size)
+            assertEquals(expected = count, actual = markerLeaves(doc = doc).size)
             val issues = IssueRecorder()
-            VektorPipeline.renderTree(doc, onIssue = issues::report)
+            VektorPipeline.renderTree(document = doc, onIssue = issues::report)
             issues.assertNone()
         }
     }
@@ -104,69 +108,113 @@ class MarkerGroupProjectionTest {
     fun `the box covers the shape and its markers where they are drawn`() {
         val doc = markedDoc()
 
-        val box = groupContainer(render(doc)).bounds
+        val box = groupContainer(tree = render(doc = doc)).bounds
 
-        assertEquals(Rect(98f, 18f, 62f, 27f), box, "stroke-outset square joined with the marker at its last vertex")
+        assertEquals(
+            expected = Rect(x = 98f, y = 18f, width = 62f, height = 27f),
+            actual = box,
+            message = "stroke-outset square joined with the marker at its last vertex",
+        )
     }
 
     @Test
     fun `the markers follow the transform of their shape`() {
-        val doc = markedDoc(transform = Affine.scale(2f, 2f))
+        val doc = markedDoc(transform = Affine.scale(sx = 2f, sy = 2f))
 
-        val box = groupContainer(render(doc)).bounds
+        val box = groupContainer(tree = render(doc = doc)).bounds
 
-        assertEquals(Rect(196f, 36f, 124f, 54f), box, "shape and marker both scaled by 2")
+        assertEquals(
+            expected = Rect(x = 196f, y = 36f, width = 124f, height = 54f),
+            actual = box,
+            message = "shape and marker both scaled by 2",
+        )
     }
 
     @Test
     fun `a shape out of view whose marker is in view is not culled`() {
         val farMarker = marker(width = 500f)
-        val doc = markedDoc(marker = farMarker, viewBox = Rect(0f, 0f, 1000f, 1000f))
+        val doc = markedDoc(marker = farMarker, viewBox = Rect(x = 0f, y = 0f, width = 1000f, height = 1000f))
 
-        val tree = VektorPipeline.renderTree(doc, viewport = Rect(500f, 30f, 20f, 20f))
+        val tree =
+            VektorPipeline.renderTree(
+                document = doc,
+                viewport = Rect(x = 500f, y = 30f, width = 20f, height = 20f),
+            )
 
-        assertTrue(paintedSlots(tree, doc.id(EDITED_ID)).contains(PaintOrderSlot.MARKERS), "the marker spans x = 100..600")
+        assertTrue(
+            actual =
+                paintedSlots(
+                    tree = tree,
+                    shapeId = doc.id(svgId = EDITED_ID),
+                ).contains(element = PaintOrderSlot.MARKERS),
+            message = "the marker spans x = 100..600",
+        )
     }
 
     @Test
     fun `marked shapes out of view are culled with their markers`() {
-        val viewport = Rect(0f, 0f, 300f, 100f)
+        val viewport = Rect(x = 0f, y = 0f, width = 300f, height = 100f)
 
-        val inView = nodesWhere(VektorPipeline.renderTree(rowOfMarkedShapes(3), viewport)) { true }
-        val farBeyond = nodesWhere(VektorPipeline.renderTree(rowOfMarkedShapes(40), viewport)) { true }
+        val inView =
+            nodesWhere(
+                tree = VektorPipeline.renderTree(document = rowOfMarkedShapes(count = 3), viewport = viewport),
+            ) { true }
+        val farBeyond =
+            nodesWhere(
+                tree = VektorPipeline.renderTree(document = rowOfMarkedShapes(count = 40), viewport = viewport),
+            ) { true }
 
-        assertEquals(inView.size, farBeyond.size)
+        assertEquals(expected = inView.size, actual = farBeyond.size)
     }
 
     @Test
     fun `a marker that reaches into the view keeps its shape and so does one with text`() {
-        val words = Build.text(x = 0f, y = 0f, runs = persistentListOf(SvgTextRun.Text("AB")))
+        val words = Build.text(x = 0f, y = 0f, runs = persistentListOf(SvgTextRun.Text(content = "AB")))
         val longMarker = marker(width = 900f)
         val textMarker = marker().copy(children = persistentListOf(words))
-        val rightOfShape = Rect(900f, 0f, 50f, 50f)
+        val rightOfShape = Rect(x = 900f, y = 0f, width = 50f, height = 50f)
 
-        assertEquals(emptyList(), VektorPipeline.renderTree(markedDoc(), viewport = rightOfShape))
+        assertEquals(
+            expected = emptyList(),
+            actual = VektorPipeline.renderTree(document = markedDoc(), viewport = rightOfShape),
+        )
         for (marker in listOf(longMarker, textMarker)) {
             val doc = markedDoc(marker = marker)
 
-            assertEquals(render(doc).withoutIds(), VektorPipeline.renderTree(doc, viewport = rightOfShape).withoutIds())
+            assertEquals(
+                expected = render(doc = doc).withoutIds(),
+                actual = VektorPipeline.renderTree(document = doc, viewport = rightOfShape).withoutIds(),
+            )
         }
     }
 
     @Test
     fun `culling follows the transform-origin of a shape and of a group around it`() {
-        val centreOfSquare = TransformOrigin(OriginComponent.Percent(0.55f), OriginComponent.Percent(0.3f))
-        val enlarged = Affine.scale(20f, 20f)
+        val centreOfSquare =
+            TransformOrigin(x = OriginComponent.Percent(fraction = 0.55f), y = OriginComponent.Percent(fraction = 0.3f))
+        val enlarged = Affine.scale(sx = 20f, sy = 20f)
         for (style in listOf(markedStyle, markedStyle.copy(markerEnd = null))) {
-            val square = Build.path(openSquare, style = style)
+            val square = Build.path(d = openSquare, style = style)
             val ownOrigin = square.copy(style = style.copy(transformOrigin = centreOfSquare), transform = enlarged)
-            val groupOrigin = Build.g(persistentListOf(square), style = Style(transformOrigin = centreOfSquare), transform = enlarged)
+            val groupOrigin =
+                Build.g(
+                    children = persistentListOf(square),
+                    style = Style(transformOrigin = centreOfSquare),
+                    transform = enlarged,
+                )
             for (child in listOf(ownOrigin, groupOrigin)) {
-                val viewBox = Rect(0f, 0f, 200f, 100f)
+                val viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)
                 val doc = svgDocOf(marker(), child, viewBox = viewBox)
 
-                val leaves = nodesWhere(VektorPipeline.renderTree(doc, viewport = viewBox)) { node -> node !is Container }
-                assertEquals(1, leaves.size, "the square covers the view, its marker is outside")
+                val leaves =
+                    nodesWhere(
+                        tree = VektorPipeline.renderTree(document = doc, viewport = viewBox),
+                    ) { node -> node !is Container }
+                assertEquals(
+                    expected = 1,
+                    actual = leaves.size,
+                    message = "the square covers the view, its marker is outside",
+                )
             }
         }
     }
@@ -181,23 +229,35 @@ class MarkerGroupProjectionTest {
         val inherited = markedDoc(groupStyle = hidden)
         val shownAgain = markedDoc(style = markedStyle.copy(visibility = Visibility.Visible), groupStyle = hidden)
 
-        assertEquals(emptyList(), markerLeaves(own), "own")
-        assertEquals(emptyList(), markerLeaves(inherited), "inherited")
-        assertEquals(1, markerLeaves(shownAgain).size, "visible inside a hidden group")
+        assertEquals(expected = emptyList(), actual = markerLeaves(doc = own), message = "own")
+        assertEquals(expected = emptyList(), actual = markerLeaves(doc = inherited), message = "inherited")
+        assertEquals(
+            expected = 1,
+            actual = markerLeaves(doc = shownAgain).size,
+            message = "visible inside a hidden group",
+        )
     }
 
     // ---- nested markers --------------------------------------------------------
 
     @Test
     fun `a marker on the content of a marker is drawn and covered by the box`() {
-        val stem = Build.path(openSquare, style = Style(fill = Paint.None, markerEnd = "inner"))
+        val stem = Build.path(d = openSquare, style = Style(fill = Paint.None, markerEnd = "inner"))
         val outer = marker().copy(children = persistentListOf(stem))
         val doc = markedDoc(marker = outer, extra = marker(width = 500f).copy(id = "inner"))
 
-        val tree = render(doc)
+        val tree = render(doc = doc)
 
-        assertEquals(2, markerLeaves(doc).size, "the stem and the marker at its end")
-        assertEquals(Rect(98f, 18f, 602f, 62f), groupContainer(tree).bounds, "square, stem at (100, 35), inner marker at (200, 75)")
+        assertEquals(
+            expected = 2,
+            actual = markerLeaves(doc = doc).size,
+            message = "the stem and the marker at its end",
+        )
+        assertEquals(
+            expected = Rect(x = 98f, y = 18f, width = 602f, height = 62f),
+            actual = groupContainer(tree = tree).bounds,
+            message = "square, stem at (100, 35), inner marker at (200, 75)",
+        )
     }
 
     // ---- paint-order -----------------------------------------------------------
@@ -207,7 +267,11 @@ class MarkerGroupProjectionTest {
         for (order in SIX_ORDERS) {
             val doc = markedDoc(style = markedStyle.copy(paintOrder = order.toPersistentList()))
 
-            assertEquals(order, paintedSlots(render(doc), doc.id(EDITED_ID)), "paint-order $order")
+            assertEquals(
+                expected = order,
+                actual = paintedSlots(tree = render(doc = doc), shapeId = doc.id(svgId = EDITED_ID)),
+                message = "paint-order $order",
+            )
         }
     }
 
@@ -216,10 +280,14 @@ class MarkerGroupProjectionTest {
         for (order in SIX_ORDERS) {
             val doc = markedDoc(style = markedStyle.copy(opacity = 0.5f, paintOrder = order.toPersistentList()))
 
-            val faded = nodesWhere(render(doc)) { node -> opacityOf(node) < 1f }
+            val faded = nodesWhere(tree = render(doc = doc)) { node -> opacityOf(node = node) < 1f }
 
             val group = faded.single()
-            assertEquals(order, paintedSlots(listOf(group), doc.id(EDITED_ID)), "the faded group holds every part")
+            assertEquals(
+                expected = order,
+                actual = paintedSlots(tree = listOf(element = group), shapeId = doc.id(svgId = EDITED_ID)),
+                message = "the faded group holds every part",
+            )
         }
     }
 
@@ -227,46 +295,81 @@ class MarkerGroupProjectionTest {
     fun `opacity of a shape without a stroke covers its markers too`() {
         val doc = markedDoc(style = markedStyle.copy(opacity = 0.5f, stroke = Paint.None))
 
-        val group = nodesWhere(render(doc)) { node -> opacityOf(node) < 1f }.single()
+        val group = nodesWhere(tree = render(doc = doc)) { node -> opacityOf(node = node) < 1f }.single()
 
-        assertEquals(listOf(PaintOrderSlot.FILL, PaintOrderSlot.MARKERS), paintedSlots(listOf(group), doc.id(EDITED_ID)))
-        val fill = nodesWhere(listOf(group)) { node -> node is PathLike && node.nodeId == doc.id(EDITED_ID) }.single()
-        assertEquals(1f, assertNotNull(solidAlphaOf(fill)), "the fill alpha must not carry the opacity a second time")
+        assertEquals(
+            expected = listOf(PaintOrderSlot.FILL, PaintOrderSlot.MARKERS),
+            actual = paintedSlots(tree = listOf(element = group), shapeId = doc.id(svgId = EDITED_ID)),
+        )
+        val fill =
+            nodesWhere(tree = listOf(element = group)) { node ->
+                node is PathLike &&
+                    node.nodeId == doc.id(svgId = EDITED_ID)
+            }.single()
+        assertEquals(
+            expected = 1f,
+            actual = assertNotNull(actual = solidAlphaOf(node = fill)),
+            message = "the fill alpha must not carry the opacity a second time",
+        )
     }
 
     @Test
     fun `a mask on the shape covers fill and stroke and markers in one group`() {
         for (order in SIX_ORDERS) {
-            val doc = markedDoc(style = markedStyle.copy(mask = MaskValue.Ref("m"), paintOrder = order.toPersistentList()))
+            val doc =
+                markedDoc(
+                    style = markedStyle.copy(mask = MaskValue.Ref(id = "m"), paintOrder = order.toPersistentList()),
+                )
 
-            val masked = nodesWhere(render(doc)) { node -> node is Container && node.mask != null }
+            val masked = nodesWhere(tree = render(doc = doc)) { node -> node is Container && node.mask != null }
 
-            assertEquals(order, paintedSlots(masked, doc.id(EDITED_ID)), "one masked group with every part, for $order")
-            assertEquals(1, masked.size)
+            assertEquals(
+                expected = order,
+                actual = paintedSlots(tree = masked, shapeId = doc.id(svgId = EDITED_ID)),
+                message = "one masked group with every part, for $order",
+            )
+            assertEquals(expected = 1, actual = masked.size)
         }
     }
 
     @Test
     fun `clip and filter on the shape cover its markers`() {
-        val clipped = markedDoc(style = markedStyle.copy(clipPath = ClipPathValue.Ref("c")))
-        val filtered = markedDoc(style = markedStyle.copy(filter = FilterValue.Inline(persistentListOf(NO_SHIFT))))
+        val clipped = markedDoc(style = markedStyle.copy(clipPath = ClipPathValue.Ref(id = "c")))
+        val filtered =
+            markedDoc(style = markedStyle.copy(filter = FilterValue.Inline(primitives = persistentListOf(NO_SHIFT))))
 
-        val clipGroup = nodesWhere(render(clipped)) { node -> node.nodeId == clipped.id(EDITED_ID) && clipOf(node) != null }.single()
-        val filterGroup = nodesWhere(render(filtered)) { node -> node is Container && node.effect != null }.single()
+        val clipGroup =
+            nodesWhere(tree = render(doc = clipped)) { node ->
+                node.nodeId == clipped.id(svgId = EDITED_ID) &&
+                    clipOf(node = node) != null
+            }.single()
+        val filterGroup =
+            nodesWhere(
+                tree = render(doc = filtered),
+            ) { node -> node is Container && node.effect != null }.single()
 
-        assertEquals(PaintOrderSlot.entries.toList(), paintedSlots(listOf(clipGroup), clipped.id(EDITED_ID)))
-        assertEquals(PaintOrderSlot.entries.toList(), paintedSlots(listOf(filterGroup), filtered.id(EDITED_ID)))
+        assertEquals(
+            expected = PaintOrderSlot.entries.toList(),
+            actual = paintedSlots(tree = listOf(element = clipGroup), shapeId = clipped.id(svgId = EDITED_ID)),
+        )
+        assertEquals(
+            expected = PaintOrderSlot.entries.toList(),
+            actual = paintedSlots(tree = listOf(element = filterGroup), shapeId = filtered.id(svgId = EDITED_ID)),
+        )
     }
 
     @Test
     fun `the blend mode of the shape is on the group and not on its parts`() {
         val doc = markedDoc(style = markedStyle.copy(mixBlendMode = BlendMode.Multiply))
 
-        val blended = nodesWhere(render(doc)) { node -> blendModeOf(node) != BlendMode.Normal }
+        val blended = nodesWhere(tree = render(doc = doc)) { node -> blendModeOf(node = node) != BlendMode.Normal }
 
         val group = blended.single()
-        assertEquals(BlendMode.Multiply, blendModeOf(group))
-        assertEquals(PaintOrderSlot.entries.toList(), paintedSlots(listOf(group), doc.id(EDITED_ID)))
+        assertEquals(expected = BlendMode.Multiply, actual = blendModeOf(node = group))
+        assertEquals(
+            expected = PaintOrderSlot.entries.toList(),
+            actual = paintedSlots(tree = listOf(element = group), shapeId = doc.id(svgId = EDITED_ID)),
+        )
     }
 
     // ---- the element is one element --------------------------------------------
@@ -277,13 +380,22 @@ class MarkerGroupProjectionTest {
             markedDoc(
                 style =
                     markedStyle.copy(
-                        paintOrder = persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.MARKERS, PaintOrderSlot.STROKE),
+                        paintOrder =
+                            persistentListOf(
+                                PaintOrderSlot.FILL,
+                                PaintOrderSlot.MARKERS,
+                                PaintOrderSlot.STROKE,
+                            ),
                     ),
             )
 
-        val hits = render(doc).hitTestAll(Point(110f, 21f))
+        val hits = render(doc = doc).hitTestAll(point = Point(x = 110f, y = 21f))
 
-        assertEquals(listOf(doc.id(EDITED_ID)), hits, "the point lies on the fill and on the stroke")
+        assertEquals(
+            expected = listOf(element = doc.id(svgId = EDITED_ID)),
+            actual = hits,
+            message = "the point lies on the fill and on the stroke",
+        )
     }
 
     @Test
@@ -292,20 +404,49 @@ class MarkerGroupProjectionTest {
 
         for (target in listOf(EDITED_ID, GROUP_ID)) {
             val slot = NodeId.mint()
-            val spliced = render(doc).spliceSlots(listOf(slotAt(slot, SpliceAnchor.Replace(doc.id(target)))))
+            val spliced =
+                render(
+                    doc = doc,
+                ).spliceSlots(
+                    slots =
+                        listOf(
+                            element =
+                                slotAt(
+                                    markerId = slot,
+                                    anchor = SpliceAnchor.Replace(target = doc.id(svgId = target)),
+                                ),
+                        ),
+                )
 
-            assertEquals(SQUARE, spliced.elementBoxes[slot], "box of the slot on \"$target\"")
+            assertEquals(
+                expected = SQUARE,
+                actual = spliced.elementBoxes[slot],
+                message = "box of the slot on \"$target\"",
+            )
         }
     }
 
     @Test
     fun `a slot box leaves markers and stroke out of a marked line`() {
-        val doc = svgDocOf(marker(), Build.line(100f, 20f, 120f, 20f, style = markedStyle, id = "line"))
+        val doc =
+            svgDocOf(marker(), Build.line(x1 = 100f, y1 = 20f, x2 = 120f, y2 = 20f, style = markedStyle, id = "line"))
         val slot = NodeId.mint()
 
-        val spliced = render(doc).spliceSlots(listOf(slotAt(slot, SpliceAnchor.Replace(doc.id("line")))))
+        val spliced =
+            render(
+                doc = doc,
+            ).spliceSlots(
+                slots =
+                    listOf(
+                        element =
+                            slotAt(
+                                markerId = slot,
+                                anchor = SpliceAnchor.Replace(target = doc.id(svgId = "line")),
+                            ),
+                    ),
+            )
 
-        assertEquals(Rect(100f, 20f, 20f, 0f), spliced.elementBoxes[slot])
+        assertEquals(expected = Rect(x = 100f, y = 20f, width = 20f, height = 0f), actual = spliced.elementBoxes[slot])
     }
 
     @Test
@@ -313,25 +454,59 @@ class MarkerGroupProjectionTest {
         val doc = markedDoc()
         val slot = NodeId.mint()
 
-        val spliced = render(doc).spliceSlots(listOf(slotAt(slot, SpliceAnchor.Replace(doc.id(EDITED_ID)))))
+        val spliced =
+            render(
+                doc = doc,
+            ).spliceSlots(
+                slots =
+                    listOf(
+                        element =
+                            slotAt(
+                                markerId = slot,
+                                anchor = SpliceAnchor.Replace(target = doc.id(svgId = EDITED_ID)),
+                            ),
+                    ),
+            )
 
-        val leaves = nodesWhere(spliced.tree) { node -> node !is Container }.map { leaf -> leaf.nodeId }
-        assertEquals(listOf(slot), leaves)
+        val leaves = nodesWhere(tree = spliced.tree) { node -> node !is Container }.map { leaf -> leaf.nodeId }
+        assertEquals(expected = listOf(element = slot), actual = leaves)
     }
 
     @Test
     fun `a slot on top of a marked shape lands above all of its parts`() {
-        val masked = Style(mask = MaskValue.Ref("m")).over(markedStyle)
+        val masked = Style(mask = MaskValue.Ref(id = "m")).over(base = markedStyle)
         for (style in listOf(markedStyle, markedStyle.copy(markerEnd = null), masked)) {
-            val doc = markedDoc(style = style, transform = Affine.translate(5f, 0f))
+            val doc = markedDoc(style = style, transform = Affine.translate(tx = 5f, ty = 0f))
             val slot = NodeId.mint()
 
-            val spliced = render(doc).spliceSlots(listOf(slotAt(slot, SpliceAnchor.TopOf(doc.id(EDITED_ID)))))
+            val spliced =
+                render(
+                    doc = doc,
+                ).spliceSlots(
+                    slots =
+                        listOf(
+                            element =
+                                slotAt(
+                                    markerId = slot,
+                                    anchor = SpliceAnchor.TopOf(group = doc.id(svgId = EDITED_ID)),
+                                ),
+                        ),
+                )
 
-            val siblings = groupContainer(spliced.tree).children
-            assertEquals(listOf(doc.id(EDITED_ID), slot), siblings.map { node -> node.nodeId }, "$style")
-            assertEquals(groupContainer(render(doc)).children.withoutIds(), siblings.dropLast(1).withoutIds())
-            assertEquals(Affine.identity(), spliced.frames[slot])
+            val siblings = groupContainer(tree = spliced.tree).children
+            assertEquals(
+                expected = listOf(doc.id(svgId = EDITED_ID), slot),
+                actual =
+                    siblings.map { node ->
+                        node.nodeId
+                    },
+                message = "$style",
+            )
+            assertEquals(
+                expected = groupContainer(tree = render(doc = doc)).children.withoutIds(),
+                actual = siblings.dropLast(n = 1).withoutIds(),
+            )
+            assertEquals(expected = Affine.identity(), actual = spliced.frames[slot])
         }
     }
 
@@ -341,43 +516,49 @@ class MarkerGroupProjectionTest {
             markedDoc(
                 style =
                     markedStyle.copy(
-                        paintOrder = persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.MARKERS, PaintOrderSlot.STROKE),
+                        paintOrder =
+                            persistentListOf(
+                                PaintOrderSlot.FILL,
+                                PaintOrderSlot.MARKERS,
+                                PaintOrderSlot.STROKE,
+                            ),
                     ),
             )
         val below = NodeId.mint()
         val above = NodeId.mint()
 
         val spliced =
-            render(doc).spliceSlots(
-                listOf(
-                    slotAt(below, SpliceAnchor.Below(doc.id(EDITED_ID))),
-                    slotAt(above, SpliceAnchor.Above(doc.id(EDITED_ID))),
-                ),
+            render(doc = doc).spliceSlots(
+                slots =
+                    listOf(
+                        slotAt(markerId = below, anchor = SpliceAnchor.Below(target = doc.id(svgId = EDITED_ID))),
+                        slotAt(markerId = above, anchor = SpliceAnchor.Above(target = doc.id(svgId = EDITED_ID))),
+                    ),
             )
 
-        val leaves = nodesWhere(spliced.tree) { node -> node !is Container }.map { leaf -> leaf.nodeId }
-        assertEquals(below, leaves.first())
-        assertEquals(above, leaves.last())
-        assertEquals(1, leaves.count { id -> id == below })
+        val leaves = nodesWhere(tree = spliced.tree) { node -> node !is Container }.map { leaf -> leaf.nodeId }
+        assertEquals(expected = below, actual = leaves.first())
+        assertEquals(expected = above, actual = leaves.last())
+        assertEquals(expected = 1, actual = leaves.count { id -> id == below })
     }
 
     @Test
     fun `bounding-box units leave markers out on the shape and on its group`() {
         val plain = markedStyle.copy(markerEnd = null)
         for (effect in listOf(
-            Style(mask = MaskValue.Ref("box")),
-            Style(filter = FilterValue.Ref("f")),
-            Style(clipPath = ClipPathValue.Ref("half")),
+            Style(mask = MaskValue.Ref(id = "box")),
+            Style(filter = FilterValue.Ref(id = "f")),
+            Style(clipPath = ClipPathValue.Ref(id = "half")),
         )) {
             assertEquals(
-                regions(render(markedDoc(style = effect.over(plain)))),
-                regions(render(markedDoc(style = effect.over(markedStyle)))),
-                "on the shape: $effect",
+                expected = regions(tree = render(doc = markedDoc(style = effect.over(base = plain)))),
+                actual = regions(tree = render(doc = markedDoc(style = effect.over(base = markedStyle)))),
+                message = "on the shape: $effect",
             )
             assertEquals(
-                regions(render(markedDoc(style = plain, groupStyle = effect))),
-                regions(render(markedDoc(groupStyle = effect))),
-                "on the group: $effect",
+                expected = regions(tree = render(doc = markedDoc(style = plain, groupStyle = effect))),
+                actual = regions(tree = render(doc = markedDoc(groupStyle = effect))),
+                message = "on the group: $effect",
             )
         }
     }
@@ -390,46 +571,56 @@ class MarkerGroupProjectionTest {
         val split = persistentListOf(PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS, PaintOrderSlot.FILL)
         val edits =
             listOf(
-                before.restyle(EDITED_ID) { style -> style.copy(paintOrder = split) },
-                before.restyle(EDITED_ID) { style -> style.copy(opacity = 0.5f) },
-                before.restyle(EDITED_ID) { style -> style.copy(strokeWidth = 8f) },
-                before.restyle(EDITED_ID) { style -> style.copy(markerEnd = null) },
-                before.restyle("dot") { style -> style.copy(fill = Paint.Solid(TestColors.BLACK)) },
-                before.restyle(GROUP_ID) { style -> style.copy(opacity = 0.5f) },
+                before.restyle(svgId = EDITED_ID) { style -> style.copy(paintOrder = split) },
+                before.restyle(svgId = EDITED_ID) { style -> style.copy(opacity = 0.5f) },
+                before.restyle(svgId = EDITED_ID) { style -> style.copy(strokeWidth = 8f) },
+                before.restyle(svgId = EDITED_ID) { style -> style.copy(markerEnd = null) },
+                before.restyle(svgId = "dot") { style -> style.copy(fill = Paint.Solid(color = TestColors.BLACK)) },
+                before.restyle(svgId = GROUP_ID) { style -> style.copy(opacity = 0.5f) },
             )
         for (after in edits) {
-            val projection = projectEdit(ProjectionEdit(before, after))
+            val projection = projectEdit(edit = ProjectionEdit(before = before, after = after))
 
-            assertEquals(projection.reference.withoutIds(), projection.after.withoutIds())
+            assertEquals(expected = projection.reference.withoutIds(), actual = projection.after.withoutIds())
         }
     }
 }
 
-private val SQUARE = Rect(100f, 20f, 20f, 20f)
+private val SQUARE = Rect(x = 100f, y = 20f, width = 20f, height = 20f)
 
 private val NO_SHIFT = FilterPrimitive.Offset(dx = 0f, dy = 0f)
 
 private val SIX_ORDERS: List<List<PaintOrderSlot>> =
     PaintOrderSlot.entries.flatMap { first ->
         val rest = PaintOrderSlot.entries - first
-        listOf(listOf(first) + rest, listOf(first) + rest.reversed())
+        listOf(listOf(element = first) + rest, listOf(element = first) + rest.reversed())
     }
 
 private val markedStyle =
     Style(
-        fill = Paint.Solid(TestColors.GREEN),
-        stroke = Paint.Solid(TestColors.BLUE),
+        fill = Paint.Solid(color = TestColors.GREEN),
+        stroke = Paint.Solid(color = TestColors.BLUE),
         strokeWidth = 4f,
         markerEnd = "k",
     )
 
 private fun marker(width: Float = 60f): SvgMarker =
     Build.marker(
-        children = persistentListOf(Build.rect(0f, 0f, width, 10f, style = Style(fill = Paint.Solid(TestColors.RED)), id = "dot")),
+        children =
+            persistentListOf(
+                Build.rect(
+                    x = 0f,
+                    y = 0f,
+                    width = width,
+                    height = 10f,
+                    style = Style(fill = Paint.Solid(color = TestColors.RED)),
+                    id = "dot",
+                ),
+            ),
         id = "k",
-        refY = Length(5f, LengthUnit.USER),
-        markerWidth = Length(width, LengthUnit.USER),
-        markerHeight = Length(10f, LengthUnit.USER),
+        refY = Length(value = 5f, unit = LengthUnit.USER),
+        markerWidth = Length(value = width, unit = LengthUnit.USER),
+        markerHeight = Length(value = 10f, unit = LengthUnit.USER),
         markerUnits = MarkerUnits.USER_SPACE_ON_USE,
         style = Style(overflow = Overflow.VISIBLE),
     )
@@ -439,83 +630,108 @@ private fun markedDoc(
     groupStyle: Style = Style(),
     transform: Affine = Affine.identity(),
     marker: SvgMarker = marker(),
-    viewBox: Rect = Rect(0f, 0f, 200f, 100f),
-    extra: SvgNode = Build.defs(persistentListOf()),
+    viewBox: Rect = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
+    extra: SvgNode = Build.defs(children = persistentListOf()),
 ): SvgDocument =
     Build.document(
-        Build.svg(
-            viewBox = viewBox,
-            children =
-                persistentListOf(
-                    marker,
-                    extra,
-                    Build.mask(persistentListOf(Build.rect(0f, 0f, 200f, 100f)), id = "m"),
-                    Build.mask(persistentListOf(Build.rect(0f, 0f, 200f, 100f)), id = "box"),
-                    Build.clipPath(persistentListOf(Build.rect(0f, 0f, 200f, 100f)), id = "c"),
-                    Build.clipPath(
-                        persistentListOf(Build.rect(0f, 0f, 0.5f, 1f)),
-                        id = "half",
-                        units = ClipPathUnits.OBJECT_BOUNDING_BOX,
+        root =
+            Build.svg(
+                viewBox = viewBox,
+                children =
+                    persistentListOf(
+                        marker,
+                        extra,
+                        Build.mask(
+                            children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 200f, height = 100f)),
+                            id = "m",
+                        ),
+                        Build.mask(
+                            children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 200f, height = 100f)),
+                            id = "box",
+                        ),
+                        Build.clipPath(
+                            children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 200f, height = 100f)),
+                            id = "c",
+                        ),
+                        Build.clipPath(
+                            children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 0.5f, height = 1f)),
+                            id = "half",
+                            units = ClipPathUnits.OBJECT_BOUNDING_BOX,
+                        ),
+                        Build.filter(
+                            id = "f",
+                            primitives = persistentListOf(NO_SHIFT),
+                            width = Length(value = 1f, unit = LengthUnit.USER),
+                            height = Length(value = 1f, unit = LengthUnit.USER),
+                        ),
+                        Build.g(
+                            children =
+                                persistentListOf(
+                                    Build.path(d = openSquare, style = style, transform = transform, id = EDITED_ID),
+                                ),
+                            style = groupStyle,
+                            id = GROUP_ID,
+                        ),
                     ),
-                    Build.filter(
-                        id = "f",
-                        primitives = persistentListOf(NO_SHIFT),
-                        width = Length(1f, LengthUnit.USER),
-                        height = Length(1f, LengthUnit.USER),
-                    ),
-                    Build.g(
-                        persistentListOf(Build.path(openSquare, style = style, transform = transform, id = EDITED_ID)),
-                        style = groupStyle,
-                        id = GROUP_ID,
-                    ),
-                ),
-        ),
+            ),
     )
 
 /** [count] marked shapes, each 100 units to the right of the one before. */
 private fun rowOfMarkedShapes(count: Int): SvgDocument =
     svgDocOf(
         marker(),
-        *Array(count) { index -> Build.path(openSquare, style = markedStyle, transform = Affine.translate(100f * index, 0f)) },
-        viewBox = Rect(0f, 0f, 200f, 100f),
+        *Array(size = count) { index ->
+            Build.path(
+                d = openSquare,
+                style = markedStyle,
+                transform =
+                    Affine.translate(
+                        tx =
+                            100f * index,
+                        ty = 0f,
+                    ),
+            )
+        },
+        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
     )
 
 /** [SQUARE] as four corners without a closing segment, so the last vertex is (100, 40). */
 private val openSquare: PathData =
     PathData(
-        persistentListOf(
-            PathCommand.MoveTo(100f, 20f),
-            PathCommand.LineTo(120f, 20f),
-            PathCommand.LineTo(120f, 40f),
-            PathCommand.LineTo(100f, 40f),
-        ),
+        commands =
+            persistentListOf(
+                PathCommand.MoveTo(x = 100f, y = 20f),
+                PathCommand.LineTo(x = 120f, y = 20f),
+                PathCommand.LineTo(x = 120f, y = 40f),
+                PathCommand.LineTo(x = 100f, y = 40f),
+            ),
     )
 
 private fun slotAt(
     markerId: NodeId,
     anchor: SpliceAnchor,
-): SlotSplice = SlotSplice(markerId, anchor, order = 0, declarationIndex = 0, unclipped = false)
+): SlotSplice = SlotSplice(markerId = markerId, anchor = anchor, order = 0, declarationIndex = 0, unclipped = false)
 
-private fun SvgDocument.id(svgId: String): NodeId = node(svgId).nodeId
+private fun SvgDocument.id(svgId: String): NodeId = node(svgId = svgId).nodeId
 
 private fun Style.over(base: Style): Style = base.copy(mask = mask, filter = filter, clipPath = clipPath)
 
-private fun render(doc: SvgDocument): List<Renderable> = VektorPipeline.renderTree(doc)
+private fun render(doc: SvgDocument): List<Renderable> = VektorPipeline.renderTree(document = doc)
 
 /** The projected `<g>` around the shape: the last child of the root. */
 private fun groupContainer(tree: List<Renderable>): Container =
-    nodesWhere(tree) { node -> node is Container }.map { node -> node as Container }[1]
+    nodesWhere(tree = tree) { node -> node is Container }.map { node -> node as Container }[1]
 
 /** What markers draw in [doc]: every leaf but the shape itself. */
 private fun markerLeaves(doc: SvgDocument): List<Renderable> =
-    nodesWhere(render(doc)) { node -> node !is Container && node.nodeId != doc.id(EDITED_ID) }
+    nodesWhere(tree = render(doc = doc)) { node -> node !is Container && node.nodeId != doc.id(svgId = EDITED_ID) }
 
 private fun nodesWhere(
     tree: List<Renderable>,
     predicate: (Renderable) -> Boolean,
 ): List<Renderable> {
     val found = mutableListOf<Renderable>()
-    tree.walk(Affine.identity()) { node, _ ->
+    tree.walk(parentCtm = Affine.identity()) { node, _ ->
         if (predicate(node)) {
             found += node
         }
@@ -529,11 +745,11 @@ private fun paintedSlots(
     shapeId: NodeId,
 ): List<PaintOrderSlot> {
     val slots = mutableListOf<PaintOrderSlot>()
-    tree.walk(Affine.identity()) { node, _ ->
+    tree.walk(parentCtm = Affine.identity()) { node, _ ->
         when (node) {
             is PathLike -> {
                 if (node.nodeId == shapeId) {
-                    slots += node.paintOrder.filter { slot -> node.paints(slot) }
+                    slots += node.paintOrder.filter { slot -> node.paints(slot = slot) }
                 } else {
                     slots += PaintOrderSlot.MARKERS
                 }
@@ -602,11 +818,11 @@ private fun solidAlphaOf(node: Renderable): Float? =
 /** Every clip, mask region and filter graph of [tree], outermost first. */
 private fun regions(tree: List<Renderable>): List<Any> {
     val found = mutableListOf<Any>()
-    tree.walk(Affine.identity()) { node, _ ->
-        found.addAll(listOfNotNull(clipOf(node)))
+    tree.walk(parentCtm = Affine.identity()) { node, _ ->
+        found.addAll(elements = listOfNotNull(element = clipOf(node = node)))
         when (node) {
             is Container -> {
-                found.addAll(listOfNotNull(node.mask?.region, node.effect))
+                found.addAll(elements = listOfNotNull(node.mask?.region, node.effect))
             }
 
             is PathLike,
@@ -625,10 +841,18 @@ private fun regions(tree: List<Renderable>): List<Any> {
 private fun List<Renderable>.withoutIds(): List<Renderable> =
     map { node ->
         when (node) {
-            is Container -> node.copy(nodeId = NodeId(0L), children = node.children.withoutIds().toPersistentList())
-            is PathLike -> node.copy(nodeId = NodeId(0L))
-            is ImageLike -> node.copy(nodeId = NodeId(0L))
-            is TextLike -> node.copy(nodeId = NodeId(0L))
-            is SlotMarker -> node.copy(nodeId = NodeId(0L))
+            is Container ->
+                node.copy(
+                    nodeId = NodeId(raw = 0L),
+                    children = node.children.withoutIds().toPersistentList(),
+                )
+
+            is PathLike -> node.copy(nodeId = NodeId(raw = 0L))
+
+            is ImageLike -> node.copy(nodeId = NodeId(raw = 0L))
+
+            is TextLike -> node.copy(nodeId = NodeId(raw = 0L))
+
+            is SlotMarker -> node.copy(nodeId = NodeId(raw = 0L))
         }
     }

@@ -39,11 +39,12 @@ class DisplayNoneProjectionTest {
                     circle(cx = 10f, cy = 10f, r = 5f, style = Style(display = Display.None))
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
         assertTrue(
-            root.children.isEmpty(),
-            "display:none circle must produce no children in the container; " +
-                "got ${root.children.size}",
+            actual = root.children.isEmpty(),
+            message =
+                "display:none circle must produce no children in the container; " +
+                    "got ${root.children.size}",
         )
     }
 
@@ -61,10 +62,10 @@ class DisplayNoneProjectionTest {
                     }
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
         assertTrue(
-            root.children.isEmpty(),
-            "display:none container must be pruned entirely; got ${root.children.size} children",
+            actual = root.children.isEmpty(),
+            message = "display:none container must be pruned entirely; got ${root.children.size} children",
         )
     }
 
@@ -79,13 +80,13 @@ class DisplayNoneProjectionTest {
                     circle(cx = 20f, cy = 0f, r = 5f)
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
         assertEquals(
-            1,
-            root.children.size,
-            "only the visible sibling must project; got ${root.children.size} children",
+            expected = 1,
+            actual = root.children.size,
+            message = "only the visible sibling must project; got ${root.children.size} children",
         )
-        assertIs<PathLike>(root.children.single())
+        assertIs<PathLike>(value = root.children.single())
     }
 
     // ---- bbox impact --------------------------------------------------------
@@ -112,13 +113,14 @@ class DisplayNoneProjectionTest {
                     }
                 }
             }
-        val svgRoot = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val groupContainer = assertIs<Container>(svgRoot.children.single())
+        val svgRoot = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val groupContainer = assertIs<Container>(value = svgRoot.children.single())
         assertEquals(
-            Rect(5f, 5f, 10f, 10f),
-            groupContainer.bounds,
-            "container bounds must equal the visible circle's AABB; " +
-                "got ${groupContainer.bounds}",
+            expected = Rect(x = 5f, y = 5f, width = 10f, height = 10f),
+            actual = groupContainer.bounds,
+            message =
+                "container bounds must equal the visible circle's AABB; " +
+                    "got ${groupContainer.bounds}",
         )
     }
 
@@ -133,10 +135,10 @@ class DisplayNoneProjectionTest {
                     circle(cx = 10f, cy = 10f, r = 5f)
                 }
             }
-        val tree = pg(doc, null, NoopIssueSink)
+        val tree = pg(doc = doc, viewport = null, onIssue = NoopIssueSink)
         assertTrue(
-            tree.isEmpty(),
-            "display:none on the SVG root must produce an empty render tree; got $tree",
+            actual = tree.isEmpty(),
+            message = "display:none on the SVG root must produce an empty render tree; got $tree",
         )
     }
 }

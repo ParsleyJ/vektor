@@ -83,26 +83,29 @@ fun acceptanceReport(entries: Map<String, EntryPolicy>): AcceptanceReport {
             }
 
             is EntryPolicy.Pass -> {
-                val acc = byFeature.getOrPut(featureOf(path)) { FeatureAccumulator() }
+                val acc = byFeature.getOrPut(key = featureOf(path = path)) { FeatureAccumulator() }
                 acc.passed++
                 acc.inScope++
             }
 
             is EntryPolicy.Fail -> {
-                val acc = byFeature.getOrPut(featureOf(path)) { FeatureAccumulator() }
+                val acc = byFeature.getOrPut(key = featureOf(path = path)) { FeatureAccumulator() }
                 acc.inScope++
             }
         }
     }
     return AcceptanceReport(
-        perFeature = byFeature.map { entry -> FeatureTally(entry.key, entry.value.passed, entry.value.inScope) },
+        perFeature =
+            byFeature.map { entry ->
+                FeatureTally(feature = entry.key, passed = entry.value.passed, inScope = entry.value.inScope)
+            },
         skipped = skipped,
     )
 }
 
-private fun featureOf(path: String): String = path.substringBefore('/')
+private fun featureOf(path: String): String = path.substringBefore(delimiter = '/')
 
-private fun pct(value: Double): String = String.format(Locale.ROOT, "%.1f", value)
+private fun pct(value: Double): String = String.format(locale = Locale.ROOT, format = "%.1f", value)
 
 /**
  * Render this report as a self-contained HTML page for the given [surface]
@@ -111,24 +114,25 @@ private fun pct(value: Double): String = String.format(Locale.ROOT, "%.1f", valu
  */
 fun AcceptanceReport.toHtml(surface: String): String =
     buildString {
-        appendLine("<!DOCTYPE html>")
-        appendLine("<html lang=\"en\">")
-        appendLine("<head>")
-        appendLine("<meta charset=\"utf-8\">")
-        appendLine("<title>VeKTor resvg acceptance — $surface</title>")
+        appendLine(value = "<!DOCTYPE html>")
+        appendLine(value = "<html lang=\"en\">")
+        appendLine(value = "<head>")
+        appendLine(value = "<meta charset=\"utf-8\">")
+        appendLine(value = "<title>VeKTor resvg acceptance — $surface</title>")
         appendLine(
-            "<style>" +
-                "body{font-family:system-ui,sans-serif;margin:2rem;color:#222}" +
-                "table{border-collapse:collapse;margin:1rem 0}" +
-                "th,td{border:1px solid #ccc;padding:.35rem .75rem;text-align:right}" +
-                "th:first-child,td:first-child{text-align:left}" +
-                "tfoot td,tfoot th{font-weight:700;border-top:2px solid #333}" +
-                ".ok{color:#1a7f37}.bad{color:#cf222e}" +
-                "</style>",
+            value =
+                "<style>" +
+                    "body{font-family:system-ui,sans-serif;margin:2rem;color:#222}" +
+                    "table{border-collapse:collapse;margin:1rem 0}" +
+                    "th,td{border:1px solid #ccc;padding:.35rem .75rem;text-align:right}" +
+                    "th:first-child,td:first-child{text-align:left}" +
+                    "tfoot td,tfoot th{font-weight:700;border-top:2px solid #333}" +
+                    ".ok{color:#1a7f37}.bad{color:#cf222e}" +
+                    "</style>",
         )
-        appendLine("</head>")
-        appendLine("<body>")
-        appendLine("<h1>VeKTor resvg acceptance</h1>")
+        appendLine(value = "</head>")
+        appendLine(value = "<body>")
+        appendLine(value = "<h1>VeKTor resvg acceptance</h1>")
         val cls =
             if (overallRate >= 0.80) {
                 "ok"
@@ -136,31 +140,35 @@ fun AcceptanceReport.toHtml(surface: String): String =
                 "bad"
             }
         appendLine(
-            "<p>Surface: <strong>$surface</strong> &middot; bar: in-scope pass-rate &ge; 80% &middot; " +
-                "result: <strong class=\"$cls\">${pct(overallPercent)}%</strong> " +
-                "($totalPassed/$totalInScope)</p>",
+            value =
+                "<p>Surface: <strong>$surface</strong> &middot; bar: in-scope pass-rate &ge; 80% &middot; " +
+                    "result: <strong class=\"$cls\">${pct(value = overallPercent)}%</strong> " +
+                    "($totalPassed/$totalInScope)</p>",
         )
-        appendLine("<table>")
-        appendLine("<thead><tr><th>Feature</th><th>Passed</th><th>In scope</th><th>Rate</th></tr></thead>")
-        appendLine("<tbody>")
+        appendLine(value = "<table>")
+        appendLine(value = "<thead><tr><th>Feature</th><th>Passed</th><th>In scope</th><th>Rate</th></tr></thead>")
+        appendLine(value = "<tbody>")
         for (f in perFeature) {
             appendLine(
-                "<tr><td>${f.feature}</td><td>${f.passed}</td><td>${f.inScope}</td>" +
-                    "<td>${pct(f.percent)}%</td></tr>",
+                value =
+                    "<tr><td>${f.feature}</td><td>${f.passed}</td><td>${f.inScope}</td>" +
+                        "<td>${pct(value = f.percent)}%</td></tr>",
             )
         }
-        appendLine("</tbody>")
+        appendLine(value = "</tbody>")
         appendLine(
-            "<tfoot><tr><th>Overall</th><td>$totalPassed</td><td>$totalInScope</td>" +
-                "<td>${pct(overallPercent)}%</td></tr></tfoot>",
+            value =
+                "<tfoot><tr><th>Overall</th><td>$totalPassed</td><td>$totalInScope</td>" +
+                    "<td>${pct(value = overallPercent)}%</td></tr></tfoot>",
         )
-        appendLine("</table>")
-        appendLine("<p>Out-of-scope (skipped) entries: $skipped</p>")
+        appendLine(value = "</table>")
+        appendLine(value = "<p>Out-of-scope (skipped) entries: $skipped</p>")
         appendLine(
-            "<p><em>Desktop and headless JVM share this renderer. Surfaces " +
-                "<strong>android</strong>, <strong>ios</strong> and <strong>web</strong> are " +
-                "<strong>pending on-device</strong> runs.</em></p>",
+            value =
+                "<p><em>Desktop and headless JVM share this renderer. Surfaces " +
+                    "<strong>android</strong>, <strong>ios</strong> and <strong>web</strong> are " +
+                    "<strong>pending on-device</strong> runs.</em></p>",
         )
-        appendLine("</body>")
-        appendLine("</html>")
+        appendLine(value = "</body>")
+        appendLine(value = "</html>")
     }

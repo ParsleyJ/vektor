@@ -93,22 +93,29 @@ internal data class DragState(
 
 /** The initial canvas: five shapes of different kinds, none selected and none translated. */
 internal fun buildDragState(): DragState {
-    val rectStyle = Style(fill = Paint.Solid(color(RECT_CSS)))
-    val circleStyle = Style(fill = Paint.Solid(color(CIRCLE_CSS)))
-    val ellipseStyle = Style(fill = Paint.Solid(color(ELLIPSE_CSS)))
-    val triangleStyle = Style(fill = Paint.Solid(color(TRIANGLE_CSS)))
-    val blockStyle = Style(fill = Paint.Solid(color(BLOCK_CSS)))
+    val rectStyle = Style(fill = Paint.Solid(color = color(css = RECT_CSS)))
+    val circleStyle = Style(fill = Paint.Solid(color = color(css = CIRCLE_CSS)))
+    val ellipseStyle = Style(fill = Paint.Solid(color = color(css = ELLIPSE_CSS)))
+    val triangleStyle = Style(fill = Paint.Solid(color = color(css = TRIANGLE_CSS)))
+    val blockStyle = Style(fill = Paint.Solid(color = color(css = BLOCK_CSS)))
     val rect =
         Build.rect(x = RECT_X, y = RECT_Y, width = RECT_WIDTH, height = RECT_HEIGHT, style = rectStyle)
     val circle = Build.circle(cx = CIRCLE_CX, cy = CIRCLE_CY, r = CIRCLE_R, style = circleStyle)
-    val ellipse = Build.ellipse(cx = ELLIPSE_CX, cy = ELLIPSE_CY, rx = ELLIPSE_RX, ry = ELLIPSE_RY, style = ellipseStyle)
+    val ellipse =
+        Build.ellipse(
+            cx = ELLIPSE_CX,
+            cy = ELLIPSE_CY,
+            rx = ELLIPSE_RX,
+            ry = ELLIPSE_RY,
+            style = ellipseStyle,
+        )
     val triangle =
         Build.polygon(
             points =
                 persistentListOf(
-                    Point(TRIANGLE_LEFT_X, TRIANGLE_TOP_Y),
-                    Point(TRIANGLE_RIGHT_X, TRIANGLE_TOP_Y),
-                    Point(TRIANGLE_TIP_X, TRIANGLE_TIP_Y),
+                    Point(x = TRIANGLE_LEFT_X, y = TRIANGLE_TOP_Y),
+                    Point(x = TRIANGLE_RIGHT_X, y = TRIANGLE_TOP_Y),
+                    Point(x = TRIANGLE_TIP_X, y = TRIANGLE_TIP_Y),
                 ),
             style = triangleStyle,
         )
@@ -116,19 +123,24 @@ internal fun buildDragState(): DragState {
     val nodes: List<SvgNode> = listOf(rect, circle, ellipse, triangle, block)
     val root =
         Build.svg(
-            viewBox = Rect(0f, 0f, REACTIVE_VIEWBOX_SIZE, REACTIVE_VIEWBOX_SIZE),
+            viewBox = Rect(x = 0f, y = 0f, width = REACTIVE_VIEWBOX_SIZE, height = REACTIVE_VIEWBOX_SIZE),
             children = nodes.toPersistentList(),
         )
-    val doc = Build.document(root)
+    val doc = Build.document(root = root)
     val shapes =
         listOf(
-            DragShape(rect.nodeId, rectStyle),
-            DragShape(circle.nodeId, circleStyle),
-            DragShape(ellipse.nodeId, ellipseStyle),
-            DragShape(triangle.nodeId, triangleStyle),
-            DragShape(block.nodeId, blockStyle),
+            DragShape(nodeId = rect.nodeId, baseStyle = rectStyle),
+            DragShape(nodeId = circle.nodeId, baseStyle = circleStyle),
+            DragShape(nodeId = ellipse.nodeId, baseStyle = ellipseStyle),
+            DragShape(nodeId = triangle.nodeId, baseStyle = triangleStyle),
+            DragShape(nodeId = block.nodeId, baseStyle = blockStyle),
         )
-    return DragState(edited = EditedDocument(previous = doc, current = doc), shapes = shapes, selected = null, gesture = null)
+    return DragState(
+        edited = EditedDocument(previous = doc, current = doc),
+        shapes = shapes,
+        selected = null,
+        gesture = null,
+    )
 }
 
 /**
@@ -141,9 +153,9 @@ internal fun reduceDrag(
     event: SvgPointerEvent,
 ): DragState =
     when (event.kind) {
-        SvgPointerKind.Down -> pressDrag(state, event)
-        SvgPointerKind.Move -> moveDrag(state, event)
-        SvgPointerKind.Up, SvgPointerKind.Cancel -> releaseDrag(state, event)
+        SvgPointerKind.Down -> pressDrag(state = state, event = event)
+        SvgPointerKind.Move -> moveDrag(state = state, event = event)
+        SvgPointerKind.Up, SvgPointerKind.Cancel -> releaseDrag(state = state, event = event)
         SvgPointerKind.Scroll -> state
     }
 
@@ -154,12 +166,18 @@ private fun pressDrag(
 ): DragState {
     val shape = state.shapes.firstOrNull { it.nodeId == event.hit }
     if (shape == null) {
-        return state.select(null)
+        return state.select(next = null)
     }
-    val selected = state.select(shape.nodeId)
-    val transform = selected.edited.current.get(shape.nodeId, Attributes.Transform)
+    val selected = state.select(next = shape.nodeId)
+    val transform = selected.edited.current.get(id = shape.nodeId, attr = Attributes.Transform)
     return selected.copy(
-        gesture = DragGesture(shape.nodeId, event.pointerId, event.position, Point(transform.e, transform.f)),
+        gesture =
+            DragGesture(
+                nodeId = shape.nodeId,
+                pointerId = event.pointerId,
+                start = event.position,
+                origin = Point(x = transform.e, y = transform.f),
+            ),
     )
 }
 
@@ -177,11 +195,14 @@ private fun moveDrag(
     }
     val translate =
         Affine.translate(
-            gesture.origin.x + event.position.x - gesture.start.x,
-            gesture.origin.y + event.position.y - gesture.start.y,
+            tx = gesture.origin.x + event.position.x - gesture.start.x,
+            ty = gesture.origin.y + event.position.y - gesture.start.y,
         )
     return state.copy(
-        edited = state.edited.edit { doc -> doc.set(gesture.nodeId, Attributes.Transform, translate) },
+        edited =
+            state.edited.edit { doc ->
+                doc.set(id = gesture.nodeId, attr = Attributes.Transform, value = translate)
+            },
     )
 }
 
@@ -203,7 +224,7 @@ private fun releaseDrag(
  */
 private fun DragState.select(next: NodeId?): DragState =
     copy(
-        edited = edited.edit { doc -> applySelection(doc, shapes, selected, next) },
+        edited = edited.edit { doc -> applySelection(doc = doc, shapes = shapes, previous = selected, next = next) },
         selected = next,
     )
 
@@ -218,12 +239,12 @@ private fun applySelection(
         if (previous == null) {
             doc
         } else {
-            restyle(doc, shapes, previous, selected = false)
+            restyle(doc = doc, shapes = shapes, id = previous, selected = false)
         }
     if (next == null) {
         return cleared
     }
-    return restyle(cleared.bringToFront(next), shapes, next, selected = true)
+    return restyle(doc = cleared.bringToFront(nodeId = next), shapes = shapes, id = next, selected = true)
 }
 
 /** Gives the shape [id] its selected outline or its base style. */
@@ -233,17 +254,17 @@ private fun restyle(
     id: NodeId,
     selected: Boolean,
 ): SvgDocument {
-    val shape = requireNotNull(shapes.firstOrNull { it.nodeId == id }) { "no draggable shape with id $id" }
+    val shape = requireNotNull(value = shapes.firstOrNull { it.nodeId == id }) { "no draggable shape with id $id" }
     val style =
         if (selected) {
             shape.baseStyle.copy(
-                stroke = Paint.Solid(color(DRAG_SELECTED_STROKE_CSS)),
+                stroke = Paint.Solid(color = color(css = DRAG_SELECTED_STROKE_CSS)),
                 strokeWidth = DRAG_SELECTED_STROKE_WIDTH,
             )
         } else {
             shape.baseStyle
         }
-    return doc.set(id, Attributes.Style, style)
+    return doc.set(id = id, attr = Attributes.Style, value = style)
 }
 
 /**
@@ -253,11 +274,11 @@ private fun restyle(
  */
 @Composable
 internal fun DragDropDemo() {
-    var state by remember { mutableStateOf(buildDragState()) }
+    var state by remember { mutableStateOf(value = buildDragState()) }
     val doc: SvgDocument = state.edited.current
-    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
-        ReactiveCanvas(doc = doc, onPointerEvent = { event -> state = reduceDrag(state, event) })
+    Column(verticalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
+        ReactiveCanvas(doc = doc, onPointerEvent = { event -> state = reduceDrag(state = state, event = event) })
         Text(text = DRAG_HINT, style = MaterialTheme.typography.bodySmall)
-        SvgSourceBox(doc)
+        SvgSourceBox(document = doc)
     }
 }

@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.render.suite
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.render.toComposeBitmap
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
+import com.parsleyj.vektor.render.toComposeBitmap
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
@@ -39,24 +39,24 @@ class FeImageDebugProbe {
             )
         for (rel in fixtures) {
             val svg = suiteRoot.resolve(rel)
-            val png = svg.resolveSibling(svg.fileName.toString().removeSuffix(".svg") + ".png")
-            val expected = loadPng(png)
+            val png = svg.resolveSibling(svg.fileName.toString().removeSuffix(suffix = ".svg") + ".png")
+            val expected = loadPng(path = png)
             val actual =
                 runBlocking {
                     VektorRasterizer
                         .rasterize(
-                            VektorParser.parse(svg.readText()).doc,
-                            PixelSize(expected.width, expected.height),
-                            assetResolver = DataUriAssetResolver().chain(siblingResolver(svg.parent)),
+                            document = VektorParser.parse(xml = svg.readText()).doc,
+                            size = PixelSize(width = expected.width, height = expected.height),
+                            assetResolver = DataUriAssetResolver().chain(other = siblingResolver(dir = svg.parent)),
                         ).bitmap
                 }
             val data =
                 Image
-                    .makeFromBitmap(actual.toComposeBitmap().asSkiaBitmap())
-                    .encodeToData(EncodedImageFormat.PNG)
+                    .makeFromBitmap(bitmap = actual.toComposeBitmap().asSkiaBitmap())
+                    .encodeToData(format = EncodedImageFormat.PNG)
                     ?.bytes
             if (data != null) {
-                Files.write(outDir.resolve(svg.fileName.toString().removeSuffix(".svg") + ".png"), data)
+                Files.write(outDir.resolve(svg.fileName.toString().removeSuffix(suffix = ".svg") + ".png"), data)
             }
         }
     }

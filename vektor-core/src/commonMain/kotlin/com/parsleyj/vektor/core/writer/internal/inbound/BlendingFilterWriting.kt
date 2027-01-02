@@ -6,24 +6,24 @@ private const val SECOND_INPUT_ATTRIBUTE: String = "in2"
 
 internal fun blendAttributes(p: FilterPrimitive.Blend): List<XmlAttribute> =
     buildList {
-        attr(SECOND_INPUT_ATTRIBUTE, p.input2)
-        attr("mode", keyword(p.mode.name))
+        attr(name = SECOND_INPUT_ATTRIBUTE, value = p.input2)
+        attr(name = "mode", value = keyword(name = p.mode.name))
     }
 
 internal fun compositeAttributes(p: FilterPrimitive.Composite): List<XmlAttribute> =
     buildList {
-        attr(SECOND_INPUT_ATTRIBUTE, p.input2)
-        attr("operator", keyword(p.operator.toString()))
-        attr("k1", num(p.k1))
-        attr("k2", num(p.k2))
-        attr("k3", num(p.k3))
-        attr("k4", num(p.k4))
+        attr(name = SECOND_INPUT_ATTRIBUTE, value = p.input2)
+        attr(name = "operator", value = keyword(name = p.operator.toString()))
+        attr(name = "k1", value = num(v = p.k1))
+        attr(name = "k2", value = num(v = p.k2))
+        attr(name = "k3", value = num(v = p.k3))
+        attr(name = "k4", value = num(v = p.k4))
     }
 
 internal fun displacementAttributes(p: FilterPrimitive.DisplacementMap): List<XmlAttribute> =
     buildList {
-        attr(SECOND_INPUT_ATTRIBUTE, p.input2)
-        attr("scale", num(p.scale))
-        attr("xChannelSelector", p.xChannelSelector.toString())
-        attr("yChannelSelector", p.yChannelSelector.toString())
+        attr(name = SECOND_INPUT_ATTRIBUTE, value = p.input2)
+        attr(name = "scale", value = num(v = p.scale))
+        attr(name = "xChannelSelector", value = p.xChannelSelector.toString())
+        attr(name = "yChannelSelector", value = p.yChannelSelector.toString())
     }

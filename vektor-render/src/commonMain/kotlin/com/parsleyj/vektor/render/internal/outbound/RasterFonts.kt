@@ -25,11 +25,11 @@ internal fun RasterFontResolver.asComposeFontResolver(): FontResolver =
     FontResolver { family, weight, style ->
         val data =
             resolve(
-                family,
-                com.parsleyj.vektor.FontWeight(weight.weight),
-                style.toVektorFontStyle(),
+                family = family,
+                weight = com.parsleyj.vektor.FontWeight(weight = weight.weight),
+                style = style.toVektorFontStyle(),
             )
-        data?.let { fontFamilyOf(it, weight, style) }
+        data?.let { fontFamilyOf(data = it, weight = weight, style = style) }
     }
 
 /** Lower Compose's font slant to core's SVG `font-style` for the raster font resolver. */

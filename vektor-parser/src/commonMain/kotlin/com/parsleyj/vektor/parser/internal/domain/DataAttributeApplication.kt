@@ -19,10 +19,10 @@ internal fun applyDataAttributes(
     if (dataAttrs.isEmpty()) {
         return root
     }
-    val original = Build.document(root)
+    val original = Build.document(root = root)
     var doc = original
     original.walk { node ->
-        dataAttrs[node.nodeId]?.let { data -> doc = doc.set(node.nodeId, Attributes.Data, data) }
+        dataAttrs[node.nodeId]?.let { data -> doc = doc.set(id = node.nodeId, attr = Attributes.Data, value = data) }
     }
     return doc.root
 }

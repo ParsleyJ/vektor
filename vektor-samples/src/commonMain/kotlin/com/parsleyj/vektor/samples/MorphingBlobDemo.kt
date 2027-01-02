@@ -44,8 +44,20 @@ private const val BLOB_B_RED: Float = 0.98f
 private const val BLOB_B_GREEN: Float = 0.45f
 private const val BLOB_B_BLUE: Float = 0.6f
 
-private val BLOB_COLOR_A: Color.Resolved = Color.Resolved(BLOB_A_RED, BLOB_A_GREEN, BLOB_A_BLUE, OPAQUE_ALPHA)
-private val BLOB_COLOR_B: Color.Resolved = Color.Resolved(BLOB_B_RED, BLOB_B_GREEN, BLOB_B_BLUE, OPAQUE_ALPHA)
+private val BLOB_COLOR_A: Color.Resolved =
+    Color.Resolved(
+        r = BLOB_A_RED,
+        g = BLOB_A_GREEN,
+        b = BLOB_A_BLUE,
+        a = OPAQUE_ALPHA,
+    )
+private val BLOB_COLOR_B: Color.Resolved =
+    Color.Resolved(
+        r = BLOB_B_RED,
+        g = BLOB_B_GREEN,
+        b = BLOB_B_BLUE,
+        a = OPAQUE_ALPHA,
+    )
 
 /**
  * **Morphing blob** demo: a closed Catmull-Rom path whose anchors wobble
@@ -55,16 +67,16 @@ private val BLOB_COLOR_B: Color.Resolved = Color.Resolved(BLOB_B_RED, BLOB_B_GRE
  */
 @Composable
 internal fun MorphingBlobDemo() {
-    var scene by remember { mutableStateOf(buildBlobScene()) }
-    var phase by remember { mutableFloatStateOf(0f) }
+    var scene by remember { mutableStateOf(value = buildBlobScene()) }
+    var phase by remember { mutableFloatStateOf(value = 0f) }
     var playing by remember { mutableStateOf(value = true) }
     PlaybackFrames(playing = playing) { delta ->
         phase += delta
-        scene = applyBlobFrame(scene, phase)
+        scene = applyBlobFrame(scene = scene, phase = phase)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(ANIMATED_CONTROL_GAP_DP.dp)) {
-        AnimatedCanvas(scene.doc)
-        SvgSourceBox(scene.doc)
+    Column(verticalArrangement = Arrangement.spacedBy(space = ANIMATED_CONTROL_GAP_DP.dp)) {
+        AnimatedCanvas(doc = scene.doc)
+        SvgSourceBox(document = scene.doc)
         PlayPauseButton(playing = playing) { playing = !playing }
     }
 }
@@ -74,11 +86,11 @@ internal fun MorphingBlobDemo() {
  * spaced on angles around the canvas centre, each with its own wobble phase.
  */
 internal fun blobAnchors(phase: Float): List<Point> =
-    List(BLOB_ANCHOR_COUNT) { index ->
+    List(size = BLOB_ANCHOR_COUNT) { index ->
         val angle = TAU * index / BLOB_ANCHOR_COUNT
-        val wobble = sin(TAU * phase / BLOB_PERIOD_SECONDS + index * BLOB_WOBBLE_PHASE_STEP)
+        val wobble = sin(x = TAU * phase / BLOB_PERIOD_SECONDS + index * BLOB_WOBBLE_PHASE_STEP)
         orbitPoint(
-            centre = Point(ANIMATED_CANVAS_CENTRE, ANIMATED_CANVAS_CENTRE),
+            centre = Point(x = ANIMATED_CANVAS_CENTRE, y = ANIMATED_CANVAS_CENTRE),
             radius = BLOB_BASE_RADIUS + BLOB_WOBBLE_AMPLITUDE * wobble,
             angle = angle,
         )
@@ -86,24 +98,27 @@ internal fun blobAnchors(phase: Float): List<Point> =
 
 /** Closed smooth path through [blobAnchors] at [phase], built from Catmull-Rom cubic segments. */
 internal fun blobPathData(phase: Float): PathData {
-    val anchors = blobAnchors(phase)
+    val anchors = blobAnchors(phase = phase)
     val commands =
         buildList<PathCommand> {
-            add(PathCommand.MoveTo(anchors[0].x, anchors[0].y))
+            add(element = PathCommand.MoveTo(x = anchors[0].x, y = anchors[0].y))
             for (index in anchors.indices) {
-                add(catmullRomSegment(anchors, index))
+                add(element = catmullRomSegment(anchors = anchors, index = index))
             }
-            add(PathCommand.Close)
+            add(element = PathCommand.Close)
         }
-    return PathData(commands.toPersistentList())
+    return PathData(commands = commands.toPersistentList())
 }
 
 /** Gradient stops after [phase] seconds: the two stop colours swap back and forth. */
 internal fun blobGradientStops(phase: Float): ImmutableList<SvgStop> {
-    val progress = easeInOutSine(triangleWave(periodicProgress(phase, BLOB_GRADIENT_PERIOD_SECONDS)))
+    val progress =
+        easeInOutSine(
+            progress = triangleWave(progress = periodicProgress(phase = phase, period = BLOB_GRADIENT_PERIOD_SECONDS)),
+        )
     return persistentListOf(
-        SvgStop(offset = 0f, stopColor = lerpColor(BLOB_COLOR_A, BLOB_COLOR_B, progress)),
-        SvgStop(offset = 1f, stopColor = lerpColor(BLOB_COLOR_B, BLOB_COLOR_A, progress)),
+        SvgStop(offset = 0f, stopColor = lerpColor(from = BLOB_COLOR_A, to = BLOB_COLOR_B, progress = progress)),
+        SvgStop(offset = 1f, stopColor = lerpColor(from = BLOB_COLOR_B, to = BLOB_COLOR_A, progress = progress)),
     )
 }
 
@@ -138,29 +153,29 @@ private fun buildBlobScene(): BlobScene {
     val gradient =
         Build.linearGradient(
             id = BLOB_GRADIENT_ID,
-            stops = blobGradientStops(0f),
+            stops = blobGradientStops(phase = 0f),
         )
     val path =
         Build.path(
-            d = blobPathData(0f),
-            style = Style(fill = Paint.Ref(BLOB_GRADIENT_ID)),
+            d = blobPathData(phase = 0f),
+            style = Style(fill = Paint.Ref(id = BLOB_GRADIENT_ID)),
         )
     val root =
         Build.svg(
-            viewBox = Rect(0f, 0f, ANIMATED_CANVAS_SIZE, ANIMATED_CANVAS_SIZE),
+            viewBox = Rect(x = 0f, y = 0f, width = ANIMATED_CANVAS_SIZE, height = ANIMATED_CANVAS_SIZE),
             children = persistentListOf<SvgNode>(Build.defs(children = persistentListOf<SvgNode>(gradient)), path),
         )
-    return BlobScene(Build.document(root), path.nodeId, gradient.nodeId)
+    return BlobScene(doc = Build.document(root = root), pathId = path.nodeId, gradientId = gradient.nodeId)
 }
 
 private fun applyBlobFrame(
     scene: BlobScene,
     phase: Float,
 ): BlobScene {
-    val gradient = Build.linearGradient(id = BLOB_GRADIENT_ID, stops = blobGradientStops(phase))
+    val gradient = Build.linearGradient(id = BLOB_GRADIENT_ID, stops = blobGradientStops(phase = phase))
     val doc =
         scene.doc
-            .set(scene.pathId, SvgPath.D, blobPathData(phase))
-            .replace(scene.gradientId, gradient)
-    return BlobScene(doc, scene.pathId, gradient.nodeId)
+            .set(id = scene.pathId, attr = SvgPath.D, value = blobPathData(phase = phase))
+            .replace(nodeId = scene.gradientId, new = gradient)
+    return BlobScene(doc = doc, pathId = scene.pathId, gradientId = gradient.nodeId)
 }

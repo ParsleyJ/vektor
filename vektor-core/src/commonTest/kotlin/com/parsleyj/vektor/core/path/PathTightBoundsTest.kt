@@ -51,7 +51,7 @@ class PathTightBoundsTest {
     fun `pathTightBounds cubic - extrema strictly inside control hull`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
                 PathCommand.CubicTo(
                     x1 = 0f,
                     y1 = 20f,
@@ -61,13 +61,23 @@ class PathTightBoundsTest {
                     y = 0f,
                 ),
             )
-        val bounds = pathTightBounds(path).let(::assertNotNull)
+        val bounds = pathTightBounds(data = path).let(block = ::assertNotNull)
 
         // X range: [0, 12.8] — tight X max is at t=0.8, not the control point x=20
-        assertCloseTo(0f, bounds.x, epsilon = 1e-3f, message = "left")
-        assertCloseTo(0f, bounds.y, epsilon = 1e-3f, message = "top")
-        assertCloseTo(12.8f, bounds.right, epsilon = 1e-3f, message = "right (tight x-extremum at t=0.8)")
-        assertCloseTo(15.0f, bounds.bottom, epsilon = 1e-3f, message = "bottom (tight y-extremum at t=0.5)")
+        assertCloseTo(expected = 0f, actual = bounds.x, epsilon = 1e-3f, message = "left")
+        assertCloseTo(expected = 0f, actual = bounds.y, epsilon = 1e-3f, message = "top")
+        assertCloseTo(
+            expected = 12.8f,
+            actual = bounds.right,
+            epsilon = 1e-3f,
+            message = "right (tight x-extremum at t=0.8)",
+        )
+        assertCloseTo(
+            expected = 15.0f,
+            actual = bounds.bottom,
+            epsilon = 1e-3f,
+            message = "bottom (tight y-extremum at t=0.5)",
+        )
     }
 
     // ---- quadratic extrema strictly inside the control hull ---------------------
@@ -90,16 +100,21 @@ class PathTightBoundsTest {
     fun `pathTightBounds quad - vertex y strictly inside control hull`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
                 PathCommand.QuadTo(x1 = 10f, y1 = 30f, x = 20f, y = 0f),
             )
-        val bounds = pathTightBounds(path).let(::assertNotNull)
+        val bounds = pathTightBounds(data = path).let(block = ::assertNotNull)
 
-        assertCloseTo(0f, bounds.x, epsilon = 1e-3f, message = "left")
-        assertCloseTo(0f, bounds.y, epsilon = 1e-3f, message = "top")
-        assertCloseTo(20f, bounds.right, epsilon = 1e-3f, message = "right")
+        assertCloseTo(expected = 0f, actual = bounds.x, epsilon = 1e-3f, message = "left")
+        assertCloseTo(expected = 0f, actual = bounds.y, epsilon = 1e-3f, message = "top")
+        assertCloseTo(expected = 20f, actual = bounds.right, epsilon = 1e-3f, message = "right")
         // Y max is 15 at t=0.5, NOT 30 (control point)
-        assertCloseTo(15f, bounds.bottom, epsilon = 1e-3f, message = "bottom (tight y-extremum at t=0.5)")
+        assertCloseTo(
+            expected = 15f,
+            actual = bounds.bottom,
+            epsilon = 1e-3f,
+            message = "bottom (tight y-extremum at t=0.5)",
+        )
     }
 
     // ---- arc: swept extent only, not full ellipse --------------------------------
@@ -127,7 +142,7 @@ class PathTightBoundsTest {
     fun `pathTightBounds arc - swept extent excludes unswept ellipse side`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
                 PathCommand.ArcTo(
                     rx = 10f,
                     ry = 10f,
@@ -138,14 +153,19 @@ class PathTightBoundsTest {
                     y = 0f,
                 ),
             )
-        val bounds = pathTightBounds(path).let(::assertNotNull)
+        val bounds = pathTightBounds(data = path).let(block = ::assertNotNull)
 
-        assertCloseTo(0f, bounds.x, epsilon = 1e-3f, message = "left")
+        assertCloseTo(expected = 0f, actual = bounds.x, epsilon = 1e-3f, message = "left")
         // The swept y-cardinal is at θ=3π/2 → y=−10; this IS in the sweep.
-        assertCloseTo(-10f, bounds.y, epsilon = 1e-3f, message = "top (swept y-cardinal at −10)")
-        assertCloseTo(20f, bounds.right, epsilon = 1e-3f, message = "right")
+        assertCloseTo(expected = -10f, actual = bounds.y, epsilon = 1e-3f, message = "top (swept y-cardinal at −10)")
+        assertCloseTo(expected = 20f, actual = bounds.right, epsilon = 1e-3f, message = "right")
         // y=0 is the chord; the unswept y=+10 cardinal is excluded.
-        assertCloseTo(0f, bounds.bottom, epsilon = 1e-3f, message = "bottom (unswept y=+10 must be excluded)")
+        assertCloseTo(
+            expected = 0f,
+            actual = bounds.bottom,
+            epsilon = 1e-3f,
+            message = "bottom (unswept y=+10 must be excluded)",
+        )
     }
 
     // ---- line segments produce the same result as pathBounds --------------------
@@ -158,19 +178,19 @@ class PathTightBoundsTest {
     fun `pathTightBounds polyline - tight equals covering hull`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
-                PathCommand.LineTo(10f, 5f),
-                PathCommand.LineTo(0f, 5f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 5f),
+                PathCommand.LineTo(x = 0f, y = 5f),
                 PathCommand.Close,
             )
-        val bounds = pathTightBounds(path).let(::assertNotNull)
+        val bounds = pathTightBounds(data = path).let(block = ::assertNotNull)
 
-        assertCloseTo(0f, bounds.x, epsilon = 1e-3f, message = "left")
-        assertCloseTo(0f, bounds.y, epsilon = 1e-3f, message = "top")
-        assertCloseTo(10f, bounds.right, epsilon = 1e-3f, message = "right")
-        assertCloseTo(5f, bounds.bottom, epsilon = 1e-3f, message = "bottom")
+        assertCloseTo(expected = 0f, actual = bounds.x, epsilon = 1e-3f, message = "left")
+        assertCloseTo(expected = 0f, actual = bounds.y, epsilon = 1e-3f, message = "top")
+        assertCloseTo(expected = 10f, actual = bounds.right, epsilon = 1e-3f, message = "right")
+        assertCloseTo(expected = 5f, actual = bounds.bottom, epsilon = 1e-3f, message = "bottom")
     }
 }
 
-private fun pd(vararg cmds: PathCommand): PathData = PathData(persistentListOf(*cmds))
+private fun pd(vararg cmds: PathCommand): PathData = PathData(commands = persistentListOf(*cmds))

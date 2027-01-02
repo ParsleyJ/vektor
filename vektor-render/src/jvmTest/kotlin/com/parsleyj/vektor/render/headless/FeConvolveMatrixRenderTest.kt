@@ -53,7 +53,7 @@ class FeConvolveMatrixRenderTest {
     fun `identity kernel leaves the source unchanged`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "identity-conv",
                         primitives =
@@ -90,29 +90,29 @@ class FeConvolveMatrixRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("identity-conv"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "identity-conv"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Centre of the rect at (32,32) — well inside the original rect.
         // Identity kernel leaves it red: R≈1, G≈0, B≈0.
         val centre = px[32, 32]
         assertTrue(
-            centre.red > 0.7f,
-            "identity kernel: centre pixel must remain red; got $centre",
+            actual = centre.red > 0.7f,
+            message = "identity kernel: centre pixel must remain red; got $centre",
         )
         assertTrue(
-            centre.green < 0.3f,
-            "identity kernel: centre pixel must have low green (red fill, not white); got $centre",
+            actual = centre.green < 0.3f,
+            message = "identity kernel: centre pixel must have low green (red fill, not white); got $centre",
         )
         assertTrue(
-            centre.blue < 0.3f,
-            "identity kernel: centre pixel must have low blue; got $centre",
+            actual = centre.blue < 0.3f,
+            message = "identity kernel: centre pixel must have low blue; got $centre",
         )
     }
 
@@ -142,7 +142,7 @@ class FeConvolveMatrixRenderTest {
 
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "box-blur",
                         primitives =
@@ -168,22 +168,23 @@ class FeConvolveMatrixRenderTest {
                         height = 30f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.BLUE),
-                                filter = FilterValue.Ref("box-blur"),
+                                fill = Paint.Solid(color = TestColors.BLUE),
+                                filter = FilterValue.Ref(id = "box-blur"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Interior: (32,32) is far from every edge (min distance ≥ 15 px > kernel radius 1).
         // All 9 kernel neighbours are blue → output is still (approximately) blue.
         val interior = px[32, 32]
         assertTrue(
-            interior.blue > 0.7f,
-            "box-blur: interior pixel (32,32) must remain predominantly blue; " +
-                "got blue=${interior.blue} at $interior",
+            actual = interior.blue > 0.7f,
+            message =
+                "box-blur: interior pixel (32,32) must remain predominantly blue; " +
+                    "got blue=${interior.blue} at $interior",
         )
 
         // Edge pixel: (18,32) is 1 px inside the original rect left edge (x=17).
@@ -205,9 +206,10 @@ class FeConvolveMatrixRenderTest {
         // Use: pixel at x=16, y=32 → blue > 0 (some convolution leakage from edgeMode=Duplicate).
         val edgeOutside = px[16, 32]
         assertTrue(
-            edgeOutside.blue > 0.05f,
-            "box-blur: pixel (16,32) just outside rect must show blue leakage from convolution " +
-                "(edgeMode=Duplicate replicates the edge row); got blue=${edgeOutside.blue} at $edgeOutside",
+            actual = edgeOutside.blue > 0.05f,
+            message =
+                "box-blur: pixel (16,32) just outside rect must show blue leakage from convolution " +
+                    "(edgeMode=Duplicate replicates the edge row); got blue=${edgeOutside.blue} at $edgeOutside",
         )
     }
 
@@ -231,7 +233,7 @@ class FeConvolveMatrixRenderTest {
     fun `in-error convolve renders the element transparent`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "in-error-conv",
                         primitives =
@@ -257,23 +259,24 @@ class FeConvolveMatrixRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("in-error-conv"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "in-error-conv"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Sample well inside the would-be rect region (32,32) — centre of the 32×32
         // shape at (16,16). Pass-through draws red here (G≈0); the correct transparent
         // render leaves white background (G≈1). Assert high green = background = no shape.
         val centre = px[32, 32]
         assertTrue(
-            centre.green > 0.7f,
-            "in-error: centre pixel (32,32) must be background white (element suppressed, not passed through); " +
-                "got green=${centre.green} at $centre",
+            actual = centre.green > 0.7f,
+            message =
+                "in-error: centre pixel (32,32) must be background white (element suppressed, not passed through); " +
+                    "got green=${centre.green} at $centre",
         )
     }
 }

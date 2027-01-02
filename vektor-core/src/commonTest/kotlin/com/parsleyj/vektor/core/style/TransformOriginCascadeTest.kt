@@ -33,8 +33,8 @@ class TransformOriginCascadeTest {
     /** A non-null [TransformOrigin] to use as the parent's own value. */
     private val parentOrigin =
         TransformOrigin(
-            x = OriginComponent.Percent(0.5f),
-            y = OriginComponent.Percent(0.5f),
+            x = OriginComponent.Percent(fraction = 0.5f),
+            y = OriginComponent.Percent(fraction = 0.5f),
         )
 
     @Test
@@ -48,12 +48,13 @@ class TransformOriginCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgCircle>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgCircle>(value = out.root.children.single())
         assertNull(
-            child.style.transformOrigin,
-            "transform-origin must NOT inherit: child.style.transformOrigin must be null " +
-                "after cascade, not the parent's value; got ${child.style.transformOrigin}",
+            actual = child.style.transformOrigin,
+            message =
+                "transform-origin must NOT inherit: child.style.transformOrigin must be null " +
+                    "after cascade, not the parent's value; got ${child.style.transformOrigin}",
         )
     }
 
@@ -67,12 +68,13 @@ class TransformOriginCascadeTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgCircle>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgCircle>(value = out.root.children.single())
         assertNull(
-            child.style.transformOrigin,
-            "an element with no transform-origin must have null after cascade " +
-                "(null is the concrete initial value = 0 0); got ${child.style.transformOrigin}",
+            actual = child.style.transformOrigin,
+            message =
+                "an element with no transform-origin must have null after cascade " +
+                    "(null is the concrete initial value = 0 0); got ${child.style.transformOrigin}",
         )
     }
 }

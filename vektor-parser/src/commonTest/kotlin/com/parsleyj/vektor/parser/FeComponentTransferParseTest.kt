@@ -24,17 +24,17 @@ class FeComponentTransferParseTest {
         runTest {
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncR type="table" tableValues="0 0.5 1"/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
-            val fn = assertIs<TransferFunction.Table>(ct.r, "feFuncR type=table must produce Table")
-            assertEquals(3, fn.values.size, "tableValues must parse 3 entries")
-            assertFloatEquals(0f, fn.values[0], "values[0] must be 0")
-            assertFloatEquals(0.5f, fn.values[1], "values[1] must be 0.5")
-            assertFloatEquals(1f, fn.values[2], "values[2] must be 1")
+            val fn = assertIs<TransferFunction.Table>(value = ct.r, message = "feFuncR type=table must produce Table")
+            assertEquals(expected = 3, actual = fn.values.size, message = "tableValues must parse 3 entries")
+            assertFloatEquals(expected = 0f, actual = fn.values[0], message = "values[0] must be 0")
+            assertFloatEquals(expected = 0.5f, actual = fn.values[1], message = "values[1] must be 0.5")
+            assertFloatEquals(expected = 1f, actual = fn.values[2], message = "values[2] must be 1")
         }
 
     // ---- type=table -----------------------------------------------------
@@ -44,18 +44,22 @@ class FeComponentTransferParseTest {
         runTest {
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncG type="discrete" tableValues="0 0.25 0.75 1"/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
-            val fn = assertIs<TransferFunction.Discrete>(ct.g, "feFuncG type=discrete must produce Discrete")
-            assertEquals(4, fn.values.size, "tableValues must parse 4 entries")
-            assertFloatEquals(0f, fn.values[0], "values[0] must be 0")
-            assertFloatEquals(0.25f, fn.values[1], "values[1] must be 0.25")
-            assertFloatEquals(0.75f, fn.values[2], "values[2] must be 0.75")
-            assertFloatEquals(1f, fn.values[3], "values[3] must be 1")
+            val fn =
+                assertIs<TransferFunction.Discrete>(
+                    value = ct.g,
+                    message = "feFuncG type=discrete must produce Discrete",
+                )
+            assertEquals(expected = 4, actual = fn.values.size, message = "tableValues must parse 4 entries")
+            assertFloatEquals(expected = 0f, actual = fn.values[0], message = "values[0] must be 0")
+            assertFloatEquals(expected = 0.25f, actual = fn.values[1], message = "values[1] must be 0.25")
+            assertFloatEquals(expected = 0.75f, actual = fn.values[2], message = "values[2] must be 0.75")
+            assertFloatEquals(expected = 1f, actual = fn.values[3], message = "values[3] must be 1")
         }
 
     @Test
@@ -63,15 +67,16 @@ class FeComponentTransferParseTest {
         runTest {
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncB type="linear" slope="0.5" intercept="0.1"/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
-            val fn = assertIs<TransferFunction.Linear>(ct.b, "feFuncB type=linear must produce Linear")
-            assertFloatEquals(0.5f, fn.slope, "slope must be 0.5")
-            assertFloatEquals(0.1f, fn.intercept, "intercept must be 0.1")
+            val fn =
+                assertIs<TransferFunction.Linear>(value = ct.b, message = "feFuncB type=linear must produce Linear")
+            assertFloatEquals(expected = 0.5f, actual = fn.slope, message = "slope must be 0.5")
+            assertFloatEquals(expected = 0.1f, actual = fn.intercept, message = "intercept must be 0.1")
         }
 
     @Test
@@ -79,16 +84,16 @@ class FeComponentTransferParseTest {
         runTest {
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncA type="gamma" amplitude="2" exponent="0.5" offset="0.1"/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
-            val fn = assertIs<TransferFunction.Gamma>(ct.a, "feFuncA type=gamma must produce Gamma")
-            assertFloatEquals(2f, fn.amplitude, "amplitude must be 2")
-            assertFloatEquals(0.5f, fn.exponent, "exponent must be 0.5")
-            assertFloatEquals(0.1f, fn.offset, "offset must be 0.1")
+            val fn = assertIs<TransferFunction.Gamma>(value = ct.a, message = "feFuncA type=gamma must produce Gamma")
+            assertFloatEquals(expected = 2f, actual = fn.amplitude, message = "amplitude must be 2")
+            assertFloatEquals(expected = 0.5f, actual = fn.exponent, message = "exponent must be 0.5")
+            assertFloatEquals(expected = 0.1f, actual = fn.offset, message = "offset must be 0.1")
         }
 
     @Test
@@ -96,15 +101,15 @@ class FeComponentTransferParseTest {
         runTest {
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncR type="identity"/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
             assertIs<TransferFunction.Identity>(
-                ct.r,
-                "feFuncR type=identity must produce Identity",
+                value = ct.r,
+                message = "feFuncR type=identity must produce Identity",
             )
         }
 
@@ -115,16 +120,16 @@ class FeComponentTransferParseTest {
             // Only feFuncR is present; feFuncG/B/A should default to Identity.
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncR type="linear" slope="0.5" intercept="0"/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
             // G, B, A absent → all Identity
-            assertIs<TransferFunction.Identity>(ct.g, "absent feFuncG must default to Identity")
-            assertIs<TransferFunction.Identity>(ct.b, "absent feFuncB must default to Identity")
-            assertIs<TransferFunction.Identity>(ct.a, "absent feFuncA must default to Identity")
+            assertIs<TransferFunction.Identity>(value = ct.g, message = "absent feFuncG must default to Identity")
+            assertIs<TransferFunction.Identity>(value = ct.b, message = "absent feFuncB must default to Identity")
+            assertIs<TransferFunction.Identity>(value = ct.a, message = "absent feFuncA must default to Identity")
         }
 
     @Test
@@ -132,14 +137,14 @@ class FeComponentTransferParseTest {
         runTest {
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer/>
                 </filter></svg>""",
                 )
-            assertIs<TransferFunction.Identity>(ct.r, "self-close: r must be Identity")
-            assertIs<TransferFunction.Identity>(ct.g, "self-close: g must be Identity")
-            assertIs<TransferFunction.Identity>(ct.b, "self-close: b must be Identity")
-            assertIs<TransferFunction.Identity>(ct.a, "self-close: a must be Identity")
+            assertIs<TransferFunction.Identity>(value = ct.r, message = "self-close: r must be Identity")
+            assertIs<TransferFunction.Identity>(value = ct.g, message = "self-close: g must be Identity")
+            assertIs<TransferFunction.Identity>(value = ct.b, message = "self-close: b must be Identity")
+            assertIs<TransferFunction.Identity>(value = ct.a, message = "self-close: a must be Identity")
         }
 
     @Test
@@ -147,7 +152,7 @@ class FeComponentTransferParseTest {
         runTest {
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncR type="linear" slope="0.8" intercept="0"/>
                         <feFuncG type="table" tableValues="0 1"/>
@@ -156,10 +161,10 @@ class FeComponentTransferParseTest {
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
-            assertIs<TransferFunction.Linear>(ct.r, "R must parse as Linear")
-            assertIs<TransferFunction.Table>(ct.g, "G must parse as Table")
-            assertIs<TransferFunction.Discrete>(ct.b, "B must parse as Discrete")
-            assertIs<TransferFunction.Gamma>(ct.a, "A must parse as Gamma")
+            assertIs<TransferFunction.Linear>(value = ct.r, message = "R must parse as Linear")
+            assertIs<TransferFunction.Table>(value = ct.g, message = "G must parse as Table")
+            assertIs<TransferFunction.Discrete>(value = ct.b, message = "B must parse as Discrete")
+            assertIs<TransferFunction.Gamma>(value = ct.a, message = "A must parse as Gamma")
         }
 
     @Test
@@ -167,7 +172,7 @@ class FeComponentTransferParseTest {
         runTest {
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncR type="random"/>
                     </feComponentTransfer>
@@ -175,8 +180,8 @@ class FeComponentTransferParseTest {
                 )
             // Unknown type → Identity (SVG §15.11 default)
             assertIs<TransferFunction.Identity>(
-                ct.r,
-                "unknown type keyword must fall back to Identity",
+                value = ct.r,
+                message = "unknown type keyword must fall back to Identity",
             )
         }
 
@@ -186,14 +191,18 @@ class FeComponentTransferParseTest {
             // "0.5px" is not a valid float — slope must fall back to default 1.
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncR type="linear" slope="0.5px" intercept="0"/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
-            val fn = assertIs<TransferFunction.Linear>(ct.r, "type=linear with bad slope must still produce Linear")
-            assertFloatEquals(1f, fn.slope, "invalid slope must default to 1")
+            val fn =
+                assertIs<TransferFunction.Linear>(
+                    value = ct.r,
+                    message = "type=linear with bad slope must still produce Linear",
+                )
+            assertFloatEquals(expected = 1f, actual = fn.slope, message = "invalid slope must default to 1")
         }
 
     @Test
@@ -202,14 +211,18 @@ class FeComponentTransferParseTest {
             // "abc" is not a valid float — offset must fall back to 0.
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncA type="gamma" amplitude="1" exponent="1" offset="abc"/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
-            val fn = assertIs<TransferFunction.Gamma>(ct.a, "type=gamma with bad offset must still produce Gamma")
-            assertFloatEquals(0f, fn.offset, "invalid offset must default to 0")
+            val fn =
+                assertIs<TransferFunction.Gamma>(
+                    value = ct.a,
+                    message = "type=gamma with bad offset must still produce Gamma",
+                )
+            assertFloatEquals(expected = 0f, actual = fn.offset, message = "invalid offset must default to 0")
         }
 
     @Test
@@ -218,14 +231,18 @@ class FeComponentTransferParseTest {
             // tableValues="" → empty list → Table with 0 entries → maps to identity at LUT time.
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncR type="table" tableValues=""/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
-            val fn = assertIs<TransferFunction.Table>(ct.r, "empty tableValues must still produce Table")
-            assertTrue(fn.values.isEmpty(), "empty tableValues must parse to an empty list; got ${fn.values}")
+            val fn =
+                assertIs<TransferFunction.Table>(value = ct.r, message = "empty tableValues must still produce Table")
+            assertTrue(
+                actual = fn.values.isEmpty(),
+                message = "empty tableValues must parse to an empty list; got ${fn.values}",
+            )
         }
 
     @Test
@@ -234,14 +251,21 @@ class FeComponentTransferParseTest {
             // tableValues="1px" is non-numeric → empty list.
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncR type="table" tableValues="1px"/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
-            val fn = assertIs<TransferFunction.Table>(ct.r, "non-numeric tableValues must still produce Table")
-            assertTrue(fn.values.isEmpty(), "non-numeric tableValues must parse to an empty list; got ${fn.values}")
+            val fn =
+                assertIs<TransferFunction.Table>(
+                    value = ct.r,
+                    message = "non-numeric tableValues must still produce Table",
+                )
+            assertTrue(
+                actual = fn.values.isEmpty(),
+                message = "non-numeric tableValues must parse to an empty list; got ${fn.values}",
+            )
         }
 
     @Test
@@ -250,26 +274,31 @@ class FeComponentTransferParseTest {
             // Two <feFuncB> children: last one (linear) wins.
             val ct =
                 parseSingleComponentTransfer(
-                    """<svg><filter id="f">
+                    svg = """<svg><filter id="f">
                     <feComponentTransfer>
                         <feFuncB type="discrete" tableValues="0 1"/>
                         <feFuncB type="linear" slope="0.3" intercept="0.2"/>
                     </feComponentTransfer>
                 </filter></svg>""",
                 )
-            val fn = assertIs<TransferFunction.Linear>(ct.b, "last feFuncB (linear) must win over first (discrete)")
-            assertFloatEquals(0.3f, fn.slope, "slope of last feFuncB must be 0.3")
-            assertFloatEquals(0.2f, fn.intercept, "intercept of last feFuncB must be 0.2")
+            val fn =
+                assertIs<TransferFunction.Linear>(
+                    value = ct.b,
+                    message = "last feFuncB (linear) must win over first (discrete)",
+                )
+            assertFloatEquals(expected = 0.3f, actual = fn.slope, message = "slope of last feFuncB must be 0.3")
+            assertFloatEquals(expected = 0.2f, actual = fn.intercept, message = "intercept of last feFuncB must be 0.2")
         }
 
     private suspend fun parseSingleComponentTransfer(svg: String): FilterPrimitive.ComponentTransfer {
-        val result = VektorParser.parse(svg)
+        val result = VektorParser.parse(xml = svg)
         val filter =
             assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
+                value =
+                    result.doc.root.children
+                        .single(),
             )
-        return assertIs<FilterPrimitive.ComponentTransfer>(filter.primitives.single())
+        return assertIs<FilterPrimitive.ComponentTransfer>(value = filter.primitives.single())
     }
 }
 
@@ -282,9 +311,9 @@ private fun assertFloatEquals(
     actual: Float,
     message: String? = null,
 ) {
-    val diff = kotlin.math.abs(expected - actual)
+    val diff = kotlin.math.abs(x = expected - actual)
     assertTrue(
-        diff <= 0.0001f,
-        message ?: "expected $actual to be within 0.0001 of $expected (diff=$diff)",
+        actual = diff <= 0.0001f,
+        message = message ?: "expected $actual to be within 0.0001 of $expected (diff=$diff)",
     )
 }

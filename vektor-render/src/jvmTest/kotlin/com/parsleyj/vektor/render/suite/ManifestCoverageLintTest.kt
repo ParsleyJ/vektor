@@ -32,17 +32,17 @@ import kotlin.test.assertTrue
 class ManifestCoverageLintTest {
     @Test
     fun `every paired resvg-suite fixture has an explicit expected-toml entry`() {
-        assertManifestCoversSuite(RESVG_SUITE_ROOT, RESVG_MANIFEST_PATH)
+        assertManifestCoversSuite(suiteRoot = RESVG_SUITE_ROOT, manifestPath = RESVG_MANIFEST_PATH)
     }
 
     @Test
     fun `every paired charm corpus fixture has an explicit manifest entry`() {
-        assertManifestCoversSuite(CHARM_ROOT, CHARM_MANIFEST_PATH)
+        assertManifestCoversSuite(suiteRoot = CHARM_ROOT, manifestPath = CHARM_MANIFEST_PATH)
     }
 
     @Test
     fun `every paired wpt corpus fixture has an explicit manifest entry`() {
-        assertManifestCoversSuite(WPT_ROOT, WPT_MANIFEST_PATH)
+        assertManifestCoversSuite(suiteRoot = WPT_ROOT, manifestPath = WPT_MANIFEST_PATH)
     }
 
     private companion object {
@@ -65,28 +65,30 @@ private fun assertManifestCoversSuite(
     suiteRoot: Path,
     manifestPath: Path,
 ) {
-    require(suiteRoot.exists()) {
+    require(value = suiteRoot.exists()) {
         "suite root $suiteRoot missing; did you run `git submodule update --init --recursive`?"
     }
-    val fixtures = pairedFixtures(suiteRoot)
-    require(fixtures.isNotEmpty()) { "no paired fixtures under $suiteRoot" }
-    val entries = loadManifest(manifestPath).entries.keys
+    val fixtures = pairedFixtures(suiteRoot = suiteRoot)
+    require(value = fixtures.isNotEmpty()) { "no paired fixtures under $suiteRoot" }
+    val entries = loadManifest(path = manifestPath).entries.keys
 
     val unlisted = (fixtures - entries).sorted()
     assertTrue(
-        unlisted.isEmpty(),
-        "${unlisted.size} fixture(s) under $suiteRoot have no entry in $manifestPath and " +
-            "would be SILENTLY skipped. Triage each into a numeric floor, a \"fail\" " +
-            "sentinel, or an explicit \"skip\" with a reason comment (see docs/testing.md):\n  " +
-            unlisted.joinToString("\n  "),
+        actual = unlisted.isEmpty(),
+        message =
+            "${unlisted.size} fixture(s) under $suiteRoot have no entry in $manifestPath and " +
+                "would be SILENTLY skipped. Triage each into a numeric floor, a \"fail\" " +
+                "sentinel, or an explicit \"skip\" with a reason comment (see docs/testing.md):\n  " +
+                unlisted.joinToString(separator = "\n  "),
     )
 
     val stale = (entries - fixtures).sorted()
     assertTrue(
-        stale.isEmpty(),
-        "${stale.size} entr(y/ies) in $manifestPath name fixtures that no longer exist " +
-            "under $suiteRoot (stale after a pin bump?); remove them:\n  " +
-            stale.joinToString("\n  "),
+        actual = stale.isEmpty(),
+        message =
+            "${stale.size} entr(y/ies) in $manifestPath name fixtures that no longer exist " +
+                "under $suiteRoot (stale after a pin bump?); remove them:\n  " +
+                stale.joinToString(separator = "\n  "),
     )
 }
 
@@ -99,8 +101,8 @@ private fun pairedFixtures(suiteRoot: Path): Set<String> =
     Files.walk(suiteRoot).use { stream ->
         stream
             .asSequence()
-            .filter { it.isRegularFile() && it.extension.equals("svg", ignoreCase = true) }
+            .filter { it.isRegularFile() && it.extension.equals(other = "svg", ignoreCase = true) }
             .filter { it.resolveSibling("${it.nameWithoutExtension}.png").exists() }
-            .map { it.relativeTo(suiteRoot).toString() }
+            .map { it.relativeTo(base = suiteRoot).toString() }
             .toSet()
     }

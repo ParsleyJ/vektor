@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.SvgIssue
@@ -16,10 +16,10 @@ import kotlin.test.assertFalse
 /** A cancelled call ends before the next stage starts. */
 class RasterizeCancellationTest {
     @Test
-    fun `a call cancelled while it parses does not project`() = assertStopsAfterFirstIssue("<unknown/>")
+    fun `a call cancelled while it parses does not project`() = assertStopsAfterFirstIssue(start = "<unknown/>")
 
     @Test
-    fun `a call cancelled while it projects does not draw`() = assertStopsAfterFirstIssue("")
+    fun `a call cancelled while it projects does not draw`() = assertStopsAfterFirstIssue(start = "")
 
     /** Cancel at the first issue of a drawing with [start] and a missing paint server; nothing more may be reported or returned. */
     private fun assertStopsAfterFirstIssue(start: String) =
@@ -29,8 +29,8 @@ class RasterizeCancellationTest {
             launch {
                 val job = currentCoroutineContext().job
                 VektorRasterizer.rasterizeSvg(
-                    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">$start<rect width="9" height="9" fill="url(#nothing)"/></svg>""",
-                    PixelSize(9, 9),
+                    xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">$start<rect width="9" height="9" fill="url(#nothing)"/></svg>""",
+                    size = PixelSize(width = 9, height = 9),
                     onIssue = { issue ->
                         heard += issue
                         job.cancel()
@@ -39,7 +39,7 @@ class RasterizeCancellationTest {
                 isDrawn = true
             }.join()
 
-            assertEquals(1, heard.size, heard.joinToString { it.message })
-            assertFalse(isDrawn)
+            assertEquals(expected = 1, actual = heard.size, message = heard.joinToString { it.message })
+            assertFalse(actual = isDrawn)
         }
 }

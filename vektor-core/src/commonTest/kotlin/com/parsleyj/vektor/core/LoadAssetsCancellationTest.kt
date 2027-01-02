@@ -46,12 +46,19 @@ class LoadAssetsCancellationTest {
                 }
             var failure: Throwable? = null
             launch {
-                failure = runCatching { loadAssets(doc, resolver, decoder) { issues += it } }.exceptionOrNull()
+                failure =
+                    runCatching {
+                        loadAssets(
+                            doc = doc,
+                            resolver = resolver,
+                            decoder = decoder,
+                        ) { issues += it }
+                    }.exceptionOrNull()
             }.join()
-            assertIs<CancellationException>(failure)
-            assertEquals(listOf("a.png"), reads)
-            assertEquals(emptyList(), decoded)
-            assertEquals(emptyList(), issues)
+            assertIs<CancellationException>(value = failure)
+            assertEquals(expected = listOf(element = "a.png"), actual = reads)
+            assertEquals(expected = emptyList(), actual = decoded)
+            assertEquals(expected = emptyList(), actual = issues)
         }
 
     private object LateKey : ImageRef.CustomKey

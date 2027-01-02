@@ -18,11 +18,11 @@ internal actual fun encodeImage(
             ImageFormat.JPEG -> EncodedImageFormat.JPEG
         }
     val skiaBitmap = bitmap.asSkiaBitmap()
-    val image = Image.makeFromBitmap(skiaBitmap)
+    val image = Image.makeFromBitmap(bitmap = skiaBitmap)
     try {
         val data =
-            image.encodeToData(skiaFormat, quality)
-                ?: error("Skiko failed to encode $format for ${bitmap.width}x${bitmap.height} bitmap")
+            image.encodeToData(format = skiaFormat, quality = quality)
+                ?: error(message = "Skiko failed to encode $format for ${bitmap.width}x${bitmap.height} bitmap")
         try {
             return data.bytes
         } finally {

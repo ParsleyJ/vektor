@@ -31,15 +31,15 @@ private const val ORIGIN_COMPONENTS_WITH_Z = 3
  * this layer.
  */
 internal fun parseSvgTransformOrigin(raw: String): TransformOrigin? {
-    val tokens = raw.trim().split(WHITESPACE_RUN).filter { it.isNotEmpty() }
+    val tokens = raw.trim().split(regex = WHITESPACE_RUN).filter { it.isNotEmpty() }
     return when (tokens.size) {
         0 -> null
 
-        1 -> parseSingleToken(tokens[0])
+        1 -> parseSingleToken(token = tokens[0])
 
-        2 -> parseTwoTokens(tokens[0], tokens[1])
+        2 -> parseTwoTokens(first = tokens[0], second = tokens[1])
 
-        ORIGIN_COMPONENTS_WITH_Z -> parseTwoTokens(tokens[0], tokens[1])
+        ORIGIN_COMPONENTS_WITH_Z -> parseTwoTokens(first = tokens[0], second = tokens[1])
 
         // z token ignored
         else -> null
@@ -75,34 +75,34 @@ private fun classifyToken(token: String): TokenResult? {
     val lower = token.trim().lowercase()
     return when (lower) {
         "left" -> {
-            TokenResult.XKeyword(OriginComponent.Percent(0f))
+            TokenResult.XKeyword(component = OriginComponent.Percent(fraction = 0f))
         }
 
         "right" -> {
-            TokenResult.XKeyword(OriginComponent.Percent(1f))
+            TokenResult.XKeyword(component = OriginComponent.Percent(fraction = 1f))
         }
 
         "top" -> {
-            TokenResult.YKeyword(OriginComponent.Percent(0f))
+            TokenResult.YKeyword(component = OriginComponent.Percent(fraction = 0f))
         }
 
         "bottom" -> {
-            TokenResult.YKeyword(OriginComponent.Percent(1f))
+            TokenResult.YKeyword(component = OriginComponent.Percent(fraction = 1f))
         }
 
         "center" -> {
-            TokenResult.OpenComponent(OriginComponent.Percent(0.5f))
+            TokenResult.OpenComponent(component = OriginComponent.Percent(fraction = 0.5f))
         }
 
         else -> {
-            val length = parseSvgLength(token) ?: return null
+            val length = parseSvgLength(raw = token) ?: return null
             val component =
                 if (length.unit == LengthUnit.PERCENT) {
-                    OriginComponent.Percent(length.value / PERCENT_SCALE)
+                    OriginComponent.Percent(fraction = length.value / PERCENT_SCALE)
                 } else {
-                    OriginComponent.Len(length)
+                    OriginComponent.Len(length = length)
                 }
-            TokenResult.OpenComponent(component)
+            TokenResult.OpenComponent(component = component)
         }
     }
 }
@@ -114,8 +114,8 @@ private fun classifyToken(token: String): TokenResult? {
  * The other axis always defaults to `Percent(0.5)` (center).
  */
 private fun parseSingleToken(token: String): TransformOrigin? {
-    val center = OriginComponent.Percent(0.5f)
-    return when (val result = classifyToken(token) ?: return null) {
+    val center = OriginComponent.Percent(fraction = 0.5f)
+    return when (val result = classifyToken(token = token) ?: return null) {
         is TokenResult.YKeyword -> TransformOrigin(x = center, y = result.component)
         is TokenResult.XKeyword -> TransformOrigin(x = result.component, y = center)
         is TokenResult.OpenComponent -> TransformOrigin(x = result.component, y = center)
@@ -135,8 +135,8 @@ private fun parseTwoTokens(
     first: String,
     second: String,
 ): TransformOrigin? {
-    val r1 = classifyToken(first) ?: return null
-    val r2 = classifyToken(second) ?: return null
+    val r1 = classifyToken(token = first) ?: return null
+    val r2 = classifyToken(token = second) ?: return null
 
     // Nested exhaustive when over both sealed results: each r1 arm covers
     // all three r2 cases, making the 3×3 matrix structurally visible and

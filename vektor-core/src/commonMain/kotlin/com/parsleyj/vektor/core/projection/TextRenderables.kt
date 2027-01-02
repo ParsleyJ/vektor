@@ -82,8 +82,13 @@ public data class TextLike(
     val clip: ClipDefinition? = null,
 ) : Renderable {
     /** [TextBounds.geometry] of this text: what bounding-box units, slots and hit tests measure. */
-    internal val geometryBox: Rect? by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        estimatedTextBounds(anchor, runs, lengthGroups, writingMode).geometry
+    internal val geometryBox: Rect? by lazy(mode = LazyThreadSafetyMode.PUBLICATION) {
+        estimatedTextBounds(
+            anchor = anchor,
+            runs = runs,
+            lengthGroups = lengthGroups,
+            writingMode = writingMode,
+        ).geometry
     }
 }
 
@@ -304,7 +309,8 @@ public data class ResolvedTextDecoration(
     /** The value of a run without lines. */
     public companion object {
         /** No lines. */
-        public val NONE: ResolvedTextDecoration = ResolvedTextDecoration(underline = null, overline = null, lineThrough = null)
+        public val NONE: ResolvedTextDecoration =
+            ResolvedTextDecoration(underline = null, overline = null, lineThrough = null)
     }
 }
 

@@ -23,7 +23,7 @@ import kotlinx.collections.immutable.toPersistentList
  * recognised by [Color.parse]. Surrounding whitespace is tolerated.
  * Returns `null` on unrecognised input.
  */
-internal fun parseSvgColor(raw: String): Color? = Color.parse(withEndClosed(raw))
+internal fun parseSvgColor(raw: String): Color? = Color.parse(input = withEndClosed(value = raw))
 
 /**
  * Outcome of coercing a paint-valued attribute (`fill` / `stroke`).
@@ -56,11 +56,11 @@ internal class UrlReference(
  * not start with `#`: only elements of the same document can be referenced.
  */
 internal fun parseUrlReference(text: String): UrlReference? {
-    if (!text.startsWith(CSS_URL_PREFIX, ignoreCase = true)) {
+    if (!text.startsWith(prefix = CSS_URL_PREFIX, ignoreCase = true)) {
         return null
     }
-    val content = text.drop(CSS_URL_PREFIX.length).trimStart()
-    val isQuoted = content.startsWith('\'') || content.startsWith('"')
+    val content = text.drop(n = CSS_URL_PREFIX.length).trimStart()
+    val isQuoted = content.startsWith(char = '\'') || content.startsWith(char = '"')
     val quoteLength =
         if (isQuoted) {
             1
@@ -69,19 +69,19 @@ internal fun parseUrlReference(text: String): UrlReference? {
         }
     val end =
         if (isQuoted) {
-            endOfString(content, start = 0, spansLines = true)
+            endOfString(text = content, start = 0, spansLines = true)
         } else {
-            endOfUnescaped(content, ')')
+            endOfUnescaped(text = content, delimiter = ')')
         }
     if (end >= content.length) {
         return null
     }
-    val reference = decodeCssEscapes(content.substring(quoteLength, end))
-    val rest = content.substring(end + quoteLength).trimStart()
-    if (!reference.startsWith(FRAGMENT_PREFIX) || !rest.startsWith(')')) {
+    val reference = decodeCssEscapes(text = content.substring(startIndex = quoteLength, endIndex = end))
+    val rest = content.substring(startIndex = end + quoteLength).trimStart()
+    if (!reference.startsWith(prefix = FRAGMENT_PREFIX) || !rest.startsWith(char = ')')) {
         return null
     }
-    return UrlReference(id = reference.drop(FRAGMENT_PREFIX.length).trimEnd(), trailing = rest.drop(1))
+    return UrlReference(id = reference.drop(n = FRAGMENT_PREFIX.length).trimEnd(), trailing = rest.drop(n = 1))
 }
 
 private const val CONTEXT_FILL_KEYWORD = "context-fill"
@@ -108,32 +108,32 @@ private const val CONTEXT_STROKE_KEYWORD = "context-stroke"
  */
 internal fun parseSvgPaint(raw: String): PaintParse {
     val trimmed = raw.trim()
-    if (trimmed.equals(NONE_KEYWORD, ignoreCase = true)) {
-        return PaintParse(Paint.None)
+    if (trimmed.equals(other = NONE_KEYWORD, ignoreCase = true)) {
+        return PaintParse(paint = Paint.None)
     }
     // SVG 2 context paints: sentinels resolved at the
     // shadow-tree boundary (marker/use expansion).
-    if (trimmed.equals(CONTEXT_FILL_KEYWORD, ignoreCase = true)) {
-        return PaintParse(Paint.ContextFill)
+    if (trimmed.equals(other = CONTEXT_FILL_KEYWORD, ignoreCase = true)) {
+        return PaintParse(paint = Paint.ContextFill)
     }
-    if (trimmed.equals(CONTEXT_STROKE_KEYWORD, ignoreCase = true)) {
-        return PaintParse(Paint.ContextStroke)
+    if (trimmed.equals(other = CONTEXT_STROKE_KEYWORD, ignoreCase = true)) {
+        return PaintParse(paint = Paint.ContextStroke)
     }
-    if (trimmed.startsWith(CSS_URL_PREFIX, ignoreCase = true)) {
-        val reference = parseUrlReference(trimmed) ?: return PaintParse(null)
+    if (trimmed.startsWith(prefix = CSS_URL_PREFIX, ignoreCase = true)) {
+        val reference = parseUrlReference(text = trimmed) ?: return PaintParse(paint = null)
         val fallbackText = reference.trailing.trim()
         val fallback =
             if (fallbackText.isEmpty()) {
                 null
             } else {
-                parseFallbackPaint(fallbackText)
+                parseFallbackPaint(text = fallbackText)
             }
-        return PaintParse(Paint.Ref(reference.id, fallback))
+        return PaintParse(paint = Paint.Ref(id = reference.id, fallback = fallback))
     }
-    return when (val color = parseSvgColor(trimmed)) {
-        null -> PaintParse(null)
-        Color.CurrentColor -> PaintParse(Paint.CurrentColor)
-        is Color.Resolved -> PaintParse(Paint.Solid(color))
+    return when (val color = parseSvgColor(raw = trimmed)) {
+        null -> PaintParse(paint = null)
+        Color.CurrentColor -> PaintParse(paint = Paint.CurrentColor)
+        is Color.Resolved -> PaintParse(paint = Paint.Solid(color = color))
     }
 }
 
@@ -144,13 +144,13 @@ internal fun parseSvgPaint(raw: String): PaintParse {
  * (in which case the reference simply carries no fallback).
  */
 private fun parseFallbackPaint(text: String): Paint? {
-    if (text.equals(NONE_KEYWORD, ignoreCase = true)) {
+    if (text.equals(other = NONE_KEYWORD, ignoreCase = true)) {
         return Paint.None
     }
-    return when (val color = parseSvgColor(text)) {
+    return when (val color = parseSvgColor(raw = text)) {
         null -> null
         Color.CurrentColor -> Paint.CurrentColor
-        is Color.Resolved -> Paint.Solid(color)
+        is Color.Resolved -> Paint.Solid(color = color)
     }
 }
 
@@ -227,22 +227,22 @@ internal fun parseSvgPaintOrder(raw: String): ImmutableList<PaintOrderSlot>? {
     if (lower == INHERIT_KEYWORD) {
         return null
     }
-    val tokens = lower.split(WHITESPACE_RUN).filter { it.isNotEmpty() }
+    val tokens = lower.split(regex = WHITESPACE_RUN).filter { it.isNotEmpty() }
     val slots = mutableListOf<PaintOrderSlot>()
     // Only three valid keywords exist, so the unknown-token and duplicate guards
     // below transitively cap the result at exactly three distinct slots: a 4th
     // token is necessarily either a duplicate or unknown and rejects the whole list.
     for (token in tokens) {
-        val slot = paintOrderTokenToSlot(token) ?: return null
+        val slot = paintOrderTokenToSlot(token = token) ?: return null
         if (slot in slots) {
             return null
         } // duplicate
-        slots.add(slot)
+        slots.add(element = slot)
     }
     // Append missing canonical slots in FILL, STROKE, MARKERS order.
     for (canonical in CANONICAL_PAINT_ORDER) {
         if (canonical !in slots) {
-            slots.add(canonical)
+            slots.add(element = canonical)
         }
     }
     return slots.toPersistentList()

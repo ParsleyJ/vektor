@@ -53,25 +53,38 @@ import com.parsleyj.vektor.core.paint.Color as VektorColor
 class PreparedSvgTest {
     // ---- fixtures -----------------------------------------------------------
 
-    private val green = VektorColor.Resolved(0f, 1f, 0f, 1f)
+    private val green = VektorColor.Resolved(r = 0f, g = 1f, b = 0f, a = 1f)
 
     @Test
     fun `prepareSvg produces the non-empty viewBox-space projection of the document`() {
         val doc = greenCircleDoc()
 
-        val prepared = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver()) }
+        val prepared = runBlocking { VektorRasterizer.prepareSvg(document = doc, resolver = DataUriAssetResolver()) }
 
         // The seam's tree must be the SAME viewBox-space projection the
         // hand-assembled `loadAssets → renderTree` chain produces today — the
         // explicit "PreparedSvg ≡ old chain" equivalence pin.
         val expected =
             runBlocking {
-                VektorPipeline.renderTree(loadAssets(doc, DataUriAssetResolver(), DefaultImageDecoder))
+                VektorPipeline.renderTree(
+                    document = loadAssets(doc = doc, resolver = DataUriAssetResolver(), decoder = DefaultImageDecoder),
+                )
             }
 
-        assertTrue(prepared.tree.isNotEmpty(), "prepared tree must project the document, not stay empty")
-        assertEquals(expected, prepared.tree, "prepared tree must equal the loadAssets→renderTree projection")
-        assertEquals(doc.root.viewBox, prepared.viewBox, "prepared viewBox must be the resolved root's viewBox")
+        assertTrue(
+            actual = prepared.tree.isNotEmpty(),
+            message = "prepared tree must project the document, not stay empty",
+        )
+        assertEquals(
+            expected = expected,
+            actual = prepared.tree,
+            message = "prepared tree must equal the loadAssets→renderTree projection",
+        )
+        assertEquals(
+            expected = doc.root.viewBox,
+            actual = prepared.viewBox,
+            message = "prepared viewBox must be the resolved root's viewBox",
+        )
     }
 
     // ---- T1: prepareSvg projects the loaded document ------------------------
@@ -80,15 +93,26 @@ class PreparedSvgTest {
     fun `prepareSvgUnloaded produces the synchronous projection of the unloaded document`() {
         val doc = greenCircleDoc()
 
-        val prepared = VektorRasterizer.prepareSvgUnloaded(doc)
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = doc)
 
         // The synchronous seed must equal `renderTree` of the UNLOADED doc
         // (no loadAssets) — the immediate-render contract's frame-0 projection.
-        val expected = VektorPipeline.renderTree(doc)
+        val expected = VektorPipeline.renderTree(document = doc)
 
-        assertTrue(prepared.tree.isNotEmpty(), "unloaded projection must be non-empty for a one-shape doc")
-        assertEquals(expected, prepared.tree, "unloaded projection must equal renderTree of the unloaded document")
-        assertEquals(doc.root.viewBox, prepared.viewBox, "prepared viewBox must be the root's viewBox")
+        assertTrue(
+            actual = prepared.tree.isNotEmpty(),
+            message = "unloaded projection must be non-empty for a one-shape doc",
+        )
+        assertEquals(
+            expected = expected,
+            actual = prepared.tree,
+            message = "unloaded projection must equal renderTree of the unloaded document",
+        )
+        assertEquals(
+            expected = doc.root.viewBox,
+            actual = prepared.viewBox,
+            message = "prepared viewBox must be the root's viewBox",
+        )
     }
 
     // ---- T2: prepareSvgUnloaded projects synchronously, no asset load -------
@@ -99,51 +123,80 @@ class PreparedSvgTest {
     @Test
     fun `spliced replace slot paints through the painter and draws nothing without one`() {
         val doc = greenCircleDoc(circleId = "x")
-        val prepared = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver()) }
-        val fit = identityFitFor(doc, width = 100, height = 100)
-        val target = assertIs<Container>(prepared.tree.single()).children.single().nodeId
+        val prepared = runBlocking { VektorRasterizer.prepareSvg(document = doc, resolver = DataUriAssetResolver()) }
+        val fit = identityFitFor(doc = doc, width = 100, height = 100)
+        val target = assertIs<Container>(value = prepared.tree.single()).children.single().nodeId
         val markerId = NodeId.mint()
         val spliced =
             prepared
-                .canvasTree(fit)
-                .spliceSlots(listOf(SlotSplice(markerId, SpliceAnchor.Replace(target), order = 0, declarationIndex = 0, unclipped = false)))
-                .tree
+                .canvasTree(fit = fit)
+                .spliceSlots(
+                    slots =
+                        listOf(
+                            element =
+                                SlotSplice(
+                                    markerId = markerId,
+                                    anchor = SpliceAnchor.Replace(target = target),
+                                    order = 0,
+                                    declarationIndex = 0,
+                                    unclipped = false,
+                                ),
+                        ),
+                ).tree
         val painted = mutableListOf<NodeId>()
 
         val withPainter =
             drawIntoBitmap(width = 100, height = 100, background = Color.White) { scope ->
-                prepared.drawCanvasTree(scope, spliced, textMeasurer = null, slotPainter = { _, marker -> painted += marker.nodeId })
+                prepared.drawCanvasTree(scope = scope, canvasTree = spliced, textMeasurer = null, slotPainter = {
+                    _,
+                    marker,
+                    ->
+                    painted +=
+                        marker.nodeId
+                })
             }
         val withoutPainter =
             drawIntoBitmap(width = 100, height = 100, background = Color.White) { scope ->
-                prepared.drawCanvasTree(scope, spliced, textMeasurer = null)
+                prepared.drawCanvasTree(scope = scope, canvasTree = spliced, textMeasurer = null)
             }
 
-        assertEquals(listOf(markerId), painted, "the painter must be called once for the spliced marker")
-        assertEquals(Color.White, withPainter[50, 50], "the replaced circle must not draw")
-        assertEquals(Color.White, withoutPainter[50, 50], "without a painter the slot draws nothing")
+        assertEquals(
+            expected = listOf(element = markerId),
+            actual = painted,
+            message = "the painter must be called once for the spliced marker",
+        )
+        assertEquals(
+            expected = Color.White,
+            actual = withPainter[50, 50],
+            message = "the replaced circle must not draw",
+        )
+        assertEquals(
+            expected = Color.White,
+            actual = withoutPainter[50, 50],
+            message = "without a painter the slot draws nothing",
+        )
     }
 
     @Test
     fun `draw maps the tree by fit and renders the shape into the canvas`() {
         val doc = greenCircleDoc()
-        val prepared = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver()) }
-        val fit = identityFitFor(doc, width = 100, height = 100)
+        val prepared = runBlocking { VektorRasterizer.prepareSvg(document = doc, resolver = DataUriAssetResolver()) }
+        val fit = identityFitFor(doc = doc, width = 100, height = 100)
 
         val pixels =
             drawIntoBitmap(width = 100, height = 100, background = Color.White) { scope ->
-                prepared.draw(scope, fit, textMeasurer = null)
+                prepared.draw(scope = scope, fit = fit, textMeasurer = null)
             }
 
         val centre = pixels[50, 50]
         assertTrue(
-            centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
-            "expected green at the circle centre after draw, got $centre",
+            actual = centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
+            message = "expected green at the circle centre after draw, got $centre",
         )
         val corner = pixels[5, 5]
         assertTrue(
-            corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
-            "expected untouched white background at the corner, got $corner",
+            actual = corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
+            message = "expected untouched white background at the corner, got $corner",
         )
     }
 
@@ -152,16 +205,16 @@ class PreparedSvgTest {
     @Test
     fun `canvasTree applies fit and equals the tree's toCanvas projection`() {
         val doc = greenCircleDoc()
-        val prepared = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver()) }
-        val fit = identityFitFor(doc, width = 100, height = 100)
+        val prepared = runBlocking { VektorRasterizer.prepareSvg(document = doc, resolver = DataUriAssetResolver()) }
+        val fit = identityFitFor(doc = doc, width = 100, height = 100)
 
-        val canvasTree = prepared.canvasTree(fit)
+        val canvasTree = prepared.canvasTree(fit = fit)
 
-        assertTrue(canvasTree.isNotEmpty(), "canvasTree must be the fitted projection, not empty")
+        assertTrue(actual = canvasTree.isNotEmpty(), message = "canvasTree must be the fitted projection, not empty")
         assertEquals(
-            VektorPipeline.toCanvas(prepared.tree, fit),
-            canvasTree,
-            "canvasTree(fit) must equal VektorPipeline.toCanvas(tree, fit)",
+            expected = VektorPipeline.toCanvas(tree = prepared.tree, fit = fit),
+            actual = canvasTree,
+            message = "canvasTree(fit) must equal VektorPipeline.toCanvas(tree, fit)",
         )
     }
 
@@ -170,12 +223,12 @@ class PreparedSvgTest {
     /** A one-shape doc: a centred green circle in a 100×100 viewBox. */
     private fun greenCircleDoc(circleId: String? = null): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 circle(
                     cx = 50f,
                     cy = 50f,
                     r = 30f,
-                    style = Style(fill = Paint.Solid(green)),
+                    style = Style(fill = Paint.Solid(color = green)),
                     id = circleId,
                 )
             }
@@ -191,9 +244,9 @@ class PreparedSvgTest {
     ): Affine {
         val viewBox = doc.root.viewBox ?: return Affine.identity()
         return viewBoxFit(
-            viewBox,
-            CoreSize(width.toFloat(), height.toFloat()),
-            PreserveAspectRatio.DEFAULT,
+            viewBox = viewBox,
+            canvas = CoreSize(width = width.toFloat(), height = height.toFloat()),
+            par = PreserveAspectRatio.DEFAULT,
         )
     }
 }
@@ -208,8 +261,8 @@ private fun drawIntoBitmap(
     background: Color,
     block: (DrawScope) -> Unit,
 ): PixelMap {
-    val bitmap = ImageBitmap(width, height, ImageBitmapConfig.Argb8888)
-    val canvas = Canvas(bitmap)
+    val bitmap = ImageBitmap(width = width, height = height, config = ImageBitmapConfig.Argb8888)
+    val canvas = Canvas(image = bitmap)
     canvas.drawRect(
         left = 0f,
         top = 0f,
@@ -218,10 +271,10 @@ private fun drawIntoBitmap(
         paint = ComposePaint().apply { color = background },
     )
     CanvasDrawScope().draw(
-        density = Density(1f),
+        density = Density(density = 1f),
         layoutDirection = LayoutDirection.Ltr,
         canvas = canvas,
-        size = ComposeSize(width.toFloat(), height.toFloat()),
+        size = ComposeSize(width = width.toFloat(), height = height.toFloat()),
     ) {
         block(this)
     }

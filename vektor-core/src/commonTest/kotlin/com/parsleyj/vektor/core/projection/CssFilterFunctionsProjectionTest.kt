@@ -87,24 +87,27 @@ class CssFilterFunctionsProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(grayMatrix)),
-                                        ),
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.ColorMatrix(
+                                                    type = ColorMatrixType.Matrix(values = grayMatrix),
+                                                ),
+                                            ),
                                     ),
                             ),
                     )
                 }
             }
-        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single())
         val wrapper =
             assertIs<Container>(
-                rootContainer.children.single(),
-                "inline-filtered rect must project to a wrapping Container",
+                value = rootContainer.children.single(),
+                message = "inline-filtered rect must project to a wrapping Container",
             )
-        val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect for inline filter")
+        val effect = assertNotNull(actual = wrapper.effect, message = "wrapper must carry an effect for inline filter")
         assertIs<RenderEffectSpec.ColorMatrix>(
-            effect.singleOp,
-            "inline grayscale (Matrix type) must produce a ColorMatrix effect",
+            value = effect.singleOp,
+            message = "inline grayscale (Matrix type) must produce a ColorMatrix effect",
         )
     }
 
@@ -133,22 +136,24 @@ class CssFilterFunctionsProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)),
+                                        primitives = persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)),
                                     ),
                             ),
                     )
                 }
             }
-        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single())
         val wrapper =
             assertIs<Container>(
-                rootContainer.children.single(),
-                "inline-filtered rect must project to a wrapping Container",
+                value = rootContainer.children.single(),
+                message = "inline-filtered rect must project to a wrapping Container",
             )
-        val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect for inline GaussianBlur")
-        val blur = assertIs<RenderEffectSpec.Blur>(effect.singleOp, "inline blur must produce a Blur effect")
-        val diff = kotlin.math.abs(3f - blur.radius)
-        assertTrue(diff <= 0.001f, "Blur radius must equal stdDeviation=3; got ${blur.radius}")
+        val effect =
+            assertNotNull(actual = wrapper.effect, message = "wrapper must carry an effect for inline GaussianBlur")
+        val blur =
+            assertIs<RenderEffectSpec.Blur>(value = effect.singleOp, message = "inline blur must produce a Blur effect")
+        val diff = kotlin.math.abs(x = 3f - blur.radius)
+        assertTrue(value = diff <= 0.001f, message = "Blur radius must equal stdDeviation=3; got ${blur.radius}")
     }
 
     // ---- inline multi-function → full chain with default wiring
@@ -196,34 +201,41 @@ class CssFilterFunctionsProjectionTest {
                             Style(
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(grayMatrix)),
-                                            FilterPrimitive.GaussianBlur(stdDeviation = 5f),
-                                        ),
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.ColorMatrix(
+                                                    type = ColorMatrixType.Matrix(values = grayMatrix),
+                                                ),
+                                                FilterPrimitive.GaussianBlur(stdDeviation = 5f),
+                                            ),
                                     ),
                             ),
                     )
                 }
             }
-        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single())
         val wrapper =
             assertIs<Container>(
-                rootContainer.children.single(),
-                "inline-filtered rect must project to a wrapping Container",
+                value = rootContainer.children.single(),
+                message = "inline-filtered rect must project to a wrapping Container",
             )
-        val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect")
-        assertEquals(2, effect.nodes.size, "a two-function inline filter must lower to a two-node graph")
-        assertIs<RenderEffectSpec.ColorMatrix>(effect.nodes[0].op, "node 0 must be the ColorMatrix")
-        assertIs<RenderEffectSpec.Blur>(effect.nodes[1].op, "node 1 must be the Blur")
+        val effect = assertNotNull(actual = wrapper.effect, message = "wrapper must carry an effect")
         assertEquals(
-            FilterInputSpec.SourceGraphic,
-            effect.nodes[0].inputs.single(),
-            "node 0 must read SourceGraphic (default first-primitive input)",
+            expected = 2,
+            actual = effect.nodes.size,
+            message = "a two-function inline filter must lower to a two-node graph",
+        )
+        assertIs<RenderEffectSpec.ColorMatrix>(value = effect.nodes[0].op, message = "node 0 must be the ColorMatrix")
+        assertIs<RenderEffectSpec.Blur>(value = effect.nodes[1].op, message = "node 1 must be the Blur")
+        assertEquals(
+            expected = FilterInputSpec.SourceGraphic,
+            actual = effect.nodes[0].inputs.single(),
+            message = "node 0 must read SourceGraphic (default first-primitive input)",
         )
         assertEquals(
-            FilterInputSpec.Node(0),
-            effect.nodes[1].inputs.single(),
-            "node 1 must chain from node 0 (default unset-in wiring)",
+            expected = FilterInputSpec.Node(index = 0),
+            actual = effect.nodes[1].inputs.single(),
+            message = "node 1 must chain from node 0 (default unset-in wiring)",
         )
     }
 
@@ -251,18 +263,21 @@ class CssFilterFunctionsProjectionTest {
                         y = 0f,
                         width = 10f,
                         height = 10f,
-                        style = Style(filter = FilterValue.Ref("ref")),
+                        style = Style(filter = FilterValue.Ref(id = "ref")),
                     )
                 }
             }
-        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single())
         val wrapper =
             assertIs<Container>(
-                rootContainer.children.single(),
-                "url-ref-filtered rect must project to a wrapping Container",
+                value = rootContainer.children.single(),
+                message = "url-ref-filtered rect must project to a wrapping Container",
             )
-        val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect from the url ref")
-        assertIs<RenderEffectSpec.Blur>(effect.singleOp, "url(#ref) still resolves to a Blur via document index")
+        val effect = assertNotNull(actual = wrapper.effect, message = "wrapper must carry an effect from the url ref")
+        assertIs<RenderEffectSpec.Blur>(
+            value = effect.singleOp,
+            message = "url(#ref) still resolves to a Blur via document index",
+        )
     }
 }
 
@@ -274,11 +289,11 @@ private fun assertTrue(
     value: Boolean,
     message: String,
 ) {
-    kotlin.test.assertTrue(value, message)
+    kotlin.test.assertTrue(actual = value, message = message)
 }
 
 /** Convenience: project [doc] with no viewport cull. */
 private fun BasicShapesProjectGeometry.projectUnculled(
     doc: com.parsleyj.vektor.core.model.SvgDocument,
     onIssue: com.parsleyj.vektor.core.IssueSink,
-): List<Renderable> = this(doc, null, onIssue)
+): List<Renderable> = this(doc = doc, viewport = null, onIssue = onIssue)

@@ -47,13 +47,13 @@ class ShapesBuildTest {
                 Build.rect(x = 0f, y = 0f, width = 1f, height = 1f),
                 Build.ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f),
                 Build.line(x1 = 0f, y1 = 0f, x2 = 1f, y2 = 1f),
-                Build.polygon(points = persistentListOf(Point(0f, 0f))),
-                Build.polyline(points = persistentListOf(Point(0f, 0f))),
-                Build.title("t"),
-                Build.desc("d"),
-                Build.metadata("<m/>"),
+                Build.polygon(points = persistentListOf(Point(x = 0f, y = 0f))),
+                Build.polyline(points = persistentListOf(Point(x = 0f, y = 0f))),
+                Build.title(text = "t"),
+                Build.desc(text = "d"),
+                Build.metadata(rawXml = "<m/>"),
             )
-        assertEquals(nodes.size, nodes.map { it.nodeId }.toSet().size)
+        assertEquals(expected = nodes.size, actual = nodes.map { it.nodeId }.toSet().size)
     }
 
     @Test
@@ -61,62 +61,66 @@ class ShapesBuildTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    title("sample")
+                    title(text = "sample")
                     rect(x = 0f, y = 0f, width = 1f, height = 1f)
                     ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f)
                     line(x1 = 0f, y1 = 0f, x2 = 1f, y2 = 1f)
-                    polygon(points = persistentListOf(Point(0f, 0f)))
-                    polyline(points = persistentListOf(Point(0f, 0f)))
-                    desc("described")
-                    metadata("<rdf/>")
+                    polygon(points = persistentListOf(Point(x = 0f, y = 0f)))
+                    polyline(points = persistentListOf(Point(x = 0f, y = 0f)))
+                    desc(text = "described")
+                    metadata(rawXml = "<rdf/>")
                 }
             }
         val kinds = doc.root.children.map { it::class.simpleName }
         assertEquals(
-            listOf(
-                "SvgTitle",
-                "SvgRect",
-                "SvgEllipse",
-                "SvgLine",
-                "SvgPolygon",
-                "SvgPolyline",
-                "SvgDesc",
-                "SvgMetadata",
-            ),
-            kinds,
+            expected =
+                listOf(
+                    "SvgTitle",
+                    "SvgRect",
+                    "SvgEllipse",
+                    "SvgLine",
+                    "SvgPolygon",
+                    "SvgPolyline",
+                    "SvgDesc",
+                    "SvgMetadata",
+                ),
+            actual = kinds,
         )
     }
 
     @Test
     fun `SvgRect attributes round-trip through get and set preserving NodeId`() {
         val r = Build.rect(x = 1f, y = 2f, width = 3f, height = 4f)
-        assertEquals(9f, SvgRect.X.set(r, 9f).x)
-        assertEquals(9f, SvgRect.Y.set(r, 9f).y)
-        assertEquals(9f, SvgRect.Width.set(r, 9f).width)
-        assertEquals(9f, SvgRect.Height.set(r, 9f).height)
-        assertEquals(9f, SvgRect.Rx.set(r, 9f).rx)
-        assertEquals(9f, SvgRect.Ry.set(r, 9f).ry)
+        assertEquals(expected = 9f, actual = SvgRect.X.set(node = r, value = 9f).x)
+        assertEquals(expected = 9f, actual = SvgRect.Y.set(node = r, value = 9f).y)
+        assertEquals(expected = 9f, actual = SvgRect.Width.set(node = r, value = 9f).width)
+        assertEquals(expected = 9f, actual = SvgRect.Height.set(node = r, value = 9f).height)
+        assertEquals(expected = 9f, actual = SvgRect.Rx.set(node = r, value = 9f).rx)
+        assertEquals(expected = 9f, actual = SvgRect.Ry.set(node = r, value = 9f).ry)
         val style = Style(fill = Paint.None, opacity = 0.5f)
-        assertEquals(style, Attributes.Style.set(r, style).style)
-        val xform = Affine.translate(1f, 1f)
-        assertEquals(xform, Attributes.Transform.set(r, xform).transform)
-        assertEquals(r.nodeId, SvgRect.Width.set(r, 9f).nodeId)
+        assertEquals(expected = style, actual = Attributes.Style.set(node = r, value = style).style)
+        val xform = Affine.translate(tx = 1f, ty = 1f)
+        assertEquals(expected = xform, actual = Attributes.Transform.set(node = r, value = xform).transform)
+        assertEquals(expected = r.nodeId, actual = SvgRect.Width.set(node = r, value = 9f).nodeId)
     }
 
     @Test
     fun `SvgPolygon points lens round-trips`() {
-        val p = Build.polygon(points = persistentListOf(Point(0f, 0f)))
-        val newPoints = persistentListOf(Point(1f, 1f), Point(2f, 2f))
-        val updated = SvgPolygon.Points.set(p, newPoints)
-        assertEquals(newPoints, updated.points)
-        assertEquals(p.nodeId, updated.nodeId)
+        val p = Build.polygon(points = persistentListOf(Point(x = 0f, y = 0f)))
+        val newPoints = persistentListOf(Point(x = 1f, y = 1f), Point(x = 2f, y = 2f))
+        val updated = SvgPolygon.Points.set(node = p, value = newPoints)
+        assertEquals(expected = newPoints, actual = updated.points)
+        assertEquals(expected = p.nodeId, actual = updated.nodeId)
     }
 
     @Test
     fun `a11y text lenses round-trip`() {
-        assertEquals("new", SvgTitle.Text.set(Build.title("old"), "new").text)
-        assertEquals("new", SvgDesc.Text.set(Build.desc("old"), "new").text)
-        assertEquals("<n/>", SvgMetadata.RawXml.set(Build.metadata("<o/>"), "<n/>").rawXml)
+        assertEquals(expected = "new", actual = SvgTitle.Text.set(node = Build.title(text = "old"), value = "new").text)
+        assertEquals(expected = "new", actual = SvgDesc.Text.set(node = Build.desc(text = "old"), value = "new").text)
+        assertEquals(
+            expected = "<n/>",
+            actual = SvgMetadata.RawXml.set(node = Build.metadata(rawXml = "<o/>"), value = "<n/>").rawXml,
+        )
     }
 
     // No runtime test for the SvgStylable marker: membership is sealed
@@ -132,11 +136,11 @@ class ShapesBuildTest {
                     rectNode = rect(x = 0f, y = 0f, width = 10f, height = 10f)
                 }
             }
-        val updated = doc.set(rectNode.nodeId, SvgRect.Width, 99f)
-        assertEquals(99f, updated.get(rectNode.nodeId, SvgRect.Width))
+        val updated = doc.set(id = rectNode.nodeId, attr = SvgRect.Width, value = 99f)
+        assertEquals(expected = 99f, actual = updated.get(id = rectNode.nodeId, attr = SvgRect.Width))
         // Structural sharing: untouched siblings stay reference-equal —
         // here just confirm the doc changed and ids are stable.
-        assertNotEquals(doc, updated)
-        assertEquals(rectNode.nodeId, (updated.findById(rectNode.nodeId) as SvgRect).nodeId)
+        assertNotEquals(illegal = doc, actual = updated)
+        assertEquals(expected = rectNode.nodeId, actual = (updated.findById(id = rectNode.nodeId) as SvgRect).nodeId)
     }
 }

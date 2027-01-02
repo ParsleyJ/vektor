@@ -16,32 +16,32 @@ class ReferencePngTest {
 
     @Test
     fun `grey samples retain their stored values`() {
-        assertSamples("grey", grey, listOf(255))
+        assertSamples(name = "grey", colours = grey, rowAlphas = listOf(element = 255))
     }
 
     @Test
     fun `grey with alpha retains its stored values`() {
-        assertSamples("grey-alpha", grey, listOf(255, 128))
+        assertSamples(name = "grey-alpha", colours = grey, rowAlphas = listOf(255, 128))
     }
 
     @Test
     fun `a gamma chunk does not change the stored values`() {
-        assertSamples("grey-alpha-gamma", grey, listOf(255, 128))
+        assertSamples(name = "grey-alpha-gamma", colours = grey, rowAlphas = listOf(255, 128))
     }
 
     @Test
     fun `RGB samples retain their stored values`() {
-        assertSamples("rgb", rgb, listOf(255))
+        assertSamples(name = "rgb", colours = rgb, rowAlphas = listOf(element = 255))
     }
 
     @Test
     fun `RGBA samples retain their stored values`() {
-        assertSamples("rgba", rgb, listOf(255, 128))
+        assertSamples(name = "rgba", colours = rgb, rowAlphas = listOf(255, 128))
     }
 
     @Test
     fun `palette indices expand to the stored colours and transparency`() {
-        assertSamples("palette", rgb, listOf(255, 128))
+        assertSamples(name = "palette", colours = rgb, rowAlphas = listOf(255, 128))
     }
 
     private fun assertSamples(
@@ -49,12 +49,19 @@ class ReferencePngTest {
         colours: List<Int>,
         rowAlphas: List<Int>,
     ) {
-        val bitmap = loadPng(Path.of("test-resources/png-samples/$name.png"))
-        assertEquals(colours.size, bitmap.width)
-        assertEquals(rowAlphas.size, bitmap.height)
-        val pixels = IntArray(bitmap.width * bitmap.height)
-        bitmap.readPixels(pixels)
+        val bitmap = loadPng(path = Path.of("test-resources/png-samples/$name.png"))
+        assertEquals(expected = colours.size, actual = bitmap.width)
+        assertEquals(expected = rowAlphas.size, actual = bitmap.height)
+        val pixels = IntArray(size = bitmap.width * bitmap.height)
+        bitmap.readPixels(buffer = pixels)
         val expected = rowAlphas.flatMap { alpha -> colours.map { (alpha shl 24) or it } }
-        assertEquals(expected.map { it.toHexString() }, pixels.map { it.toHexString() }, "$name ARGB")
+        assertEquals(
+            expected =
+                expected.map {
+                    it.toHexString()
+                },
+            actual = pixels.map { it.toHexString() },
+            message = "$name ARGB",
+        )
     }
 }

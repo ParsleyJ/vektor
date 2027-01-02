@@ -271,8 +271,8 @@ internal fun planAndroidEffect(
             // larger radius from the file would only cost time.
             return AndroidEffectPlan.Morphology(
                 operator = effect.operator,
-                rx = min(effect.rx, bounds.width),
-                ry = min(effect.ry, bounds.height),
+                rx = min(a = effect.rx, b = bounds.width),
+                ry = min(a = effect.ry, b = bounds.height),
             )
         }
 

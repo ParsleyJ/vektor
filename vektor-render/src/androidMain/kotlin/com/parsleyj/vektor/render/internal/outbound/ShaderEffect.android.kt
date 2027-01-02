@@ -35,21 +35,33 @@ internal fun renderAndroidShader(
 ): Boolean {
     val compiled =
         try {
-            synchronized(shaderCache) {
-                shaderCache.getOrPut(effect.program) { compileShader(effect.program) }
+            synchronized(lock = shaderCache) {
+                shaderCache.getOrPut(key = effect.program) { compileShader(program = effect.program) }
             }
         } catch (failure: IllegalArgumentException) {
-            pass.onIssue(SvgIssue(Severity.Warning, "shader compile error: ${failure.message}", null))
+            pass.onIssue(
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "shader compile error: ${failure.message}",
+                    source = null,
+                ),
+            )
             return false
         }
-    if (!compiled.uniforms.hasShader(CONTENT)) {
-        pass.onIssue(SvgIssue(Severity.Warning, "shader effect cannot bind content: content is not declared as a shader", null))
+    if (!compiled.uniforms.hasShader(name = CONTENT)) {
+        pass.onIssue(
+            SvgIssue(
+                severity = Severity.Warning,
+                message = "shader effect cannot bind content: content is not declared as a shader",
+                source = null,
+            ),
+        )
         return false
     }
-    val geometry = deviceEffectLayerGeometry(scope, pass.bounds)
-    synchronized(compiled) {
+    val geometry = deviceEffectLayerGeometry(scope = scope, bounds = pass.bounds)
+    synchronized(lock = compiled) {
         val shader =
-            if (compiled.uniforms.hasShader(BACKDROP)) {
+            if (compiled.uniforms.hasShader(name = BACKDROP)) {
                 RuntimeShader(effect.program)
             } else {
                 compiled.shader
@@ -59,17 +71,32 @@ internal fun renderAndroidShader(
         node.alpha = opacity
         val recording = node.beginRecording()
         try {
-            drawEffectLayerContent(scope, geometry, Canvas(recording), drawChildren)
+            drawEffectLayerContent(
+                scope = scope,
+                geom = geometry,
+                target = Canvas(c = recording),
+                drawContent = drawChildren,
+            )
         } finally {
             node.endRecording()
         }
-        setBuiltInUniforms(shader, compiled, pass, geometry)
-        effect.uniforms(AndroidUniformScope(pass.documentBounds, shader, compiled.uniforms, pass.timeSeconds, pass.onIssue))
-        if (compiled.uniforms.hasShader(BACKDROP)) {
+        setBuiltInUniforms(shader = shader, compiled = compiled, pass = pass, geometry = geometry)
+        effect.uniforms(
+            AndroidUniformScope(
+                bounds = pass.documentBounds,
+                shader = shader,
+                declarations = compiled.uniforms,
+                timeSeconds = pass.timeSeconds,
+                onIssue = pass.onIssue,
+            ),
+        )
+        if (compiled.uniforms.hasShader(name = BACKDROP)) {
             shader.setInputShader(
                 BACKDROP,
                 pass.backdrop?.shaderForLayer(
-                    Affine.scale(geometry.scaleX, geometry.scaleY) * Affine.translate(geometry.recordDx, geometry.recordDy),
+                    userToLayer =
+                        Affine.scale(sx = geometry.scaleX, sy = geometry.scaleY) *
+                            Affine.translate(tx = geometry.recordDx, ty = geometry.recordDy),
                 )
                     ?: LinearGradient(0f, 0f, 1f, 0f, Color.TRANSPARENT, Color.TRANSPARENT, Shader.TileMode.CLAMP),
             )
@@ -78,11 +105,17 @@ internal fun renderAndroidShader(
             try {
                 RenderEffect.createRuntimeShaderEffect(shader, CONTENT)
             } catch (failure: IllegalArgumentException) {
-                pass.onIssue(SvgIssue(Severity.Warning, "shader effect cannot bind content: ${failure.message}", null))
+                pass.onIssue(
+                    SvgIssue(
+                        severity = Severity.Warning,
+                        message = "shader effect cannot bind content: ${failure.message}",
+                        source = null,
+                    ),
+                )
                 return false
             }
         node.setRenderEffect(filter)
-        drawEffectLayer(scope, geometry) { canvas -> canvas.drawRenderNode(node) }
+        drawEffectLayer(scope = scope, geom = geometry) { canvas -> canvas.drawRenderNode(node) }
     }
     return true
 }
@@ -94,7 +127,7 @@ private fun setBuiltInUniforms(
     pass: EffectPassContext,
     geometry: com.parsleyj.vektor.render.internal.domain.EffectLayerGeometry,
 ) {
-    if (compiled.uniforms.hasFloats(BOX, UniformType.FLOAT4.floatCount)) {
+    if (compiled.uniforms.hasFloats(name = BOX, count = UniformType.FLOAT4.floatCount)) {
         shader.setFloatUniform(
             BOX,
             (pass.bounds.x + geometry.recordDx) * geometry.scaleX,
@@ -103,10 +136,10 @@ private fun setBuiltInUniforms(
             pass.bounds.height * geometry.scaleY,
         )
     }
-    if (compiled.uniforms.hasFloats(PIXEL_RATIO, UniformType.FLOAT.floatCount)) {
-        shader.setFloatUniform(PIXEL_RATIO, sqrt(geometry.scaleX * geometry.scaleY))
+    if (compiled.uniforms.hasFloats(name = PIXEL_RATIO, count = UniformType.FLOAT.floatCount)) {
+        shader.setFloatUniform(PIXEL_RATIO, sqrt(x = geometry.scaleX * geometry.scaleY))
     }
-    if (compiled.uniforms.hasFloats(TIME, UniformType.FLOAT.floatCount)) {
+    if (compiled.uniforms.hasFloats(name = TIME, count = UniformType.FLOAT.floatCount)) {
         shader.setFloatUniform(TIME, pass.timeSeconds)
     }
 }
@@ -114,7 +147,7 @@ private fun setBuiltInUniforms(
 @RequiresApi(MIN_SHADER_API)
 private fun compileShader(program: String): CompiledShader {
     val shader = RuntimeShader(program)
-    return CompiledShader(shader, scanShaderUniforms(program))
+    return CompiledShader(shader = shader, uniforms = scanShaderUniforms(program = program))
 }
 
 @RequiresApi(MIN_SHADER_API)
@@ -134,20 +167,26 @@ private class AndroidUniformScope(
     override fun uniform(
         name: String,
         value: Float,
-    ) = set(name, declarations.hasFloats(name, UniformType.FLOAT.floatCount)) { shader.setFloatUniform(name, value) }
+    ) = set(name = name, declared = declarations.hasFloats(name = name, count = UniformType.FLOAT.floatCount)) {
+        shader.setFloatUniform(name, value)
+    }
 
     override fun uniform(
         name: String,
         x: Float,
         y: Float,
-    ) = set(name, declarations.hasFloats(name, UniformType.FLOAT2.floatCount)) { shader.setFloatUniform(name, x, y) }
+    ) = set(name = name, declared = declarations.hasFloats(name = name, count = UniformType.FLOAT2.floatCount)) {
+        shader.setFloatUniform(name, x, y)
+    }
 
     override fun uniform(
         name: String,
         x: Float,
         y: Float,
         z: Float,
-    ) = set(name, declarations.hasFloats(name, UniformType.FLOAT3.floatCount)) { shader.setFloatUniform(name, x, y, z) }
+    ) = set(name = name, declared = declarations.hasFloats(name = name, count = UniformType.FLOAT3.floatCount)) {
+        shader.setFloatUniform(name, x, y, z)
+    }
 
     override fun uniform(
         name: String,
@@ -155,12 +194,14 @@ private class AndroidUniformScope(
         y: Float,
         z: Float,
         w: Float,
-    ) = set(name, declarations.hasFloats(name, UniformType.FLOAT4.floatCount)) { shader.setFloatUniform(name, x, y, z, w) }
+    ) = set(name = name, declared = declarations.hasFloats(name = name, count = UniformType.FLOAT4.floatCount)) {
+        shader.setFloatUniform(name, x, y, z, w)
+    }
 
     override fun uniform(
         name: String,
         value: Int,
-    ) = set(name, declarations.hasInt(name)) { shader.setIntUniform(name, value) }
+    ) = set(name = name, declared = declarations.hasInt(name = name)) { shader.setIntUniform(name, value) }
 
     private inline fun set(
         name: String,
@@ -168,13 +209,25 @@ private class AndroidUniformScope(
         setter: () -> Unit,
     ) {
         if (!declared) {
-            onIssue(SvgIssue(Severity.Warning, "shader uniform '$name' is not declared by the program", null))
+            onIssue(
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "shader uniform '$name' is not declared by the program",
+                    source = null,
+                ),
+            )
             return
         }
         try {
             setter()
         } catch (_: IllegalArgumentException) {
-            onIssue(SvgIssue(Severity.Warning, "shader uniform '$name' is not declared by the program", null))
+            onIssue(
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "shader uniform '$name' is not declared by the program",
+                    source = null,
+                ),
+            )
         }
     }
 }

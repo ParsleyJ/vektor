@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -9,6 +8,7 @@ import android.media.ExifInterface
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.unit.IntSize
 import androidx.test.platform.app.InstrumentationRegistry
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -44,9 +44,27 @@ class LargePictureAndroidTest {
                 </svg>""",
                     ).doc
             val issues = mutableListOf<SvgIssue>()
-            val drawn = VektorRasterizer.rasterize(doc, PixelSize(40, 50), assetResolver = AssetResolver { jpeg }, onIssue = { issues += it })
-            assertTrue(Color.red(drawn.bitmap.toComposeBitmap().asAndroidBitmap().getPixel(10, 10)) > 200)
-            assertTrue(Color.blue(drawn.bitmap.toComposeBitmap().asAndroidBitmap().getPixel(10, 40)) > 200)
+            val drawn =
+                VektorRasterizer.rasterize(doc, PixelSize(40, 50), assetResolver = AssetResolver { jpeg }, onIssue = {
+                    issues +=
+                        it
+                })
+            assertTrue(
+                Color.red(
+                    drawn.bitmap
+                        .toComposeBitmap()
+                        .asAndroidBitmap()
+                        .getPixel(10, 10),
+                ) > 200,
+            )
+            assertTrue(
+                Color.blue(
+                    drawn.bitmap
+                        .toComposeBitmap()
+                        .asAndroidBitmap()
+                        .getPixel(10, 40),
+                ) > 200,
+            )
             assertTrue(issues.single().message.contains("4000 × 5000 pixels is drawn from a copy of 2000 × 2500"))
         }
 

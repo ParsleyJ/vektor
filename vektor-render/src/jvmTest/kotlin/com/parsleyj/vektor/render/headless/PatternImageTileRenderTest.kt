@@ -54,7 +54,7 @@ class PatternImageTileRenderTest {
         // and pixels that should be BLUE (bottom area of the first tile).
         val tileImage =
             Build.image(
-                href = ImageRef.Unresolved(pngDataUri),
+                href = ImageRef.Unresolved(href = pngDataUri),
                 x = 0f,
                 y = 0f,
                 width = 8f,
@@ -64,8 +64,8 @@ class PatternImageTileRenderTest {
             Build.pattern(
                 id = "imgpat",
                 tile = persistentListOf(tileImage),
-                width = Length(8f, LengthUnit.USER),
-                height = Length(8f, LengthUnit.USER),
+                width = Length(value = 8f, unit = LengthUnit.USER),
+                height = Length(value = 8f, unit = LengthUnit.USER),
                 patternUnits = PatternUnits.USER_SPACE_ON_USE,
             )
         val refRect =
@@ -74,38 +74,40 @@ class PatternImageTileRenderTest {
                 y = 0f,
                 width = 64f,
                 height = 64f,
-                style = Style(fill = Paint.Ref("imgpat")),
+                style = Style(fill = Paint.Ref(id = "imgpat")),
             )
         // Build a base document, then append the pattern and the ref-rect to
         // the root svg using the public append API (avoids calling
         // SvgDocument.fromRoot which is internal to vektor-core).
         val baseDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) { }
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) { }
             }
         val doc =
             baseDoc
-                .append(baseDoc.root.nodeId, pat)
-                .append(baseDoc.root.nodeId, refRect)
+                .append(parentId = baseDoc.root.nodeId, child = pat)
+                .append(parentId = baseDoc.root.nodeId, child = refRect)
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // The 8×8 tile's top half (rows 0-3 of the tile) should be red.
         // (2, 2) is inside the red half of the first tile instance.
         val topSample = px[2, 2]
         assertTrue(
-            topSample.red > 0.85f && topSample.blue < 0.2f,
-            "top of first tile should be red; got $topSample. " +
-                "FAILS at current code: tile image is never loaded/projected so rect stays white.",
+            actual = topSample.red > 0.85f && topSample.blue < 0.2f,
+            message =
+                "top of first tile should be red; got $topSample. " +
+                    "FAILS at current code: tile image is never loaded/projected so rect stays white.",
         )
 
         // The 8×8 tile's bottom half (rows 4-7 of the tile = canvas y=4..7).
         // (2, 6) is inside the blue half of the first tile instance.
         val bottomSample = px[2, 6]
         assertTrue(
-            bottomSample.blue > 0.85f && bottomSample.red < 0.2f,
-            "bottom of first tile should be blue; got $bottomSample. " +
-                "FAILS at current code: tile image is never loaded/projected so rect stays white.",
+            actual = bottomSample.blue > 0.85f && bottomSample.red < 0.2f,
+            message =
+                "bottom of first tile should be blue; got $bottomSample. " +
+                    "FAILS at current code: tile image is never loaded/projected so rect stays white.",
         )
     }
 }

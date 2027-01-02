@@ -58,7 +58,7 @@ internal class FlattenedPath {
     private var hasMove = false
 
     /** The length of all chords; asked for only when the last one is in. */
-    internal val total: Float by lazy(LazyThreadSafetyMode.PUBLICATION) { sumOfLengths() }
+    internal val total: Float by lazy(mode = LazyThreadSafetyMode.PUBLICATION) { sumOfLengths() }
 
     internal fun recordFirstMove(
         x: Float,
@@ -77,10 +77,10 @@ internal class FlattenedPath {
         x1: Float,
         y1: Float,
     ) {
-        chords.add(x0)
-        chords.add(y0)
-        chords.add(x1)
-        chords.add(y1)
+        chords.add(element = x0)
+        chords.add(element = y0)
+        chords.add(element = x1)
+        chords.add(element = y1)
     }
 
     /**
@@ -100,7 +100,7 @@ internal class FlattenedPath {
             val y0 = chords[base + 1]
             val x1 = chords[base + 2]
             val y1 = chords[base + CHORD_END_Y_OFFSET]
-            val chordLen = hypot(x1 - x0, y1 - y0)
+            val chordLen = hypot(x = x1 - x0, y = y1 - y0)
             // Skip zero-length chords to avoid division by zero.
             if (chordLen == 0f) {
                 i++
@@ -111,14 +111,14 @@ internal class FlattenedPath {
             // handling the t=1 boundary by including equality).
             if (next >= target) {
                 val frac = (target - running) / chordLen
-                return Point(lerp(x0, x1, frac), lerp(y0, y1, frac))
+                return Point(x = lerp(a = x0, b = x1, t = frac), y = lerp(a = y0, b = y1, t = frac))
             }
             running = next
             i++
         }
         // Target >= total: return the last vertex (t=1 boundary).
         return if (chords.size >= FLOATS_PER_CHORD) {
-            Point(chords[chords.size - 2], chords[chords.size - 1])
+            Point(x = chords[chords.size - 2], y = chords[chords.size - 1])
         } else {
             fallback
         }
@@ -141,7 +141,7 @@ internal class FlattenedPath {
     ): PathFrame {
         val totalChords = chords.size / FLOATS_PER_CHORD
         if (totalChords == 0) {
-            return PathFrame(fallback, Point(1f, 0f))
+            return PathFrame(point = fallback, tangent = Point(x = 1f, y = 0f))
         }
         var running = 0f
         // Track the last non-zero chord direction for the past-end boundary.
@@ -154,7 +154,7 @@ internal class FlattenedPath {
             val y0 = chords[base + 1]
             val x1 = chords[base + 2]
             val y1 = chords[base + CHORD_END_Y_OFFSET]
-            val chordLen = hypot(x1 - x0, y1 - y0)
+            val chordLen = hypot(x = x1 - x0, y = y1 - y0)
             if (chordLen == 0f) {
                 i++
                 continue
@@ -162,10 +162,10 @@ internal class FlattenedPath {
             val next = running + chordLen
             if (next >= target) {
                 val frac = (target - running) / chordLen
-                val point = Point(lerp(x0, x1, frac), lerp(y0, y1, frac))
+                val point = Point(x = lerp(a = x0, b = x1, t = frac), y = lerp(a = y0, b = y1, t = frac))
                 // Tangent: incoming chord direction (normalised).
-                val tangent = Point((x1 - x0) / chordLen, (y1 - y0) / chordLen)
-                return PathFrame(point, tangent)
+                val tangent = Point(x = (x1 - x0) / chordLen, y = (y1 - y0) / chordLen)
+                return PathFrame(point = point, tangent = tangent)
             }
             lastDx = (x1 - x0) / chordLen
             lastDy = (y1 - y0) / chordLen
@@ -173,23 +173,23 @@ internal class FlattenedPath {
             i++
         }
         // Target >= total: return last vertex, last non-zero chord direction.
-        val lastPoint = Point(chords[chords.size - 2], chords[chords.size - 1])
+        val lastPoint = Point(x = chords[chords.size - 2], y = chords[chords.size - 1])
         // If lastDx/lastDy are still zero (all chords were zero-length),
         // fall back to SVG default text direction.
         val tangent =
             if (lastDx == 0f && lastDy == 0f) {
-                Point(1f, 0f)
+                Point(x = 1f, y = 0f)
             } else {
-                Point(lastDx, lastDy)
+                Point(x = lastDx, y = lastDy)
             }
-        return PathFrame(lastPoint, tangent)
+        return PathFrame(point = lastPoint, tangent = tangent)
     }
 
     internal fun startPointOrOrigin(): Point =
         if (hasMove) {
-            Point(firstMoveX, firstMoveY)
+            Point(x = firstMoveX, y = firstMoveY)
         } else {
-            Point(0f, 0f)
+            Point(x = 0f, y = 0f)
         }
 
     /** The accumulated [chords] as a read-only list. */
@@ -203,7 +203,7 @@ internal class FlattenedPath {
             val y0 = chords[i + 1]
             val x1 = chords[i + 2]
             val y1 = chords[i + CHORD_END_Y_OFFSET]
-            sum += hypot(x1 - x0, y1 - y0)
+            sum += hypot(x = x1 - x0, y = y1 - y0)
             i += FLOATS_PER_CHORD
         }
         return sum
@@ -238,9 +238,9 @@ internal fun flatten(
         when (cmd) {
             is PathCommand.MoveTo -> {
                 if (closeSubpaths && inSubpath) {
-                    flat.addChord(cx, cy, sx, sy)
+                    flat.addChord(x0 = cx, y0 = cy, x1 = sx, y1 = sy)
                 }
-                flat.recordFirstMove(cmd.x, cmd.y)
+                flat.recordFirstMove(x = cmd.x, y = cmd.y)
                 cx = cmd.x
                 cy = cmd.y
                 sx = cmd.x
@@ -249,38 +249,48 @@ internal fun flatten(
             }
 
             is PathCommand.LineTo -> {
-                flat.addChord(cx, cy, cmd.x, cmd.y)
+                flat.addChord(x0 = cx, y0 = cy, x1 = cmd.x, y1 = cmd.y)
                 cx = cmd.x
                 cy = cmd.y
             }
 
             is PathCommand.CubicTo -> {
-                flattenCubic(cx, cy, cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y, flat)
+                flattenCubic(
+                    px0 = cx,
+                    py0 = cy,
+                    pc1x = cmd.x1,
+                    pc1y = cmd.y1,
+                    pc2x = cmd.x2,
+                    pc2y = cmd.y2,
+                    px1 = cmd.x,
+                    py1 = cmd.y,
+                    out = flat,
+                )
                 cx = cmd.x
                 cy = cmd.y
             }
 
             is PathCommand.QuadTo -> {
-                flattenQuad(cx, cy, cmd.x1, cmd.y1, cmd.x, cmd.y, flat)
+                flattenQuad(px0 = cx, py0 = cy, pc1x = cmd.x1, pc1y = cmd.y1, px1 = cmd.x, py1 = cmd.y, out = flat)
                 cx = cmd.x
                 cy = cmd.y
             }
 
             is PathCommand.ArcTo -> {
-                flattenArc(cx, cy, cmd, flat)
+                flattenArc(x0 = cx, y0 = cy, arc = cmd, out = flat)
                 cx = cmd.x
                 cy = cmd.y
             }
 
             PathCommand.Close -> {
-                flat.addChord(cx, cy, sx, sy)
+                flat.addChord(x0 = cx, y0 = cy, x1 = sx, y1 = sy)
                 cx = sx
                 cy = sy
             }
         }
     }
     if (closeSubpaths && inSubpath) {
-        flat.addChord(cx, cy, sx, sy)
+        flat.addChord(x0 = cx, y0 = cy, x1 = sx, y1 = sy)
     }
     return flat
 }
@@ -290,7 +300,8 @@ internal fun flatten(
  * for geometric queries such as hit testing. [closeSubpaths] adds the implicit
  * closing chord of each subpath (see [flatten]).
  */
-internal fun PathData.flattenedChords(closeSubpaths: Boolean): List<Float> = flatten(this, closeSubpaths).packedChords()
+internal fun PathData.flattenedChords(closeSubpaths: Boolean): List<Float> =
+    flatten(data = this, closeSubpaths = closeSubpaths).packedChords()
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Curve flattening helpers — all file-level private funs, no local functions
@@ -314,10 +325,13 @@ private fun flattenCubic(
     out: FlattenedPath,
 ) {
     val polyLen =
-        hypot(pc1x - px0, pc1y - py0) +
-            hypot(pc2x - pc1x, pc2y - pc1y) +
-            hypot(px1 - pc2x, py1 - pc2y)
-    val n = ceil(polyLen / CURVE_FLATNESS).toInt().coerceIn(CURVE_SEGMENTS_MIN, CURVE_SEGMENTS_MAX)
+        hypot(x = pc1x - px0, y = pc1y - py0) +
+            hypot(x = pc2x - pc1x, y = pc2y - pc1y) +
+            hypot(x = px1 - pc2x, y = py1 - pc2y)
+    val n =
+        ceil(
+            x = polyLen / CURVE_FLATNESS,
+        ).toInt().coerceIn(minimumValue = CURVE_SEGMENTS_MIN, maximumValue = CURVE_SEGMENTS_MAX)
     var prevX = px0
     var prevY = py0
     for (step in 1..n) {
@@ -327,9 +341,13 @@ private fun flattenCubic(
         val mu3 = mu2 * mu
         val u2 = u * u
         val u3 = u2 * u
-        val nx = mu3 * px0 + CUBIC_CONTROL_COEFFICIENT * mu2 * u * pc1x + CUBIC_CONTROL_COEFFICIENT * mu * u2 * pc2x + u3 * px1
-        val ny = mu3 * py0 + CUBIC_CONTROL_COEFFICIENT * mu2 * u * pc1y + CUBIC_CONTROL_COEFFICIENT * mu * u2 * pc2y + u3 * py1
-        out.addChord(prevX, prevY, nx, ny)
+        val nx =
+            mu3 * px0 + CUBIC_CONTROL_COEFFICIENT * mu2 * u * pc1x + CUBIC_CONTROL_COEFFICIENT * mu * u2 * pc2x +
+                u3 * px1
+        val ny =
+            mu3 * py0 + CUBIC_CONTROL_COEFFICIENT * mu2 * u * pc1y + CUBIC_CONTROL_COEFFICIENT * mu * u2 * pc2y +
+                u3 * py1
+        out.addChord(x0 = prevX, y0 = prevY, x1 = nx, y1 = ny)
         prevX = nx
         prevY = ny
     }
@@ -348,8 +366,11 @@ private fun flattenQuad(
     py1: Float,
     out: FlattenedPath,
 ) {
-    val polyLen = hypot(pc1x - px0, pc1y - py0) + hypot(px1 - pc1x, py1 - pc1y)
-    val n = ceil(polyLen / CURVE_FLATNESS).toInt().coerceIn(CURVE_SEGMENTS_MIN, CURVE_SEGMENTS_MAX)
+    val polyLen = hypot(x = pc1x - px0, y = pc1y - py0) + hypot(x = px1 - pc1x, y = py1 - pc1y)
+    val n =
+        ceil(
+            x = polyLen / CURVE_FLATNESS,
+        ).toInt().coerceIn(minimumValue = CURVE_SEGMENTS_MIN, maximumValue = CURVE_SEGMENTS_MAX)
     var prevX = px0
     var prevY = py0
     for (step in 1..n) {
@@ -357,7 +378,7 @@ private fun flattenQuad(
         val mu = 1f - u
         val nx = mu * mu * px0 + 2f * mu * u * pc1x + u * u * px1
         val ny = mu * mu * py0 + 2f * mu * u * pc1y + u * u * py1
-        out.addChord(prevX, prevY, nx, ny)
+        out.addChord(x0 = prevX, y0 = prevY, x1 = nx, y1 = ny)
         prevX = nx
         prevY = ny
     }
@@ -382,30 +403,30 @@ private fun flattenArc(
     arc: PathCommand.ArcTo,
     out: FlattenedPath,
 ) {
-    val center = arcCenterParameterization(x0, y0, arc)
+    val center = arcCenterParameterization(x0 = x0, y0 = y0, arc = arc)
     if (center == null) {
         // Degenerate arc: straight line to endpoint.
-        out.addChord(x0, y0, arc.x, arc.y)
+        out.addChord(x0 = x0, y0 = y0, x1 = arc.x, y1 = arc.y)
         return
     }
     val n =
-        ceil(abs(center.deltaTheta) / ARC_MAX_RADS_PER_CHORD)
+        ceil(x = abs(x = center.deltaTheta) / ARC_MAX_RADS_PER_CHORD)
             .toInt()
-            .coerceIn(ARC_SEGMENTS_MIN, ARC_SEGMENTS_MAX)
+            .coerceIn(minimumValue = ARC_SEGMENTS_MIN, maximumValue = ARC_SEGMENTS_MAX)
     var prevX = x0
     var prevY = y0
     for (step in 1 until n) {
         val theta = center.theta1 + center.deltaTheta * (step.toFloat() / n.toFloat())
-        val cosTheta = cos(theta)
-        val sinTheta = sin(theta)
+        val cosTheta = cos(x = theta)
+        val sinTheta = sin(x = theta)
         val nx = center.cx + center.cosPhi * center.rx * cosTheta - center.sinPhi * center.ry * sinTheta
         val ny = center.cy + center.sinPhi * center.rx * cosTheta + center.cosPhi * center.ry * sinTheta
-        out.addChord(prevX, prevY, nx, ny)
+        out.addChord(x0 = prevX, y0 = prevY, x1 = nx, y1 = ny)
         prevX = nx
         prevY = ny
     }
     // Pin the final chord to the authored endpoint.
-    out.addChord(prevX, prevY, arc.x, arc.y)
+    out.addChord(x0 = prevX, y0 = prevY, x1 = arc.x, y1 = arc.y)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

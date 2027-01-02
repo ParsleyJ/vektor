@@ -31,7 +31,8 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.hypot
 
 /** Projects tile content. It holds no state: a tile's walk never consults the memo. */
-private val tileProjector: BasicShapesProjectGeometry = BasicShapesProjectGeometry(ProjectionCache(maxEntries = 0))
+private val tileProjector: BasicShapesProjectGeometry =
+    BasicShapesProjectGeometry(cache = ProjectionCache(maxEntries = 0))
 
 /**
  * Resolve a `<pattern>` paint reference into a renderer-ready
@@ -64,21 +65,23 @@ internal fun resolvePattern(
     viewportMemo: ViewportLookup,
 ): ResolvedPaint {
     // -- 1. href-chain merge (first-set-wins) --
-    val merged = mergePatternChain(doc, target, viewportMemo)
+    val merged = mergePatternChain(doc = doc, start = target, viewportMemo = viewportMemo)
 
     // -- 2. Size guard: null or zero width/height → empty pattern --
     val units = merged.patternUnits ?: PatternUnits.OBJECT_BOUNDING_BOX
-    val percentBase = percentBaseOf(viewportMemo, target, units, bounds)
+    val percentBase = percentBaseOf(viewportMemo = viewportMemo, pattern = target, units = units, bounds = bounds)
     val horizontal = LengthContext(viewportRefLength = percentBase.width, fontSize = DEFAULT_FONT_SIZE)
     val vertical = LengthContext(viewportRefLength = percentBase.height, fontSize = DEFAULT_FONT_SIZE)
-    val size = patternSize(merged, horizontal, vertical, onIssue) ?: return ResolvedPaint.None
+    val size =
+        patternSize(pattern = merged, horizontal = horizontal, vertical = vertical, onIssue = onIssue)
+            ?: return ResolvedPaint.None
 
     // -- 3. tileRect from patternUnits --
-    val resolvedX = merged.x?.resolve(horizontal) ?: 0f
-    val resolvedY = merged.y?.resolve(vertical) ?: 0f
+    val resolvedX = merged.x?.resolve(ctx = horizontal) ?: 0f
+    val resolvedY = merged.y?.resolve(ctx = vertical) ?: 0f
     // tileRect is always in the units' own coordinate frame; the OBB mapping
     // is folded into [transform] below, not into the rect itself.
-    val tileRect = Rect(resolvedX, resolvedY, size.width, size.height)
+    val tileRect = Rect(x = resolvedX, y = resolvedY, width = size.width, height = size.height)
 
     // -- 4. transform = patternTransform ∘ OBB-bbox-map(bounds) --
     // The SVG text puts patternTransform inside the box map, as for gradients. Chrome and
@@ -86,7 +89,7 @@ internal fun resolvePattern(
     val obbCtm =
         when (units) {
             PatternUnits.OBJECT_BOUNDING_BOX -> {
-                Affine.translate(bounds.x, bounds.y) * Affine.scale(bounds.width, bounds.height)
+                Affine.translate(tx = bounds.x, ty = bounds.y) * Affine.scale(sx = bounds.width, sy = bounds.height)
             }
 
             PatternUnits.USER_SPACE_ON_USE -> {
@@ -97,9 +100,14 @@ internal fun resolvePattern(
     val transform = patTransform * obbCtm
 
     // Singular guard on each factor: rounding in their product can hide a zero determinant.
-    if (isSingular(patTransform) || isSingular(obbCtm)) {
+    if (isSingular(map = patTransform) || isSingular(map = obbCtm)) {
         onIssue.report(
-            SvgIssue(Severity.Warning, "pattern has a non-invertible transform; painting nothing", null),
+            issue =
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "pattern has a non-invertible transform; painting nothing",
+                    source = null,
+                ),
         )
         return ResolvedPaint.None
     }
@@ -107,15 +115,35 @@ internal fun resolvePattern(
     // -- 5. Project tile children --
     val viewBox = merged.viewBox
     if (viewBox != null && viewBox.isEmpty) {
-        onIssue.report(SvgIssue(Severity.Warning, "pattern has zero or negative viewBox size; painting nothing", null))
+        onIssue.report(
+            issue =
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "pattern has zero or negative viewBox size; painting nothing",
+                    source = null,
+                ),
+        )
         return ResolvedPaint.None
     }
     val tile =
         tileProjector.projectTile(
             tile = merged.tile,
-            contentCtm = patternContentCtm(merged, units, tileRect, bounds, patTransform),
-            viewport = viewportMemo.around(merged.nodeId),
-            references = ReferenceResolution(doc, visited, onIssue, viewportMemo),
+            contentCtm =
+                patternContentCtm(
+                    pattern = merged,
+                    units = units,
+                    tileRect = tileRect,
+                    bounds = bounds,
+                    transform = patTransform,
+                ),
+            viewport = viewportMemo.around(nodeId = merged.nodeId),
+            references =
+                ReferenceResolution(
+                    doc = doc,
+                    visited = visited,
+                    onIssue = onIssue,
+                    viewportMemo = viewportMemo,
+                ),
         )
 
     // -- 6. Build Pattern --
@@ -136,12 +164,26 @@ private fun patternSize(
     val width = pattern.width
     val height = pattern.height
     if (width == null || height == null) {
-        onIssue.report(SvgIssue(Severity.Warning, "pattern has unresolved width or height; painting nothing", null))
+        onIssue.report(
+            issue =
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "pattern has unresolved width or height; painting nothing",
+                    source = null,
+                ),
+        )
         return null
     }
-    val size = Size(width.resolve(horizontal), height.resolve(vertical))
+    val size = Size(width = width.resolve(ctx = horizontal), height = height.resolve(ctx = vertical))
     if (size.width <= 0f || size.height <= 0f) {
-        onIssue.report(SvgIssue(Severity.Warning, "pattern has zero or negative tile size; painting nothing", null))
+        onIssue.report(
+            issue =
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "pattern has zero or negative tile size; painting nothing",
+                    source = null,
+                ),
+        )
         return null
     }
     return size
@@ -156,16 +198,29 @@ private fun patternContentCtm(
 ): Affine {
     val viewBox = pattern.viewBox
     if (viewBox == null) {
-        return tileContentCtm(pattern.patternContentUnits ?: PatternContentUnits.USER_SPACE_ON_USE, bounds, transform)
+        return tileContentCtm(
+            contentUnits = pattern.patternContentUnits ?: PatternContentUnits.USER_SPACE_ON_USE,
+            bounds = bounds,
+            patternTransform = transform,
+        )
     }
     val box =
         when (units) {
-            PatternUnits.OBJECT_BOUNDING_BOX -> Size(bounds.width, bounds.height)
-            PatternUnits.USER_SPACE_ON_USE -> Size(1f, 1f)
+            PatternUnits.OBJECT_BOUNDING_BOX -> Size(width = bounds.width, height = bounds.height)
+            PatternUnits.USER_SPACE_ON_USE -> Size(width = 1f, height = 1f)
         }
-    val viewport = Size(tileRect.width * box.width, tileRect.height * box.height)
-    return tileContentCtm(PatternContentUnits.USER_SPACE_ON_USE, bounds, transform) *
-        viewBoxFit(viewBox, viewport, pattern.preserveAspectRatio ?: PreserveAspectRatio.DEFAULT)
+    val viewport = Size(width = tileRect.width * box.width, height = tileRect.height * box.height)
+    return tileContentCtm(
+        contentUnits = PatternContentUnits.USER_SPACE_ON_USE,
+        bounds = bounds,
+        patternTransform = transform,
+    ) *
+        viewBoxFit(
+            viewBox = viewBox,
+            canvas = viewport,
+            par =
+                pattern.preserveAspectRatio ?: PreserveAspectRatio.DEFAULT,
+        )
 }
 
 /** What 100% of the tile lengths of [pattern] is in [units], for an element with the box [bounds]. */
@@ -176,8 +231,11 @@ private fun percentBaseOf(
     bounds: Rect,
 ): Size =
     when (units) {
-        PatternUnits.OBJECT_BOUNDING_BOX -> Size(1f, 1f)
-        PatternUnits.USER_SPACE_ON_USE -> viewportMemo.around(pattern.nodeId) ?: Size(bounds.width, bounds.height)
+        PatternUnits.OBJECT_BOUNDING_BOX -> Size(width = 1f, height = 1f)
+
+        PatternUnits.USER_SPACE_ON_USE ->
+            viewportMemo.around(nodeId = pattern.nodeId)
+                ?: Size(width = bounds.width, height = bounds.height)
     }
 
 /**
@@ -192,11 +250,11 @@ private fun tileContentCtm(
     bounds: Rect,
     patternTransform: Affine,
 ): Affine {
-    val sx = hypot(patternTransform.a, patternTransform.b)
-    val sy = hypot(patternTransform.c, patternTransform.d)
+    val sx = hypot(x = patternTransform.a, y = patternTransform.b)
+    val sy = hypot(x = patternTransform.c, y = patternTransform.d)
     return when (contentUnits) {
-        PatternContentUnits.USER_SPACE_ON_USE -> Affine.scale(sx, sy)
-        PatternContentUnits.OBJECT_BOUNDING_BOX -> Affine.scale(sx * bounds.width, sy * bounds.height)
+        PatternContentUnits.USER_SPACE_ON_USE -> Affine.scale(sx = sx, sy = sy)
+        PatternContentUnits.OBJECT_BOUNDING_BOX -> Affine.scale(sx = sx * bounds.width, sy = sy * bounds.height)
     }
 }
 
@@ -210,18 +268,18 @@ private fun isSingular(map: Affine): Boolean = map.a * map.d - map.c * map.b == 
 internal fun mergePatternChain(
     doc: SvgDocument,
     start: SvgPattern,
-    viewportMemo: ViewportLookup = ViewportMemo(doc),
+    viewportMemo: ViewportLookup = ViewportMemo(doc = doc),
 ): SvgPattern {
     val acc = PatternChainAccumulator()
     val seen = mutableSetOf<String>()
     var node: SvgPattern? = start
     while (node != null) {
-        acc.merge(node, viewportMemo)
+        acc.merge(node = node, viewportMemo = viewportMemo)
         val nextHref = node.href
-        if (nextHref == null || !seen.add(nextHref)) {
+        if (nextHref == null || !seen.add(element = nextHref)) {
             break
         }
-        node = doc.patternById(nextHref)
+        node = doc.patternById(svgId = nextHref)
     }
     return acc.toMerged()
 }
@@ -245,8 +303,8 @@ private class PatternChainAccumulator {
         viewportMemo: ViewportLookup,
     ) {
         if (tile == null && node.tile.isNotEmpty()) {
-            val viewport = viewportMemo.around(node.nodeId)
-            tile = node.tile.map { it.withFoldedOrigins(viewport) }.toPersistentList()
+            val viewport = viewportMemo.around(nodeId = node.nodeId)
+            tile = node.tile.map { it.withFoldedOrigins(viewport = viewport) }.toPersistentList()
             tileOwner = node.nodeId
         }
         x = x ?: node.x

@@ -25,26 +25,31 @@ class FeColorMatrixParseTest {
             val values20 = "0 0 0 0 1  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
             val result =
                 VektorParser.parse(
-                    """<svg><filter id="f">
+                    xml = """<svg><filter id="f">
                     <feColorMatrix type="matrix" values="$values20"/>
                 </filter></svg>""",
                 )
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
             val matrixType =
                 assertIs<ColorMatrixType.Matrix>(
-                    cm.type,
-                    "type=matrix must parse to ColorMatrixType.Matrix",
+                    value = cm.type,
+                    message = "type=matrix must parse to ColorMatrixType.Matrix",
                 )
-            assertEquals(20, matrixType.values.size, "matrix must hold exactly 20 floats")
+            assertEquals(expected = 20, actual = matrixType.values.size, message = "matrix must hold exactly 20 floats")
             // First row: R→R=0, R→G=0, R→B=0, R→A=0, R→bias=1
-            assertEquals(0f, matrixType.values[0], "values[0] (Rr) must be 0f")
-            assertEquals(1f, matrixType.values[4], "values[4] (Rbias) must be 1f (maps any R to 1)")
-            assertEquals(1f, matrixType.values[18], "values[18] (Aa) must be 1f")
+            assertEquals(expected = 0f, actual = matrixType.values[0], message = "values[0] (Rr) must be 0f")
+            assertEquals(
+                expected = 1f,
+                actual = matrixType.values[4],
+                message = "values[4] (Rbias) must be 1f (maps any R to 1)",
+            )
+            assertEquals(expected = 1f, actual = matrixType.values[18], message = "values[18] (Aa) must be 1f")
         }
 
     // ---- type=matrix (20 values) ----------------------------------------
@@ -55,18 +60,19 @@ class FeColorMatrixParseTest {
             // Only 10 values — fewer than the required 20; guards the fall-back behavior.
             val result =
                 VektorParser.parse(
-                    """<svg><filter id="f">
+                    xml = """<svg><filter id="f">
                     <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0"/>
                 </filter></svg>""",
                 )
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
-            val matrixType = assertIs<ColorMatrixType.Matrix>(cm.type)
-            assertIsIdentityMatrix(matrixType)
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
+            val matrixType = assertIs<ColorMatrixType.Matrix>(value = cm.type)
+            assertIsIdentityMatrix(matrixType = matrixType)
         }
 
     @Test
@@ -76,18 +82,19 @@ class FeColorMatrixParseTest {
             val extras = "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0  99"
             val result =
                 VektorParser.parse(
-                    """<svg><filter id="f">
+                    xml = """<svg><filter id="f">
                     <feColorMatrix type="matrix" values="$extras"/>
                 </filter></svg>""",
                 )
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
-            val matrixType = assertIs<ColorMatrixType.Matrix>(cm.type)
-            assertIsIdentityMatrix(matrixType)
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
+            val matrixType = assertIs<ColorMatrixType.Matrix>(value = cm.type)
+            assertIsIdentityMatrix(matrixType = matrixType)
         }
 
     @Test
@@ -95,15 +102,16 @@ class FeColorMatrixParseTest {
         runTest {
             // No `values` attribute at all with type=matrix.
             val result =
-                VektorParser.parse("""<svg><filter id="f"><feColorMatrix type="matrix"/></filter></svg>""")
+                VektorParser.parse(xml = """<svg><filter id="f"><feColorMatrix type="matrix"/></filter></svg>""")
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
-            val matrixType = assertIs<ColorMatrixType.Matrix>(cm.type)
-            assertIsIdentityMatrix(matrixType)
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
+            val matrixType = assertIs<ColorMatrixType.Matrix>(value = cm.type)
+            assertIsIdentityMatrix(matrixType = matrixType)
         }
 
     @Test
@@ -111,22 +119,28 @@ class FeColorMatrixParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><filter id="f">
+                    xml = """<svg><filter id="f">
                     <feColorMatrix type="saturate" values="0.5"/>
                 </filter></svg>""",
                 )
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
             val sat =
                 assertIs<ColorMatrixType.Saturate>(
-                    cm.type,
-                    "type=saturate must parse to ColorMatrixType.Saturate",
+                    value = cm.type,
+                    message = "type=saturate must parse to ColorMatrixType.Saturate",
                 )
-            assertEquals(0.5f, sat.s, absoluteTolerance = 0.0001f, message = "saturate s must be 0.5")
+            assertEquals(
+                expected = 0.5f,
+                actual = sat.s,
+                absoluteTolerance = 0.0001f,
+                message = "saturate s must be 0.5",
+            )
         }
 
     // ---- type=saturate ---------------------------------------------------
@@ -137,19 +151,25 @@ class FeColorMatrixParseTest {
         runTest {
             // No `values` attribute → default saturate=1 (identity).
             val result =
-                VektorParser.parse("""<svg><filter id="f"><feColorMatrix type="saturate"/></filter></svg>""")
+                VektorParser.parse(xml = """<svg><filter id="f"><feColorMatrix type="saturate"/></filter></svg>""")
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
             val sat =
                 assertIs<ColorMatrixType.Saturate>(
-                    cm.type,
-                    "type=saturate with no values must parse to ColorMatrixType.Saturate(s=1)",
+                    value = cm.type,
+                    message = "type=saturate with no values must parse to ColorMatrixType.Saturate(s=1)",
                 )
-            assertEquals(1f, sat.s, absoluteTolerance = 0.0001f, message = "default saturate s must be 1")
+            assertEquals(
+                expected = 1f,
+                actual = sat.s,
+                absoluteTolerance = 0.0001f,
+                message = "default saturate s must be 1",
+            )
         }
 
     @Test
@@ -157,22 +177,28 @@ class FeColorMatrixParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><filter id="f">
+                    xml = """<svg><filter id="f">
                     <feColorMatrix type="hueRotate" values="90"/>
                 </filter></svg>""",
                 )
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
             val hr =
                 assertIs<ColorMatrixType.HueRotate>(
-                    cm.type,
-                    "type=hueRotate must parse to ColorMatrixType.HueRotate",
+                    value = cm.type,
+                    message = "type=hueRotate must parse to ColorMatrixType.HueRotate",
                 )
-            assertEquals(90f, hr.degrees, absoluteTolerance = 0.0001f, message = "hueRotate degrees must be 90")
+            assertEquals(
+                expected = 90f,
+                actual = hr.degrees,
+                absoluteTolerance = 0.0001f,
+                message = "hueRotate degrees must be 90",
+            )
         }
 
     // ---- type=hueRotate ---------------------------------------------------
@@ -182,19 +208,25 @@ class FeColorMatrixParseTest {
         runTest {
             // No `values` attribute → default degrees=0 (identity hue).
             val result =
-                VektorParser.parse("""<svg><filter id="f"><feColorMatrix type="hueRotate"/></filter></svg>""")
+                VektorParser.parse(xml = """<svg><filter id="f"><feColorMatrix type="hueRotate"/></filter></svg>""")
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
             val hr =
                 assertIs<ColorMatrixType.HueRotate>(
-                    cm.type,
-                    "type=hueRotate with no values must parse to ColorMatrixType.HueRotate(degrees=0)",
+                    value = cm.type,
+                    message = "type=hueRotate with no values must parse to ColorMatrixType.HueRotate(degrees=0)",
                 )
-            assertEquals(0f, hr.degrees, absoluteTolerance = 0.0001f, message = "default hueRotate degrees must be 0")
+            assertEquals(
+                expected = 0f,
+                actual = hr.degrees,
+                absoluteTolerance = 0.0001f,
+                message = "default hueRotate degrees must be 0",
+            )
         }
 
     @Test
@@ -202,19 +234,20 @@ class FeColorMatrixParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><filter id="f">
+                    xml = """<svg><filter id="f">
                     <feColorMatrix type="luminanceToAlpha"/>
                 </filter></svg>""",
                 )
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
             assertIs<ColorMatrixType.LuminanceToAlpha>(
-                cm.type,
-                "type=luminanceToAlpha must parse to ColorMatrixType.LuminanceToAlpha",
+                value = cm.type,
+                message = "type=luminanceToAlpha must parse to ColorMatrixType.LuminanceToAlpha",
             )
         }
 
@@ -228,19 +261,20 @@ class FeColorMatrixParseTest {
             val values20 = "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"
             val result =
                 VektorParser.parse(
-                    """<svg><filter id="f">
+                    xml = """<svg><filter id="f">
                     <feColorMatrix values="$values20"/>
                 </filter></svg>""",
                 )
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
             assertIs<ColorMatrixType.Matrix>(
-                cm.type,
-                "absent type attribute must default to ColorMatrixType.Matrix",
+                value = cm.type,
+                message = "absent type attribute must default to ColorMatrixType.Matrix",
             )
         }
 
@@ -252,28 +286,30 @@ class FeColorMatrixParseTest {
             // Unknown `type` string → fall back to identity `type=matrix`.
             val result =
                 VektorParser.parse(
-                    """<svg><filter id="f">
+                    xml = """<svg><filter id="f">
                     <feColorMatrix type="bogusType" values="1 2 3"/>
                 </filter></svg>""",
                 )
             val filter =
                 assertIs<SvgFilter>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val cm = assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
-            val matrixType = assertIs<ColorMatrixType.Matrix>(cm.type)
-            assertIsIdentityMatrix(matrixType)
+            val cm = assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
+            val matrixType = assertIs<ColorMatrixType.Matrix>(value = cm.type)
+            assertIsIdentityMatrix(matrixType = matrixType)
         }
 
     private suspend fun parseSingleColorMatrix(svg: String): FilterPrimitive.ColorMatrix {
-        val result = VektorParser.parse(svg)
+        val result = VektorParser.parse(xml = svg)
         val filter =
             assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
+                value =
+                    result.doc.root.children
+                        .single(),
             )
-        return assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
+        return assertIs<FilterPrimitive.ColorMatrix>(value = filter.primitives.single())
     }
 }
 
@@ -306,11 +342,15 @@ private val IDENTITY_MATRIX_20 =
     )
 
 private fun assertIsIdentityMatrix(matrixType: ColorMatrixType.Matrix) {
-    assertEquals(20, matrixType.values.size, "identity fall-back must have 20 coefficients")
+    assertEquals(
+        expected = 20,
+        actual = matrixType.values.size,
+        message = "identity fall-back must have 20 coefficients",
+    )
     IDENTITY_MATRIX_20.forEachIndexed { i, expected ->
         assertEquals(
-            expected,
-            matrixType.values[i],
+            expected = expected,
+            actual = matrixType.values[i],
             absoluteTolerance = 0.0001f,
             message = "identity matrix values[$i] must be $expected",
         )
@@ -323,9 +363,9 @@ private fun assertEquals(
     absoluteTolerance: Float,
     message: String? = null,
 ) {
-    val diff = kotlin.math.abs(expected - actual)
+    val diff = kotlin.math.abs(x = expected - actual)
     assertTrue(
-        diff <= absoluteTolerance,
-        message ?: "expected $actual to be within $absoluteTolerance of $expected (diff=$diff)",
+        actual = diff <= absoluteTolerance,
+        message = message ?: "expected $actual to be within $absoluteTolerance of $expected (diff=$diff)",
     )
 }

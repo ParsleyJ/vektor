@@ -13,17 +13,17 @@ import com.parsleyj.vektor.core.paint.Color
  */
 public object TestColors {
     /** Opaque red `(1, 0, 0, 1)`. */
-    public val RED: Color.Resolved = Color.Resolved(1f, 0f, 0f, 1f)
+    public val RED: Color.Resolved = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
 
     /** Opaque green `(0, 1, 0, 1)`. */
-    public val GREEN: Color.Resolved = Color.Resolved(0f, 1f, 0f, 1f)
+    public val GREEN: Color.Resolved = Color.Resolved(r = 0f, g = 1f, b = 0f, a = 1f)
 
     /** Opaque blue `(0, 0, 1, 1)`. */
-    public val BLUE: Color.Resolved = Color.Resolved(0f, 0f, 1f, 1f)
+    public val BLUE: Color.Resolved = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)
 
     /** Opaque white `(1, 1, 1, 1)`. */
-    public val WHITE: Color.Resolved = Color.Resolved(1f, 1f, 1f, 1f)
+    public val WHITE: Color.Resolved = Color.Resolved(r = 1f, g = 1f, b = 1f, a = 1f)
 
     /** Opaque black `(0, 0, 0, 1)`. */
-    public val BLACK: Color.Resolved = Color.Resolved(0f, 0f, 0f, 1f)
+    public val BLACK: Color.Resolved = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)
 }

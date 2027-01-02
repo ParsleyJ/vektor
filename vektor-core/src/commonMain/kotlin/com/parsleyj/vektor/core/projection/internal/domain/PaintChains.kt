@@ -10,11 +10,16 @@ internal class PaintChains(
 ) {
     /** The stops a gradient is painted with. */
     public val stops: HrefChains<SvgStop> =
-        HrefChains({ doc.gradientById(it)?.href }, { doc.gradientById(it)?.stops.orEmpty() })
+        HrefChains(nextOf = {
+            doc.gradientById(svgId = it)?.href
+        }, contentOf = { doc.gradientById(svgId = it)?.stops.orEmpty() })
 
     /** The tile a pattern is painted with. */
     public val tiles: HrefChains<SvgNode> =
-        HrefChains({ doc.patternById(it)?.href }, { doc.patternById(it)?.tile.orEmpty() })
+        HrefChains(
+            nextOf = { doc.patternById(svgId = it)?.href },
+            contentOf = { doc.patternById(svgId = it)?.tile.orEmpty() },
+        )
 }
 
 /** The [content] at the end of an `href` chain, and how many [links] are followed for one use: to the end or once around a cycle. */
@@ -28,7 +33,7 @@ internal class HrefChain<T>(
      * from every gradient.
      */
     public val countedLinks: Long
-        get() = maxOf(links - 1, 0).toLong()
+        get() = maxOf(a = links - 1, b = 0).toLong()
 }
 
 /**
@@ -49,15 +54,20 @@ internal class HrefChains<T>(
             end = nextOf(end)
         }
         // the second round is for a cycle, whose first id takes over from its last
-        repeat(ROUNDS) {
+        repeat(times = ROUNDS) {
             var next = end?.let { known[it] }
             for (step in walked.reversed()) {
-                val chain = HrefChain(contentOf(step).ifEmpty { next?.content.orEmpty() }, links = next?.let { it.links + 1 } ?: 0)
+                val chain =
+                    HrefChain(
+                        content = contentOf(step).ifEmpty { next?.content.orEmpty() },
+                        links =
+                            next?.let { it.links + 1 } ?: 0,
+                    )
                 known[step] = chain
                 next = chain
             }
         }
-        return known.getValue(id)
+        return known.getValue(key = id)
     }
 
     private companion object {

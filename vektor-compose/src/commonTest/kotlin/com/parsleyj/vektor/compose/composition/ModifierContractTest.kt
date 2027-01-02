@@ -70,7 +70,7 @@ import com.parsleyj.vektor.core.paint.Color as VektorColor
  */
 @OptIn(ExperimentalTestApi::class)
 class ModifierContractTest {
-    private val red = VektorColor.Resolved(1f, 0f, 0f, 1f)
+    private val red = VektorColor.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
 
     // The caller modifier attaches to the SAME node regardless of
     // `hasSlots`. With `wrapContentSize()` the tagged node measures to its
@@ -83,32 +83,32 @@ class ModifierContractTest {
     fun caller_modifier_attaches_to_same_node_regardless_of_hasSlots() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(200.dp)) {
+                Box(modifier = Modifier.size(size = 200.dp)) {
                     Vektor(
-                        document = oneShapeDoc("target"),
-                        modifier = Modifier.testTag("vektor").wrapContentSize(),
+                        document = oneShapeDoc(id = "target"),
+                        modifier = Modifier.testTag(tag = "vektor").wrapContentSize(),
                     )
                 }
             }
             waitForIdle()
             // The caller modifier attaches to a node that measures to the
             // parent's 200dp — identical to the slotted case below.
-            onNodeWithTag("vektor")
-                .assertWidthIsEqualTo(200.dp)
-                .assertHeightIsEqualTo(200.dp)
+            onNodeWithTag(testTag = "vektor")
+                .assertWidthIsEqualTo(expectedWidth = 200.dp)
+                .assertHeightIsEqualTo(expectedHeight = 200.dp)
         }
 
     @Test
     fun caller_modifier_attaches_to_same_node_with_slots() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(200.dp)) {
+                Box(modifier = Modifier.size(size = 200.dp)) {
                     Vektor(
-                        document = oneShapeDoc("target"),
-                        modifier = Modifier.testTag("vektor").wrapContentSize(),
+                        document = oneShapeDoc(id = "target"),
+                        modifier = Modifier.testTag(tag = "vektor").wrapContentSize(),
                     ) {
-                        Slot(key = "slot", placement = SlotPlacement.Element("target")) {
-                            Box(Modifier.fillMaxSize().testTag("slot"))
+                        Slot(key = "slot", placement = SlotPlacement.Element(id = "target")) {
+                            Box(modifier = Modifier.fillMaxSize().testTag(tag = "slot"))
                         }
                     }
                 }
@@ -116,9 +116,9 @@ class ModifierContractTest {
             waitForIdle()
             // The slotted path measures to 200dp; this is the fixed
             // reference the no-slot case must match.
-            onNodeWithTag("vektor")
-                .assertWidthIsEqualTo(200.dp)
-                .assertHeightIsEqualTo(200.dp)
+            onNodeWithTag(testTag = "vektor")
+                .assertWidthIsEqualTo(expectedWidth = 200.dp)
+                .assertHeightIsEqualTo(expectedHeight = 200.dp)
         }
 
     // Characterization (stay GREEN): both paths still RENDER. The no-slot
@@ -129,16 +129,16 @@ class ModifierContractTest {
     fun no_slot_path_still_paints_the_shape() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas").background(Color.White)) {
-                    Vektor(oneShapeDoc("target"), Modifier.fillMaxSize())
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas").background(color = Color.White)) {
+                    Vektor(document = oneShapeDoc(id = "target"), modifier = Modifier.fillMaxSize())
                 }
             }
             waitForIdle()
-            val px = onNodeWithTag("canvas").captureToImage().toPixelMap()
+            val px = onNodeWithTag(testTag = "canvas").captureToImage().toPixelMap()
             val c = px[px.width / 2, px.height / 2]
             assertTrue(
-                c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f,
-                "no-slot path paints the red rect at centre; got $c",
+                actual = c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f,
+                message = "no-slot path paints the red rect at centre; got $c",
             )
         }
 
@@ -146,19 +146,19 @@ class ModifierContractTest {
     fun slot_path_still_overlays_its_content() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(
-                        document = oneShapeDoc("target"),
+                        document = oneShapeDoc(id = "target"),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        Slot(key = "slot", placement = SlotPlacement.Element("target")) {
-                            Box(Modifier.fillMaxSize().testTag("slot"))
+                        Slot(key = "slot", placement = SlotPlacement.Element(id = "target")) {
+                            Box(modifier = Modifier.fillMaxSize().testTag(tag = "slot"))
                         }
                     }
                 }
             }
             waitForIdle()
-            onNodeWithTag("slot").assertExists()
+            onNodeWithTag(testTag = "slot").assertExists()
         }
 
     // Characterization (stay GREEN): the no-slot path adds no spurious
@@ -187,24 +187,31 @@ class ModifierContractTest {
             setContent {
                 Column {
                     Vektor(
-                        document = oneShapeDoc("target"),
-                        modifier = Modifier.size(100.dp),
+                        document = oneShapeDoc(id = "target"),
+                        modifier = Modifier.size(size = 100.dp),
                     )
-                    ContractSibling(sibling)
+                    ContractSibling(counter = sibling)
                 }
             }
             waitForIdle()
             assertEquals(
-                1,
-                sibling.count,
-                "a stable no-slot mount composes the sibling exactly once; got ${sibling.count}",
+                expected = 1,
+                actual = sibling.count,
+                message = "a stable no-slot mount composes the sibling exactly once; got ${sibling.count}",
             )
         }
 
     private fun oneShapeDoc(id: String): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(red)), id = id)
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
+                rect(
+                    x = 20f,
+                    y = 30f,
+                    width = 40f,
+                    height = 40f,
+                    style = Style(fill = Paint.Solid(color = red)),
+                    id = id,
+                )
             }
         }
 }
@@ -218,5 +225,5 @@ private class ContractRecompositionCounter {
 @Composable
 private fun ContractSibling(counter: ContractRecompositionCounter) {
     SideEffect { counter.count++ }
-    BasicText("sibling")
+    BasicText(text = "sibling")
 }

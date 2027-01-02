@@ -25,10 +25,10 @@ class DataSelectorParityTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>[data-kind]{fill:red}</style><rect id="r" width="1" height="1" data-kind="x"/></svg>""",
+                    xml = """<svg><style>[data-kind]{fill:red}</style><rect id="r" width="1" height="1" data-kind="x"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            assertEquals(RED, solidFillOf(result.doc, "r"))
+            assertEquals(expected = RED, actual = solidFillOf(doc = result.doc, id = "r"))
         }
 
     @Test
@@ -36,13 +36,14 @@ class DataSelectorParityTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>[data-kind=image]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
-                        """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
+                    xml =
+                        """<svg><style>[data-kind=image]{fill:red}</style>""" +
+                            """<rect id="p" width="1" height="1" data-kind="image"/>""" +
+                            """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            assertEquals(RED, solidFillOf(result.doc, "p"))
-            assertNotEquals(fillOf(result.doc, "p"), fillOf(result.doc, "o"))
+            assertEquals(expected = RED, actual = solidFillOf(doc = result.doc, id = "p"))
+            assertNotEquals(illegal = fillOf(doc = result.doc, id = "p"), actual = fillOf(doc = result.doc, id = "o"))
         }
 
     @Test
@@ -50,11 +51,15 @@ class DataSelectorParityTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>[data-kind=image]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="image"/></svg>""",
+                    xml =
+                        """<svg><style>[data-kind=image]{fill:red}</style>""" +
+                            """<rect id="p" width="1" height="1" data-kind="image"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            assertEquals("image", assertNotNull(result.doc.getElementById("p")).data["kind"])
+            assertEquals(
+                expected = "image",
+                actual = assertNotNull(actual = result.doc.getElementById(svgId = "p")).data["kind"],
+            )
         }
 
     @Test
@@ -62,29 +67,38 @@ class DataSelectorParityTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>[data-kind=image]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="image"/></svg>""",
+                    xml =
+                        """<svg><style>[data-kind=image]{fill:red}</style>""" +
+                            """<rect id="p" width="1" height="1" data-kind="image"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val edited = result.doc.set("p", Attributes.data("kind"), "other")
-            assertEquals("other", assertNotNull(edited.getElementById("p")).data["kind"], "edit must reach the node")
-            assertEquals(RED, solidFillOf(edited, "p"), "resolved fill must stay the parse-time cascade result")
+            val edited = result.doc.set(svgId = "p", attr = Attributes.data(name = "kind"), value = "other")
+            assertEquals(
+                expected = "other",
+                actual = assertNotNull(actual = edited.getElementById(svgId = "p")).data["kind"],
+                message = "edit must reach the node",
+            )
+            assertEquals(
+                expected = RED,
+                actual = solidFillOf(doc = edited, id = "p"),
+                message = "resolved fill must stay the parse-time cascade result",
+            )
         }
 }
 
-private val RED: Color = Color.Resolved(1f, 0f, 0f, 1f)
+private val RED: Color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
 
 /** The fill paint resolved on the element with SVG id [id] in [doc], or `null` when it has none. */
 private fun fillOf(
     doc: SvgDocument,
     id: String,
-): Paint? = doc.get(id, Attributes.Style).fill
+): Paint? = doc.get(svgId = id, attr = Attributes.Style).fill
 
 /** The solid fill colour resolved on the element with SVG id [id] in [doc]. */
 private fun solidFillOf(
     doc: SvgDocument,
     id: String,
 ): Color {
-    val fill = assertNotNull(fillOf(doc, id))
-    return assertIs<Paint.Solid>(fill).color
+    val fill = assertNotNull(actual = fillOf(doc = doc, id = id))
+    return assertIs<Paint.Solid>(value = fill).color
 }

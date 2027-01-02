@@ -13,29 +13,35 @@ class DynamicStructureDemoTest {
                 .nodeList()
                 .size
         val after = before.addCircle()
-        assertEquals(before.order.size + 1, after.order.size)
+        assertEquals(expected = before.order.size + 1, actual = after.order.size)
         assertEquals(
-            total + 1,
-            after.edited.current
-                .nodeList()
-                .size,
+            expected = total + 1,
+            actual =
+                after.edited.current
+                    .nodeList()
+                    .size,
         )
         // The base rect and the existing circles survive; the root and the stack group are rebuilt.
-        assertEquals(total - 2, after.edited.current.sharedNodeCount(after.edited.previous))
+        assertEquals(
+            expected = total - 2,
+            actual = after.edited.current.sharedNodeCount(previous = after.edited.previous),
+        )
     }
 
     @Test
     fun remove_last_drops_the_frontmost_circle() {
         val before = buildStackState()
         val after = before.removeLast()
-        assertEquals(before.order.dropLast(1), after.order)
+        assertEquals(expected = before.order.dropLast(n = 1), actual = after.order)
         assertEquals(
-            before.edited.current
-                .nodeList()
-                .size - 1,
-            after.edited.current
-                .nodeList()
-                .size,
+            expected =
+                before.edited.current
+                    .nodeList()
+                    .size - 1,
+            actual =
+                after.edited.current
+                    .nodeList()
+                    .size,
         )
     }
 
@@ -43,18 +49,21 @@ class DynamicStructureDemoTest {
     fun bring_to_front_moves_the_selected_circle_and_keeps_its_instance() {
         val before = buildStackState()
         val first = before.order.first()
-        val after = before.select(first).bringToFront()
-        assertEquals(first, after.order.last())
+        val after = before.select(id = first).bringToFront()
+        assertEquals(expected = first, actual = after.order.last())
         val total =
             before.edited.current
                 .nodeList()
                 .size
-        assertEquals(total - 2, after.edited.current.sharedNodeCount(after.edited.previous))
+        assertEquals(
+            expected = total - 2,
+            actual = after.edited.current.sharedNodeCount(previous = after.edited.previous),
+        )
     }
 
     @Test
     fun bring_to_front_without_a_selection_changes_nothing() {
         val before = buildStackState()
-        assertEquals(before.order, before.bringToFront().order)
+        assertEquals(expected = before.order, actual = before.bringToFront().order)
     }
 }

@@ -20,65 +20,108 @@ private const val TEST_MAX_DELTA = 0.1f
 class AnimationMathTest {
     @Test
     fun clamp_keeps_normal_deltas_and_caps_stalled_frames() {
-        assertEquals(0.016f, clampFrameDelta(0.016f), TEST_DELTA)
-        assertEquals(TEST_MAX_DELTA, clampFrameDelta(5f), TEST_DELTA)
-        assertEquals(0f, clampFrameDelta(-1f), TEST_DELTA)
+        assertEquals(expected = 0.016f, actual = clampFrameDelta(seconds = 0.016f), absoluteTolerance = TEST_DELTA)
+        assertEquals(expected = TEST_MAX_DELTA, actual = clampFrameDelta(seconds = 5f), absoluteTolerance = TEST_DELTA)
+        assertEquals(expected = 0f, actual = clampFrameDelta(seconds = -1f), absoluteTolerance = TEST_DELTA)
     }
 
     @Test
     fun advance_phase_scales_delta_by_speed() {
-        assertEquals(1.5f, advancePhase(1f, 0.25f, 2f), TEST_DELTA)
-        assertEquals(1f, advancePhase(1f, 0f, 4f), TEST_DELTA)
+        assertEquals(
+            expected = 1.5f,
+            actual = advancePhase(phase = 1f, deltaSeconds = 0.25f, speed = 2f),
+            absoluteTolerance = TEST_DELTA,
+        )
+        assertEquals(
+            expected = 1f,
+            actual = advancePhase(phase = 1f, deltaSeconds = 0f, speed = 4f),
+            absoluteTolerance = TEST_DELTA,
+        )
     }
 
     @Test
     fun periodic_progress_wraps_including_negative_phases() {
-        assertEquals(0f, periodicProgress(0f, TEST_PERIOD), TEST_DELTA)
-        assertEquals(0.5f, periodicProgress(1f, TEST_PERIOD), TEST_DELTA)
-        assertEquals(0f, periodicProgress(TEST_PERIOD, TEST_PERIOD), TEST_DELTA)
-        assertEquals(0.5f, periodicProgress(-1f, TEST_PERIOD), TEST_DELTA)
+        assertEquals(
+            expected = 0f,
+            actual = periodicProgress(phase = 0f, period = TEST_PERIOD),
+            absoluteTolerance = TEST_DELTA,
+        )
+        assertEquals(
+            expected = 0.5f,
+            actual = periodicProgress(phase = 1f, period = TEST_PERIOD),
+            absoluteTolerance = TEST_DELTA,
+        )
+        assertEquals(
+            expected = 0f,
+            actual = periodicProgress(phase = TEST_PERIOD, period = TEST_PERIOD),
+            absoluteTolerance = TEST_DELTA,
+        )
+        assertEquals(
+            expected = 0.5f,
+            actual = periodicProgress(phase = -1f, period = TEST_PERIOD),
+            absoluteTolerance = TEST_DELTA,
+        )
     }
 
     @Test
     fun triangle_wave_rises_then_falls() {
-        assertEquals(0f, triangleWave(0f), TEST_DELTA)
-        assertEquals(1f, triangleWave(0.5f), TEST_DELTA)
-        assertEquals(0f, triangleWave(1f), TEST_DELTA)
+        assertEquals(expected = 0f, actual = triangleWave(progress = 0f), absoluteTolerance = TEST_DELTA)
+        assertEquals(expected = 1f, actual = triangleWave(progress = 0.5f), absoluteTolerance = TEST_DELTA)
+        assertEquals(expected = 0f, actual = triangleWave(progress = 1f), absoluteTolerance = TEST_DELTA)
     }
 
     @Test
     fun ease_in_out_sine_hits_endpoints_and_midpoint() {
-        assertEquals(0f, easeInOutSine(0f), TEST_DELTA)
-        assertEquals(0.5f, easeInOutSine(0.5f), TEST_DELTA)
-        assertEquals(1f, easeInOutSine(1f), TEST_DELTA)
+        assertEquals(expected = 0f, actual = easeInOutSine(progress = 0f), absoluteTolerance = TEST_DELTA)
+        assertEquals(expected = 0.5f, actual = easeInOutSine(progress = 0.5f), absoluteTolerance = TEST_DELTA)
+        assertEquals(expected = 1f, actual = easeInOutSine(progress = 1f), absoluteTolerance = TEST_DELTA)
     }
 
     @Test
     fun orbit_point_at_zero_angle_is_on_positive_x_axis() {
-        val point = orbitPoint(Point(TEST_CENTRE_X, TEST_CENTRE_Y), TEST_CIRCLE_RADIUS, 0f)
-        assertEquals(TEST_CENTRE_X + TEST_CIRCLE_RADIUS, point.x, TEST_DELTA)
-        assertEquals(TEST_CENTRE_Y, point.y, TEST_DELTA)
+        val point =
+            orbitPoint(centre = Point(x = TEST_CENTRE_X, y = TEST_CENTRE_Y), radius = TEST_CIRCLE_RADIUS, angle = 0f)
+        assertEquals(expected = TEST_CENTRE_X + TEST_CIRCLE_RADIUS, actual = point.x, absoluteTolerance = TEST_DELTA)
+        assertEquals(expected = TEST_CENTRE_Y, actual = point.y, absoluteTolerance = TEST_DELTA)
     }
 
     @Test
     fun orbit_point_at_quarter_turn_is_below_centre() {
-        val point = orbitPoint(Point(TEST_CENTRE_X, TEST_CENTRE_Y), TEST_CIRCLE_RADIUS, TEST_HALF_TURN / 2f)
-        assertEquals(TEST_CENTRE_X, point.x, TEST_DELTA)
-        assertEquals(TEST_CENTRE_Y + TEST_CIRCLE_RADIUS, point.y, TEST_DELTA)
+        val point =
+            orbitPoint(
+                centre = Point(x = TEST_CENTRE_X, y = TEST_CENTRE_Y),
+                radius = TEST_CIRCLE_RADIUS,
+                angle =
+                    TEST_HALF_TURN / 2f,
+            )
+        assertEquals(expected = TEST_CENTRE_X, actual = point.x, absoluteTolerance = TEST_DELTA)
+        assertEquals(expected = TEST_CENTRE_Y + TEST_CIRCLE_RADIUS, actual = point.y, absoluteTolerance = TEST_DELTA)
     }
 
     @Test
     fun orbit_angle_completes_one_turn_per_period() {
-        assertEquals(0f, orbitAngleRadians(0f, TEST_PERIOD), TEST_DELTA)
-        assertEquals(0f, orbitAngleRadians(TEST_PERIOD, TEST_PERIOD), TEST_DELTA)
-        assertEquals(TEST_HALF_TURN, orbitAngleRadians(TEST_PERIOD / 2f, TEST_PERIOD), TEST_DELTA)
+        assertEquals(
+            expected = 0f,
+            actual = orbitAngleRadians(phase = 0f, periodSeconds = TEST_PERIOD),
+            absoluteTolerance = TEST_DELTA,
+        )
+        assertEquals(
+            expected = 0f,
+            actual = orbitAngleRadians(phase = TEST_PERIOD, periodSeconds = TEST_PERIOD),
+            absoluteTolerance = TEST_DELTA,
+        )
+        assertEquals(
+            expected = TEST_HALF_TURN,
+            actual = orbitAngleRadians(phase = TEST_PERIOD / 2f, periodSeconds = TEST_PERIOD),
+            absoluteTolerance = TEST_DELTA,
+        )
     }
 
     @Test
     fun lerp_color_returns_endpoints_at_zero_and_one() {
-        val from = Color.Resolved(0f, 0f, 0f, 1f)
-        val to = Color.Resolved(1f, 0.5f, 0f, 1f)
-        assertEquals(from, lerpColor(from, to, 0f))
-        assertEquals(to, lerpColor(from, to, 1f))
+        val from = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)
+        val to = Color.Resolved(r = 1f, g = 0.5f, b = 0f, a = 1f)
+        assertEquals(expected = from, actual = lerpColor(from = from, to = to, progress = 0f))
+        assertEquals(expected = to, actual = lerpColor(from = from, to = to, progress = 1f))
     }
 }

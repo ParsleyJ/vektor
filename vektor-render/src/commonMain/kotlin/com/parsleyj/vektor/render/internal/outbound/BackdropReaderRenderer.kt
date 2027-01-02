@@ -30,10 +30,10 @@ internal class BackdropReaderRenderer(
         platform: BackdropRecorder,
     ): BackdropBinding? {
         val graph = container.effect ?: return null
-        if (triageEffect(graph) == EffectTriage.Suppressed) {
+        if (triageEffect(effect = graph) == EffectTriage.Suppressed) {
             return null
         }
-        val readers = graph.backdropReaders(session.effects)
+        val readers = graph.backdropReaders(effects = session.effects)
         if (readers.isEmpty()) {
             return null
         }
@@ -42,22 +42,30 @@ internal class BackdropReaderRenderer(
         if (frame == null) {
             for (reader in readers) {
                 session.reportIssue(
-                    SvgIssue(
-                        Severity.Warning,
-                        "shader effect '${reader.effectName}' declares a backdrop input but no backdrop root encloses it",
-                        null,
-                    ),
+                    issue =
+                        SvgIssue(
+                            severity = Severity.Warning,
+                            message = "shader effect '${reader.effectName}' declares a backdrop input but no backdrop root encloses it",
+                            source = null,
+                        ),
                 )
             }
             return null
         }
-        val cached = backdrops.bindingFor(container.nodeId)
+        val cached = backdrops.bindingFor(reader = container.nodeId)
         if (cached != null) {
             return cached
         }
-        val binding = recordPrefixBackdrop(scope, frame, container, session, platform)
+        val binding =
+            recordPrefixBackdrop(
+                scope = scope,
+                frame = frame,
+                reader = container,
+                session = session,
+                platform = platform,
+            )
         if (binding != null) {
-            backdrops.rememberBinding(container.nodeId, binding)
+            backdrops.rememberBinding(reader = container.nodeId, binding = binding)
         }
         return binding
     }
@@ -85,13 +93,13 @@ internal class BackdropReaderRenderer(
         val readerToDevice = session.layerToOuter * scope.drawContext.canvas.deviceMatrix() * reader.ctm
         val rootInverse = rootToDevice.inverseOrNull() ?: return null
         val readerInverse = readerToDevice.inverseOrNull() ?: return null
-        val area = (rootInverse * readerToDevice).apply(reader.bounds)
+        val area = (rootInverse * readerToDevice).apply(r = reader.bounds)
         val region = frame.region
         val crop =
             if (region == null) {
                 area
             } else {
-                area.intersect(region) ?: return null
+                area.intersect(other = region) ?: return null
             }
         if (crop.isEmpty) {
             return null
@@ -101,23 +109,28 @@ internal class BackdropReaderRenderer(
         // it. ponytail: content just outside the surface reads transparent, so
         // a blur at the surface edge fades there; the upgrade path is a margin
         // of the program's reach around the surface.
-        val deviceBounds = rootToDevice.apply(crop).intersect(session.backdrops.surface) ?: return null
+        val deviceBounds = rootToDevice.apply(r = crop).intersect(other = session.backdrops.surface) ?: return null
         if (deviceBounds.width * deviceBounds.height > EFFECT_LAYER_MAX_PIXELS.toFloat()) {
             session.reportIssue(
-                SvgIssue(Severity.Warning, "backdrop snapshot too large for the effect-layer pixel budget; it reads transparent", null),
+                issue =
+                    SvgIssue(
+                        severity = Severity.Warning,
+                        message = "backdrop snapshot too large for the effect-layer pixel budget; it reads transparent",
+                        source = null,
+                    ),
             )
             return null
         }
         val prefixSession =
             CanvasDrawSession(
-                session.textMeasurer,
-                session.fontResolver,
-                session.slotPainter,
+                textMeasurer = session.textMeasurer,
+                fontResolver = session.fontResolver,
+                slotPainter = session.slotPainter,
                 samplingAdjustment = frame.samplingAdjustment,
                 effects = session.effects,
                 onIssue = session::reportIssue,
                 documentTransform = frame.documentTransform,
-                backdrops = session.backdrops.prefixSession(reader),
+                backdrops = session.backdrops.prefixSession(reader = reader),
                 timeSeconds = session.timeSeconds,
             )
         val request =
@@ -130,7 +143,7 @@ internal class BackdropReaderRenderer(
                 onIssue = session::reportIssue,
             )
         val binding =
-            platform.recordBackdrop(scope, request) {
+            platform.recordBackdrop(outer = scope, request = request) {
                 drawContainer(this, frame.container, prefixSession, frame.ambientScale)
             }
         if (!prefixSession.backdrops.cutoffReached) {
@@ -158,8 +171,8 @@ private fun FilterGraphSpec.backdropReaders(effects: ShaderEffects): List<Backdr
     nodes.mapNotNull { node ->
         val step = node.op.shaderStepOrNull() ?: return@mapNotNull null
         val program = effects.entries[step.effect]?.program ?: return@mapNotNull null
-        if (declaresBackdrop(program)) {
-            BackdropReader(step.effect, program)
+        if (declaresBackdrop(program = program)) {
+            BackdropReader(effectName = step.effect, program = program)
         } else {
             null
         }

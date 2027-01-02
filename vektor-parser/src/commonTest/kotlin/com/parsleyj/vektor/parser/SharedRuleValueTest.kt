@@ -31,42 +31,51 @@ class SharedRuleValueTest {
     @Test
     fun `a long clip-path of a rule is one value for all the elements it matches`() =
         runTest {
-            val points = List(POINT_COUNT) { "${it % 100}.5% ${it % 90}.5%" }.joinToString()
-            val result = parse("<style>rect{clip-path:polygon($points)}</style>" + "<rect/>".repeat(RECT_COUNT))
+            val points = List(size = POINT_COUNT) { "${it % 100}.5% ${it % 90}.5%" }.joinToString()
+            val result =
+                parse(
+                    content =
+                        "<style>rect{clip-path:polygon($points)}</style>" + "<rect/>".repeat(n = RECT_COUNT),
+                )
 
-            val clips = rectsOf(result).map { it.style.clipPath }
-            val polygon = assertIs<BasicShape.Polygon>(assertIs<ClipPathValue.Shape>(clips.first()).shape)
-            assertEquals(POINT_COUNT, polygon.points.size)
-            assertEquals(RECT_COUNT, clips.size)
-            assertSame(clips.first(), clips.last())
-            assertTrue(clips.all { it === clips.first() })
+            val clips = rectsOf(result = result).map { it.style.clipPath }
+            val polygon =
+                assertIs<BasicShape.Polygon>(value = assertIs<ClipPathValue.Shape>(value = clips.first()).shape)
+            assertEquals(expected = POINT_COUNT, actual = polygon.points.size)
+            assertEquals(expected = RECT_COUNT, actual = clips.size)
+            assertSame(expected = clips.first(), actual = clips.last())
+            assertTrue(actual = clips.all { it === clips.first() })
         }
 
     @Test
     fun `every list that a rule sets is one value for all the elements it matches`() =
         runTest {
             val css = "rect{filter:blur(1px) blur(2px);stroke-dasharray:1 2 3;clip-path:path('M0 0L9 9')}"
-            val rects = rectsOf(parse("<style>$css</style><rect/><rect/>"))
+            val rects = rectsOf(result = parse(content = "<style>$css</style><rect/><rect/>"))
             val first = rects[0].style
             val second = rects[1].style
 
-            assertSame(first.filter.let(::assertNotNull), second.filter)
-            assertSame(first.strokeDashArray.let(::assertNotNull), second.strokeDashArray)
-            assertSame(first.clipPath.let(::assertNotNull), second.clipPath)
+            assertSame(expected = first.filter.let(block = ::assertNotNull), actual = second.filter)
+            assertSame(expected = first.strokeDashArray.let(block = ::assertNotNull), actual = second.strokeDashArray)
+            assertSame(expected = first.clipPath.let(block = ::assertNotNull), actual = second.clipPath)
         }
 
     @Test
     fun `gradient stops share the colour of a rule and each reports one that cannot be read`() =
         runTest {
-            val result = parse("<style>stop{stop-color:#123456;stop-opacity:half}</style><linearGradient><stop/>\n<stop/></linearGradient>")
+            val result =
+                parse(
+                    content = "<style>stop{stop-color:#123456;stop-opacity:half}</style><linearGradient><stop/>\n<stop/></linearGradient>",
+                )
 
             val stops =
                 assertIs<SvgLinearGradient>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 ).stops
-            assertSame(stops[0].stopColor, stops[1].stopColor)
-            assertEquals(listOf(1, 2), result.issues.map { it.source?.line })
+            assertSame(expected = stops[0].stopColor, actual = stops[1].stopColor)
+            assertEquals(expected = listOf(1, 2), actual = result.issues.map { it.source?.line })
         }
 
     @Test
@@ -80,7 +89,10 @@ class SharedRuleValueTest {
                             """<g font-size="20"><rect width="30" height="50"/></g>""",
                 )
 
-            assertEquals(listOf(triangle(width = 10f, height = 8f), triangle(width = 30f, height = 20f)), shapes.map(::clipCommandsOf))
+            assertEquals(
+                expected = listOf(triangle(width = 10f, height = 8f), triangle(width = 30f, height = 20f)),
+                actual = shapes.map(transform = ::clipCommandsOf),
+            )
         }
 
     @Test
@@ -90,14 +102,14 @@ class SharedRuleValueTest {
             val content =
                 "<rect font-size='10'/><rect font-size='20'/>" +
                     "<g font-size='5'><text>a</text></g><g font-size='7'><text>b</text></g>"
-            val children = parse("<style>$css</style>$content").doc.root.children
+            val children = parse(content = "<style>$css</style>$content").doc.root.children
             val rects = children.filterIsInstance<SvgRect>()
             val texts = children.filterIsInstance<SvgG>().flatMap { it.children }.filterIsInstance<SvgText>()
 
-            assertEquals(listOf(20f, 40f), rects.map { it.style.strokeWidth })
-            assertEquals(listOf(10f, 20f), rects.map { it.rx })
-            assertNotEquals(rects[0].style.filter, rects[1].style.filter)
-            assertEquals(listOf(10f, 14f), texts.map { it.style.fontSize })
+            assertEquals(expected = listOf(20f, 40f), actual = rects.map { it.style.strokeWidth })
+            assertEquals(expected = listOf(10f, 20f), actual = rects.map { it.rx })
+            assertNotEquals(illegal = rects[0].style.filter, actual = rects[1].style.filter)
+            assertEquals(expected = listOf(10f, 14f), actual = texts.map { it.style.fontSize })
         }
 
     @Test
@@ -111,7 +123,17 @@ class SharedRuleValueTest {
                             """<g color="blue"><rect width="1" height="1"/></g>""",
                 )
 
-            assertEquals(listOf(ResolvedPaint.Solid(TestColors.RED), ResolvedPaint.Solid(TestColors.BLUE)), shapes.map { it.fill })
+            assertEquals(
+                expected =
+                    listOf(
+                        ResolvedPaint.Solid(color = TestColors.RED),
+                        ResolvedPaint.Solid(color = TestColors.BLUE),
+                    ),
+                actual =
+                    shapes.map {
+                        it.fill
+                    },
+            )
         }
 
     @Test
@@ -125,18 +147,18 @@ class SharedRuleValueTest {
                             """<g stroke="red" stroke-width="5"><rect width="1" height="1" stroke-width="2"/></g>""",
                 )
 
-            assertEquals(listOf(3f, 5f), shapes.map { it.stroke?.width })
+            assertEquals(expected = listOf(3f, 5f), actual = shapes.map { it.stroke?.width })
         }
 
     @Test
     fun `one rule sets on each element only the geometry that it has`() =
         runTest {
-            val result = parse("<style>*{width:40;r:7}</style><rect/><circle/>")
+            val result = parse(content = "<style>*{width:40;r:7}</style><rect/><circle/>")
 
             val children = result.doc.root.children
-            assertEquals(40f, assertIs<SvgRect>(children[0]).width)
-            assertEquals(7f, assertIs<SvgCircle>(children[1]).r)
-            assertEquals(emptyList(), result.issues)
+            assertEquals(expected = 40f, actual = assertIs<SvgRect>(value = children[0]).width)
+            assertEquals(expected = 7f, actual = assertIs<SvgCircle>(value = children[1]).r)
+            assertEquals(expected = emptyList(), actual = result.issues)
         }
 
     @Test
@@ -144,41 +166,54 @@ class SharedRuleValueTest {
         runTest {
             val result =
                 parse(
-                    "<style>rect,tspan{stroke-width:thick}</style>\n" +
-                        """<rect stroke-width="1"/><rect stroke-width="2"/><text>""" + "\n" +
-                        "<tspan>a</tspan>\n" +
-                        "<tspan>b</tspan></text>",
+                    content =
+                        "<style>rect,tspan{stroke-width:thick}</style>\n" +
+                            """<rect stroke-width="1"/><rect stroke-width="2"/><text>""" + "\n" +
+                            "<tspan>a</tspan>\n" +
+                            "<tspan>b</tspan></text>",
                 )
 
             assertEquals(
-                listOf(1f, 2f),
-                result.doc.root.children
-                    .filterIsInstance<SvgRect>()
-                    .map { it.style.strokeWidth },
+                expected = listOf(1f, 2f),
+                actual =
+                    result.doc.root.children
+                        .filterIsInstance<SvgRect>()
+                        .map { it.style.strokeWidth },
             )
-            assertEquals(setOf("could not parse stroke-width: thick; ignoring the declaration"), result.issues.map { it.message }.toSet())
-            assertEquals(listOf(3, 4, null, null), result.issues.map { it.source?.line })
+            assertEquals(
+                expected =
+                    setOf(
+                        element = "could not parse stroke-width: thick; ignoring the declaration",
+                    ),
+                actual =
+                    result.issues
+                        .map {
+                            it.message
+                        }.toSet(),
+            )
+            assertEquals(expected = listOf(3, 4, null, null), actual = result.issues.map { it.source?.line })
         }
 
-    private suspend fun parse(content: String): ParseResult = VektorParser.parse("""<svg viewBox="0 0 100 100">$content</svg>""")
+    private suspend fun parse(content: String): ParseResult =
+        VektorParser.parse(xml = """<svg viewBox="0 0 100 100">$content</svg>""")
 
     private fun rectsOf(result: ParseResult): List<SvgRect> =
         result.doc.root.children
-            .map { assertIs<SvgRect>(it) }
+            .map { assertIs<SvgRect>(value = it) }
 
     /** The projected shapes of [groups], each of which holds one. */
     private suspend fun shapesInGroups(
         css: String,
         groups: String,
     ): List<PathLike> {
-        val document = parse("<style>$css</style>$groups").doc
-        val root = assertIs<Container>(VektorPipeline.renderTree(document).single())
-        return root.children.map { assertIs<PathLike>(assertIs<Container>(it).children.single()) }
+        val document = parse(content = "<style>$css</style>$groups").doc
+        val root = assertIs<Container>(value = VektorPipeline.renderTree(document = document).single())
+        return root.children.map { assertIs<PathLike>(value = assertIs<Container>(value = it).children.single()) }
     }
 
     private fun clipCommandsOf(shape: PathLike): List<PathCommand> =
         shape.clip
-            .let(::assertNotNull)
+            .let(block = ::assertNotNull)
             .children
             .single()
             .path.commands
@@ -188,9 +223,9 @@ class SharedRuleValueTest {
         height: Float,
     ): List<PathCommand> =
         listOf(
-            PathCommand.MoveTo(0f, 0f),
-            PathCommand.LineTo(width, 0f),
-            PathCommand.LineTo(width, height),
+            PathCommand.MoveTo(x = 0f, y = 0f),
+            PathCommand.LineTo(x = width, y = 0f),
+            PathCommand.LineTo(x = width, y = height),
             PathCommand.Close,
         )
 

@@ -50,21 +50,25 @@ internal actual fun renderWithMask(
     drawMaskedContent: DrawScope.() -> Unit,
 ) {
     if (region == null) {
-        check(maskType == MaskType.ALPHA) { "Only alpha clips can inherit the canvas clip" }
-        renderUnboundedAlphaMask(scope, drawMaskContent, drawMaskedContent)
+        check(value = maskType == MaskType.ALPHA) { "Only alpha clips can inherit the canvas clip" }
+        renderUnboundedAlphaMask(
+            scope = scope,
+            drawMaskContent = drawMaskContent,
+            drawMaskedContent = drawMaskedContent,
+        )
         return
     }
     // Offscreen bitmaps are allocated at device resolution (see deviceEffectLayerGeometry).
-    val geom = deviceEffectLayerGeometry(scope, region)
+    val geom = deviceEffectLayerGeometry(scope = scope, bounds = region)
     val w = geom.bitmapWidth
     val h = geom.bitmapHeight
 
     // Step 1: render masked content into an offscreen bitmap.
-    val maskedBitmap = recordIntoOffscreenBitmap(scope, geom) { drawMaskedContent() }.asAndroidBitmap()
+    val maskedBitmap = recordIntoOffscreenBitmap(scope = scope, geom = geom) { drawMaskedContent() }.asAndroidBitmap()
     val resultCanvas = android.graphics.Canvas(maskedBitmap)
 
     // Step 2: render mask content into an offscreen bitmap.
-    val maskBitmap = recordIntoOffscreenBitmap(scope, geom) { drawMaskContent() }.asAndroidBitmap()
+    val maskBitmap = recordIntoOffscreenBitmap(scope = scope, geom = geom) { drawMaskContent() }.asAndroidBitmap()
 
     // Step 2b: derive mask coverage from the mask bitmap.
     val dstInPaint =
@@ -130,7 +134,7 @@ internal actual fun renderWithMask(
         } else {
             null
         }
-    drawEffectLayer(scope, geom) { canvas -> canvas.drawBitmap(maskedBitmap, 0f, 0f, smooth) }
+    drawEffectLayer(scope = scope, geom = geom) { canvas -> canvas.drawBitmap(maskedBitmap, 0f, 0f, smooth) }
 }
 
 /** An alpha clip needs no colour conversion, so its layers can stay on the canvas. */
@@ -170,7 +174,7 @@ private fun recordIntoOffscreenBitmap(
     geom: EffectLayerGeometry,
     draw: DrawScope.() -> Unit,
 ): ImageBitmap {
-    val bitmap = ImageBitmap(geom.bitmapWidth, geom.bitmapHeight, ImageBitmapConfig.Argb8888)
-    drawEffectLayerContent(scope, geom, Canvas(bitmap), draw)
+    val bitmap = ImageBitmap(width = geom.bitmapWidth, height = geom.bitmapHeight, config = ImageBitmapConfig.Argb8888)
+    drawEffectLayerContent(scope = scope, geom = geom, target = Canvas(image = bitmap), drawContent = draw)
     return bitmap
 }

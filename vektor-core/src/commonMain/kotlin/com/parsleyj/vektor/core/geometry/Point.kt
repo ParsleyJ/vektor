@@ -25,10 +25,10 @@ public value class Point(
     public val packed: Long,
 ) {
     /** The X coordinate, recovered from the high 32 bits of [packed]. */
-    public val x: Float get() = Float.fromBits((packed ushr PACKED_HALF_BITS).toInt())
+    public val x: Float get() = Float.fromBits(bits = (packed ushr PACKED_HALF_BITS).toInt())
 
     /** The Y coordinate, recovered from the low 32 bits of [packed]. */
-    public val y: Float get() = Float.fromBits(packed.toInt())
+    public val y: Float get() = Float.fromBits(bits = packed.toInt())
 
     /** Extension point for `Point.Companion` factory helpers. */
     public companion object
@@ -45,5 +45,5 @@ public fun Point(
 ): Point {
     val hi = (x.toRawBits().toLong() and LOW_HALF_MASK) shl PACKED_HALF_BITS
     val lo = y.toRawBits().toLong() and LOW_HALF_MASK
-    return Point(hi or lo)
+    return Point(packed = hi or lo)
 }

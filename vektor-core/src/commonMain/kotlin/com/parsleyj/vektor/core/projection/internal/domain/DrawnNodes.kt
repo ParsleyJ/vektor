@@ -68,7 +68,7 @@ internal fun verticesOf(node: SvgNode): Int =
     }
 
 /** Whether [node] is hidden, or a shape without any extent: projection skips it with all that it refers to. */
-internal fun isSkipped(node: SvgStylable): Boolean = node.style.display == Display.None || hasNoExtent(node)
+internal fun isSkipped(node: SvgStylable): Boolean = node.style.display == Display.None || hasNoExtent(node = node)
 
 private fun hasNoExtent(node: SvgStylable): Boolean =
     when (node) {
@@ -81,8 +81,8 @@ private fun hasNoExtent(node: SvgStylable): Boolean =
         }
 
         is SvgEllipse -> {
-            val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry) ?: 0f
-            val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx) ?: 0f
+            val rx = ShapeGeometry.mirroredEllipseRadius(value = node.rx, fallback = node.ry) ?: 0f
+            val ry = ShapeGeometry.mirroredEllipseRadius(value = node.ry, fallback = node.rx) ?: 0f
             rx <= 0f || ry <= 0f
         }
 
@@ -113,7 +113,7 @@ private fun hasNoExtent(node: SvgStylable): Boolean =
  * The filter primitives and the clip points that [style] holds itself, without
  * a definition: they are built for the element, so each copy builds them again.
  */
-internal fun partsOf(style: Style): Int = filterParts(style.filter) + clipParts(style.clipPath)
+internal fun partsOf(style: Style): Int = filterParts(filter = style.filter) + clipParts(clipPath = style.clipPath)
 
 private fun filterParts(filter: FilterValue?): Int =
     when (filter) {
@@ -126,7 +126,7 @@ private fun filterParts(filter: FilterValue?): Int =
 
 private fun clipParts(clipPath: ClipPathValue?): Int =
     when (clipPath) {
-        is ClipPathValue.Shape -> shapeParts(clipPath.shape)
+        is ClipPathValue.Shape -> shapeParts(shape = clipPath.shape)
 
         is ClipPathValue.Ref,
         null,

@@ -16,13 +16,15 @@ class CssKeywordCaseTest {
             for (entry in keywords) {
                 for (keyword in entry.value.split(' ') + "inherit") {
                     for (place in listOf(STYLE_SHEET, ATTRIBUTE)) {
-                        if (read(entry.key, keyword.uppercase(), place) != read(entry.key, keyword, place)) {
+                        if (read(property = entry.key, value = keyword.uppercase(), place = place) !=
+                            read(property = entry.key, value = keyword, place = place)
+                        ) {
                             unread += "${entry.key}: ${keyword.uppercase()} in $place"
                         }
                     }
                 }
             }
-            assertEquals(emptyList(), unread)
+            assertEquals(expected = emptyList(), actual = unread)
         }
 
     /** What [property] with this [value] gives over a weaker rule, and the warnings without the value in them. */
@@ -41,9 +43,14 @@ class CssKeywordCaseTest {
             } else {
                 """<svg>$style<g fill="red"><rect id="a" width="1" height="1"/></g></svg>"""
             }
-        val result = VektorParser.parse(svg)
-        val rect = assertIs<SvgRect>(result.doc.getElementById("a"))
-        return "${rect.style} ${rect.transform} ${rect.width} ${rect.rx} ${result.issues.map { it.message.replace(value, "") }}"
+        val result = VektorParser.parse(xml = svg)
+        val rect = assertIs<SvgRect>(value = result.doc.getElementById(svgId = "a"))
+        return "${rect.style} ${rect.transform} ${rect.width} ${rect.rx} ${result.issues.map {
+            it.message.replace(
+                oldValue = value,
+                newValue = "",
+            )
+        }}"
     }
 }
 

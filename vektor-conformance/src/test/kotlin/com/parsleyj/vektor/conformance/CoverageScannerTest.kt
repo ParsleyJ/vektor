@@ -18,66 +18,88 @@ class CoverageScannerTest {
     fun `extracts multiple ids from a KDoc covers tag in a test source set`() {
         val root = tempRoot()
         write(
-            root,
-            "vektor-core/src/commonTest/kotlin/Foo.kt",
-            "/**\n * $coversTag SVG11.9.2.09, SVG11.9.2.10\n */\nclass Foo",
+            root = root,
+            relPath = "vektor-core/src/commonTest/kotlin/Foo.kt",
+            content = "/**\n * $coversTag SVG11.9.2.09, SVG11.9.2.10\n */\nclass Foo",
         )
 
-        val markers = scanMarkers(root)
+        val markers = scanMarkers(repoRoot = root)
 
-        assertTrue(markers.containsKey(RequirementId("SVG11.9.2.09")))
-        assertTrue(markers.containsKey(RequirementId("SVG11.9.2.10")))
+        assertTrue(actual = markers.containsKey(key = RequirementId(value = "SVG11.9.2.09")))
+        assertTrue(actual = markers.containsKey(key = RequirementId(value = "SVG11.9.2.10")))
     }
 
     @Test
     fun `recognizes an inline covers comment`() {
         val root = tempRoot()
-        write(root, "vektor-parser/src/jvmTest/kotlin/Bar.kt", "fun t() { $coversComment SVG11.9.7.01 }")
+        write(
+            root = root,
+            relPath = "vektor-parser/src/jvmTest/kotlin/Bar.kt",
+            content = "fun t() { $coversComment SVG11.9.7.01 }",
+        )
 
-        val markers = scanMarkers(root)
+        val markers = scanMarkers(repoRoot = root)
 
-        assertTrue(markers.containsKey(RequirementId("SVG11.9.7.01")))
+        assertTrue(actual = markers.containsKey(key = RequirementId(value = "SVG11.9.7.01")))
     }
 
     @Test
     fun `ignores production sources and pruned build dirs`() {
         val root = tempRoot()
-        write(root, "vektor-core/src/commonMain/kotlin/Prod.kt", "/** $coversTag SVG11.1.1.01 */")
-        write(root, "vektor-core/build/generated/Gen.kt", "/** $coversTag SVG11.2.2.02 */")
+        write(
+            root = root,
+            relPath = "vektor-core/src/commonMain/kotlin/Prod.kt",
+            content = "/** $coversTag SVG11.1.1.01 */",
+        )
+        write(root = root, relPath = "vektor-core/build/generated/Gen.kt", content = "/** $coversTag SVG11.2.2.02 */")
 
-        val markers = scanMarkers(root)
+        val markers = scanMarkers(repoRoot = root)
 
-        assertFalse(markers.containsKey(RequirementId("SVG11.1.1.01")), "src/main/commonMain must be ignored")
-        assertFalse(markers.containsKey(RequirementId("SVG11.2.2.02")), "build/ must be pruned")
+        assertFalse(
+            actual = markers.containsKey(key = RequirementId(value = "SVG11.1.1.01")),
+            message = "src/main/commonMain must be ignored",
+        )
+        assertFalse(
+            actual = markers.containsKey(key = RequirementId(value = "SVG11.2.2.02")),
+            message = "build/ must be pruned",
+        )
     }
 
     @Test
     fun `records the file and line of each marker`() {
         val root = tempRoot()
-        write(root, "vektor-core/src/commonTest/kotlin/Loc.kt", "\n\n/** $coversTag SVG11.9.2.09 */")
+        write(
+            root = root,
+            relPath = "vektor-core/src/commonTest/kotlin/Loc.kt",
+            content = "\n\n/** $coversTag SVG11.9.2.09 */",
+        )
 
-        val refs = scanMarkers(root).getValue(RequirementId("SVG11.9.2.09"))
+        val refs = scanMarkers(repoRoot = root).getValue(key = RequirementId(value = "SVG11.9.2.09"))
 
-        assertEquals(1, refs.size)
+        assertEquals(expected = 1, actual = refs.size)
         val ref = refs.first()
-        assertEquals("vektor-core/src/commonTest/kotlin/Loc.kt", ref.file)
-        assertEquals(3, ref.line)
+        assertEquals(expected = "vektor-core/src/commonTest/kotlin/Loc.kt", actual = ref.file)
+        assertEquals(expected = 3, actual = ref.line)
     }
 
     @Test
     fun `evaluateCoverage flags dangling markers`() {
-        val ghost = mapOf(RequirementId("SVG11.9.9.99") to setOf(TestRef("X.kt", 1)))
-        val result = evaluateCoverage(emptyList(), ghost)
+        val ghost =
+            mapOf(
+                pair =
+                    RequirementId(value = "SVG11.9.9.99") to setOf(element = TestRef(file = "X.kt", line = 1)),
+            )
+        val result = evaluateCoverage(requirements = emptyList(), markers = ghost)
 
-        assertFalse(result.ok)
-        assertTrue(result.danglingMarkers.containsKey(RequirementId("SVG11.9.9.99")))
+        assertFalse(actual = result.ok)
+        assertTrue(actual = result.danglingMarkers.containsKey(key = RequirementId(value = "SVG11.9.9.99")))
     }
 
     @Test
     fun `evaluateCoverage flags an excluded requirement without notes`() {
         val excluded =
             Requirement(
-                id = RequirementId("SVG11.9.9.98"),
+                id = RequirementId(value = "SVG11.9.9.98"),
                 chapter = 9,
                 section = "9.9",
                 anchor = null,
@@ -89,17 +111,17 @@ class CoverageScannerTest {
                 adr = null,
             )
 
-        val result = evaluateCoverage(listOf(excluded), emptyMap())
+        val result = evaluateCoverage(requirements = listOf(element = excluded), markers = emptyMap())
 
-        assertFalse(result.ok)
-        assertTrue(result.unjustifiedExclusions.any { it.id == excluded.id })
+        assertFalse(actual = result.ok)
+        assertTrue(actual = result.unjustifiedExclusions.any { it.id == excluded.id })
     }
 
     @Test
     fun `evaluateCoverage passes when implemented requirement is covered`() {
         val req =
             Requirement(
-                id = RequirementId("SVG11.9.2.09"),
+                id = RequirementId(value = "SVG11.9.2.09"),
                 chapter = 9,
                 section = "9.2",
                 anchor = null,
@@ -110,11 +132,11 @@ class CoverageScannerTest {
                 notes = "",
                 adr = null,
             )
-        val markers = mapOf(req.id to setOf(TestRef("Foo.kt", 5)))
+        val markers = mapOf(pair = req.id to setOf(element = TestRef(file = "Foo.kt", line = 5)))
 
-        val result = evaluateCoverage(listOf(req), markers)
+        val result = evaluateCoverage(requirements = listOf(element = req), markers = markers)
 
-        assertTrue(result.ok, "a covered implemented requirement must pass")
+        assertTrue(actual = result.ok, message = "a covered implemented requirement must pass")
     }
 
     private fun tempRoot(): File = Files.createTempDirectory("conf-scan").toFile()
@@ -126,6 +148,6 @@ class CoverageScannerTest {
     ) {
         val f = File(root, relPath)
         f.parentFile.mkdirs()
-        f.writeText(content)
+        f.writeText(text = content)
     }
 }

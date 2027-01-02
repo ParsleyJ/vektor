@@ -30,28 +30,28 @@ class SvgSvgPreserveAspectRatioTest {
     fun `SvgSvg preserveAspectRatio defaults to xMidYMid meet`() {
         val svg =
             Build.svg(
-                viewBox = Rect(0f, 0f, 100f, 100f),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
                 children = persistentListOf(),
             )
         assertEquals(
-            PreserveAspectRatio.DEFAULT,
-            svg.preserveAspectRatio,
-            "default must be xMidYMid meet per SVG spec",
+            expected = PreserveAspectRatio.DEFAULT,
+            actual = svg.preserveAspectRatio,
+            message = "default must be xMidYMid meet per SVG spec",
         )
     }
 
     @Test
     fun `SvgSvg PreserveAspectRatio lens get returns the stored value`() {
-        val xmax = PreserveAspectRatio(ParAlignment.XMAX_YMAX, MeetOrSlice.SLICE)
+        val xmax = PreserveAspectRatio(align = ParAlignment.XMAX_YMAX, meetOrSlice = MeetOrSlice.SLICE)
         val svg =
             Build.svg(
                 viewBox = null,
                 children = persistentListOf(),
                 preserveAspectRatio = xmax,
             )
-        val doc = Build.document(svg)
-        val read = doc.get(svg.nodeId, SvgSvg.PreserveAspectRatio)
-        assertEquals(xmax, read, "lens get must return the stored PAR")
+        val doc = Build.document(root = svg)
+        val read = doc.get(id = svg.nodeId, attr = SvgSvg.PreserveAspectRatio)
+        assertEquals(expected = xmax, actual = read, message = "lens get must return the stored PAR")
     }
 
     @Test
@@ -61,41 +61,45 @@ class SvgSvgPreserveAspectRatioTest {
                 viewBox = null,
                 children = persistentListOf(),
             )
-        val doc = Build.document(original)
-        val newPar = PreserveAspectRatio(ParAlignment.XMIN_YMIN, MeetOrSlice.MEET)
+        val doc = Build.document(root = original)
+        val newPar = PreserveAspectRatio(align = ParAlignment.XMIN_YMIN, meetOrSlice = MeetOrSlice.MEET)
 
-        val updated = doc.set(original.nodeId, SvgSvg.PreserveAspectRatio, newPar)
-        val retrieved = updated.get(original.nodeId, SvgSvg.PreserveAspectRatio)
-        assertEquals(newPar, retrieved, "lens set then get must round-trip to the same value")
+        val updated = doc.set(id = original.nodeId, attr = SvgSvg.PreserveAspectRatio, value = newPar)
+        val retrieved = updated.get(id = original.nodeId, attr = SvgSvg.PreserveAspectRatio)
+        assertEquals(
+            expected = newPar,
+            actual = retrieved,
+            message = "lens set then get must round-trip to the same value",
+        )
     }
 
     @Test
     fun `Build-svg with explicit preserveAspectRatio stores it on the root`() {
-        val par = PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.SLICE)
+        val par = PreserveAspectRatio(align = ParAlignment.XMID_YMID, meetOrSlice = MeetOrSlice.SLICE)
         val svg =
             Build.svg(
-                viewBox = Rect(0f, 0f, 200f, 200f),
+                viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f),
                 children = persistentListOf(),
                 preserveAspectRatio = par,
             )
-        assertEquals(par, svg.preserveAspectRatio)
+        assertEquals(expected = par, actual = svg.preserveAspectRatio)
     }
 
     @Test
     fun `DocumentScope-svg DSL with preserveAspectRatio stores it on the root`() {
-        val par = PreserveAspectRatio(ParAlignment.XMAX_YMID, MeetOrSlice.SLICE)
+        val par = PreserveAspectRatio(align = ParAlignment.XMAX_YMID, meetOrSlice = MeetOrSlice.SLICE)
         val doc =
             Build.document {
                 svg(
-                    viewBox = Rect(0f, 0f, 100f, 100f),
+                    viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
                     preserveAspectRatio = par,
                 ) {}
             }
-        assertNotNull(doc.root)
+        assertNotNull(actual = doc.root)
         assertEquals(
-            par,
-            doc.root.preserveAspectRatio,
-            "DSL svg block must forward preserveAspectRatio to the root SvgSvg",
+            expected = par,
+            actual = doc.root.preserveAspectRatio,
+            message = "DSL svg block must forward preserveAspectRatio to the root SvgSvg",
         )
     }
 
@@ -106,9 +110,9 @@ class SvgSvgPreserveAspectRatioTest {
                 svg(viewBox = null) {}
             }
         assertEquals(
-            PreserveAspectRatio.DEFAULT,
-            doc.root.preserveAspectRatio,
-            "omitting preserveAspectRatio in the DSL must use the spec default",
+            expected = PreserveAspectRatio.DEFAULT,
+            actual = doc.root.preserveAspectRatio,
+            message = "omitting preserveAspectRatio in the DSL must use the spec default",
         )
     }
 }

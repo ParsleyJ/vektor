@@ -57,43 +57,43 @@ class ParseDispatchTest {
                 "desc",
                 "metadata",
             )
-        assertEquals(28, expected.size, "guard: the expected supported set has 28 names")
+        assertEquals(expected = 28, actual = expected.size, message = "guard: the expected supported set has 28 names")
         assertEquals(
-            expected,
-            elementHandlers.keys,
-            "the dispatch table must cover exactly the supported element names — no name dropped or added vs. the old when",
+            expected = expected,
+            actual = elementHandlers.keys,
+            message = "the dispatch table must cover exactly the supported element names — no name dropped or added vs. the old when",
         )
     }
 
     @Test
     fun `elementHandlersList has no duplicate names`() {
         assertEquals(
-            elementHandlersList.size,
-            elementHandlers.size,
-            "every entry in elementHandlersList must have a distinct name (no key collisions in the map index)",
+            expected = elementHandlersList.size,
+            actual = elementHandlers.size,
+            message = "every entry in elementHandlersList must have a distinct name (no key collisions in the map index)",
         )
     }
 
     @Test
     fun `unknown element name under Drop dispatches to the unknown policy`() {
-        val ctx = ParseContext("<svg><frobnicate/></svg>", strict = false, unknown = UnknownPolicy.Drop)
-        driveToStart(ctx, "frobnicate")
+        val ctx = ParseContext(xml = "<svg><frobnicate/></svg>", strict = false, unknown = UnknownPolicy.Drop)
+        driveToStart(ctx = ctx, target = "frobnicate")
 
         val result = ctx.parseStartTag()
 
         assertEquals(
-            emptyList(),
-            result,
-            "an element name not in the table must fall through to handleUnknownStart, which under Drop yields no nodes",
+            expected = emptyList(),
+            actual = result,
+            message = "an element name not in the table must fall through to handleUnknownStart, which under Drop yields no nodes",
         )
         val issue =
             ctx
                 .issuesSnapshot()
                 .firstOrNull { it.severity == Severity.Info && "frobnicate" in it.message }
-                .let(::assertNotNull)
+                .let(block = ::assertNotNull)
         assertTrue(
-            "skipping unsupported element" in issue.message,
-            "the unknown-name path must record the same Info skip message as the old else arm, got: ${issue.message}",
+            actual = "skipping unsupported element" in issue.message,
+            message = "the unknown-name path must record the same Info skip message as the old else arm, got: ${issue.message}",
         )
     }
 
@@ -101,22 +101,22 @@ class ParseDispatchTest {
     fun `unknown element name under RecurseChildren recurses into children`() {
         val ctx =
             ParseContext(
-                "<svg><frobnicate><circle/></frobnicate></svg>",
+                xml = "<svg><frobnicate><circle/></frobnicate></svg>",
                 strict = false,
                 unknown = UnknownPolicy.RecurseChildren,
             )
-        driveToStart(ctx, "frobnicate")
+        driveToStart(ctx = ctx, target = "frobnicate")
 
         val result = ctx.parseStartTag()
 
         assertEquals(
-            1,
-            result.size,
-            "under RecurseChildren the unknown wrapper is dropped but its children are produced",
+            expected = 1,
+            actual = result.size,
+            message = "under RecurseChildren the unknown wrapper is dropped but its children are produced",
         )
         assertTrue(
-            result.single() is SvgCircle,
-            "the recursed child must be the inner <circle>, got: ${result.single()}",
+            actual = result.single() is SvgCircle,
+            message = "the recursed child must be the inner <circle>, got: ${result.single()}",
         )
     }
 
@@ -125,28 +125,28 @@ class ParseDispatchTest {
     fun `nested svg parses as a viewport-establishing group`() {
         val ctx =
             ParseContext(
-                "<svg><svg><circle/></svg></svg>",
+                xml = "<svg><svg><circle/></svg></svg>",
                 strict = false,
                 unknown = UnknownPolicy.Drop,
             )
         // Skip past the root <svg> START to land on the nested <svg> START.
-        driveToStart(ctx, "svg")
-        driveToStart(ctx, "svg")
+        driveToStart(ctx = ctx, target = "svg")
+        driveToStart(ctx = ctx, target = "svg")
 
         val result = ctx.parseStartTag()
 
         assertEquals(
-            1,
-            result.size,
-            "nested <svg> must route to parseNestedSvg, lowering to ONE viewport group — not parseSvg, not the unknown policy",
+            expected = 1,
+            actual = result.size,
+            message = "nested <svg> must route to parseNestedSvg, lowering to ONE viewport group — not parseSvg, not the unknown policy",
         )
         assertTrue(
-            result.single() is SvgG,
-            "the nested <svg> lowering is a <g> wrapper, got: ${result.single()::class.simpleName}",
+            actual = result.single() is SvgG,
+            message = "the nested <svg> lowering is a <g> wrapper, got: ${result.single()::class.simpleName}",
         )
         assertTrue(
-            ctx.issuesSnapshot().none { "nested <svg>" in it.message },
-            "the 'nested <svg> not yet supported' warning is retired",
+            actual = ctx.issuesSnapshot().none { "nested <svg>" in it.message },
+            message = "the 'nested <svg> not yet supported' warning is retired",
         )
     }
 
@@ -154,11 +154,11 @@ class ParseDispatchTest {
     fun `ParseContext records issues with a source location`() {
         val ctx =
             ParseContext(
-                "<svg transform=\"bogus(\"><circle/></svg>",
+                xml = "<svg transform=\"bogus(\"><circle/></svg>",
                 strict = false,
                 unknown = UnknownPolicy.Drop,
             )
-        driveToStart(ctx, "svg")
+        driveToStart(ctx = ctx, target = "svg")
 
         // Reading the malformed transform attribute while the START is current
         // must record one Warning carrying a non-null source location.
@@ -168,11 +168,11 @@ class ParseDispatchTest {
             ctx
                 .issuesSnapshot()
                 .firstOrNull { it.severity == Severity.Warning && "transform" in it.message }
-                .let(::assertNotNull)
-        val source = issue.source.let(::assertNotNull)
+                .let(block = ::assertNotNull)
+        val source = issue.source.let(block = ::assertNotNull)
         assertTrue(
-            source.line >= 1 && source.column >= 1,
-            "the recorded issue must carry a 1-based source location, got: $source",
+            actual = source.line >= 1 && source.column >= 1,
+            message = "the recorded issue must carry a 1-based source location, got: $source",
         )
     }
 }
@@ -203,7 +203,7 @@ private fun driveToStart(
             }
 
             XmlEvent.EOF -> {
-                fail("reached EOF before finding START <$target>")
+                fail(message = "reached EOF before finding START <$target>")
             }
         }
     }

@@ -56,7 +56,7 @@ private data object SharedSlotInputElement : ModifierNodeElement<SharedSlotInput
 }
 
 /** Shares the pointer input of the [SlotHost] child this modifier is on with its siblings; see [SharedSlotInputNode]. */
-internal fun Modifier.sharedSlotInput(): Modifier = then(SharedSlotInputElement)
+internal fun Modifier.sharedSlotInput(): Modifier = then(other = SharedSlotInputElement)
 
 /**
  * The hit shapes of clipped slots, one per marker, rebuilt only when the slot's clip chain or
@@ -82,23 +82,30 @@ internal class SlotHitShapes {
                 SlotClipping.None -> false
                 SlotClipping.Template -> chain.isNotEmpty()
             }
-        val templateBox = slotPose(entry, spliced, Affine.identity())?.let { pose -> pose.boxToScreen * unitsPerPx }
+        val templateBox =
+            slotPose(entry = entry, spliced = spliced, templateToScreen = Affine.identity())?.let { pose ->
+                pose.boxToScreen *
+                    unitsPerPx
+            }
         if (!clipped || templateBox == null) {
-            shapes.remove(entry.markerId)
+            shapes.remove(key = entry.markerId)
             return null
         }
         val cached = shapes[entry.markerId]
         if (cached != null && cached.chain == chain && cached.templateBox == templateBox) {
             return cached.shape
         }
-        val shape = templateBox.inverseOrNull()?.let { boxFromTemplate -> clipShape(chain, boxFromTemplate) }
-        shapes[entry.markerId] = HitShape(chain, templateBox, shape)
+        val shape =
+            templateBox.inverseOrNull()?.let { boxFromTemplate ->
+                clipShape(chain = chain, boxFromTemplate = boxFromTemplate)
+            }
+        shapes[entry.markerId] = HitShape(chain = chain, templateBox = templateBox, shape = shape)
         return shape
     }
 
     /** Forgets the shapes of markers outside [markers]. */
     internal fun retain(markers: Set<NodeId>) {
-        shapes.keys.retainAll(markers)
+        shapes.keys.retainAll(elements = markers)
     }
 }
 
@@ -121,7 +128,10 @@ internal fun measureTaps(
 ): List<PlacedTapBox> =
     measurables.mapNotNull { measurable ->
         (measurable.layoutId as? TapEntry)?.let { entry ->
-            PlacedTapBox(measurable.measure(Constraints()), hitZIndex(frame, entry.nodeId))
+            PlacedTapBox(
+                placeable = measurable.measure(constraints = Constraints()),
+                zIndex = hitZIndex(frame = frame, id = entry.nodeId),
+            )
         }
     }
 
@@ -151,7 +161,12 @@ private fun clipShape(
     val region =
         chain
             .map { framed ->
-                framed.clip.toPath().apply { transform((boxFromTemplate * framed.frame).toComposeMatrix()) }
-            }.reduce { inner, next -> Path().apply { op(inner, next, PathOperation.Intersect) } }
-    return GenericShape { _, _ -> addPath(region) }
+                framed.clip.toPath().apply { transform(matrix = (boxFromTemplate * framed.frame).toComposeMatrix()) }
+            }.reduce {
+                inner,
+                next,
+                ->
+                Path().apply { op(path1 = inner, path2 = next, operation = PathOperation.Intersect) }
+            }
+    return GenericShape { _, _ -> addPath(path = region) }
 }

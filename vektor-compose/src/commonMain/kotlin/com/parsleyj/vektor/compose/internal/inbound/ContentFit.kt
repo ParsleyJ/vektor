@@ -69,7 +69,7 @@ internal fun composeContentFit(
     }
     val sf =
         contentScale.computeScaleFactor(
-            srcSize = Size(viewBox.width, viewBox.height),
+            srcSize = Size(width = viewBox.width, height = viewBox.height),
             dstSize = canvasSize,
         )
     val scaledIntSize =
@@ -82,8 +82,8 @@ internal fun composeContentFit(
             width = canvasSize.width.roundToInt(),
             height = canvasSize.height.roundToInt(),
         )
-    val offset = alignment.align(scaledIntSize, canvasIntSize, layoutDirection)
-    return Affine.translate(offset.x.toFloat(), offset.y.toFloat()) *
-        Affine.scale(sf.scaleX, sf.scaleY) *
-        Affine.translate(-viewBox.x, -viewBox.y)
+    val offset = alignment.align(size = scaledIntSize, space = canvasIntSize, layoutDirection = layoutDirection)
+    return Affine.translate(tx = offset.x.toFloat(), ty = offset.y.toFloat()) *
+        Affine.scale(sx = sf.scaleX, sy = sf.scaleY) *
+        Affine.translate(tx = -viewBox.x, ty = -viewBox.y)
 }

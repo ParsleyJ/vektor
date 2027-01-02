@@ -54,12 +54,12 @@ internal fun reducePanZoom(
     state: PanZoomState,
     event: SvgPointerEvent,
 ): PanZoomState {
-    val local = event.copy(position = remapPoint(event.position, event.viewBox, state.viewBox))
+    val local = event.copy(position = remapPoint(point = event.position, from = event.viewBox, to = state.viewBox))
     return when (local.kind) {
-        SvgPointerKind.Down -> pressPointer(state, local)
-        SvgPointerKind.Move -> movePointer(state, local)
+        SvgPointerKind.Down -> pressPointer(state = state, event = local)
+        SvgPointerKind.Move -> movePointer(state = state, event = local)
         SvgPointerKind.Up, SvgPointerKind.Cancel -> state.copy(pointers = state.pointers - local.pointerId)
-        SvgPointerKind.Scroll -> wheelZoom(state, local)
+        SvgPointerKind.Scroll -> wheelZoom(state = state, event = local)
     }
 }
 
@@ -86,12 +86,23 @@ private fun movePointer(
     val others = state.pointers - event.pointerId
     val moved: PanZoomState =
         if (others.isEmpty()) {
-            state.moveView(panView(state.viewBox, Point(event.position.x - previous.x, event.position.y - previous.y)))
+            state.moveView(
+                view =
+                    panView(
+                        view = state.viewBox,
+                        delta =
+                            Point(
+                                x = event.position.x - previous.x,
+                                y =
+                                    event.position.y - previous.y,
+                            ),
+                    ),
+            )
         } else {
             val other = others.values.first()
-            pinch(state, previous, other, event.position, other)
+            pinch(state = state, prevA = previous, prevB = other, a = event.position, b = other)
         }
-    val storedAt = remapPoint(event.position, state.viewBox, moved.viewBox)
+    val storedAt = remapPoint(point = event.position, from = state.viewBox, to = moved.viewBox)
     return moved.copy(pointers = moved.pointers + (event.pointerId to storedAt))
 }
 
@@ -100,8 +111,12 @@ private fun wheelZoom(
     state: PanZoomState,
     event: SvgPointerEvent,
 ): PanZoomState {
-    val factor = (1f - event.scrollDelta.y * WHEEL_ZOOM_PER_UNIT).coerceIn(WHEEL_FACTOR_MIN, WHEEL_FACTOR_MAX)
-    return state.zoomAround(event.position, factor)
+    val factor =
+        (1f - event.scrollDelta.y * WHEEL_ZOOM_PER_UNIT).coerceIn(
+            minimumValue = WHEEL_FACTOR_MIN,
+            maximumValue = WHEEL_FACTOR_MAX,
+        )
+    return state.zoomAround(pivot = event.position, factor = factor)
 }
 
 /**
@@ -111,10 +126,11 @@ private fun wheelZoom(
 internal fun reducePanZoomDemo(
     state: PanZoomDemoState,
     event: SvgPointerEvent,
-): PanZoomDemoState = adoptPanZoom(state, reducePanZoom(state.pan, event))
+): PanZoomDemoState = adoptPanZoom(state = state, pan = reducePanZoom(state = state.pan, event = event))
 
 /** Puts the viewer back to the whole document, dropping any pointers still tracked. */
-internal fun resetPanZoomDemo(state: PanZoomDemoState): PanZoomDemoState = adoptPanZoom(state, initialPanZoomState())
+internal fun resetPanZoomDemo(state: PanZoomDemoState): PanZoomDemoState =
+    adoptPanZoom(state = state, pan = initialPanZoomState())
 
 /** Makes [pan] the viewer state, writing its viewBox into the root when that changed. */
 private fun adoptPanZoom(
@@ -126,7 +142,7 @@ private fun adoptPanZoom(
     }
     val edited =
         state.edited.edit { doc ->
-            doc.set(doc.root.nodeId, SvgSvg.ViewBox, pan.viewBox)
+            doc.set(id = doc.root.nodeId, attr = SvgSvg.ViewBox, value = pan.viewBox)
         }
     return PanZoomDemoState(edited = edited, pan = pan)
 }
@@ -138,23 +154,25 @@ private fun adoptPanZoom(
  */
 @Composable
 internal fun PanZoomDemo() {
-    var state by remember { mutableStateOf(initialPanZoomDemoState()) }
+    var state by remember { mutableStateOf(value = initialPanZoomDemoState()) }
     val doc: SvgDocument = state.edited.current
-    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
-        ReactiveCanvas(doc = doc, onPointerEvent = { event -> state = reducePanZoomDemo(state, event) })
+    Column(verticalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
+        ReactiveCanvas(doc = doc, onPointerEvent = { event -> state = reducePanZoomDemo(state = state, event = event) })
         Row(
-            horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp),
+            horizontalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "$PAN_ZOOM_READOUT_PREFIX: ${formatTenths(zoomOf(state.pan.viewBox))}$PAN_ZOOM_READOUT_SUFFIX",
+                text = "$PAN_ZOOM_READOUT_PREFIX: ${formatTenths(
+                    value = zoomOf(viewBox = state.pan.viewBox),
+                )}$PAN_ZOOM_READOUT_SUFFIX",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Button(onClick = { state = resetPanZoomDemo(state) }) {
+            Button(onClick = { state = resetPanZoomDemo(state = state) }) {
                 Text(text = PAN_ZOOM_RESET_LABEL)
             }
         }
         Text(text = PAN_ZOOM_HINT, style = MaterialTheme.typography.bodySmall)
-        SvgSourceBox(doc)
+        SvgSourceBox(document = doc)
     }
 }

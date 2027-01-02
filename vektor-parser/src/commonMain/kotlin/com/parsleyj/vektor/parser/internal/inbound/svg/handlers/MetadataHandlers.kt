@@ -24,7 +24,7 @@ private const val CSS_MEDIA_TYPE = "text/css"
  */
 internal fun parseTitle(ctx: ParseContext): SvgNode {
     val id = ctx.readIdAttr()
-    return Build.title(parseTextContent(ctx, "title"), id = id)
+    return Build.title(text = parseTextContent(ctx = ctx, startName = "title"), id = id)
 }
 
 /**
@@ -32,7 +32,7 @@ internal fun parseTitle(ctx: ParseContext): SvgNode {
  */
 internal fun parseDesc(ctx: ParseContext): SvgNode {
     val id = ctx.readIdAttr()
-    return Build.desc(parseTextContent(ctx, "desc"), id = id)
+    return Build.desc(text = parseTextContent(ctx = ctx, startName = "desc"), id = id)
 }
 
 /**
@@ -95,17 +95,27 @@ private fun parseTextContent(
  */
 internal fun handleStyle(ctx: ParseContext): List<SvgNode> {
     val situation = ctx.media ?: return ctx.handleUnknownStart()
-    val typeAttr = ctx.pull.attribute("type")
-    val mediaAttr = ctx.pull.attribute("media").orEmpty()
+    val typeAttr = ctx.pull.attribute(name = "type")
+    val mediaAttr = ctx.pull.attribute(name = "media").orEmpty()
     val source = ctx.currentLoc()
-    val text = parseTextContent(ctx, STYLE_ELEMENT)
-    val media = MediaConditions(situation) { message -> ctx.recordIssue(Severity.Warning, message, source) }
+    val text = parseTextContent(ctx = ctx, startName = STYLE_ELEMENT)
+    val media =
+        MediaConditions(
+            situation = situation,
+        ) { message -> ctx.recordIssue(severity = Severity.Warning, message = message, source = source) }
     // A non-CSS MIME type drops the block without an issue.
-    if (isCssStyleType(typeAttr) && media.allowSheet(mediaAttr)) {
+    if (isCssStyleType(type = typeAttr) && media.allowSheet(attribute = mediaAttr)) {
         val startOrder = ctx.peekCssSourceOrder()
-        val rules = parseStyleSheet(text, startOrder, media, levelsLeft = MAX_NESTING_LEVELS, onTooDeep = ctx::reportTooDeep)
-        ctx.advanceCssSourceOrder(rules.size)
-        ctx.recordCssRules(rules)
+        val rules =
+            parseStyleSheet(
+                text = text,
+                startOrder = startOrder,
+                media = media,
+                levelsLeft = MAX_NESTING_LEVELS,
+                onTooDeep = ctx::reportTooDeep,
+            )
+        ctx.advanceCssSourceOrder(n = rules.size)
+        ctx.recordCssRules(rules = rules)
     }
     return emptyList()
 }
@@ -124,7 +134,7 @@ private fun isCssStyleType(type: String?): Boolean {
         return true
     }
     val trimmed = type.trim()
-    return trimmed.isEmpty() || trimmed.equals(CSS_MEDIA_TYPE, ignoreCase = true)
+    return trimmed.isEmpty() || trimmed.equals(other = CSS_MEDIA_TYPE, ignoreCase = true)
 }
 
 /**
@@ -141,11 +151,14 @@ internal fun parseMetadata(
 ): SvgMetadata {
     val id = ctx.readIdAttr()
     if (ctx.pull.selfClose) {
-        return Build.metadata("", id = id)
+        return Build.metadata(rawXml = "", id = id)
     }
     val contentStart = ctx.pull.scanOffset
-    ctx.skipToMatchingEnd(name)
+    ctx.skipToMatchingEnd(startName = name)
     // On EOF, eventOffset sits at end-of-input — the capture
     // degrades to "everything that was there".
-    return Build.metadata(ctx.xml.substring(contentStart, ctx.pull.eventOffset), id = id)
+    return Build.metadata(
+        rawXml = ctx.xml.substring(startIndex = contentStart, endIndex = ctx.pull.eventOffset),
+        id = id,
+    )
 }

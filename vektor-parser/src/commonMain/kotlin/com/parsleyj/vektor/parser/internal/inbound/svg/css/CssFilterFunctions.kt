@@ -66,18 +66,18 @@ internal fun parseCssFilterFunctions(
     sizes: FontSizes = FontSizes(),
     warn: (String) -> Unit,
 ): ImmutableList<FilterPrimitive>? {
-    val scanner = CssScanner(raw)
+    val scanner = CssScanner(raw = raw)
     val primitives = mutableListOf<FilterPrimitive>()
     while (true) {
-        val name = scanner.readUntil(FUNCTION_NAME_ENDS)
+        val name = scanner.readUntil(delimiters = FUNCTION_NAME_ENDS)
         val end = scanner.readDelimiter()
         if (end == '(' && name.isNotEmpty()) {
-            val args = scanner.readUntil(FUNCTION_END)
+            val args = scanner.readUntil(delimiters = FUNCTION_END)
             if (scanner.readDelimiter() == null) {
                 warn("${name.issueValue()}(): the closing parenthesis is missing")
                 return null
             }
-            primitives += desugarFilterFunction(name, args, sizes, warn) ?: return null
+            primitives += desugarFilterFunction(name = name, args = args, sizes = sizes, warn = warn) ?: return null
         } else if (end == '(' || name.isNotEmpty()) {
             warn("there is text outside of the filter functions")
             return null
@@ -99,43 +99,43 @@ private fun desugarFilterFunction(
 ): FilterPrimitive? =
     when (name.lowercase()) {
         "blur" -> {
-            desugarBlur(args, sizes, warn)
+            desugarBlur(args = args, sizes = sizes, warn = warn)
         }
 
         GRAYSCALE_FUNCTION -> {
-            desugarGrayscale(args, warn)
+            desugarGrayscale(args = args, warn = warn)
         }
 
         SEPIA_FUNCTION -> {
-            desugarSepia(args, warn)
+            desugarSepia(args = args, warn = warn)
         }
 
         SATURATE_FUNCTION -> {
-            desugarSaturate(args, warn)
+            desugarSaturate(args = args, warn = warn)
         }
 
         "hue-rotate" -> {
-            desugarHueRotate(args, warn)
+            desugarHueRotate(args = args, warn = warn)
         }
 
         BRIGHTNESS_FUNCTION -> {
-            desugarBrightness(args, warn)
+            desugarBrightness(args = args, warn = warn)
         }
 
         CONTRAST_FUNCTION -> {
-            desugarContrast(args, warn)
+            desugarContrast(args = args, warn = warn)
         }
 
         INVERT_FUNCTION -> {
-            desugarInvert(args, warn)
+            desugarInvert(args = args, warn = warn)
         }
 
         OPACITY_FUNCTION -> {
-            desugarOpacity(args, warn)
+            desugarOpacity(args = args, warn = warn)
         }
 
         "drop-shadow" -> {
-            desugarDropShadow(args, sizes, warn)
+            desugarDropShadow(args = args, sizes = sizes, warn = warn)
         }
 
         else -> {
@@ -166,8 +166,8 @@ private fun desugarBlur(
         if (trimmed.isEmpty()) {
             0f
         } else {
-            val firstToken = trimmed.split(WHITESPACE_RUN).first()
-            val resolved = resolveBlurToUserUnits(firstToken, sizes)
+            val firstToken = trimmed.split(regex = WHITESPACE_RUN).first()
+            val resolved = resolveBlurToUserUnits(token = firstToken, sizes = sizes)
             if (resolved == null) {
                 warn("blur(): cannot parse length '${firstToken.issueValue()}'")
                 return null
@@ -186,9 +186,9 @@ private fun desugarGrayscale(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ColorMatrix? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = GRAYSCALE_FUNCTION) ?: return null
-    val clamped = a.coerceAtMost(1f)
-    return FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(grayscaleMatrix(clamped)))
+    val a = parseOptionalAmount(args = args, default = 1f, warn = warn, context = GRAYSCALE_FUNCTION) ?: return null
+    val clamped = a.coerceAtMost(maximumValue = 1f)
+    return FilterPrimitive.ColorMatrix(type = ColorMatrixType.Matrix(values = grayscaleMatrix(a = clamped)))
 }
 
 /**
@@ -200,9 +200,9 @@ private fun desugarSepia(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ColorMatrix? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = SEPIA_FUNCTION) ?: return null
-    val clamped = a.coerceAtMost(1f)
-    return FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(sepiaMatrix(clamped)))
+    val a = parseOptionalAmount(args = args, default = 1f, warn = warn, context = SEPIA_FUNCTION) ?: return null
+    val clamped = a.coerceAtMost(maximumValue = 1f)
+    return FilterPrimitive.ColorMatrix(type = ColorMatrixType.Matrix(values = sepiaMatrix(a = clamped)))
 }
 
 /**
@@ -214,8 +214,8 @@ private fun desugarSaturate(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ColorMatrix? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = SATURATE_FUNCTION) ?: return null
-    return FilterPrimitive.ColorMatrix(ColorMatrixType.Saturate(a))
+    val a = parseOptionalAmount(args = args, default = 1f, warn = warn, context = SATURATE_FUNCTION) ?: return null
+    return FilterPrimitive.ColorMatrix(type = ColorMatrixType.Saturate(s = a))
 }
 
 /**
@@ -232,12 +232,12 @@ private fun desugarHueRotate(
         if (trimmed.isEmpty()) {
             0f
         } else {
-            parseSvgAngle(trimmed) ?: run {
+            parseSvgAngle(raw = trimmed) ?: run {
                 warn("hue-rotate(): cannot parse angle '${trimmed.issueValue()}'")
                 return null
             }
         }
-    return FilterPrimitive.ColorMatrix(ColorMatrixType.HueRotate(degrees))
+    return FilterPrimitive.ColorMatrix(type = ColorMatrixType.HueRotate(degrees = degrees))
 }
 
 /**
@@ -249,7 +249,7 @@ private fun desugarBrightness(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ComponentTransfer? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = BRIGHTNESS_FUNCTION) ?: return null
+    val a = parseOptionalAmount(args = args, default = 1f, warn = warn, context = BRIGHTNESS_FUNCTION) ?: return null
     val fn = TransferFunction.Linear(slope = a, intercept = 0f)
     return FilterPrimitive.ComponentTransfer(r = fn, g = fn, b = fn, a = TransferFunction.Identity)
 }
@@ -263,7 +263,7 @@ private fun desugarContrast(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ComponentTransfer? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = CONTRAST_FUNCTION) ?: return null
+    val a = parseOptionalAmount(args = args, default = 1f, warn = warn, context = CONTRAST_FUNCTION) ?: return null
     val fn = TransferFunction.Linear(slope = a, intercept = (1f - a) / 2f)
     return FilterPrimitive.ComponentTransfer(r = fn, g = fn, b = fn, a = TransferFunction.Identity)
 }
@@ -277,9 +277,9 @@ private fun desugarInvert(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ComponentTransfer? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = INVERT_FUNCTION) ?: return null
-    val clamped = a.coerceAtMost(1f)
-    val fn = TransferFunction.Table(persistentListOf(clamped, 1f - clamped))
+    val a = parseOptionalAmount(args = args, default = 1f, warn = warn, context = INVERT_FUNCTION) ?: return null
+    val clamped = a.coerceAtMost(maximumValue = 1f)
+    val fn = TransferFunction.Table(values = persistentListOf(clamped, 1f - clamped))
     return FilterPrimitive.ComponentTransfer(r = fn, g = fn, b = fn, a = TransferFunction.Identity)
 }
 
@@ -292,9 +292,9 @@ private fun desugarOpacity(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ComponentTransfer? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = OPACITY_FUNCTION) ?: return null
-    val clamped = a.coerceAtMost(1f)
-    val aFn = TransferFunction.Table(persistentListOf(0f, clamped))
+    val a = parseOptionalAmount(args = args, default = 1f, warn = warn, context = OPACITY_FUNCTION) ?: return null
+    val clamped = a.coerceAtMost(maximumValue = 1f)
+    val aFn = TransferFunction.Table(values = persistentListOf(0f, clamped))
     return FilterPrimitive.ComponentTransfer(
         r = TransferFunction.Identity,
         g = TransferFunction.Identity,
@@ -323,11 +323,11 @@ private fun desugarDropShadow(
     sizes: FontSizes,
     warn: (String) -> Unit,
 ): FilterPrimitive.DropShadow? {
-    val tokens = splitArguments(args)
+    val tokens = splitArguments(args = args)
 
     // Separate color token from length tokens. A token is a color if Color.parse accepts it.
-    val color = tokens.firstNotNullOfOrNull(Color::parse) ?: Color.CurrentColor
-    val lengths = tokens.filter { Color.parse(it) == null }
+    val color = tokens.firstNotNullOfOrNull(transform = Color::parse) ?: Color.CurrentColor
+    val lengths = tokens.filter { Color.parse(input = it) == null }
 
     val colorCount = tokens.size - lengths.size
     if (lengths.size !in DROP_SHADOW_OFFSETS..DROP_SHADOW_LENGTHS_WITH_BLUR || colorCount > 1) {
@@ -336,18 +336,18 @@ private fun desugarDropShadow(
     }
 
     val dx =
-        resolveLengthToUserUnits(lengths[0], sizes) ?: run {
+        resolveLengthToUserUnits(token = lengths[0], sizes = sizes) ?: run {
             warn("drop-shadow(): cannot parse dx '${lengths[0].issueValue()}'")
             return null
         }
     val dy =
-        resolveLengthToUserUnits(lengths[1], sizes) ?: run {
+        resolveLengthToUserUnits(token = lengths[1], sizes = sizes) ?: run {
             warn("drop-shadow(): cannot parse dy '${lengths[1].issueValue()}'")
             return null
         }
     val blur =
         if (lengths.size >= DROP_SHADOW_LENGTHS_WITH_BLUR) {
-            resolveBlurToUserUnits(lengths[2], sizes) ?: run {
+            resolveBlurToUserUnits(token = lengths[2], sizes = sizes) ?: run {
                 warn("drop-shadow(): cannot parse blur '${lengths[2].issueValue()}'")
                 return null
             }
@@ -366,10 +366,10 @@ private fun desugarDropShadow(
 
 /** The arguments of a function, one of which can be a function itself, such as `rgb(0, 0, 0)`. */
 private fun splitArguments(args: String): List<String> {
-    val scanner = CssScanner(args)
+    val scanner = CssScanner(raw = args)
     val arguments = mutableListOf<String>()
     do {
-        arguments += scanner.readUntil(ARGUMENT_SEPARATORS)
+        arguments += scanner.readUntil(delimiters = ARGUMENT_SEPARATORS)
     } while (scanner.readDelimiter() != null)
     return arguments.filter { it.isNotEmpty() }
 }
@@ -388,7 +388,7 @@ private fun resolveLengthToUserUnits(
     token: String,
     sizes: FontSizes,
 ): Float? {
-    val length = parseSvgLength(token) ?: return null
+    val length = parseSvgLength(raw = token) ?: return null
     return if (length.unit == LengthUnit.PERCENT) {
         0f
     } else {
@@ -401,7 +401,7 @@ private fun resolveBlurToUserUnits(
     token: String,
     sizes: FontSizes,
 ): Float? {
-    val blur = resolveLengthToUserUnits(token, sizes) ?: return null
+    val blur = resolveLengthToUserUnits(token = token, sizes = sizes) ?: return null
     return if (blur < 0f) {
         null
     } else {
@@ -430,10 +430,10 @@ private fun parseAmount(token: String): Float? {
     if (trimmed.isEmpty()) {
         return null
     }
-    return if (trimmed.endsWith(PERCENT_SUFFIX)) {
-        parseSvgFloat(trimmed.dropLast(1))?.div(PERCENT_SCALE)
+    return if (trimmed.endsWith(suffix = PERCENT_SUFFIX)) {
+        parseSvgFloat(raw = trimmed.dropLast(n = 1))?.div(other = PERCENT_SCALE)
     } else {
-        parseSvgFloat(trimmed)
+        parseSvgFloat(raw = trimmed)
     }
 }
 
@@ -456,7 +456,7 @@ private fun parseOptionalAmount(
     if (trimmed.isEmpty()) {
         return default
     }
-    val value = parseAmount(trimmed)
+    val value = parseAmount(token = trimmed)
     if (value == null || value < 0f) {
         warn("$context(): cannot parse amount '${trimmed.issueValue()}'")
         return null

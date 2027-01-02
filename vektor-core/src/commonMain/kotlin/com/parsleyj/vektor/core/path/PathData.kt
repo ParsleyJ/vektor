@@ -19,7 +19,7 @@ public data class PathData(
     val commands: ImmutableList<PathCommand>,
 ) {
     /** Kept, because a text on this path, or a motion along it, asks for one place after another. */
-    internal val flattened: FlattenedPath by lazy(LazyThreadSafetyMode.PUBLICATION) { flatten(this) }
+    internal val flattened: FlattenedPath by lazy(mode = LazyThreadSafetyMode.PUBLICATION) { flatten(data = this) }
 }
 
 /**

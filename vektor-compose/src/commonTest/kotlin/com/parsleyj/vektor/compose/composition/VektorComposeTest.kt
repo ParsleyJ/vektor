@@ -46,37 +46,37 @@ class VektorComposeTest {
         runComposeUiTest {
             val doc =
                 Build.document {
-                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                    svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                         circle(cx = 50f, cy = 50f, r = 20f)
                     }
                 }
             val circleId = doc.root.children[0].nodeId
-            val docState = mutableStateOf(doc)
+            val docState = mutableStateOf(value = doc)
             val siblingCounter = SiblingCounter()
 
             setContent {
                 Column {
                     Vektor(
                         document = docState.value,
-                        modifier = Modifier.size(100.dp),
+                        modifier = Modifier.size(size = 100.dp),
                     )
-                    ConstantSibling(siblingCounter)
+                    ConstantSibling(counter = siblingCounter)
                 }
             }
             waitForIdle()
 
             val mountCount = siblingCounter.count
             // Mount must run the sibling's body exactly once.
-            assertEquals(1, mountCount)
+            assertEquals(expected = 1, actual = mountCount)
 
             // Mutate the doc — the slider-drag substitute.
-            docState.value = docState.value.set(circleId, SvgCircle.R, 30f)
+            docState.value = docState.value.set(id = circleId, attr = SvgCircle.R, value = 30f)
             waitForIdle()
 
             assertEquals(
-                mountCount,
-                siblingCounter.count,
-                "sibling recomposed when only the Vektor document changed",
+                expected = mountCount,
+                actual = siblingCounter.count,
+                message = "sibling recomposed when only the Vektor document changed",
             )
         }
 }
@@ -95,5 +95,5 @@ private class SiblingCounter {
 @Composable
 private fun ConstantSibling(counter: SiblingCounter) {
     SideEffect { counter.count++ }
-    BasicText("constant")
+    BasicText(text = "constant")
 }

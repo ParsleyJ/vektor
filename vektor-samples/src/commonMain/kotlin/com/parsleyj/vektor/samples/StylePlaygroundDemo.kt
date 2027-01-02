@@ -76,18 +76,18 @@ private class PlaygroundSwatch(
     css: String,
     argb: Long,
 ) {
-    val paint: Color = color(css)
-    val display: ComposeColor = ComposeColor(argb)
+    val paint: Color = color(css = css)
+    val display: ComposeColor = ComposeColor(color = argb)
 }
 
-private val PLAYGROUND_CORAL: PlaygroundSwatch = PlaygroundSwatch(CORAL_CSS, CORAL_ARGB)
-private val PLAYGROUND_INK: PlaygroundSwatch = PlaygroundSwatch(INK_CSS, INK_ARGB)
+private val PLAYGROUND_CORAL: PlaygroundSwatch = PlaygroundSwatch(css = CORAL_CSS, argb = CORAL_ARGB)
+private val PLAYGROUND_INK: PlaygroundSwatch = PlaygroundSwatch(css = INK_CSS, argb = INK_ARGB)
 private val PLAYGROUND_SWATCHES: List<PlaygroundSwatch> =
     listOf(
         PLAYGROUND_CORAL,
-        PlaygroundSwatch(TEAL_CSS, TEAL_ARGB),
-        PlaygroundSwatch(INDIGO_CSS, INDIGO_ARGB),
-        PlaygroundSwatch(AMBER_CSS, AMBER_ARGB),
+        PlaygroundSwatch(css = TEAL_CSS, argb = TEAL_ARGB),
+        PlaygroundSwatch(css = INDIGO_CSS, argb = INDIGO_ARGB),
+        PlaygroundSwatch(css = AMBER_CSS, argb = AMBER_ARGB),
         PLAYGROUND_INK,
     )
 
@@ -99,30 +99,30 @@ private val PLAYGROUND_SWATCHES: List<PlaygroundSwatch> =
 @Composable
 internal fun StylePlaygroundDemo() {
     val initial = remember { buildPlaygroundDocument() }
-    var state by remember { mutableStateOf(EditedDocument(previous = initial, current = initial)) }
+    var state by remember { mutableStateOf(value = EditedDocument(previous = initial, current = initial)) }
     val doc = state.current
-    val style = doc.get(PLAYGROUND_RECT_ID, Attributes.Style)
-    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
-        ReactiveCanvas(doc)
-        SvgSourceBox(doc)
-        SwatchRow(label = FILL_LABEL) { picked -> state = state.edit { it.withFill(picked.paint) } }
-        SwatchRow(label = STROKE_LABEL) { picked -> state = state.edit { it.withStroke(picked.paint) } }
+    val style = doc.get(svgId = PLAYGROUND_RECT_ID, attr = Attributes.Style)
+    Column(verticalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
+        ReactiveCanvas(doc = doc)
+        SvgSourceBox(document = doc)
+        SwatchRow(label = FILL_LABEL) { picked -> state = state.edit { it.withFill(fill = picked.paint) } }
+        SwatchRow(label = STROKE_LABEL) { picked -> state = state.edit { it.withStroke(stroke = picked.paint) } }
         LabeledSlider(
             label = STROKE_WIDTH_LABEL,
             value = style.strokeWidth ?: MIN_SLIDER_VALUE,
             range = MIN_SLIDER_VALUE..PLAYGROUND_MAX_STROKE_WIDTH,
-        ) { value -> state = state.edit { it.withStrokeWidth(value) } }
+        ) { value -> state = state.edit { it.withStrokeWidth(width = value) } }
         LabeledSlider(
             label = OPACITY_LABEL,
             value = style.opacity ?: MAX_OPACITY,
             range = MIN_SLIDER_VALUE..MAX_OPACITY,
-        ) { value -> state = state.edit { it.withOpacity(value) } }
+        ) { value -> state = state.edit { it.withOpacity(opacity = value) } }
         LabeledSlider(
             label = RX_LABEL,
-            value = doc.get(PLAYGROUND_RECT_ID, SvgRect.Rx) ?: MIN_SLIDER_VALUE,
+            value = doc.get(svgId = PLAYGROUND_RECT_ID, attr = SvgRect.Rx) ?: MIN_SLIDER_VALUE,
             range = MIN_SLIDER_VALUE..PLAYGROUND_MAX_CORNER_RADIUS,
-        ) { value -> state = state.edit { it.withCornerRadius(value) } }
-        IdentityReadout(shared = doc.sharedNodeCount(state.previous), total = doc.nodeList().size)
+        ) { value -> state = state.edit { it.withCornerRadius(radius = value) } }
+        IdentityReadout(shared = doc.sharedNodeCount(previous = state.previous), total = doc.nodeList().size)
     }
 }
 
@@ -139,8 +139,8 @@ internal fun buildPlaygroundDocument(): SvgDocument {
             height = PLAYGROUND_RECT_HEIGHT,
             style =
                 Style(
-                    fill = Paint.Solid(PLAYGROUND_CORAL.paint),
-                    stroke = Paint.Solid(PLAYGROUND_INK.paint),
+                    fill = Paint.Solid(color = PLAYGROUND_CORAL.paint),
+                    stroke = Paint.Solid(color = PLAYGROUND_INK.paint),
                     strokeWidth = PLAYGROUND_INITIAL_STROKE_WIDTH,
                 ),
             id = PLAYGROUND_RECT_ID,
@@ -150,26 +150,32 @@ internal fun buildPlaygroundDocument(): SvgDocument {
             cx = PLAYGROUND_SIBLING_CX,
             cy = PLAYGROUND_SIBLING_CY,
             r = PLAYGROUND_SIBLING_R,
-            style = Style(fill = Paint.Solid(color(SIBLING_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = SIBLING_CSS))),
             id = PLAYGROUND_SIBLING_ID,
         )
     val root =
         Build.svg(
-            viewBox = Rect(0f, 0f, REACTIVE_VIEWBOX_SIZE, REACTIVE_VIEWBOX_SIZE),
+            viewBox = Rect(x = 0f, y = 0f, width = REACTIVE_VIEWBOX_SIZE, height = REACTIVE_VIEWBOX_SIZE),
             children = persistentListOf<SvgNode>(rect, sibling),
         )
-    return Build.document(root)
+    return Build.document(root = root)
 }
 
 /** Applies [transform] to the rect's [Style], written back through `set`. */
 internal fun SvgDocument.updateRectStyle(transform: (Style) -> Style): SvgDocument =
-    set(PLAYGROUND_RECT_ID, Attributes.Style, transform(get(PLAYGROUND_RECT_ID, Attributes.Style)))
+    set(
+        svgId = PLAYGROUND_RECT_ID,
+        attr = Attributes.Style,
+        value = transform(get(svgId = PLAYGROUND_RECT_ID, attr = Attributes.Style)),
+    )
 
 /** Sets the rect's solid fill to [fill]. */
-internal fun SvgDocument.withFill(fill: Color): SvgDocument = updateRectStyle { it.copy(fill = Paint.Solid(fill)) }
+internal fun SvgDocument.withFill(fill: Color): SvgDocument =
+    updateRectStyle { it.copy(fill = Paint.Solid(color = fill)) }
 
 /** Sets the rect's solid stroke to [stroke]. */
-internal fun SvgDocument.withStroke(stroke: Color): SvgDocument = updateRectStyle { it.copy(stroke = Paint.Solid(stroke)) }
+internal fun SvgDocument.withStroke(stroke: Color): SvgDocument =
+    updateRectStyle { it.copy(stroke = Paint.Solid(color = stroke)) }
 
 /** Sets the rect's `stroke-width` to [width]. */
 internal fun SvgDocument.withStrokeWidth(width: Float): SvgDocument = updateRectStyle { it.copy(strokeWidth = width) }
@@ -178,7 +184,8 @@ internal fun SvgDocument.withStrokeWidth(width: Float): SvgDocument = updateRect
 internal fun SvgDocument.withOpacity(opacity: Float): SvgDocument = updateRectStyle { it.copy(opacity = opacity) }
 
 /** Sets the rect's `rx` corner radius to [radius]. */
-internal fun SvgDocument.withCornerRadius(radius: Float): SvgDocument = set(PLAYGROUND_RECT_ID, SvgRect.Rx, radius)
+internal fun SvgDocument.withCornerRadius(radius: Float): SvgDocument =
+    set(svgId = PLAYGROUND_RECT_ID, attr = SvgRect.Rx, value = radius)
 
 /** A row of tappable colour swatches under a [label]; calls [onPick] with the tapped swatch. */
 @Composable
@@ -186,19 +193,19 @@ private fun SwatchRow(
     label: String,
     onPick: (PlaygroundSwatch) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(PLAYGROUND_LABEL_GAP_DP.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(space = PLAYGROUND_LABEL_GAP_DP.dp)) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(PLAYGROUND_SWATCH_GAP_DP.dp),
+            horizontalArrangement = Arrangement.spacedBy(space = PLAYGROUND_SWATCH_GAP_DP.dp),
         ) {
             for (swatch in PLAYGROUND_SWATCHES) {
                 Box(
                     modifier =
                         Modifier
-                            .size(PLAYGROUND_SWATCH_SIZE_DP.dp)
-                            .clip(CircleShape)
-                            .background(swatch.display)
+                            .size(size = PLAYGROUND_SWATCH_SIZE_DP.dp)
+                            .clip(shape = CircleShape)
+                            .background(color = swatch.display)
                             .clickable { onPick(swatch) },
                 )
             }

@@ -38,13 +38,13 @@ class AnchorHrefProjectionTest {
                 }
             }
 
-        val root = asContainer(VektorPipeline.renderTree(doc).single())
-        val anchorContainer = asContainer(root.children.single())
+        val root = asContainer(node = VektorPipeline.renderTree(document = doc).single())
+        val anchorContainer = asContainer(node = root.children.single())
 
         assertEquals(
-            "https://example.com/target",
-            anchorContainer.href,
-            "an SvgG.href must be carried onto the projected Container.href",
+            expected = "https://example.com/target",
+            actual = anchorContainer.href,
+            message = "an SvgG.href must be carried onto the projected Container.href",
         )
     }
 
@@ -57,10 +57,10 @@ class AnchorHrefProjectionTest {
                 }
             }
 
-        val root = asContainer(VektorPipeline.renderTree(doc).single())
-        val plainGroup = asContainer(root.children.single())
+        val root = asContainer(node = VektorPipeline.renderTree(document = doc).single())
+        val plainGroup = asContainer(node = root.children.single())
 
-        assertNull(plainGroup.href, "an ordinary <g> (no href) must project a null Container.href")
+        assertNull(actual = plainGroup.href, message = "an ordinary <g> (no href) must project a null Container.href")
     }
 
     @Test
@@ -68,21 +68,25 @@ class AnchorHrefProjectionTest {
         val anchoredTspan =
             SvgTextRun.Tspan(
                 href = "https://example.com/inline",
-                runs = persistentListOf(SvgTextRun.Text("link")),
+                runs = persistentListOf(SvgTextRun.Text(content = "link")),
             )
         val doc =
             svgDocOf(
                 Build.text(x = 0f, y = 0f, runs = persistentListOf(anchoredTspan)),
             )
 
-        val root = asContainer(VektorPipeline.renderTree(doc).single())
-        val textLike = asTextLike(root.children.single())
+        val root = asContainer(node = VektorPipeline.renderTree(document = doc).single())
+        val textLike = asTextLike(node = root.children.single())
 
-        assertEquals(1, textLike.runs.size, "expected exactly one flattened run for the single anchored tspan")
         assertEquals(
-            "https://example.com/inline",
-            textLike.runs.single().href,
-            "a Tspan.href must be carried onto its flattened ResolvedTextRun.href",
+            expected = 1,
+            actual = textLike.runs.size,
+            message = "expected exactly one flattened run for the single anchored tspan",
+        )
+        assertEquals(
+            expected = "https://example.com/inline",
+            actual = textLike.runs.single().href,
+            message = "a Tspan.href must be carried onto its flattened ResolvedTextRun.href",
         )
     }
 
@@ -90,18 +94,21 @@ class AnchorHrefProjectionTest {
     fun `tspan with no href projects a null ResolvedTextRun href`() {
         val plainTspan =
             SvgTextRun.Tspan(
-                runs = persistentListOf(SvgTextRun.Text("plain")),
+                runs = persistentListOf(SvgTextRun.Text(content = "plain")),
             )
         val doc =
             svgDocOf(
                 Build.text(x = 0f, y = 0f, runs = persistentListOf(plainTspan)),
             )
 
-        val root = asContainer(VektorPipeline.renderTree(doc).single())
-        val textLike = asTextLike(root.children.single())
+        val root = asContainer(node = VektorPipeline.renderTree(document = doc).single())
+        val textLike = asTextLike(node = root.children.single())
 
-        assertEquals(1, textLike.runs.size)
-        assertNull(textLike.runs.single().href, "an ordinary <tspan> (no href) must project a null ResolvedTextRun.href")
+        assertEquals(expected = 1, actual = textLike.runs.size)
+        assertNull(
+            actual = textLike.runs.single().href,
+            message = "an ordinary <tspan> (no href) must project a null ResolvedTextRun.href",
+        )
     }
 
     // ========================================================
@@ -119,7 +126,7 @@ class AnchorHrefProjectionTest {
         val innerAnchored =
             SvgTextRun.Tspan(
                 href = "https://example.com/inner",
-                runs = persistentListOf(SvgTextRun.Text("inner")),
+                runs = persistentListOf(SvgTextRun.Text(content = "inner")),
             )
         val outerAnchored =
             SvgTextRun.Tspan(
@@ -128,14 +135,18 @@ class AnchorHrefProjectionTest {
             )
         val doc = svgDocOf(Build.text(x = 0f, y = 0f, runs = persistentListOf(outerAnchored)))
 
-        val root = asContainer(VektorPipeline.renderTree(doc).single())
-        val textLike = asTextLike(root.children.single())
+        val root = asContainer(node = VektorPipeline.renderTree(document = doc).single())
+        val textLike = asTextLike(node = root.children.single())
 
-        assertEquals(1, textLike.runs.size, "expected exactly one flattened run for the single nested tspan")
         assertEquals(
-            "https://example.com/inner",
-            textLike.runs.single().href,
-            "a nested tspan's own href must win over its outer anchor's href (nearest enclosing anchor wins)",
+            expected = 1,
+            actual = textLike.runs.size,
+            message = "expected exactly one flattened run for the single nested tspan",
+        )
+        assertEquals(
+            expected = "https://example.com/inner",
+            actual = textLike.runs.single().href,
+            message = "a nested tspan's own href must win over its outer anchor's href (nearest enclosing anchor wins)",
         )
     }
 
@@ -143,7 +154,7 @@ class AnchorHrefProjectionTest {
     fun `outer anchor's href propagates into a plain non-anchored child tspan`() {
         val plainChild =
             SvgTextRun.Tspan(
-                runs = persistentListOf(SvgTextRun.Text("plain")),
+                runs = persistentListOf(SvgTextRun.Text(content = "plain")),
             )
         val outerAnchored =
             SvgTextRun.Tspan(
@@ -152,14 +163,18 @@ class AnchorHrefProjectionTest {
             )
         val doc = svgDocOf(Build.text(x = 0f, y = 0f, runs = persistentListOf(outerAnchored)))
 
-        val root = asContainer(VektorPipeline.renderTree(doc).single())
-        val textLike = asTextLike(root.children.single())
+        val root = asContainer(node = VektorPipeline.renderTree(document = doc).single())
+        val textLike = asTextLike(node = root.children.single())
 
-        assertEquals(1, textLike.runs.size, "expected exactly one flattened run for the single plain child tspan")
         assertEquals(
-            "https://example.com/outer",
-            textLike.runs.single().href,
-            "an outer anchor's href must propagate into a plain (non-anchored) descendant tspan",
+            expected = 1,
+            actual = textLike.runs.size,
+            message = "expected exactly one flattened run for the single plain child tspan",
+        )
+        assertEquals(
+            expected = "https://example.com/outer",
+            actual = textLike.runs.single().href,
+            message = "an outer anchor's href must propagate into a plain (non-anchored) descendant tspan",
         )
     }
 }

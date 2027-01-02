@@ -104,7 +104,7 @@ internal fun buildTransformState(): TransformState {
             y = RECT_Y,
             width = RECT_WIDTH,
             height = RECT_HEIGHT,
-            style = Style(fill = Paint.Solid(color(RECT_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = RECT_CSS))),
         )
     val ellipse =
         Build.ellipse(
@@ -112,25 +112,29 @@ internal fun buildTransformState(): TransformState {
             cy = ELLIPSE_CY,
             rx = ELLIPSE_RX,
             ry = ELLIPSE_RY,
-            style = Style(fill = Paint.Solid(color(ELLIPSE_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = ELLIPSE_CSS))),
         )
     val root =
         Build.svg(
-            viewBox = Rect(0f, 0f, REACTIVE_VIEWBOX_SIZE, REACTIVE_VIEWBOX_SIZE),
+            viewBox = Rect(x = 0f, y = 0f, width = REACTIVE_VIEWBOX_SIZE, height = REACTIVE_VIEWBOX_SIZE),
             children = persistentListOf<SvgNode>(rect, ellipse),
         )
-    val doc = Build.document(root)
+    val doc = Build.document(root = root)
     val shapes =
         listOf(
-            HandleShape(rect.nodeId, Rect(RECT_X, RECT_Y, RECT_WIDTH, RECT_HEIGHT)),
             HandleShape(
-                ellipse.nodeId,
-                Rect(
-                    ELLIPSE_CX - ELLIPSE_RX,
-                    ELLIPSE_CY - ELLIPSE_RY,
-                    ELLIPSE_RX * 2f,
-                    ELLIPSE_RY * 2f,
-                ),
+                nodeId = rect.nodeId,
+                bounds = Rect(x = RECT_X, y = RECT_Y, width = RECT_WIDTH, height = RECT_HEIGHT),
+            ),
+            HandleShape(
+                nodeId = ellipse.nodeId,
+                bounds =
+                    Rect(
+                        x = ELLIPSE_CX - ELLIPSE_RX,
+                        y = ELLIPSE_CY - ELLIPSE_RY,
+                        width = ELLIPSE_RX * 2f,
+                        height = ELLIPSE_RY * 2f,
+                    ),
             ),
         )
     return TransformState(
@@ -152,9 +156,9 @@ internal fun reduceTransform(
     view: HandleView,
 ): TransformState =
     when (event.kind) {
-        SvgPointerKind.Down -> pressTransform(state, event, view)
-        SvgPointerKind.Move -> moveTransform(state, event)
-        SvgPointerKind.Up, SvgPointerKind.Cancel -> releaseTransform(state, event)
+        SvgPointerKind.Down -> pressTransform(state = state, event = event, view = view)
+        SvgPointerKind.Move -> moveTransform(state = state, event = event)
+        SvgPointerKind.Up, SvgPointerKind.Cancel -> releaseTransform(state = state, event = event)
         SvgPointerKind.Scroll -> state
     }
 
@@ -164,23 +168,36 @@ private fun pressTransform(
     event: SvgPointerEvent,
     view: HandleView,
 ): TransformState {
-    val handle = pickHandle(state, view, event.position, overBody = event.hit != null && event.hit == state.selected)
+    val handle =
+        pickHandle(
+            state = state,
+            view = view,
+            position = event.position,
+            overBody =
+                event.hit != null && event.hit == state.selected,
+        )
     if (handle != null) {
-        return startHandle(state, handle, event)
+        return startHandle(state = state, kind = handle, event = event)
     }
     val shape = state.shapes.firstOrNull { it.nodeId == event.hit }
     if (shape == null) {
-        return state.select(null)
+        return state.select(next = null)
     }
     val selected =
         if (shape.nodeId == state.selected) {
             state
         } else {
-            state.select(shape.nodeId)
+            state.select(next = shape.nodeId)
         }
-    val matrix = selected.edited.current.get(shape.nodeId, Attributes.Transform)
+    val matrix = selected.edited.current.get(id = shape.nodeId, attr = Attributes.Transform)
     return selected.copy(
-        gesture = TranslateGesture(shape.nodeId, event.pointerId, matrix, event.position),
+        gesture =
+            TranslateGesture(
+                nodeId = shape.nodeId,
+                pointerId = event.pointerId,
+                startMatrix = matrix,
+                startPointer = event.position,
+            ),
     )
 }
 
@@ -191,15 +208,15 @@ private fun startHandle(
     event: SvgPointerEvent,
 ): TransformState {
     val nodeId = state.selected ?: return state
-    val bounds = boundsOf(state, nodeId)
-    val matrix = state.edited.current.get(nodeId, Attributes.Transform)
+    val bounds = boundsOf(state = state, nodeId = nodeId)
+    val matrix = state.edited.current.get(id = nodeId, attr = Attributes.Transform)
     val gesture: HandleGesture =
         if (kind == HandleKind.Rotate) {
             RotateGesture(
                 nodeId = nodeId,
                 pointerId = event.pointerId,
                 startMatrix = matrix,
-                centre = matrix.apply(edgePoint(bounds, 0, 0)),
+                centre = matrix.apply(p = edgePoint(bounds = bounds, xSign = 0, ySign = 0)),
                 startPointer = event.position,
             )
         } else {
@@ -229,18 +246,38 @@ private fun moveTransform(
     val matrix: Affine =
         when (gesture) {
             is TranslateGesture -> {
-                translatedMatrix(gesture.startMatrix, gesture.startPointer, event.position)
+                translatedMatrix(
+                    start = gesture.startMatrix,
+                    startPointer = gesture.startPointer,
+                    pointer = event.position,
+                )
             }
 
             is ResizeGesture -> {
-                resizedMatrix(gesture.startMatrix, gesture.bounds, gesture.kind, event.position, event.shift)
+                resizedMatrix(
+                    start = gesture.startMatrix,
+                    bounds = gesture.bounds,
+                    kind = gesture.kind,
+                    pointer = event.position,
+                    keepAspect = event.shift,
+                )
             }
 
             is RotateGesture -> {
-                rotatedMatrix(gesture.startMatrix, gesture.centre, gesture.startPointer, event.position)
+                rotatedMatrix(
+                    start = gesture.startMatrix,
+                    centre = gesture.centre,
+                    startPointer = gesture.startPointer,
+                    pointer = event.position,
+                )
             }
         }
-    return state.copy(edited = state.edited.edit { doc -> doc.set(gesture.nodeId, Attributes.Transform, matrix) })
+    return state.copy(
+        edited =
+            state.edited.edit { doc ->
+                doc.set(id = gesture.nodeId, attr = Attributes.Transform, value = matrix)
+            },
+    )
 }
 
 /** Ends the gesture of [event]'s pointer; other pointers are ignored. */
@@ -263,7 +300,13 @@ internal fun TransformState.select(next: NodeId?): TransformState =
 internal fun boundsOf(
     state: TransformState,
     nodeId: NodeId,
-): Rect = requireNotNull(state.shapes.firstOrNull { it.nodeId == nodeId }) { "no editable shape with id $nodeId" }.bounds
+): Rect =
+    requireNotNull(
+        value =
+            state.shapes.firstOrNull {
+                it.nodeId == nodeId
+            },
+    ) { "no editable shape with id $nodeId" }.bounds
 
 /**
  * **Transform handles** demo: selecting a shape shows eight resize handles and a rotate handle drawn
@@ -272,16 +315,16 @@ internal fun boundsOf(
  */
 @Composable
 internal fun TransformHandlesDemo() {
-    var state by remember { mutableStateOf(buildTransformState()) }
+    var state by remember { mutableStateOf(value = buildTransformState()) }
     val doc: SvgDocument = state.edited.current
-    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
         HandlesCanvas(
             doc = doc,
             transform = state,
             isDragging = { state.gesture != null },
-            onPointerEvent = { event, view -> state = reduceTransform(state, event, view) },
+            onPointerEvent = { event, view -> state = reduceTransform(state = state, event = event, view = view) },
         )
         Text(text = TRANSFORM_HINT, style = MaterialTheme.typography.bodySmall)
-        SvgSourceBox(doc)
+        SvgSourceBox(document = doc)
     }
 }

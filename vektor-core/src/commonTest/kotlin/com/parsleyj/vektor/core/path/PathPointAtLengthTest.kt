@@ -30,12 +30,12 @@ class PathPointAtLengthTest {
     fun `pointAtLength 0 returns start of line`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
             )
-        val pt = path.pointAtLength(0f)
-        assertCloseTo(0f, pt.x, epsilon = 1e-4f, message = "x")
-        assertCloseTo(0f, pt.y, epsilon = 1e-4f, message = "y")
+        val pt = path.pointAtLength(t = 0f)
+        assertCloseTo(expected = 0f, actual = pt.x, epsilon = 1e-4f, message = "x")
+        assertCloseTo(expected = 0f, actual = pt.y, epsilon = 1e-4f, message = "y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -45,12 +45,12 @@ class PathPointAtLengthTest {
     fun `pointAtLength 1 returns end of line`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
             )
-        val pt = path.pointAtLength(1f)
-        assertCloseTo(10f, pt.x, epsilon = 1e-4f, message = "x")
-        assertCloseTo(0f, pt.y, epsilon = 1e-4f, message = "y")
+        val pt = path.pointAtLength(t = 1f)
+        assertCloseTo(expected = 10f, actual = pt.x, epsilon = 1e-4f, message = "x")
+        assertCloseTo(expected = 0f, actual = pt.y, epsilon = 1e-4f, message = "y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -60,12 +60,12 @@ class PathPointAtLengthTest {
     fun `pointAtLength 0_5 on horizontal line returns midpoint`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
             )
-        val pt = path.pointAtLength(0.5f)
-        assertCloseTo(5f, pt.x, epsilon = 1e-3f, message = "x")
-        assertCloseTo(0f, pt.y, epsilon = 1e-3f, message = "y")
+        val pt = path.pointAtLength(t = 0.5f)
+        assertCloseTo(expected = 5f, actual = pt.x, epsilon = 1e-3f, message = "x")
+        assertCloseTo(expected = 0f, actual = pt.y, epsilon = 1e-3f, message = "y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -76,13 +76,13 @@ class PathPointAtLengthTest {
     fun `pointAtLength 0_5 on two-segment path lands at corner between segments`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
-                PathCommand.LineTo(10f, 10f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 10f),
             )
-        val pt = path.pointAtLength(0.5f)
-        assertCloseTo(10f, pt.x, epsilon = 1e-3f, message = "x")
-        assertCloseTo(0f, pt.y, epsilon = 1e-3f, message = "y")
+        val pt = path.pointAtLength(t = 0.5f)
+        assertCloseTo(expected = 10f, actual = pt.x, epsilon = 1e-3f, message = "x")
+        assertCloseTo(expected = 0f, actual = pt.y, epsilon = 1e-3f, message = "y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -93,13 +93,13 @@ class PathPointAtLengthTest {
     fun `pointAtLength 0_75 on two-segment path is mid-second-segment`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
-                PathCommand.LineTo(10f, 10f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 10f),
             )
-        val pt = path.pointAtLength(0.75f)
-        assertCloseTo(10f, pt.x, epsilon = 1e-3f, message = "x")
-        assertCloseTo(5f, pt.y, epsilon = 1e-3f, message = "y")
+        val pt = path.pointAtLength(t = 0.75f)
+        assertCloseTo(expected = 10f, actual = pt.x, epsilon = 1e-3f, message = "x")
+        assertCloseTo(expected = 5f, actual = pt.y, epsilon = 1e-3f, message = "y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -125,7 +125,7 @@ class PathPointAtLengthTest {
     fun `pointAtLength 0_5 on semicircle arc returns arc apex`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
                 PathCommand.ArcTo(
                     rx = 10f,
                     ry = 10f,
@@ -136,13 +136,13 @@ class PathPointAtLengthTest {
                     y = 0f,
                 ),
             )
-        val pt = path.pointAtLength(0.5f)
+        val pt = path.pointAtLength(t = 0.5f)
         // GREEN VERIFY: apex is (10, -10) per arcCenterParameterization trace
         // (theta1=π, deltaTheta=+π → midpoint theta=3π/2 → sin=-1 → ey=-10).
         // If your implementation gives (10, +10) instead, verify the sweep
         // direction in ArcGeometry.kt — one of the two must be geometry-wrong.
-        assertCloseTo(10f, pt.x, epsilon = 5e-2f, message = "x")
-        assertCloseTo(-10f, pt.y, epsilon = 5e-2f, message = "y")
+        assertCloseTo(expected = 10f, actual = pt.x, epsilon = 5e-2f, message = "x")
+        assertCloseTo(expected = -10f, actual = pt.y, epsilon = 5e-2f, message = "y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -152,12 +152,12 @@ class PathPointAtLengthTest {
     fun `pointAtLength with t less than 0 is clamped to start`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
             )
-        val pt = path.pointAtLength(-1f)
-        assertCloseTo(0f, pt.x, epsilon = 1e-4f, message = "x")
-        assertCloseTo(0f, pt.y, epsilon = 1e-4f, message = "y")
+        val pt = path.pointAtLength(t = -1f)
+        assertCloseTo(expected = 0f, actual = pt.x, epsilon = 1e-4f, message = "x")
+        assertCloseTo(expected = 0f, actual = pt.y, epsilon = 1e-4f, message = "y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -167,12 +167,12 @@ class PathPointAtLengthTest {
     fun `pointAtLength with t greater than 1 is clamped to end`() {
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
             )
-        val pt = path.pointAtLength(2f)
-        assertCloseTo(10f, pt.x, epsilon = 1e-4f, message = "x")
-        assertCloseTo(0f, pt.y, epsilon = 1e-4f, message = "y")
+        val pt = path.pointAtLength(t = 2f)
+        assertCloseTo(expected = 10f, actual = pt.x, epsilon = 1e-4f, message = "x")
+        assertCloseTo(expected = 0f, actual = pt.y, epsilon = 1e-4f, message = "y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -180,9 +180,9 @@ class PathPointAtLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `pointAtLength on empty path returns 0 0 sentinel`() {
-        val pt = pd().pointAtLength(0.5f)
-        assertEquals(0f, pt.x, "x sentinel on empty path")
-        assertEquals(0f, pt.y, "y sentinel on empty path")
+        val pt = pd().pointAtLength(t = 0.5f)
+        assertEquals(expected = 0f, actual = pt.x, message = "x sentinel on empty path")
+        assertEquals(expected = 0f, actual = pt.y, message = "y sentinel on empty path")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -191,10 +191,10 @@ class PathPointAtLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `pointAtLength on single MoveTo returns that point as sentinel`() {
-        val pt = pd(PathCommand.MoveTo(3f, 7f)).pointAtLength(0.5f)
-        assertEquals(3f, pt.x, "x sentinel on single-MoveTo path")
-        assertEquals(7f, pt.y, "y sentinel on single-MoveTo path")
+        val pt = pd(PathCommand.MoveTo(x = 3f, y = 7f)).pointAtLength(t = 0.5f)
+        assertEquals(expected = 3f, actual = pt.x, message = "x sentinel on single-MoveTo path")
+        assertEquals(expected = 7f, actual = pt.y, message = "y sentinel on single-MoveTo path")
     }
 }
 
-private fun pd(vararg cmds: PathCommand): PathData = PathData(persistentListOf(*cmds))
+private fun pd(vararg cmds: PathCommand): PathData = PathData(commands = persistentListOf(*cmds))

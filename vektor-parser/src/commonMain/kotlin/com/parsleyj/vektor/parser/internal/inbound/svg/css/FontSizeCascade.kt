@@ -17,10 +17,10 @@ internal fun fontSizeOf(
     context: ElementContext,
     rules: List<CssRule>,
 ): Float {
-    val unsized = generateSequence(context) { it.parent }.takeWhile { it.fontSize == null }.toList()
+    val unsized = generateSequence(seed = context) { it.parent }.takeWhile { it.fontSize == null }.toList()
     var size = unsized.lastOrNull()?.parent?.fontSize ?: context.fontSize ?: DEFAULT_FONT_SIZE
     for (element in unsized.asReversed()) {
-        size = ownFontSize(element, rules, size)
+        size = ownFontSize(element = element, rules = rules, inherited = size)
         element.fontSize = size
     }
     return size
@@ -34,19 +34,28 @@ private fun ownFontSize(
 ): Float {
     val inline =
         element.key.rawAttributes[STYLE_ATTRIBUTE]
-            ?.let(::parseStyleDeclarations)
+            ?.let(block = ::parseStyleDeclarations)
             .orEmpty()
-    val styled = ElementContext(element.key.copy(inlineDeclarations = inline), element.parent, element.precedingSibling)
+    val styled =
+        ElementContext(
+            key = element.key.copy(inlineDeclarations = inline),
+            parent = element.parent,
+            precedingSibling = element.precedingSibling,
+        )
     val sizingRules = rules.filter { rule -> rule.setsFontSize }
-    val declared = cascadedDeclarations(sizingRules, styled).map { it.declaration }.filter { it.property == FONT_SIZE_PROPERTY }
+    val declared =
+        cascadedDeclarations(rules = sizingRules, context = styled).map { it.declaration }.filter {
+            it.property ==
+                FONT_SIZE_PROPERTY
+        }
     val sizes = FontSizes(ofParent = { inherited })
     var size = inherited
-    for (value in listOfNotNull(element.key.rawAttributes[FONT_SIZE_PROPERTY]) + declared.map { it.value }) {
+    for (value in listOfNotNull(element = element.key.rawAttributes[FONT_SIZE_PROPERTY]) + declared.map { it.value }) {
         size =
-            if (clearsProperty(value)) {
+            if (clearsProperty(raw = value)) {
                 inherited
             } else {
-                parseSvgFontSize(value, sizes) ?: size
+                parseSvgFontSize(raw = value, sizes = sizes) ?: size
             }
     }
     return size

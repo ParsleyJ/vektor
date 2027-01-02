@@ -27,24 +27,32 @@ class DisplayParserTest {
 
     @Test
     fun `display none attribute coerces to Display None`() {
-        val result = parseSvgDisplay("none")
-        assertEquals(Display.None, result, "\"none\" must coerce to Display.None; got $result")
+        val result = parseSvgDisplay(raw = "none")
+        assertEquals(
+            expected = Display.None,
+            actual = result,
+            message = "\"none\" must coerce to Display.None; got $result",
+        )
     }
 
     @Test
     fun `display inline coerces to Display Inline`() {
-        val result = parseSvgDisplay("inline")
-        assertEquals(Display.Inline, result, "\"inline\" must coerce to Display.Inline; got $result")
+        val result = parseSvgDisplay(raw = "inline")
+        assertEquals(
+            expected = Display.Inline,
+            actual = result,
+            message = "\"inline\" must coerce to Display.Inline; got $result",
+        )
     }
 
     @Test
     fun `display block coerces to Display Inline as rendered`() {
         // SVG treats any non-none box-generation keyword as "rendered"; block maps to Inline.
-        val result = parseSvgDisplay("block")
+        val result = parseSvgDisplay(raw = "block")
         assertEquals(
-            Display.Inline,
-            result,
-            "\"block\" must coerce to Display.Inline (rendered); got $result",
+            expected = Display.Inline,
+            actual = result,
+            message = "\"block\" must coerce to Display.Inline (rendered); got $result",
         )
     }
 
@@ -59,19 +67,20 @@ class DisplayParserTest {
             // style="" declaration: display: inline (wins, per CSS cascade)
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" display="none" style="display: inline"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" display="none" style="display: inline"/></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgRect>(result.doc.root.children[0]).style
+            val style = assertIs<SvgRect>(value = result.doc.root.children[0]).style
             assertEquals(
-                Display.Inline,
-                style.display,
-                "style=\"display: inline\" must win over display=\"none\" presentation attribute; " +
-                    "got ${style.display}",
+                expected = Display.Inline,
+                actual = style.display,
+                message =
+                    "style=\"display: inline\" must win over display=\"none\" presentation attribute; " +
+                        "got ${style.display}",
             )
         }
 }

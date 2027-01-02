@@ -53,35 +53,43 @@ private const val NESTED_SVG_DRAW_LEVELS = 2
  */
 internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
     val parent = ctx.currentViewport()
-    val originX = ctx.readCoordAttr("x", ViewportAxis.HORIZONTAL) ?: 0f
-    val originY = ctx.readCoordAttr("y", ViewportAxis.VERTICAL) ?: 0f
-    val authoredWidth = ctx.readCoordAttr("width", ViewportAxis.HORIZONTAL)
-    val authoredHeight = ctx.readCoordAttr("height", ViewportAxis.VERTICAL)
-    val viewBox = readViewBoxAttr(ctx)
-    val par = readPreserveAspectRatioAttr(ctx)
+    val originX = ctx.readCoordAttr(name = "x", axis = ViewportAxis.HORIZONTAL) ?: 0f
+    val originY = ctx.readCoordAttr(name = "y", axis = ViewportAxis.VERTICAL) ?: 0f
+    val authoredWidth = ctx.readCoordAttr(name = "width", axis = ViewportAxis.HORIZONTAL)
+    val authoredHeight = ctx.readCoordAttr(name = "height", axis = ViewportAxis.VERTICAL)
+    val viewBox = readViewBoxAttr(ctx = ctx)
+    val par = readPreserveAspectRatioAttr(ctx = ctx)
     val width = authoredWidth ?: parent?.width
     val height = authoredHeight ?: parent?.height
     val sizeAuthored = authoredWidth != null || authoredHeight != null
     val disabled = sizeAuthored && listOfNotNull(width, height).any { it <= 0f }
     val viewport =
         if (width != null && height != null && width > 0f && height > 0f) {
-            Size(width, height)
+            Size(width = width, height = height)
         } else {
             null
         }
     // Children resolve their own percentages against THIS viewport: the
     // viewBox when present, else the resolved size, else the parent's.
-    val childViewport = viewBox?.let { Size(it.width, it.height) } ?: viewport
-    childViewport?.let(ctx::pushViewport)
+    val childViewport = viewBox?.let { Size(width = it.width, height = it.height) } ?: viewport
+    childViewport?.let(block = ctx::pushViewport)
     val wrapper =
-        ctx.descend(NESTED_SVG_DRAW_LEVELS) {
-            ctx.parseContainer(SVG_ELEMENT) { children, common ->
+        ctx.descend(levels = NESTED_SVG_DRAW_LEVELS) {
+            ctx.parseContainer(name = SVG_ELEMENT) { children, common ->
                 buildNestedSvgWrapper(
                     children = children,
                     common = common,
                     originX = originX,
                     originY = originY,
-                    viewport = viewport?.let { NestedSvgViewport(it, viewBox, par, sizeAuthored) },
+                    viewport =
+                        viewport?.let {
+                            NestedSvgViewport(
+                                size = it,
+                                viewBox = viewBox,
+                                preserveAspectRatio = par,
+                                sizeAuthored = sizeAuthored,
+                            )
+                        },
                 )
             }
         }
@@ -89,7 +97,7 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
     return if (disabled) {
         emptyList()
     } else {
-        listOf(wrapper)
+        listOf(element = wrapper)
     }
 }
 
@@ -104,9 +112,9 @@ private fun buildNestedSvgWrapper(
     viewport: NestedSvgViewport?,
 ): SvgG =
     Build.viewportG(
-        children,
+        children = children,
         style = common.style,
-        transform = common.transform * Affine.translate(originX, originY),
+        transform = common.transform * Affine.translate(tx = originX, ty = originY),
         id = common.id,
         viewport = viewport,
     )
@@ -136,22 +144,22 @@ internal fun parseSvg(ctx: ParseContext): SvgSvg {
     // pull.event = START, pull.name = "svg".
     // Element-specific reads run BEFORE the common triple (parseContainer)
     // to keep warning ordering unchanged.
-    val viewBox = readViewBoxAttr(ctx)
-    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
+    val viewBox = readViewBoxAttr(ctx = ctx)
+    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx = ctx)
     // `em` stays in the model, as it was written; only its viewport is measured here.
-    val width = ctx.readAttr("width", ::parseSvgLength)
-    val height = ctx.readAttr("height", ::parseSvgLength)
-    val ownWidth = inUserUnits(width?.let(ctx::measuredWithFont))
-    val ownHeight = inUserUnits(height?.let(ctx::measuredWithFont))
-    val rootViewport = rootViewportSize(viewBox, ownWidth, ownHeight)
-    rootViewport?.let(ctx::pushViewport)
-    ctx.media = ctx.media?.withSizeOf(viewBox, ownWidth, ownHeight)
+    val width = ctx.readAttr(name = "width", parse = ::parseSvgLength)
+    val height = ctx.readAttr(name = "height", parse = ::parseSvgLength)
+    val ownWidth = inUserUnits(length = width?.let(block = ctx::measuredWithFont))
+    val ownHeight = inUserUnits(length = height?.let(block = ctx::measuredWithFont))
+    val rootViewport = rootViewportSize(viewBox = viewBox, width = ownWidth, height = ownHeight)
+    rootViewport?.let(block = ctx::pushViewport)
+    ctx.media = ctx.media?.withSizeOf(viewBox = viewBox, width = ownWidth, height = ownHeight)
     val svg =
-        ctx.parseContainer(SVG_ELEMENT) { children, common ->
+        ctx.parseContainer(name = SVG_ELEMENT) { children, common ->
             Build.svg(
-                viewBox,
-                children,
-                preserveAspectRatio,
+                viewBox = viewBox,
+                children = children,
+                preserveAspectRatio = preserveAspectRatio,
                 style = common.style,
                 transform = common.transform,
                 id = common.id,
@@ -174,17 +182,17 @@ private fun rootViewportSize(
     height: Float?,
 ): Size? {
     if (viewBox != null) {
-        return Size(viewBox.width, viewBox.height)
+        return Size(width = viewBox.width, height = viewBox.height)
     }
     if (width == null || height == null || width <= 0f || height <= 0f) {
         return null
     }
-    return Size(width, height)
+    return Size(width = width, height = height)
 }
 
 internal fun parseG(ctx: ParseContext): SvgG =
-    ctx.parseContainer("g") { children, common ->
-        Build.g(children, common.style, common.transform, common.id)
+    ctx.parseContainer(name = "g") { children, common ->
+        Build.g(children = children, style = common.style, transform = common.transform, id = common.id)
     }
 
 /**
@@ -202,8 +210,8 @@ internal fun parseAnchor(ctx: ParseContext): SvgG {
     // <a> is a supported element; no issue is recorded for a present or
     // absent href (contrast with <use>/<image> which warn on a MISSING href).
     val href = ctx.readHrefAttr()
-    return ctx.parseContainer(ANCHOR_ELEMENT) { children, common ->
-        Build.g(children, common.style, common.transform, common.id, href)
+    return ctx.parseContainer(name = ANCHOR_ELEMENT) { children, common ->
+        Build.g(children = children, style = common.style, transform = common.transform, id = common.id, href = href)
     }
 }
 
@@ -220,21 +228,21 @@ internal fun parseAnchor(ctx: ParseContext): SvgG {
  */
 internal fun parseSwitch(ctx: ParseContext): SvgG {
     val group =
-        ctx.parseContainer("switch") { children, common ->
-            Build.g(children, common.style, common.transform, common.id)
+        ctx.parseContainer(name = "switch") { children, common ->
+            Build.g(children = children, style = common.style, transform = common.transform, id = common.id)
         }
-    ctx.markSwitchGroup(group.nodeId)
+    ctx.markSwitchGroup(nodeId = group.nodeId)
     return group
 }
 
 internal fun parseDefs(ctx: ParseContext): SvgDefs =
-    ctx.parseContainer("defs") { children, common ->
-        Build.defs(children, common.style, common.transform, common.id)
+    ctx.parseContainer(name = "defs") { children, common ->
+        Build.defs(children = children, style = common.style, transform = common.transform, id = common.id)
     }
 
 internal fun parseSymbol(ctx: ParseContext): SvgSymbol {
-    val viewBox = readViewBoxAttr(ctx)
-    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
+    val viewBox = readViewBoxAttr(ctx = ctx)
+    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx = ctx)
     // `overflow` is a normal presentation attribute: parseContainer's common
     // style reader picks it up into common.style.overflow via the styleProp
     // registration, and ExpandUses reads style.overflow at viewport synthesis.
@@ -243,9 +251,9 @@ internal fun parseSymbol(ctx: ParseContext): SvgSymbol {
     // Percentages in the content measure the viewBox. Without one they would measure
     // the size that each `<use>` gives, which is not known here: they measure the viewport
     // around the `<symbol>`.
-    viewBox?.let { ctx.pushViewport(Size(it.width, it.height)) }
+    viewBox?.let { ctx.pushViewport(size = Size(width = it.width, height = it.height)) }
     val symbol =
-        ctx.parseContainer("symbol") { children, common ->
+        ctx.parseContainer(name = "symbol") { children, common ->
             Build.symbol(
                 children = children,
                 viewBox = viewBox,

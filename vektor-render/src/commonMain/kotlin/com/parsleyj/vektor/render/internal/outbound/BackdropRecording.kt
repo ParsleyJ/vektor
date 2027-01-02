@@ -20,9 +20,15 @@ internal class BackdropPixelBounds(
 
 /** Covers the clamped device bounds with whole pixels. */
 internal fun backdropPixelBounds(bounds: Rect): BackdropPixelBounds {
-    val left = floor(bounds.x).toInt()
-    val top = floor(bounds.y).toInt()
-    return BackdropPixelBounds(left, top, ceil(bounds.right).toInt() - left, ceil(bounds.bottom).toInt() - top)
+    val left = floor(x = bounds.x).toInt()
+    val top = floor(x = bounds.y).toInt()
+    return BackdropPixelBounds(
+        left = left,
+        top = top,
+        width = ceil(x = bounds.right).toInt() - left,
+        height =
+            ceil(x = bounds.bottom).toInt() - top,
+    )
 }
 
 // Backdrop roots (ADR-0037, Decision 4): the platform seam a reader's
@@ -134,7 +140,7 @@ internal class BackdropFrame(
 internal class BackdropSession(
     internal val platform: BackdropRecorder? = null,
     private val cache: MutableMap<NodeId, BackdropBinding> = mutableMapOf(),
-    internal val surface: Rect = Rect(0f, 0f, 0f, 0f),
+    internal val surface: Rect = Rect(x = 0f, y = 0f, width = 0f, height = 0f),
 ) {
     /** The roots the walk is currently inside, nearest last. */
     private val rootStack: MutableList<BackdropFrame> = mutableListOf()
@@ -147,12 +153,12 @@ internal class BackdropSession(
 
     /** Pushes [frame] as the root the walk is entering. */
     internal fun enterRoot(frame: BackdropFrame) {
-        rootStack.add(frame)
+        rootStack.add(element = frame)
     }
 
     /** Pops the nearest root, which the walk is leaving. */
     internal fun exitRoot() {
-        rootStack.removeAt(rootStack.lastIndex)
+        rootStack.removeAt(index = rootStack.lastIndex)
     }
 
     /** The nearest root the walk is inside, or `null` when it is inside none. */
@@ -176,8 +182,8 @@ internal class BackdropSession(
      * (a reader too) finds its root, and the re-drawn root re-enters its own frame.
      */
     internal fun prefixSession(reader: Renderable): BackdropSession {
-        val session = BackdropSession(platform, cache, surface)
-        session.rootStack.addAll(rootStack.dropLast(1))
+        val session = BackdropSession(platform = platform, cache = cache, surface = surface)
+        session.rootStack.addAll(elements = rootStack.dropLast(n = 1))
         session.cutoff = reader
         return session
     }
@@ -193,7 +199,7 @@ internal class BackdropSession(
 private const val BACKDROP_DECLARATION_PATTERN: String = "uniform\\s+shader\\s+backdrop\\b"
 
 /** The source text of a `uniform shader backdrop` declaration, as the scan looks for it. */
-private val BACKDROP_DECLARATION: Regex = Regex(BACKDROP_DECLARATION_PATTERN)
+private val BACKDROP_DECLARATION: Regex = Regex(pattern = BACKDROP_DECLARATION_PATTERN)
 
 /**
  * Whether [program] declares a `uniform shader backdrop` child.
@@ -205,7 +211,7 @@ private val BACKDROP_DECLARATION: Regex = Regex(BACKDROP_DECLARATION_PATTERN)
  * warning, or a bind Skia rejects, which degrades to the input with an issue), and an
  * unusual spelling of a real declaration misses it (transparent backdrop, no warning).
  */
-internal fun declaresBackdrop(program: String): Boolean = BACKDROP_DECLARATION.containsMatchIn(program)
+internal fun declaresBackdrop(program: String): Boolean = BACKDROP_DECLARATION.containsMatchIn(input = program)
 
 /** [Affine.inverse], or `null` when the transform flattens the plane (nothing visible under it). */
 internal fun Affine.inverseOrNull(): Affine? =

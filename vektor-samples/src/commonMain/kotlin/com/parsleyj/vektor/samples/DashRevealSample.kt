@@ -75,17 +75,17 @@ internal fun DashRevealSample() {
 
     val doc =
         sample.doc.set(
-            sample.pathId,
-            Attributes.Style,
-            sample.baseStyle.copy(strokeDashOffset = dashOffsetFor(pathLen, progress)),
+            id = sample.pathId,
+            attr = Attributes.Style,
+            value = sample.baseStyle.copy(strokeDashOffset = dashOffsetFor(pathLength = pathLen, progress = progress)),
         )
 
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(DASH_REVEAL_PREVIEW_HEIGHT_DP.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outline),
+                .height(height = DASH_REVEAL_PREVIEW_HEIGHT_DP.dp)
+                .border(width = 1.dp, color = MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
         Vektor(
@@ -105,7 +105,7 @@ internal fun DashRevealSample() {
 internal fun dashOffsetFor(
     pathLength: Float,
     progress: Float,
-): Float = pathLength * (1f - progress.coerceIn(0f, 1f))
+): Float = pathLength * (1f - progress.coerceIn(minimumValue = 0f, maximumValue = 1f))
 
 /** Snapshot of the dash-reveal document components needed per frame. */
 private data class DashRevealDocumentSnapshot(
@@ -120,7 +120,7 @@ private fun buildDashRevealDocument(): DashRevealDocumentSnapshot {
     var capturedPathData: PathData? = null
     var capturedBaseStyle: Style? = null
 
-    val strokeColor = Paint.Solid(Color.Resolved(0.15f, 0.45f, 0.85f, 1f))
+    val strokeColor = Paint.Solid(color = Color.Resolved(r = 0.15f, g = 0.45f, b = 0.85f, a = 1f))
     val baseStyle =
         Style(
             fill = Paint.None,
@@ -133,14 +133,14 @@ private fun buildDashRevealDocument(): DashRevealDocumentSnapshot {
         Build.document {
             svg(
                 viewBox =
-                    Rect(0f, 0f, 200f, 200f),
+                    Rect(x = 0f, y = 0f, width = 200f, height = 200f),
             ) {
                 val svgPath =
                     path(style = baseStyle) {
                         // A checkmark-like stroke with visible curvature.
-                        moveTo(30f, 120f)
-                        cubicTo(50f, 140f, 70f, 160f, 90f, 130f)
-                        lineTo(170f, 50f)
+                        moveTo(x = 30f, y = 120f)
+                        cubicTo(x1 = 50f, y1 = 140f, x2 = 70f, y2 = 160f, x = 90f, y = 130f)
+                        lineTo(x = 170f, y = 50f)
                     }
                 capturedPathId = svgPath.nodeId
                 capturedPathData = svgPath.d
@@ -148,14 +148,14 @@ private fun buildDashRevealDocument(): DashRevealDocumentSnapshot {
             }
         }
 
-    val pathId = requireNotNull(capturedPathId) { "DSL block did not register a path" }
-    val pathData = requireNotNull(capturedPathData) { "DSL block did not capture path data" }
-    val style = requireNotNull(capturedBaseStyle) { "DSL block did not capture path style" }
+    val pathId = requireNotNull(value = capturedPathId) { "DSL block did not register a path" }
+    val pathData = requireNotNull(value = capturedPathData) { "DSL block did not capture path data" }
+    val style = requireNotNull(value = capturedBaseStyle) { "DSL block did not capture path style" }
 
     // Compute initial dash array from path length and set it in the document.
     val pathLength = pathData.length()
     val dashedStyle = style.copy(strokeDashArray = persistentListOf(pathLength))
-    val dashedDoc = doc.set(pathId, Attributes.Style, dashedStyle)
+    val dashedDoc = doc.set(id = pathId, attr = Attributes.Style, value = dashedStyle)
 
     return DashRevealDocumentSnapshot(
         doc = dashedDoc,

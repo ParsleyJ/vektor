@@ -84,7 +84,11 @@ public data class InsetCorner(
     val vertical: Length,
 )
 
-private val ZERO_INSET_CORNER = InsetCorner(Length(0f, LengthUnit.USER), Length(0f, LengthUnit.USER))
+private val ZERO_INSET_CORNER =
+    InsetCorner(
+        horizontal = Length(value = 0f, unit = LengthUnit.USER),
+        vertical = Length(value = 0f, unit = LengthUnit.USER),
+    )
 
 /** Inset corner radii, starting at the top left and proceeding clockwise. */
 public data class InsetRadii(
@@ -100,7 +104,13 @@ public data class InsetRadii(
     /** Common inset radius values. */
     public companion object {
         /** Four sharp corners. */
-        public val SHARP: InsetRadii = InsetRadii(ZERO_INSET_CORNER, ZERO_INSET_CORNER, ZERO_INSET_CORNER, ZERO_INSET_CORNER)
+        public val SHARP: InsetRadii =
+            InsetRadii(
+                topLeft = ZERO_INSET_CORNER,
+                topRight = ZERO_INSET_CORNER,
+                bottomRight = ZERO_INSET_CORNER,
+                bottomLeft = ZERO_INSET_CORNER,
+            )
     }
 }
 

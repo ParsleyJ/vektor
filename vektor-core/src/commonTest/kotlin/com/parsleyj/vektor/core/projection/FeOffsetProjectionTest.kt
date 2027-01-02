@@ -46,16 +46,16 @@ class FeOffsetProjectionTest {
     @Test
     fun `feOffset primitive projects to an Offset effect carrying dx and dy`() {
         val doc = docWithOffset(dx = 20f, dy = 40f)
-        val wrapper = resolveWrapper(doc)
-        val effect = assertNotNull(wrapper.effect, "wrapper must carry an Offset effect")
-        val offsetEffect = assertIs<RenderEffectSpec.Offset>(effect.singleOp)
+        val wrapper = resolveWrapper(doc = doc)
+        val effect = assertNotNull(actual = wrapper.effect, message = "wrapper must carry an Offset effect")
+        val offsetEffect = assertIs<RenderEffectSpec.Offset>(value = effect.singleOp)
         assertTrue(
-            abs(offsetEffect.dx - 20f) <= 0.0001f,
-            "effect.dx must be 20; got ${offsetEffect.dx}",
+            actual = abs(x = offsetEffect.dx - 20f) <= 0.0001f,
+            message = "effect.dx must be 20; got ${offsetEffect.dx}",
         )
         assertTrue(
-            abs(offsetEffect.dy - 40f) <= 0.0001f,
-            "effect.dy must be 40; got ${offsetEffect.dy}",
+            actual = abs(x = offsetEffect.dy - 40f) <= 0.0001f,
+            message = "effect.dy must be 40; got ${offsetEffect.dy}",
         )
     }
 
@@ -85,25 +85,32 @@ class FeOffsetProjectionTest {
                         height = origHeight,
                         style =
                             com.parsleyj.vektor.core.style
-                                .Style(filter = FilterValue.Inline(persistentListOf(FilterPrimitive.Offset(dx = dx, dy = dy)))),
+                                .Style(
+                                    filter =
+                                        FilterValue.Inline(
+                                            primitives = persistentListOf(FilterPrimitive.Offset(dx = dx, dy = dy)),
+                                        ),
+                                ),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
 
-        val expectedWidth = origWidth + 2f * abs(dx)
-        val expectedHeight = origHeight + 2f * abs(dy)
+        val expectedWidth = origWidth + 2f * abs(x = dx)
+        val expectedHeight = origHeight + 2f * abs(x = dy)
 
         assertTrue(
-            abs(wrapper.bounds.width - expectedWidth) <= 0.5f,
-            "bounds.width must be outset to $expectedWidth (orig $origWidth + 2×${abs(dx)}); " +
-                "got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - expectedWidth) <= 0.5f,
+            message =
+                "bounds.width must be outset to $expectedWidth (orig $origWidth + 2×${abs(x = dx)}); " +
+                    "got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - expectedHeight) <= 0.5f,
-            "bounds.height must be outset to $expectedHeight (orig $origHeight + 2×${abs(dy)}); " +
-                "got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - expectedHeight) <= 0.5f,
+            message =
+                "bounds.height must be outset to $expectedHeight (orig $origHeight + 2×${abs(x = dy)}); " +
+                    "got ${wrapper.bounds.height}",
         )
     }
 
@@ -129,23 +136,29 @@ class FeOffsetProjectionTest {
                         height = origHeight,
                         style =
                             com.parsleyj.vektor.core.style
-                                .Style(filter = FilterValue.Inline(persistentListOf(FilterPrimitive.Offset(dx = dx, dy = 0f)))),
+                                .Style(
+                                    filter =
+                                        FilterValue.Inline(
+                                            primitives = persistentListOf(FilterPrimitive.Offset(dx = dx, dy = 0f)),
+                                        ),
+                                ),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
 
-        val expectedWidth = origWidth + 2f * abs(dx)
+        val expectedWidth = origWidth + 2f * abs(x = dx)
         assertTrue(
-            abs(wrapper.bounds.width - expectedWidth) <= 0.5f,
-            "bounds.width must be outset to $expectedWidth for dx=$dx; " +
-                "got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - expectedWidth) <= 0.5f,
+            message =
+                "bounds.width must be outset to $expectedWidth for dx=$dx; " +
+                    "got ${wrapper.bounds.width}",
         )
         // Height unchanged (dy=0 → no outset in Y).
         assertTrue(
-            abs(wrapper.bounds.height - origHeight) <= 0.5f,
-            "bounds.height must remain $origHeight for dy=0; got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - origHeight) <= 0.5f,
+            message = "bounds.height must remain $origHeight for dy=0; got ${wrapper.bounds.height}",
         )
     }
 
@@ -172,20 +185,25 @@ class FeOffsetProjectionTest {
                         height = origHeight,
                         style =
                             com.parsleyj.vektor.core.style
-                                .Style(filter = FilterValue.Inline(persistentListOf(FilterPrimitive.Offset(dx = 0f, dy = 0f)))),
+                                .Style(
+                                    filter =
+                                        FilterValue.Inline(
+                                            primitives = persistentListOf(FilterPrimitive.Offset(dx = 0f, dy = 0f)),
+                                        ),
+                                ),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
 
         assertTrue(
-            abs(wrapper.bounds.width - origWidth) <= 0.5f,
-            "bounds.width must not be outset for zero dx; got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - origWidth) <= 0.5f,
+            message = "bounds.width must not be outset for zero dx; got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - origHeight) <= 0.5f,
-            "bounds.height must not be outset for zero dy; got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - origHeight) <= 0.5f,
+            message = "bounds.height must not be outset for zero dy; got ${wrapper.bounds.height}",
         )
     }
 }
@@ -211,7 +229,7 @@ private fun docWithOffset(
                 height = 10f,
                 style =
                     com.parsleyj.vektor.core.style
-                        .Style(filter = FilterValue.Ref("off")),
+                        .Style(filter = FilterValue.Ref(id = "off")),
             )
         }
     }
@@ -221,12 +239,12 @@ private fun resolveWrapper(doc: SvgDocument): Container {
     val pg = BasicShapesProjectGeometry()
     val rootContainer =
         assertIs<Container>(
-            pg.projectUnculled(doc, NoopIssueSink).single(),
-            "root must project to a Container",
+            value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single(),
+            message = "root must project to a Container",
         )
     return assertIs<Container>(
-        rootContainer.children.single(),
-        "filtered rect must project to a wrapping Container",
+        value = rootContainer.children.single(),
+        message = "filtered rect must project to a wrapping Container",
     )
 }
 
@@ -234,4 +252,4 @@ private fun resolveWrapper(doc: SvgDocument): Container {
 private fun BasicShapesProjectGeometry.projectUnculled(
     doc: SvgDocument,
     onIssue: com.parsleyj.vektor.core.IssueSink,
-): List<Renderable> = this(doc, null, onIssue)
+): List<Renderable> = this(doc = doc, viewport = null, onIssue = onIssue)

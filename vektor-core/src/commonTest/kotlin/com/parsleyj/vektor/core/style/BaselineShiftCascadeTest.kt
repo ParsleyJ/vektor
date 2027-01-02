@@ -50,9 +50,10 @@ class BaselineShiftCascadeTest {
         // ResolvedStyle defaults null → Baseline.
         val style = Style()
         assertIs<BaselineShift.Baseline>(
-            ResolvedStyle(style).baselineShift,
-            "ResolvedStyle must default unset baselineShift to Baseline; " +
-                "got ${ResolvedStyle(style).baselineShift}",
+            value = ResolvedStyle(style = style).baselineShift,
+            message =
+                "ResolvedStyle must default unset baselineShift to Baseline; " +
+                    "got ${ResolvedStyle(style = style).baselineShift}",
         )
     }
 
@@ -72,12 +73,13 @@ class BaselineShiftCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertNull(
-            child.style.baselineShift,
-            "baseline-shift must NOT inherit; child.style.baselineShift must be null " +
-                "(parent has Super); got ${child.style.baselineShift}",
+            actual = child.style.baselineShift,
+            message =
+                "baseline-shift must NOT inherit; child.style.baselineShift must be null " +
+                    "(parent has Super); got ${child.style.baselineShift}",
         )
     }
 
@@ -92,22 +94,29 @@ class BaselineShiftCascadeTest {
             persistentListOf(
                 SvgTextRun.Tspan(
                     style = Style(), // no own baselineShift on the tspan
-                    runs = persistentListOf(SvgTextRun.Text("child")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "child")),
                 ),
             )
         // Parent text has Super on it; the tspan has none.
         val parentStyle = Style(baselineShift = BaselineShift.Super)
-        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size, "one tspan run must flatten to one resolved run")
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = parentStyle,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size, message = "one tspan run must flatten to one resolved run")
         // The tspan's own baselineShift is absent; if it were inherited the
         // resolved run.baselineShift would be non-zero (positive from Super).
         // Since accumulation starts at 0 and this tspan contributes nothing,
         // the accumulated baselineShift for the child run must stay 0f.
         assertEquals(
-            0f,
-            out.single().baselineShift,
-            "baseline-shift must NOT be inherited by a tspan without its own value; " +
-                "expected 0f, got ${out.single().baselineShift}",
+            expected = 0f,
+            actual = out.single().baselineShift,
+            message =
+                "baseline-shift must NOT be inherited by a tspan without its own value; " +
+                    "expected 0f, got ${out.single().baselineShift}",
         )
     }
 
@@ -124,11 +133,11 @@ class BaselineShiftCascadeTest {
                     text(x = 0f, y = 0f, style = Style(baselineShift = BaselineShift.Sub)) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertIs<BaselineShift.Sub>(
-            child.style.baselineShift,
-            "text's own baselineShift=Sub must survive cascade; got ${child.style.baselineShift}",
+            value = child.style.baselineShift,
+            message = "text's own baselineShift=Sub must survive cascade; got ${child.style.baselineShift}",
         )
     }
 
@@ -141,17 +150,24 @@ class BaselineShiftCascadeTest {
         val runs =
             persistentListOf(
                 SvgTextRun.Tspan(
-                    style = Style(baselineShift = BaselineShift.Length(10f)),
-                    runs = persistentListOf(SvgTextRun.Text("raised")),
+                    style = Style(baselineShift = BaselineShift.Length(userUnits = 10f)),
+                    runs = persistentListOf(SvgTextRun.Text(content = "raised")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size, "one tspan run must flatten to one resolved run")
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = Style.INITIAL,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size, message = "one tspan run must flatten to one resolved run")
         assertEquals(
-            10f,
-            out.single().baselineShift,
-            "tspan baseline-shift=Length(10f) must yield run.baselineShift=10f; " +
-                "got ${out.single().baselineShift}",
+            expected = 10f,
+            actual = out.single().baselineShift,
+            message =
+                "tspan baseline-shift=Length(10f) must yield run.baselineShift=10f; " +
+                    "got ${out.single().baselineShift}",
         )
     }
 
@@ -163,15 +179,21 @@ class BaselineShiftCascadeTest {
         val runs =
             persistentListOf(
                 SvgTextRun.Tspan(
-                    style = Style(baselineShift = BaselineShift.Percentage(0.5f), fontSize = fontSize),
-                    runs = persistentListOf(SvgTextRun.Text("raised")),
+                    style = Style(baselineShift = BaselineShift.Percentage(fraction = 0.5f), fontSize = fontSize),
+                    runs = persistentListOf(SvgTextRun.Text(content = "raised")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size, "one tspan run must flatten to one resolved run")
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = Style.INITIAL,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size, message = "one tspan run must flatten to one resolved run")
         assertEquals(
-            0.5f * fontSize,
-            out.single().baselineShift,
+            expected = 0.5f * fontSize,
+            actual = out.single().baselineShift,
             absoluteTolerance = 0.01f,
             message =
                 "tspan baseline-shift=50% at fontSize=20f must yield run.baselineShift≈10f; " +
@@ -186,23 +208,30 @@ class BaselineShiftCascadeTest {
         val runs =
             persistentListOf(
                 SvgTextRun.Tspan(
-                    style = Style(baselineShift = BaselineShift.Length(10f)),
+                    style = Style(baselineShift = BaselineShift.Length(userUnits = 10f)),
                     runs =
                         persistentListOf(
                             SvgTextRun.Tspan(
-                                style = Style(baselineShift = BaselineShift.Length(5f)),
-                                runs = persistentListOf(SvgTextRun.Text("doubly raised")),
+                                style = Style(baselineShift = BaselineShift.Length(userUnits = 5f)),
+                                runs = persistentListOf(SvgTextRun.Text(content = "doubly raised")),
                             ),
                         ),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size, "nested tspans flatten to one leaf run")
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = Style.INITIAL,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size, message = "nested tspans flatten to one leaf run")
         assertEquals(
-            15f,
-            out.single().baselineShift,
-            "nested Length(10)+Length(5) must cumulate to 15f; " +
-                "got ${out.single().baselineShift}",
+            expected = 15f,
+            actual = out.single().baselineShift,
+            message =
+                "nested Length(10)+Length(5) must cumulate to 15f; " +
+                    "got ${out.single().baselineShift}",
         )
     }
 
@@ -214,7 +243,7 @@ class BaselineShiftCascadeTest {
         val runs =
             persistentListOf(
                 SvgTextRun.Tspan(
-                    style = Style(baselineShift = BaselineShift.Percentage(0.2f), fontSize = fontSize),
+                    style = Style(baselineShift = BaselineShift.Percentage(fraction = 0.2f), fontSize = fontSize),
                     runs =
                         persistentListOf(
                             SvgTextRun.Tspan(
@@ -224,21 +253,27 @@ class BaselineShiftCascadeTest {
                                         SvgTextRun.Tspan(
                                             style =
                                                 Style(
-                                                    baselineShift = BaselineShift.Percentage(0.2f),
+                                                    baselineShift = BaselineShift.Percentage(fraction = 0.2f),
                                                     fontSize = fontSize,
                                                 ),
-                                            runs = persistentListOf(SvgTextRun.Text("three levels")),
+                                            runs = persistentListOf(SvgTextRun.Text(content = "three levels")),
                                         ),
                                     ),
                             ),
                         ),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL.copy(fontSize = fontSize), SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size, "three nested tspans flatten to one leaf run")
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = Style.INITIAL.copy(fontSize = fontSize),
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size, message = "three nested tspans flatten to one leaf run")
         assertEquals(
-            0.4f * fontSize,
-            out.single().baselineShift,
+            expected = 0.4f * fontSize,
+            actual = out.single().baselineShift,
             absoluteTolerance = 0.05f,
             message =
                 "20%+baseline+20% at fontSize=$fontSize must cumulate to ${0.4f * fontSize}f " +
@@ -255,19 +290,25 @@ class BaselineShiftCascadeTest {
             persistentListOf(
                 SvgTextRun.Tspan(
                     style = Style(baselineShift = BaselineShift.Super, fontSize = fontSize),
-                    runs = persistentListOf(SvgTextRun.Text("sup")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "sup")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size)
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = Style.INITIAL,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size)
         val shift = out.single().baselineShift
         assertTrue(
-            shift > 0f,
-            "Super baseline-shift must produce a positive (upward) shift; got $shift",
+            actual = shift > 0f,
+            message = "Super baseline-shift must produce a positive (upward) shift; got $shift",
         )
         assertTrue(
-            shift < fontSize,
-            "Super baseline-shift must be a sub-font-size fraction of fontSize=$fontSize; got $shift",
+            actual = shift < fontSize,
+            message = "Super baseline-shift must be a sub-font-size fraction of fontSize=$fontSize; got $shift",
         )
     }
 
@@ -279,19 +320,25 @@ class BaselineShiftCascadeTest {
             persistentListOf(
                 SvgTextRun.Tspan(
                     style = Style(baselineShift = BaselineShift.Sub, fontSize = fontSize),
-                    runs = persistentListOf(SvgTextRun.Text("sub")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "sub")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size)
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = Style.INITIAL,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size)
         val shift = out.single().baselineShift
         assertTrue(
-            shift < 0f,
-            "Sub baseline-shift must produce a negative (downward) shift; got $shift",
+            actual = shift < 0f,
+            message = "Sub baseline-shift must produce a negative (downward) shift; got $shift",
         )
         assertTrue(
-            shift > -fontSize,
-            "Sub baseline-shift must be within font-size bounds; got $shift vs -$fontSize",
+            actual = shift > -fontSize,
+            message = "Sub baseline-shift must be within font-size bounds; got $shift vs -$fontSize",
         )
     }
 }

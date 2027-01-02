@@ -48,8 +48,8 @@ internal class PictureParts(
     private val isInDefinition: Boolean
 
     init {
-        collect(root)
-        isInDefinition = holders.isNotEmpty() && defsEpoch.containsAny(holders)
+        collect(node = root)
+        isInDefinition = holders.isNotEmpty() && defsEpoch.containsAny(ids = holders)
     }
 
     /** Whether the cache entry of [node] would hold a picture. */
@@ -59,20 +59,20 @@ internal class PictureParts(
     private fun collect(node: SvgNode): Boolean {
         val isHolder =
             when (node) {
-                is SvgImage -> isPicture(node.href)
+                is SvgImage -> isPicture(image = node.href)
 
-                is SvgFilter -> node.primitives.any(::drawsPicture)
+                is SvgFilter -> node.primitives.any(predicate = ::drawsPicture)
 
-                is SvgPattern -> collectAll(node.tile)
+                is SvgPattern -> collectAll(nodes = node.tile)
 
-                is SvgContainer -> collectAll(node.children)
+                is SvgContainer -> collectAll(nodes = node.children)
 
                 is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
                 is SvgPolyline, is SvgPath, is SvgText, is SvgUse, is SvgGradient,
                 is SvgSolidColor, is SvgView, is SvgTitle, is SvgDesc, is SvgMetadata,
                 -> false
             }
-        if (isHolder || hasPictureInStyle(node)) {
+        if (isHolder || hasPictureInStyle(node = node)) {
             holders += node.nodeId
             return true
         }
@@ -80,7 +80,7 @@ internal class PictureParts(
     }
 
     /** Visits every one of [nodes], as each that holds a picture is a part of its own. */
-    private fun collectAll(nodes: List<SvgNode>): Boolean = nodes.count(::collect) > 0
+    private fun collectAll(nodes: List<SvgNode>): Boolean = nodes.count(predicate = ::collect) > 0
 }
 
 private fun hasPictureInStyle(node: SvgNode): Boolean {
@@ -89,7 +89,7 @@ private fun hasPictureInStyle(node: SvgNode): Boolean {
         return false
     }
     return when (val filter = node.style.filter) {
-        is FilterValue.Inline -> filter.primitives.any(::drawsPicture)
+        is FilterValue.Inline -> filter.primitives.any(predicate = ::drawsPicture)
 
         is FilterValue.Ref,
         null,
@@ -97,10 +97,11 @@ private fun hasPictureInStyle(node: SvgNode): Boolean {
     }
 }
 
-private fun drawsPicture(primitive: FilterPrimitive): Boolean = primitive is FilterPrimitive.Image && isPicture(primitive.image)
+private fun drawsPicture(primitive: FilterPrimitive): Boolean =
+    primitive is FilterPrimitive.Image && isPicture(image = primitive.image)
 
 private fun isPicture(image: ImageRef): Boolean =
     when (image) {
         is ImageRef.Resolved -> true
-        is ImageRef.Unresolved -> image.href.startsWith(DATA_URI_SCHEME)
+        is ImageRef.Unresolved -> image.href.startsWith(prefix = DATA_URI_SCHEME)
     }

@@ -61,15 +61,15 @@ class FilterProjectionTest {
                     circle(cx = 10f, cy = 10f, r = 5f)
                 }
             }
-        val kids = children(doc)
-        assertEquals(1, kids.size, "the filter is definitional; only the circle renders")
-        assertIs<PathLike>(kids.single())
+        val kids = children(doc = doc)
+        assertEquals(expected = 1, actual = kids.size, message = "the filter is definitional; only the circle renders")
+        assertIs<PathLike>(value = kids.single())
     }
 
     @Test
     fun `turbulence octaves past the ones that change the picture are capped`() {
         val authored = listOf(-1, 3, 20, 64, 1_000_000)
-        assertEquals(listOf(0, 3, 20, 20, 20), authored.map(::loweredOctaves))
+        assertEquals(expected = listOf(0, 3, 20, 20, 20), actual = authored.map(transform = ::loweredOctaves))
     }
 
     // ---- definitional skip ---------------------------------------------------
@@ -84,19 +84,19 @@ class FilterProjectionTest {
                         primitives =
                             persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)),
                     )
-                    g(style = Style(filter = FilterValue.Ref("f"))) {
+                    g(style = Style(filter = FilterValue.Ref(id = "f"))) {
                         circle(cx = 10f, cy = 10f, r = 5f)
                     }
                 }
             }
-        val kids = children(doc)
-        assertEquals(1, kids.size, "one filtered group renders")
-        val group = assertIs<Container>(kids.single())
+        val kids = children(doc = doc)
+        assertEquals(expected = 1, actual = kids.size, message = "one filtered group renders")
+        val group = assertIs<Container>(value = kids.single())
         val effect =
-            assertNotNull(group.effect, "effect must be non-null for a filtered <g>")
-        val blur = assertIs<RenderEffectSpec.Blur>(effect.singleOp)
+            assertNotNull(actual = group.effect, message = "effect must be non-null for a filtered <g>")
+        val blur = assertIs<RenderEffectSpec.Blur>(value = effect.singleOp)
         // sigma is passed through unchanged (stdDeviation == radius per the plan §4)
-        assertEquals(3f, blur.radius, "blur radius must equal stdDeviation")
+        assertEquals(expected = 3f, actual = blur.radius, message = "blur radius must equal stdDeviation")
     }
 
     // ---- Container carries the blur effect ------------------------------
@@ -111,9 +111,9 @@ class FilterProjectionTest {
                     }
                 }
             }
-        val kids = children(doc)
-        val group = assertIs<Container>(kids.single())
-        assertNull(group.effect, "no filter on the <g> means effect must be null")
+        val kids = children(doc = doc)
+        val group = assertIs<Container>(value = kids.single())
+        assertNull(actual = group.effect, message = "no filter on the <g> means effect must be null")
     }
 
     @Test
@@ -129,25 +129,25 @@ class FilterProjectionTest {
                                     dx = 4f,
                                     dy = 4f,
                                     stdDeviation = 2f,
-                                    floodColor = Color.Resolved(0f, 0f, 0f, 1f),
+                                    floodColor = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f),
                                     floodOpacity = 0.8f,
                                 ),
                             ),
                     )
-                    g(style = Style(filter = FilterValue.Ref("shadow"))) {
+                    g(style = Style(filter = FilterValue.Ref(id = "shadow"))) {
                         rect(x = 0f, y = 0f, width = 20f, height = 20f)
                     }
                 }
             }
-        val group = assertIs<Container>(children(doc).single())
+        val group = assertIs<Container>(value = children(doc = doc).single())
         val effect =
-            assertNotNull(group.effect, "effect must be non-null for a filtered <g>")
-        val shadow = assertIs<RenderEffectSpec.DropShadow>(effect.singleOp)
-        assertEquals(4f, shadow.dx)
-        assertEquals(4f, shadow.dy)
-        assertEquals(2f, shadow.radius, "radius == stdDeviation")
+            assertNotNull(actual = group.effect, message = "effect must be non-null for a filtered <g>")
+        val shadow = assertIs<RenderEffectSpec.DropShadow>(value = effect.singleOp)
+        assertEquals(expected = 4f, actual = shadow.dx)
+        assertEquals(expected = 4f, actual = shadow.dy)
+        assertEquals(expected = 2f, actual = shadow.radius, message = "radius == stdDeviation")
         // floodColor pre-multiplied by floodOpacity: alpha = 1f * 0.8f = 0.8f
-        assertEquals(0.8f, shadow.color.a, absoluteTolerance = 0.01f)
+        assertEquals(expected = 0.8f, actual = shadow.color.a, absoluteTolerance = 0.01f)
     }
 
     // ---- Container carries the drop-shadow effect ----------------------
@@ -168,28 +168,28 @@ class FilterProjectionTest {
                         y = 0f,
                         width = 10f,
                         height = 10f,
-                        style = Style(filter = FilterValue.Ref("f")),
+                        style = Style(filter = FilterValue.Ref(id = "f")),
                     )
                 }
             }
         // The root svg projects to a Container; its child must be
         // a wrapping Container (not a PathLike) carrying the effect.
-        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single())
         val wrapperOrLeaf = rootContainer.children.single()
         val wrapper =
             assertIs<Container>(
-                wrapperOrLeaf,
-                "a filtered leaf must project to a wrapping Container",
+                value = wrapperOrLeaf,
+                message = "a filtered leaf must project to a wrapping Container",
             )
-        val effect = assertNotNull(wrapper.effect, "wrapper Container must carry the Blur effect")
-        assertIs<RenderEffectSpec.Blur>(effect.singleOp)
+        val effect = assertNotNull(actual = wrapper.effect, message = "wrapper Container must carry the Blur effect")
+        assertIs<RenderEffectSpec.Blur>(value = effect.singleOp)
         // The wrapper encloses exactly one PathLike.
         assertEquals(
-            1,
-            wrapper.children.size,
-            "the wrapper Container must hold exactly one child (the PathLike)",
+            expected = 1,
+            actual = wrapper.children.size,
+            message = "the wrapper Container must hold exactly one child (the PathLike)",
         )
-        assertIs<PathLike>(wrapper.children.single())
+        assertIs<PathLike>(value = wrapper.children.single())
     }
 
     // ---- Filtered leaf wraps in a Container ---------------------------------
@@ -200,23 +200,23 @@ class FilterProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(style = Style(filter = FilterValue.Ref("missing"))) {
+                    g(style = Style(filter = FilterValue.Ref(id = "missing"))) {
                         circle(cx = 5f, cy = 5f, r = 3f)
                     }
                 }
             }
         val root =
             assertIs<Container>(
-                pg.projectUnculled(doc) { issues += it }.single(),
+                value = pg.projectUnculled(doc = doc) { issues += it }.single(),
             )
-        val group = assertIs<Container>(root.children.single())
+        val group = assertIs<Container>(value = root.children.single())
         assertNull(
-            group.effect,
-            "unresolvable filter ref must leave effect null (lenient runtime)",
+            actual = group.effect,
+            message = "unresolvable filter ref must leave effect null (lenient runtime)",
         )
         assertTrue(
-            issues.isNotEmpty(),
-            "an unresolvable filter ref must record at least one issue",
+            actual = issues.isNotEmpty(),
+            message = "an unresolvable filter ref must record at least one issue",
         )
     }
 
@@ -228,18 +228,22 @@ class FilterProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(style = Style(filter = FilterValue.Ref("f"))) {
+                    g(style = Style(filter = FilterValue.Ref(id = "f"))) {
                         circle(cx = 5f, cy = 5f, r = 3f)
                     }
                 }
             }
-        val cascaded = cascade(doc, NoopIssueSink)
-        val gNode = assertIs<SvgG>(cascaded.root.children.single())
-        assertEquals(FilterValue.Ref("f"), gNode.style.filter, "the g's own filter is preserved")
-        val child = assertIs<SvgCircle>(gNode.children.single())
+        val cascaded = cascade(doc = doc, onIssue = NoopIssueSink)
+        val gNode = assertIs<SvgG>(value = cascaded.root.children.single())
+        assertEquals(
+            expected = FilterValue.Ref(id = "f"),
+            actual = gNode.style.filter,
+            message = "the g's own filter is preserved",
+        )
+        val child = assertIs<SvgCircle>(value = gNode.children.single())
         assertNull(
-            child.style.filter,
-            "filter is non-inherited; the child circle must have null filter after cascade",
+            actual = child.style.filter,
+            message = "filter is non-inherited; the child circle must have null filter after cascade",
         )
     }
 
@@ -260,16 +264,16 @@ class FilterProjectionTest {
             Build.document {
                 svg(viewBox = null) {
                     filter(id = "f", primitives = persistentListOf(turbulence))
-                    circle(cx = 5f, cy = 5f, r = 3f, style = Style(filter = FilterValue.Ref("f")))
+                    circle(cx = 5f, cy = 5f, r = 3f, style = Style(filter = FilterValue.Ref(id = "f")))
                 }
             }
-        val graph = assertIs<Container>(children(doc).single()).effect.let(::assertNotNull)
-        return assertIs<RenderEffectSpec.Turbulence>(graph.nodes.single().op).numOctaves
+        val graph = assertIs<Container>(value = children(doc = doc).single()).effect.let(block = ::assertNotNull)
+        return assertIs<RenderEffectSpec.Turbulence>(value = graph.nodes.single().op).numOctaves
     }
 
     /** Project [doc] and return the single root [Container]'s direct children. */
     private fun children(doc: SvgDocument): List<Renderable> {
-        val root = assertIs<Container>(pg.projectUnculled(doc, NoopIssueSink).single())
+        val root = assertIs<Container>(value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single())
         return root.children
     }
 }
@@ -281,7 +285,7 @@ class FilterProjectionTest {
 private fun BasicShapesProjectGeometry.projectUnculled(
     doc: SvgDocument,
     onIssue: IssueSink,
-): List<Renderable> = this(doc, null, onIssue)
+): List<Renderable> = this(doc = doc, viewport = null, onIssue = onIssue)
 
 private fun assertEquals(
     expected: Float,
@@ -289,9 +293,9 @@ private fun assertEquals(
     absoluteTolerance: Float,
     message: String? = null,
 ) {
-    val diff = kotlin.math.abs(expected - actual)
+    val diff = kotlin.math.abs(x = expected - actual)
     assertTrue(
-        diff <= absoluteTolerance,
-        message ?: "expected $actual to be within $absoluteTolerance of $expected (diff=$diff)",
+        actual = diff <= absoluteTolerance,
+        message = message ?: "expected $actual to be within $absoluteTolerance of $expected (diff=$diff)",
     )
 }

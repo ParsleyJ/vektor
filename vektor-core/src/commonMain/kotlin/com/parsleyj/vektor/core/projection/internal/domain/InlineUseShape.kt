@@ -77,39 +77,102 @@ internal fun inlineShape(
     val effect = target.effect ?: use.effect
     return when (target) {
         is SvgCircle -> {
-            target.copy(nodeId = use.nodeId, id = use.id, data = use.data, transform = transform, style = style, effect = effect)
+            target.copy(
+                nodeId = use.nodeId,
+                id = use.id,
+                data = use.data,
+                transform = transform,
+                style = style,
+                effect = effect,
+            )
         }
 
         is SvgRect -> {
-            target.copy(nodeId = use.nodeId, id = use.id, data = use.data, transform = transform, style = style, effect = effect)
+            target.copy(
+                nodeId = use.nodeId,
+                id = use.id,
+                data = use.data,
+                transform = transform,
+                style = style,
+                effect = effect,
+            )
         }
 
         is SvgEllipse -> {
-            target.copy(nodeId = use.nodeId, id = use.id, data = use.data, transform = transform, style = style, effect = effect)
+            target.copy(
+                nodeId = use.nodeId,
+                id = use.id,
+                data = use.data,
+                transform = transform,
+                style = style,
+                effect = effect,
+            )
         }
 
         is SvgLine -> {
-            target.copy(nodeId = use.nodeId, id = use.id, data = use.data, transform = transform, style = style, effect = effect)
+            target.copy(
+                nodeId = use.nodeId,
+                id = use.id,
+                data = use.data,
+                transform = transform,
+                style = style,
+                effect = effect,
+            )
         }
 
         is SvgPolygon -> {
-            target.copy(nodeId = use.nodeId, id = use.id, data = use.data, transform = transform, style = style, effect = effect)
+            target.copy(
+                nodeId = use.nodeId,
+                id = use.id,
+                data = use.data,
+                transform = transform,
+                style = style,
+                effect = effect,
+            )
         }
 
         is SvgPolyline -> {
-            target.copy(nodeId = use.nodeId, id = use.id, data = use.data, transform = transform, style = style, effect = effect)
+            target.copy(
+                nodeId = use.nodeId,
+                id = use.id,
+                data = use.data,
+                transform = transform,
+                style = style,
+                effect = effect,
+            )
         }
 
         is SvgPath -> {
-            target.copy(nodeId = use.nodeId, id = use.id, data = use.data, transform = transform, style = style, effect = effect)
+            target.copy(
+                nodeId = use.nodeId,
+                id = use.id,
+                data = use.data,
+                transform = transform,
+                style = style,
+                effect = effect,
+            )
         }
 
         is SvgImage -> {
-            target.copy(nodeId = use.nodeId, id = use.id, data = use.data, transform = transform, style = style, effect = effect)
+            target.copy(
+                nodeId = use.nodeId,
+                id = use.id,
+                data = use.data,
+                transform = transform,
+                style = style,
+                effect = effect,
+            )
         }
 
         is SvgText -> {
-            target.copy(nodeId = use.nodeId, id = use.id, data = use.data, transform = transform, style = style, effect = effect)
+            target.copy(
+                nodeId = use.nodeId,
+                id = use.id,
+                data = use.data,
+                transform = transform,
+                style = style,
+                effect = effect,
+            )
         }
     }
 }

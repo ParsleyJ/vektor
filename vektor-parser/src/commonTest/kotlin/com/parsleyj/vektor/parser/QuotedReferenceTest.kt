@@ -18,12 +18,31 @@ class QuotedReferenceTest {
     fun `every property that takes a reference takes it in quotes and with blanks`() =
         runTest {
             for (property in listOf("fill", "stroke", "clip-path", "mask", "marker", "marker-start", "filter")) {
-                val expected = style("""<rect $property="url(#a)"/>""")
-                assertNotEquals(Style(), expected, property)
-                for (form in listOf("url('#a')", "url( #a )", "url( '#a' )", "url(\n'#a'\n)", "url(&quot;#a&quot;)", " url('#a') ")) {
-                    assertEquals(expected, style("""<rect $property="$form"/>"""), "$property=$form")
-                    assertEquals(expected, style("""<rect style="$property:$form"/>"""), "$property:$form")
-                    assertEquals(expected, style("<style>rect{$property:$form}</style><rect/>"), "rule $property:$form")
+                val expected = style(body = """<rect $property="url(#a)"/>""")
+                assertNotEquals(illegal = Style(), actual = expected, message = property)
+                for (form in listOf(
+                    "url('#a')",
+                    "url( #a )",
+                    "url( '#a' )",
+                    "url(\n'#a'\n)",
+                    "url(&quot;#a&quot;)",
+                    " url('#a') ",
+                )) {
+                    assertEquals(
+                        expected = expected,
+                        actual = style(body = """<rect $property="$form"/>"""),
+                        message = "$property=$form",
+                    )
+                    assertEquals(
+                        expected = expected,
+                        actual = style(body = """<rect style="$property:$form"/>"""),
+                        message = "$property:$form",
+                    )
+                    assertEquals(
+                        expected = expected,
+                        actual = style(body = "<style>rect{$property:$form}</style><rect/>"),
+                        message = "rule $property:$form",
+                    )
                 }
             }
         }
@@ -32,9 +51,12 @@ class QuotedReferenceTest {
     fun `a fallback after a quoted reference is read`() =
         runTest {
             for (fallback in listOf("red", "none", "currentColor")) {
-                val expected = style("""<rect fill="url(#a) $fallback"/>""")
-                assertEquals(expected, style("""<rect fill="url('#a') $fallback"/>"""))
-                assertEquals(expected, style("""<rect style="fill:url( '#a' )$fallback"/>"""))
+                val expected = style(body = """<rect fill="url(#a) $fallback"/>""")
+                assertEquals(expected = expected, actual = style(body = """<rect fill="url('#a') $fallback"/>"""))
+                assertEquals(
+                    expected = expected,
+                    actual = style(body = """<rect style="fill:url( '#a' )$fallback"/>"""),
+                )
             }
         }
 
@@ -43,16 +65,27 @@ class QuotedReferenceTest {
         runTest {
             for (property in listOf("fill", "clip-path", "mask", "marker", "filter")) {
                 for (form in listOf("url(file.svg#a)", "url('file.svg#a')", "url('#a' b)", "url()", "url('')")) {
-                    val result = VektorParser.parse("""<svg><rect $property="$form"/></svg>""")
+                    val result = VektorParser.parse(xml = """<svg><rect $property="$form"/></svg>""")
                     assertEquals(
-                        Style(),
-                        assertIs<SvgRect>(
-                            result.doc.root.children
-                                .single(),
-                        ).style,
-                        "$property=$form",
+                        expected = Style(),
+                        actual =
+                            assertIs<SvgRect>(
+                                value =
+                                    result.doc.root.children
+                                        .single(),
+                            ).style,
+                        message = "$property=$form",
                     )
-                    assertEquals(listOf("""could not parse $property="$form"; treating as unset"""), result.issues.map { it.message })
+                    assertEquals(
+                        expected =
+                            listOf(
+                                element = """could not parse $property="$form"; treating as unset""",
+                            ),
+                        actual =
+                            result.issues.map {
+                                it.message
+                            },
+                    )
                 }
             }
         }
@@ -68,7 +101,11 @@ class QuotedReferenceTest {
                 """<style>rect{fill:url(#M\69 XeD)}</style><rect/>""",
             )
             ) {
-                assertEquals("MiXeD", assertIs<Paint.Ref>(style(body).fill).id, body)
+                assertEquals(
+                    expected = "MiXeD",
+                    actual = assertIs<Paint.Ref>(value = style(body = body).fill).id,
+                    message = body,
+                )
             }
         }
 
@@ -83,7 +120,11 @@ class QuotedReferenceTest {
                 """<style>rect{fill:url(#Mi\)XeD)}</style><rect/>""",
             )
             ) {
-                assertEquals("Mi)XeD", assertIs<Paint.Ref>(style(body).fill).id, body)
+                assertEquals(
+                    expected = "Mi)XeD",
+                    actual = assertIs<Paint.Ref>(value = style(body = body).fill).id,
+                    message = body,
+                )
             }
         }
 
@@ -98,7 +139,11 @@ class QuotedReferenceTest {
                 """<style>rect{clip-path:url(#cl\69 p)}</style><rect/>""",
             )
             ) {
-                assertEquals(ClipPathValue.Ref("clip"), style(body).clipPath, body)
+                assertEquals(
+                    expected = ClipPathValue.Ref(id = "clip"),
+                    actual = style(body = body).clipPath,
+                    message = body,
+                )
             }
             for (
             body in
@@ -108,7 +153,7 @@ class QuotedReferenceTest {
                 """<style>rect{mask:url(#m\61 sk)}</style><rect/>""",
             )
             ) {
-                assertEquals(MaskValue.Ref("mask"), style(body).mask, body)
+                assertEquals(expected = MaskValue.Ref(id = "mask"), actual = style(body = body).mask, message = body)
             }
         }
 
@@ -123,7 +168,11 @@ class QuotedReferenceTest {
                 """<style>rect{fill:url("#a\"b")}</style><rect/>""",
             )
             ) {
-                assertEquals("a\"b", assertIs<Paint.Ref>(style(body).fill).id, body)
+                assertEquals(
+                    expected = "a\"b",
+                    actual = assertIs<Paint.Ref>(value = style(body = body).fill).id,
+                    message = body,
+                )
             }
         }
 
@@ -137,7 +186,11 @@ class QuotedReferenceTest {
                 """<style>rect{fill:/*x*/url(#a)}</style><rect/>""",
             )
             ) {
-                assertEquals("a", assertIs<Paint.Ref>(style(body).fill).id, body)
+                assertEquals(
+                    expected = "a",
+                    actual = assertIs<Paint.Ref>(value = style(body = body).fill).id,
+                    message = body,
+                )
             }
         }
 
@@ -152,7 +205,11 @@ class QuotedReferenceTest {
                 """<style>rect{fill:url(#Mi/**/XeD)}</style><rect/>""",
             )
             ) {
-                assertEquals("Mi/**/XeD", assertIs<Paint.Ref>(style(body).fill).id, body)
+                assertEquals(
+                    expected = "Mi/**/XeD",
+                    actual = assertIs<Paint.Ref>(value = style(body = body).fill).id,
+                    message = body,
+                )
             }
         }
 
@@ -167,15 +224,20 @@ class QuotedReferenceTest {
                 """<style>rect{fill:url("#a/*x*/b")}</style><rect/>""",
             )
             ) {
-                assertEquals("a/*x*/b", assertIs<Paint.Ref>(style(body).fill).id, body)
+                assertEquals(
+                    expected = "a/*x*/b",
+                    actual = assertIs<Paint.Ref>(value = style(body = body).fill).id,
+                    message = body,
+                )
             }
         }
 
     private suspend fun style(body: String): Style =
         assertIs<SvgRect>(
-            VektorParser
-                .parse("<svg>$body</svg>")
-                .doc.root.children
-                .single(),
+            value =
+                VektorParser
+                    .parse(xml = "<svg>$body</svg>")
+                    .doc.root.children
+                    .single(),
         ).style
 }

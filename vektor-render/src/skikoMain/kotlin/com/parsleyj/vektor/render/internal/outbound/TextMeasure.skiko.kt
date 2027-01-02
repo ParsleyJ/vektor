@@ -18,7 +18,7 @@ internal actual fun platformTextMeasurer(): TextMeasurer? =
     runCatching {
         TextMeasurer(
             defaultFontFamilyResolver = createFontFamilyResolver(),
-            defaultDensity = Density(1f),
+            defaultDensity = Density(density = 1f),
             defaultLayoutDirection = LayoutDirection.Ltr,
             cacheSize = KEPT_TEXT_LAYOUTS,
         )
@@ -31,7 +31,8 @@ internal actual fun lineTop(selection: Rect): Float = selection.top
 // The reported baseline has the whole line gap above it, but the glyphs are painted with half of it
 // above. An empty text's cursor is as high as the font, so it begins below the other half. A
 // negative line gap has no effect on a line with letters.
-internal actual fun halfLineGap(emptyText: () -> TextLayoutResult): Float = emptyText().getCursorRect(0).top.coerceAtLeast(0f)
+internal actual fun halfLineGap(emptyText: () -> TextLayoutResult): Float =
+    emptyText().getCursorRect(offset = 0).top.coerceAtLeast(minimumValue = 0f)
 
 internal actual fun baselineMetricDensity(style: TextStyle): Density? = null
 
@@ -45,11 +46,12 @@ internal actual val platformTextStyle: PlatformTextStyle? =
         spanStyle = null,
         paragraphStyle =
             PlatformParagraphStyle(
-                FontRasterizationSettings(
-                    smoothing = FontSmoothing.AntiAlias,
-                    hinting = FontHinting.Slight,
-                    subpixelPositioning = true,
-                    autoHintingForced = false,
-                ),
+                fontRasterizationSettings =
+                    FontRasterizationSettings(
+                        smoothing = FontSmoothing.AntiAlias,
+                        hinting = FontHinting.Slight,
+                        subpixelPositioning = true,
+                        autoHintingForced = false,
+                    ),
             ),
     )

@@ -16,9 +16,9 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.internal.domain.ExpandUses
-import com.parsleyj.vektor.core.projection.internal.domain.SubtreeMemo
 import com.parsleyj.vektor.core.projection.internal.domain.Expansion
 import com.parsleyj.vektor.core.projection.internal.domain.ProjectGeometry
+import com.parsleyj.vektor.core.projection.internal.domain.SubtreeMemo
 import com.parsleyj.vektor.core.projection.internal.domain.ToCanvas
 import com.parsleyj.vektor.core.projection.internal.domain.ViewportBucket
 import com.parsleyj.vektor.core.projection.internal.domain.limitReferences
@@ -105,7 +105,13 @@ public open class VektorPipeline internal constructor(
         viewport: Rect? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
-    ): List<Renderable> = renderTree(document, viewport, CreationBudget(maxCreatedElements), IssueSink(onIssue))
+    ): List<Renderable> =
+        renderTree(
+            document = document,
+            viewport = viewport,
+            budget = CreationBudget(maxCreatedElements = maxCreatedElements),
+            issues = IssueSink(function = onIssue),
+        )
 
     /** Like the other [renderTree], with what is left of a [budget] that several documents share. */
     @InternalVektorApi
@@ -116,20 +122,24 @@ public open class VektorPipeline internal constructor(
         issues: IssueSink,
         projectionCache: ProjectionCache? = null,
     ): List<Renderable> {
-        val expansion = Expansion(document, issues, budget)
-        val expanded = expandUses.expand(expansion)
-        val cascaded = cascadeStyle(expanded, expansion.onIssue)
+        val expansion = Expansion(doc = document, onIssue = issues, budget = budget)
+        val expanded = expandUses.expand(expansion = expansion)
+        val cascaded = cascadeStyle(doc = expanded, onIssue = expansion.onIssue)
         val projector =
             if (projectionCache == null) {
                 projectGeometry
             } else {
                 val memo: Any = projectionCache.subtreeMemo()
-                require(memo is SubtreeMemo) {
+                require(value = memo is SubtreeMemo) {
                     "projectionCache must come from the render module's projectionCache() factory"
                 }
-                projectGeometry.withCache(memo)
+                projectGeometry.withCache(cache = memo)
             }
-        return projector(limitReferences(cascaded, expansion), viewport, expansion.onIssue)
+        return projector(
+            doc = limitReferences(doc = cascaded, expansion = expansion),
+            viewport = viewport,
+            onIssue = expansion.onIssue,
+        )
     }
 
     /**
@@ -148,14 +158,17 @@ public open class VektorPipeline internal constructor(
         document: SvgDocument,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
     ): Rect =
-        renderTree(document, maxCreatedElements = maxCreatedElements).fold(Rect(0f, 0f, 0f, 0f)) { acc, renderable ->
-            val mapped = mappedBounds(renderable)
+        renderTree(
+            document = document,
+            maxCreatedElements = maxCreatedElements,
+        ).fold(initial = Rect(x = 0f, y = 0f, width = 0f, height = 0f)) { acc, renderable ->
+            val mapped = mappedBounds(renderable = renderable)
             if (acc.isEmpty) {
                 mapped
             } else if (mapped.isEmpty) {
                 acc
             } else {
-                acc.union(mapped)
+                acc.union(other = mapped)
             }
         }
 
@@ -178,14 +191,14 @@ public open class VektorPipeline internal constructor(
     public fun toCanvas(
         tree: List<Renderable>,
         fit: Affine,
-    ): List<Renderable> = fitToCanvas(tree, fit)
+    ): List<Renderable> = fitToCanvas(tree = tree, fit = fit)
 
     /** The default pipeline, without a retained memo. */
     public companion object Default : VektorPipeline(
-        coreExpandUses(),
-        coreCascadeStyle(),
-        coreProjectGeometry(),
-        coreToCanvas(),
+        expandUses = coreExpandUses(),
+        cascadeStyle = coreCascadeStyle(),
+        projectGeometry = coreProjectGeometry(),
+        fitToCanvas = coreToCanvas(),
     )
 }
 
@@ -197,16 +210,16 @@ private fun mappedBounds(renderable: Renderable): Rect =
         is TextLike,
         is SlotMarker,
         -> {
-            renderable.ctm.apply(renderable.localBounds)
+            renderable.ctm.apply(r = renderable.localBounds)
         }
 
         is Container -> {
             val childUnion =
                 renderable.children
-                    .map { mappedBounds(it) }
+                    .map { mappedBounds(renderable = it) }
                     .filterNot { it.isEmpty }
-                    .reduceOrNull(Rect::union)
-                    ?: Rect(0f, 0f, 0f, 0f)
-            renderable.ctm.apply(childUnion)
+                    .reduceOrNull(operation = Rect::union)
+                    ?: Rect(x = 0f, y = 0f, width = 0f, height = 0f)
+            renderable.ctm.apply(r = childUnion)
         }
     }

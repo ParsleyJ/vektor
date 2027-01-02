@@ -54,7 +54,7 @@ internal fun EditedDocument.edit(transform: (SvgDocument) -> SvgDocument): Edite
 /** Every node of this document in document order (root first). */
 internal fun SvgDocument.nodeList(): List<SvgNode> {
     val nodes = mutableListOf<SvgNode>()
-    walk { node -> nodes.add(node) }
+    walk { node -> nodes.add(element = node) }
     return nodes
 }
 
@@ -83,8 +83,8 @@ internal fun ReactiveCanvas(
     Box(
         modifier =
             modifier
-                .height(REACTIVE_CANVAS_HEIGHT_DP.dp)
-                .border(REACTIVE_BORDER_WIDTH_DP.dp, MaterialTheme.colorScheme.outline),
+                .height(height = REACTIVE_CANVAS_HEIGHT_DP.dp)
+                .border(width = REACTIVE_BORDER_WIDTH_DP.dp, color = MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
         Vektor(document = doc, modifier = Modifier.fillMaxSize(), onPointerEvent = onPointerEvent)
@@ -125,7 +125,7 @@ internal fun SelectableChip(
         }
     Surface(
         color = background,
-        shape = RoundedCornerShape(CHIP_CORNER_RADIUS_DP.dp),
+        shape = RoundedCornerShape(size = CHIP_CORNER_RADIUS_DP.dp),
         modifier = Modifier.clickable(onClick = onSelect),
     ) {
         Text(
@@ -145,8 +145,8 @@ internal fun LabeledSlider(
     range: ClosedFloatingPointRange<Float>,
     onValue: (Float) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp / 2)) {
-        Text(text = "$label: ${formatTenths(value)}", style = MaterialTheme.typography.bodyMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp / 2)) {
+        Text(text = "$label: ${formatTenths(value = value)}", style = MaterialTheme.typography.bodyMedium)
         Slider(
             value = value,
             onValueChange = onValue,

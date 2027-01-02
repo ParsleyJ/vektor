@@ -41,7 +41,7 @@ class FeComponentTransferRenderTest {
     fun `linear transfer darkens the blue channel`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "darken-blue",
                         primitives =
@@ -66,23 +66,23 @@ class FeComponentTransferRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.BLUE),
-                                filter = FilterValue.Ref("darken-blue"),
+                                fill = Paint.Solid(color = TestColors.BLUE),
+                                filter = FilterValue.Ref(id = "darken-blue"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val centre = px[32, 32]
         // slope=0.5 halves the blue channel.
         assertTrue(
-            centre.blue < 0.65f,
-            "linear slope=0.5 on blue must darken it; got blue=${centre.blue} at $centre",
+            actual = centre.blue < 0.65f,
+            message = "linear slope=0.5 on blue must darken it; got blue=${centre.blue} at $centre",
         )
         // Red and green remain at their input values (identity on those channels).
         assertTrue(
-            centre.red < 0.2f,
-            "linear: red channel must stay low (identity); got red=${centre.red} at $centre",
+            actual = centre.red < 0.2f,
+            message = "linear: red channel must stay low (identity); got red=${centre.red} at $centre",
         )
     }
 
@@ -98,7 +98,7 @@ class FeComponentTransferRenderTest {
     fun `table transfer inverts the blue channel`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "invert-blue",
                         primitives =
@@ -106,7 +106,7 @@ class FeComponentTransferRenderTest {
                                 FilterPrimitive.ComponentTransfer(
                                     r = TransferFunction.Identity,
                                     g = TransferFunction.Identity,
-                                    b = TransferFunction.Table(persistentListOf(1f, 0f)),
+                                    b = TransferFunction.Table(values = persistentListOf(1f, 0f)),
                                     a = TransferFunction.Identity,
                                 ),
                             ),
@@ -118,20 +118,21 @@ class FeComponentTransferRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.BLUE),
-                                filter = FilterValue.Ref("invert-blue"),
+                                fill = Paint.Solid(color = TestColors.BLUE),
+                                filter = FilterValue.Ref(id = "invert-blue"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val centre = px[32, 32]
         // table=[1,0]: C=1 → v[1]=0 → blue should be near 0; composites over white.
         // The fill becomes white (R=1,G=1,B=0 mapped+alpha) — blue channel low.
         assertTrue(
-            centre.blue < 0.3f,
-            "table [1,0] on full-blue input must drive blue toward 0; " +
-                "got blue=${centre.blue} at $centre",
+            actual = centre.blue < 0.3f,
+            message =
+                "table [1,0] on full-blue input must drive blue toward 0; " +
+                    "got blue=${centre.blue} at $centre",
         )
     }
 
@@ -158,10 +159,10 @@ class FeComponentTransferRenderTest {
     fun `gamma transfer brightens via offset`() {
         val darkRed =
             com.parsleyj.vektor.core.paint.Color
-                .Resolved(0.3f, 0f, 0f, 1f)
+                .Resolved(r = 0.3f, g = 0f, b = 0f, a = 1f)
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "brighten-red",
                         primitives =
@@ -181,19 +182,20 @@ class FeComponentTransferRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(darkRed),
-                                filter = FilterValue.Ref("brighten-red"),
+                                fill = Paint.Solid(color = darkRed),
+                                filter = FilterValue.Ref(id = "brighten-red"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val centre = px[32, 32]
         // gamma(1,1,0.4) on R=0.3 → 0.3+0.4=0.7 → red ≈ 0.7 (above the unfiltered 0.3).
         assertTrue(
-            centre.red > 0.55f,
-            "gamma(1,1,offset=0.4) on dark red must brighten the red channel; " +
-                "got red=${centre.red} at $centre",
+            actual = centre.red > 0.55f,
+            message =
+                "gamma(1,1,offset=0.4) on dark red must brighten the red channel; " +
+                    "got red=${centre.red} at $centre",
         )
     }
 
@@ -209,7 +211,7 @@ class FeComponentTransferRenderTest {
     fun `discrete transfer steps a channel`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "discrete-blue",
                         primitives =
@@ -217,7 +219,7 @@ class FeComponentTransferRenderTest {
                                 FilterPrimitive.ComponentTransfer(
                                     r = TransferFunction.Identity,
                                     g = TransferFunction.Identity,
-                                    b = TransferFunction.Discrete(persistentListOf(1f, 0f)),
+                                    b = TransferFunction.Discrete(values = persistentListOf(1f, 0f)),
                                     a = TransferFunction.Identity,
                                 ),
                             ),
@@ -229,19 +231,20 @@ class FeComponentTransferRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.BLUE),
-                                filter = FilterValue.Ref("discrete-blue"),
+                                fill = Paint.Solid(color = TestColors.BLUE),
+                                filter = FilterValue.Ref(id = "discrete-blue"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val centre = px[32, 32]
         // discrete[1,0]: full blue → bin 1 → 0 → blue output near 0.
         assertTrue(
-            centre.blue < 0.3f,
-            "discrete [1,0] on full-blue input must step blue to 0; " +
-                "got blue=${centre.blue} at $centre",
+            actual = centre.blue < 0.3f,
+            message =
+                "discrete [1,0] on full-blue input must step blue to 0; " +
+                    "got blue=${centre.blue} at $centre",
         )
     }
 
@@ -257,7 +260,7 @@ class FeComponentTransferRenderTest {
     fun `identity on all channels leaves the fill unchanged`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "identity-ct",
                         primitives =
@@ -277,26 +280,26 @@ class FeComponentTransferRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("identity-ct"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "identity-ct"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val centre = px[32, 32]
         // Identity filter → red fill stays red.
         assertTrue(
-            centre.red > 0.8f,
-            "identity filter: centre must stay red-dominant; got $centre",
+            actual = centre.red > 0.8f,
+            message = "identity filter: centre must stay red-dominant; got $centre",
         )
         assertTrue(
-            centre.green < 0.2f,
-            "identity filter: centre must have low green; got $centre",
+            actual = centre.green < 0.2f,
+            message = "identity filter: centre must have low green; got $centre",
         )
         assertTrue(
-            centre.blue < 0.2f,
-            "identity filter: centre must have low blue; got $centre",
+            actual = centre.blue < 0.2f,
+            message = "identity filter: centre must have low blue; got $centre",
         )
     }
 
@@ -313,7 +316,7 @@ class FeComponentTransferRenderTest {
     fun `feFuncA table drives a fill toward transparency`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "transparent-alpha",
                         primitives =
@@ -322,7 +325,7 @@ class FeComponentTransferRenderTest {
                                     r = TransferFunction.Identity,
                                     g = TransferFunction.Identity,
                                     b = TransferFunction.Identity,
-                                    a = TransferFunction.Table(persistentListOf(1f, 0f)),
+                                    a = TransferFunction.Table(values = persistentListOf(1f, 0f)),
                                 ),
                             ),
                     )
@@ -333,25 +336,27 @@ class FeComponentTransferRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("transparent-alpha"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "transparent-alpha"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val centre = px[32, 32]
         // alpha→0 means the fill is transparent; composited over white background →
         // centre should be near-white (high green and blue from background bleed-through).
         assertTrue(
-            centre.green > 0.7f,
-            "feFuncA table [1,0]: fully-opaque red fill must become transparent " +
-                "(background white bleeds through); got green=${centre.green} at $centre",
+            actual = centre.green > 0.7f,
+            message =
+                "feFuncA table [1,0]: fully-opaque red fill must become transparent " +
+                    "(background white bleeds through); got green=${centre.green} at $centre",
         )
         assertTrue(
-            centre.blue > 0.7f,
-            "feFuncA table [1,0]: background must show through; " +
-                "got blue=${centre.blue} at $centre",
+            actual = centre.blue > 0.7f,
+            message =
+                "feFuncA table [1,0]: background must show through; " +
+                    "got blue=${centre.blue} at $centre",
         )
     }
 
@@ -374,7 +379,7 @@ class FeComponentTransferRenderTest {
     fun `element opacity multiplies the filtered result not the filter input`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "alpha-table",
                         primitives =
@@ -383,7 +388,7 @@ class FeComponentTransferRenderTest {
                                     r = TransferFunction.Identity,
                                     g = TransferFunction.Identity,
                                     b = TransferFunction.Identity,
-                                    a = TransferFunction.Table(persistentListOf(1f, 0f, 0f, 1f)),
+                                    a = TransferFunction.Table(values = persistentListOf(1f, 0f, 0f, 1f)),
                                 ),
                             ),
                     )
@@ -394,28 +399,28 @@ class FeComponentTransferRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
+                                fill = Paint.Solid(color = TestColors.RED),
                                 opacity = 0.5f,
-                                filter = FilterValue.Ref("alpha-table"),
+                                filter = FilterValue.Ref(id = "alpha-table"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val centre = px[32, 32]
         RenderTestSupport.assertChannelClose(
-            0.5f,
-            centre.green,
+            expected = 0.5f,
+            actual = centre.green,
             message =
                 "feFuncA [1,0,0,1] + opacity=0.5: filter must read intrinsic α=1 " +
                     "(stays opaque), THEN opacity halves the result; got $centre",
         )
         RenderTestSupport.assertChannelClose(
-            0.5f,
-            centre.blue,
+            expected = 0.5f,
+            actual = centre.blue,
             message = "expected half-red over white at centre; got $centre",
         )
-        assertTrue(centre.red > 0.8f, "red fill over white must keep red high; got $centre")
+        assertTrue(actual = centre.red > 0.8f, message = "red fill over white must keep red high; got $centre")
     }
 
     // ---- T8: seam contract — opacity neither dropped nor double-applied -----
@@ -433,7 +438,7 @@ class FeComponentTransferRenderTest {
     fun `identity filter composites element opacity like an unfiltered group`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "identity",
                         primitives =
@@ -453,27 +458,27 @@ class FeComponentTransferRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
+                                fill = Paint.Solid(color = TestColors.RED),
                                 opacity = 0.5f,
-                                filter = FilterValue.Ref("identity"),
+                                filter = FilterValue.Ref(id = "identity"),
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val centre = px[32, 32]
         RenderTestSupport.assertChannelClose(
-            0.5f,
-            centre.green,
+            expected = 0.5f,
+            actual = centre.green,
             message =
                 "identity filter + opacity=0.5 must equal a plain 0.5-alpha red " +
                     "(dropped → 0.0, double-applied → 0.75); got $centre",
         )
         RenderTestSupport.assertChannelClose(
-            0.5f,
-            centre.blue,
+            expected = 0.5f,
+            actual = centre.blue,
             message = "expected half-red over white at centre; got $centre",
         )
-        assertTrue(centre.red > 0.8f, "red fill over white must keep red high; got $centre")
+        assertTrue(actual = centre.red > 0.8f, message = "red fill over white must keep red high; got $centre")
     }
 }

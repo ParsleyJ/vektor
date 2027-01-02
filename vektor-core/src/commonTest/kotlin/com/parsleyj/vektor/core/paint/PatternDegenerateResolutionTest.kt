@@ -28,16 +28,23 @@ class PatternDegenerateResolutionTest {
 
     @Test
     fun `missing url ref resolves to None with a Warning`() {
-        val doc = SvgDocument.fromRoot(Build.svg(viewBox = Rect(0f, 0f, 100f, 100f), children = persistentListOf()))
-        val resolution = resolvePat(doc, refId = "nope")
+        val doc =
+            SvgDocument.fromRoot(
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
+                        children = persistentListOf(),
+                    ),
+            )
+        val resolution = resolvePat(doc = doc, refId = "nope")
         val paint = resolution.paint
         val issues = resolution.issues
 
-        assertEquals(ResolvedPaint.None, paint, "missing url(#nope) must resolve to None")
+        assertEquals(expected = ResolvedPaint.None, actual = paint, message = "missing url(#nope) must resolve to None")
         assertEquals(
-            1,
-            issues.count { it.severity == Severity.Warning },
-            "missing url ref must emit exactly one Warning",
+            expected = 1,
+            actual = issues.count { it.severity == Severity.Warning },
+            message = "missing url ref must emit exactly one Warning",
         )
     }
 
@@ -45,17 +52,17 @@ class PatternDegenerateResolutionTest {
     fun `pattern with zero width resolves to None with a Warning`() {
         val doc =
             docWithPattern(
-                width = Length(0f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 0f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
-        val resolution = resolvePat(doc)
+        val resolution = resolvePat(doc = doc)
         val paint = resolution.paint
         val issues = resolution.issues
 
-        assertEquals(ResolvedPaint.None, paint, "zero width must resolve to None")
+        assertEquals(expected = ResolvedPaint.None, actual = paint, message = "zero width must resolve to None")
         assertTrue(
-            issues.any { it.severity == Severity.Warning },
-            "zero width must emit a Warning. FAILS at scaffold: stub returns None without Warning.",
+            actual = issues.any { it.severity == Severity.Warning },
+            message = "zero width must emit a Warning. FAILS at scaffold: stub returns None without Warning.",
         )
     }
 
@@ -63,17 +70,17 @@ class PatternDegenerateResolutionTest {
     fun `pattern with zero height resolves to None with a Warning`() {
         val doc =
             docWithPattern(
-                width = Length(10f, LengthUnit.USER),
-                height = Length(0f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 0f, unit = LengthUnit.USER),
             )
-        val resolution = resolvePat(doc)
+        val resolution = resolvePat(doc = doc)
         val paint = resolution.paint
         val issues = resolution.issues
 
-        assertEquals(ResolvedPaint.None, paint, "zero height must resolve to None")
+        assertEquals(expected = ResolvedPaint.None, actual = paint, message = "zero height must resolve to None")
         assertTrue(
-            issues.any { it.severity == Severity.Warning },
-            "zero height must emit a Warning. FAILS at scaffold: stub returns None without Warning.",
+            actual = issues.any { it.severity == Severity.Warning },
+            message = "zero height must emit a Warning. FAILS at scaffold: stub returns None without Warning.",
         )
     }
 
@@ -84,16 +91,16 @@ class PatternDegenerateResolutionTest {
         val doc =
             docWithPattern(
                 width = null,
-                height = Length(10f, LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
-        val resolution = resolvePat(doc)
+        val resolution = resolvePat(doc = doc)
         val paint = resolution.paint
         val issues = resolution.issues
 
-        assertEquals(ResolvedPaint.None, paint, "absent width must resolve to None")
+        assertEquals(expected = ResolvedPaint.None, actual = paint, message = "absent width must resolve to None")
         assertTrue(
-            issues.any { it.severity == Severity.Warning },
-            "absent width must emit a Warning. FAILS at scaffold: stub returns None without Warning.",
+            actual = issues.any { it.severity == Severity.Warning },
+            message = "absent width must emit a Warning. FAILS at scaffold: stub returns None without Warning.",
         )
     }
 
@@ -103,26 +110,27 @@ class PatternDegenerateResolutionTest {
 
     @Test
     fun `singular patternTransform resolves to None with a Warning`() {
-        val singular = Affine(0f, 0f, 0f, 0f, 0f, 0f)
+        val singular = Affine(a = 0f, b = 0f, c = 0f, d = 0f, e = 0f, f = 0f)
         val doc =
             docWithPattern(
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
                 patternTransform = singular,
             )
-        val resolution = resolvePat(doc)
+        val resolution = resolvePat(doc = doc)
         val paint = resolution.paint
         val issues = resolution.issues
 
         assertEquals(
-            ResolvedPaint.None,
-            paint,
-            "singular patternTransform must resolve to None",
+            expected = ResolvedPaint.None,
+            actual = paint,
+            message = "singular patternTransform must resolve to None",
         )
         assertTrue(
-            issues.any { it.severity == Severity.Warning },
-            "singular patternTransform must emit a Warning. " +
-                "FAILS at scaffold: stub returns None without Warning.",
+            actual = issues.any { it.severity == Severity.Warning },
+            message =
+                "singular patternTransform must emit a Warning. " +
+                    "FAILS at scaffold: stub returns None without Warning.",
         )
     }
 
@@ -130,31 +138,49 @@ class PatternDegenerateResolutionTest {
     fun `patternTransform that flattens the tile resolves to None in any box`() {
         val flattening =
             listOf(
-                Affine(1f, 3f, 2f, 6f, 0f, 0f),
-                Affine(.7f, .3f, 1.4f, .6f, 3f, 5f),
-                Affine.scale(0f, 1f),
-                Affine.scale(1f, 0f),
+                Affine(a = 1f, b = 3f, c = 2f, d = 6f, e = 0f, f = 0f),
+                Affine(a = .7f, b = .3f, c = 1.4f, d = .6f, e = 3f, f = 5f),
+                Affine.scale(sx = 0f, sy = 1f),
+                Affine.scale(sx = 1f, sy = 0f),
             )
         for (patternTransform in flattening) {
-            val resolution = resolvePat(boxTileDoc(patternTransform), bounds = Rect(33.3f, 50.7f, 77.7f, 51.1f))
-            assertEquals(ResolvedPaint.None, resolution.paint, "$patternTransform")
-            assertEquals(1, resolution.issues.count { it.severity == Severity.Warning }, "$patternTransform")
+            val resolution =
+                resolvePat(
+                    doc = boxTileDoc(patternTransform = patternTransform),
+                    bounds = Rect(x = 33.3f, y = 50.7f, width = 77.7f, height = 51.1f),
+                )
+            assertEquals(expected = ResolvedPaint.None, actual = resolution.paint, message = "$patternTransform")
+            assertEquals(
+                expected = 1,
+                actual =
+                    resolution.issues.count {
+                        it.severity == Severity.Warning
+                    },
+                message = "$patternTransform",
+            )
         }
     }
 
     @Test
     fun `bounding box units on a box without width or height resolve to None`() {
-        for (bounds in listOf(Rect(10f, 20f, 0f, 30f), Rect(10f, 20f, 40f, 0f))) {
-            assertEquals(ResolvedPaint.None, resolvePat(boxTileDoc(Affine.identity()), bounds = bounds).paint, "$bounds")
+        for (bounds in listOf(
+            Rect(x = 10f, y = 20f, width = 0f, height = 30f),
+            Rect(x = 10f, y = 20f, width = 40f, height = 0f),
+        )) {
+            assertEquals(
+                expected = ResolvedPaint.None,
+                actual = resolvePat(doc = boxTileDoc(patternTransform = Affine.identity()), bounds = bounds).paint,
+                message = "$bounds",
+            )
         }
     }
 }
 
 private fun boxTileDoc(patternTransform: Affine): SvgDocument =
     docWithPattern(
-        x = Length(.1f, LengthUnit.USER),
-        y = Length(.2f, LengthUnit.USER),
-        width = Length(.25f, LengthUnit.USER),
-        height = Length(.6f, LengthUnit.USER),
+        x = Length(value = .1f, unit = LengthUnit.USER),
+        y = Length(value = .2f, unit = LengthUnit.USER),
+        width = Length(value = .25f, unit = LengthUnit.USER),
+        height = Length(value = .6f, unit = LengthUnit.USER),
         patternTransform = patternTransform,
     )

@@ -12,182 +12,354 @@ import kotlin.test.assertTrue
 class PatternTileGeometryTest {
     @Test
     fun wholePixelSamplingRequiresUprightLayerCanvas() {
-        val turn = Affine.rotate((PI / 4).toFloat())
+        val turn = Affine.rotate(radians = (PI / 4).toFloat())
         val geometry =
             patternTileGeometry(
-                Rect(0f, 0f, 10f, 10f),
-                Affine.rotate((-PI / 4).toFloat()),
-                turn,
+                tileRect = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                transform = Affine.rotate(radians = (-PI / 4).toFloat()),
+                deviceTransform = turn,
                 canvasTransform = Affine.identity(),
             )
-        assertFalse(geometry.isOnWholePixels)
+        assertFalse(actual = geometry.isOnWholePixels)
         val aligned =
             patternTileGeometry(
-                Rect(0f, 0f, 10f, 10f),
-                Affine.rotate((-PI / 4).toFloat()),
-                turn,
+                tileRect = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                transform = Affine.rotate(radians = (-PI / 4).toFloat()),
+                deviceTransform = turn,
                 canvasTransform = turn,
             )
-        assertTrue(aligned.isOnWholePixels)
+        assertTrue(actual = aligned.isOnWholePixels)
     }
 
     @Test
     fun cappedDeviceSideIsReducedEvenWhenAreaFits() {
-        val wide = patternTileGeometry(Rect(0f, 0f, 500f, 100f), Affine.identity(), Affine.scale(40f, 8f))
-        val wider = patternTileGeometry(Rect(0f, 0f, 1000f, 1000f), Affine.identity(), Affine.scale(200f, 1f))
-        assertTrue(wide.isReduced)
-        assertTrue(wider.isReduced)
+        val wide =
+            patternTileGeometry(
+                tileRect = Rect(x = 0f, y = 0f, width = 500f, height = 100f),
+                transform = Affine.identity(),
+                deviceTransform = Affine.scale(sx = 40f, sy = 8f),
+            )
+        val wider =
+            patternTileGeometry(
+                tileRect = Rect(x = 0f, y = 0f, width = 1000f, height = 1000f),
+                transform = Affine.identity(),
+                deviceTransform = Affine.scale(sx = 200f, sy = 1f),
+            )
+        assertTrue(actual = wide.isReduced)
+        assertTrue(actual = wider.isReduced)
     }
 
     @Test
     fun stretchedAreaLimitKeepsDeviceAxisRatio() {
-        val geometry = patternTileGeometry(Rect(0f, 0f, 3000f, 3000f), Affine.identity(), Affine.scale(2f, 1f))
-        assertTrue(geometry.isReduced)
-        assertEquals(4096, geometry.bitmapWidth)
-        assertEquals(2048, geometry.bitmapHeight)
+        val geometry =
+            patternTileGeometry(
+                tileRect = Rect(x = 0f, y = 0f, width = 3000f, height = 3000f),
+                transform = Affine.identity(),
+                deviceTransform = Affine.scale(sx = 2f, sy = 1f),
+            )
+        assertTrue(actual = geometry.isReduced)
+        assertEquals(expected = 4096, actual = geometry.bitmapWidth)
+        assertEquals(expected = 2048, actual = geometry.bitmapHeight)
     }
 
     @Test
     fun arbitraryRotationAfterStretchRetainsAxisLengthsAndNeedsSmoothing() {
-        val device = Affine.rotate((PI / 6).toFloat()) * Affine.scale(1f, 4f)
-        val geometry = patternTileGeometry(Rect(0f, 0f, 2f, 2f), Affine.identity(), device)
-        assertEquals(2, geometry.bitmapWidth)
-        assertEquals(8, geometry.bitmapHeight)
-        assertFalse(geometry.isOnWholePixels)
+        val device = Affine.rotate(radians = (PI / 6).toFloat()) * Affine.scale(sx = 1f, sy = 4f)
+        val geometry =
+            patternTileGeometry(
+                tileRect = Rect(x = 0f, y = 0f, width = 2f, height = 2f),
+                transform = Affine.identity(),
+                deviceTransform = device,
+            )
+        assertEquals(expected = 2, actual = geometry.bitmapWidth)
+        assertEquals(expected = 8, actual = geometry.bitmapHeight)
+        assertFalse(actual = geometry.isOnWholePixels)
     }
 
     @Test
     fun unevenDeviceScalesSizeAndRecogniseWholePixelsPerAxis() {
-        val tile = Rect(0f, 0f, 2f, 2f)
+        val tile = Rect(x = 0f, y = 0f, width = 2f, height = 2f)
         val transform = Affine.identity()
-        val vertical = patternTileGeometry(tile, transform, Affine.scale(1f, 4f))
-        assertEquals(2, vertical.bitmapWidth)
-        assertEquals(8, vertical.bitmapHeight)
-        assertTrue(vertical.isOnWholePixels)
-        val horizontal = patternTileGeometry(tile, transform, Affine.scale(4f, 1f))
-        assertEquals(8, horizontal.bitmapWidth)
-        assertEquals(2, horizontal.bitmapHeight)
-        assertTrue(horizontal.isOnWholePixels)
-        val mixed = patternTileGeometry(tile, transform, Affine.scale(3f, .5f))
-        assertEquals(6, mixed.bitmapWidth)
-        assertEquals(1, mixed.bitmapHeight)
-        assertTrue(mixed.isOnWholePixels)
-        val turned = patternTileGeometry(tile, transform, Affine.rotate((PI / 2).toFloat()) * Affine.scale(1f, 4f))
-        assertEquals(2, turned.bitmapWidth)
-        assertEquals(8, turned.bitmapHeight)
-        assertTrue(turned.isOnWholePixels)
+        val vertical =
+            patternTileGeometry(
+                tileRect = tile,
+                transform = transform,
+                deviceTransform = Affine.scale(sx = 1f, sy = 4f),
+            )
+        assertEquals(expected = 2, actual = vertical.bitmapWidth)
+        assertEquals(expected = 8, actual = vertical.bitmapHeight)
+        assertTrue(actual = vertical.isOnWholePixels)
+        val horizontal =
+            patternTileGeometry(
+                tileRect = tile,
+                transform = transform,
+                deviceTransform = Affine.scale(sx = 4f, sy = 1f),
+            )
+        assertEquals(expected = 8, actual = horizontal.bitmapWidth)
+        assertEquals(expected = 2, actual = horizontal.bitmapHeight)
+        assertTrue(actual = horizontal.isOnWholePixels)
+        val mixed =
+            patternTileGeometry(
+                tileRect = tile,
+                transform = transform,
+                deviceTransform = Affine.scale(sx = 3f, sy = .5f),
+            )
+        assertEquals(expected = 6, actual = mixed.bitmapWidth)
+        assertEquals(expected = 1, actual = mixed.bitmapHeight)
+        assertTrue(actual = mixed.isOnWholePixels)
+        val turned =
+            patternTileGeometry(
+                tileRect = tile,
+                transform = transform,
+                deviceTransform =
+                    Affine.rotate(radians = (PI / 2).toFloat()) * Affine.scale(sx = 1f, sy = 4f),
+            )
+        assertEquals(expected = 2, actual = turned.bitmapWidth)
+        assertEquals(expected = 8, actual = turned.bitmapHeight)
+        assertTrue(actual = turned.isOnWholePixels)
     }
 
     @Test
     fun tileAxesAreMeasuredAfterPatternAndDeviceTransforms() {
-        val tile = Rect(0f, 0f, 2f, 3f)
-        val quarter = Affine.rotate((PI / 2).toFloat())
-        val device = Affine.scale(1f, 4f)
-        val turned = patternTileGeometry(tile, quarter, device)
-        assertEquals(8, turned.bitmapWidth)
-        assertEquals(3, turned.bitmapHeight)
-        assertTrue(turned.isOnWholePixels)
-        val skew = patternTileGeometry(tile, Affine.skewX((PI / 4).toFloat()), device)
-        assertEquals(2, skew.bitmapWidth)
-        assertEquals(13, skew.bitmapHeight)
-        assertFalse(skew.isOnWholePixels)
-        val capped = patternTileGeometry(Rect(0f, 0f, 10f, 3000f), Affine.identity(), device)
-        assertEquals(10, capped.bitmapWidth)
-        assertEquals(8192, capped.bitmapHeight)
+        val tile = Rect(x = 0f, y = 0f, width = 2f, height = 3f)
+        val quarter = Affine.rotate(radians = (PI / 2).toFloat())
+        val device = Affine.scale(sx = 1f, sy = 4f)
+        val turned = patternTileGeometry(tileRect = tile, transform = quarter, deviceTransform = device)
+        assertEquals(expected = 8, actual = turned.bitmapWidth)
+        assertEquals(expected = 3, actual = turned.bitmapHeight)
+        assertTrue(actual = turned.isOnWholePixels)
+        val skew =
+            patternTileGeometry(
+                tileRect = tile,
+                transform = Affine.skewX(radians = (PI / 4).toFloat()),
+                deviceTransform = device,
+            )
+        assertEquals(expected = 2, actual = skew.bitmapWidth)
+        assertEquals(expected = 13, actual = skew.bitmapHeight)
+        assertFalse(actual = skew.isOnWholePixels)
+        val capped =
+            patternTileGeometry(
+                tileRect = Rect(x = 0f, y = 0f, width = 10f, height = 3000f),
+                transform = Affine.identity(),
+                deviceTransform = device,
+            )
+        assertEquals(expected = 10, actual = capped.bitmapWidth)
+        assertEquals(expected = 8192, actual = capped.bitmapHeight)
     }
 
     @Test
     fun roundedEdgesUseIndependentRatiosAndKeepTheTileOrigin() {
-        val tile = Rect(.25f, .5f, .25f, .125f)
-        val transform = Affine.translate(7f, 9f) * Affine.scale(42f, 18f)
-        val geometry = patternTileGeometry(tile, transform, Affine.scale(3f, 3f))
+        val tile = Rect(x = .25f, y = .5f, width = .25f, height = .125f)
+        val transform = Affine.translate(tx = 7f, ty = 9f) * Affine.scale(sx = 42f, sy = 18f)
+        val geometry =
+            patternTileGeometry(
+                tileRect = tile,
+                transform = transform,
+                deviceTransform = Affine.scale(sx = 3f, sy = 3f),
+            )
 
-        assertEquals(32, geometry.bitmapWidth)
-        assertEquals(7, geometry.bitmapHeight)
-        assertEquals(32f / 10.5f, geometry.contentScaleX)
-        assertEquals(7f / 2.25f, geometry.contentScaleY)
-        assertEquals(Point(17.5f, 18f), geometry.localMatrix.apply(Point(0f, 0f)))
-        assertEquals(Point(28f, 20.25f), geometry.localMatrix.apply(Point(32f, 7f)))
+        assertEquals(expected = 32, actual = geometry.bitmapWidth)
+        assertEquals(expected = 7, actual = geometry.bitmapHeight)
+        assertEquals(expected = 32f / 10.5f, actual = geometry.contentScaleX)
+        assertEquals(expected = 7f / 2.25f, actual = geometry.contentScaleY)
+        assertEquals(
+            expected = Point(x = 17.5f, y = 18f),
+            actual = geometry.localMatrix.apply(p = Point(x = 0f, y = 0f)),
+        )
+        assertEquals(
+            expected = Point(x = 28f, y = 20.25f),
+            actual = geometry.localMatrix.apply(p = Point(x = 32f, y = 7f)),
+        )
     }
 
     @Test
     fun cappingOneSideFitsAllTheContentWithoutShrinkingThePeriod() {
-        val tile = Rect(0f, 0f, 8192f, 12f)
-        val geometry = patternTileGeometry(tile, Affine.scale(2f, .5f), Affine.scale(3f, 3f))
+        val tile = Rect(x = 0f, y = 0f, width = 8192f, height = 12f)
+        val geometry =
+            patternTileGeometry(
+                tileRect = tile,
+                transform = Affine.scale(sx = 2f, sy = .5f),
+                deviceTransform = Affine.scale(sx = 3f, sy = 3f),
+            )
 
-        assertEquals(8192, geometry.bitmapWidth)
-        assertEquals(18, geometry.bitmapHeight)
-        assertEquals(.5f, geometry.contentScaleX)
-        assertEquals(3f, geometry.contentScaleY)
-        assertEquals(Point(16384f, 6f), geometry.localMatrix.apply(Point(8192f, 18f)))
+        assertEquals(expected = 8192, actual = geometry.bitmapWidth)
+        assertEquals(expected = 18, actual = geometry.bitmapHeight)
+        assertEquals(expected = .5f, actual = geometry.contentScaleX)
+        assertEquals(expected = 3f, actual = geometry.contentScaleY)
+        assertEquals(
+            expected = Point(x = 16384f, y = 6f),
+            actual = geometry.localMatrix.apply(p = Point(x = 8192f, y = 18f)),
+        )
     }
 
     @Test
     fun aSubpixelWidthAndCappedHeightStillFitTheWholeTile() {
-        val geometry = patternTileGeometry(Rect(0f, 0f, .25f, 16384f), Affine.identity(), Affine.identity())
+        val geometry =
+            patternTileGeometry(
+                tileRect = Rect(x = 0f, y = 0f, width = .25f, height = 16384f),
+                transform = Affine.identity(),
+                deviceTransform = Affine.identity(),
+            )
 
-        assertEquals(1, geometry.bitmapWidth)
-        assertEquals(8192, geometry.bitmapHeight)
-        assertEquals(4f, geometry.contentScaleX)
-        assertEquals(.5f, geometry.contentScaleY)
+        assertEquals(expected = 1, actual = geometry.bitmapWidth)
+        assertEquals(expected = 8192, actual = geometry.bitmapHeight)
+        assertEquals(expected = 4f, actual = geometry.contentScaleX)
+        assertEquals(expected = .5f, actual = geometry.contentScaleY)
     }
 
     @Test
     fun aTileOverTheAreaLimitHasFewerPixelsAndTheSamePeriod() {
-        val geometry = patternTileGeometry(Rect(0f, 0f, 100_000f, 50_000f), Affine.identity(), Affine.scale(3f, 3f))
+        val geometry =
+            patternTileGeometry(
+                tileRect = Rect(x = 0f, y = 0f, width = 100_000f, height = 50_000f),
+                transform = Affine.identity(),
+                deviceTransform = Affine.scale(sx = 3f, sy = 3f),
+            )
         val area = geometry.bitmapWidth.toLong() * geometry.bitmapHeight
 
-        assertTrue(area in EFFECT_LAYER_MAX_PIXELS * 9L / 10..EFFECT_LAYER_MAX_PIXELS, "area $area")
-        assertEquals(2f, geometry.bitmapWidth / geometry.bitmapHeight.toFloat(), .001f)
-        assertEquals(geometry.bitmapWidth / 100_000f, geometry.contentScaleX, .0001f)
-        val corner = geometry.localMatrix.apply(Point(geometry.bitmapWidth.toFloat(), geometry.bitmapHeight.toFloat()))
-        assertEquals(100_000f, corner.x, 1f)
-        assertEquals(50_000f, corner.y, 1f)
+        assertTrue(actual = area in EFFECT_LAYER_MAX_PIXELS * 9L / 10..EFFECT_LAYER_MAX_PIXELS, message = "area $area")
+        assertEquals(
+            expected = 2f,
+            actual = geometry.bitmapWidth / geometry.bitmapHeight.toFloat(),
+            absoluteTolerance = .001f,
+        )
+        assertEquals(
+            expected = geometry.bitmapWidth / 100_000f,
+            actual = geometry.contentScaleX,
+            absoluteTolerance = .0001f,
+        )
+        val corner =
+            geometry.localMatrix.apply(
+                p = Point(x = geometry.bitmapWidth.toFloat(), y = geometry.bitmapHeight.toFloat()),
+            )
+        assertEquals(expected = 100_000f, actual = corner.x, absoluteTolerance = 1f)
+        assertEquals(expected = 50_000f, actual = corner.y, absoluteTolerance = 1f)
     }
 
     @Test
     fun floatNoiseDoesNotAddAPixelToAWholeTile() {
         // In Float, 54 * (416 / 96) is slightly more than 234.
-        val geometry = patternTileGeometry(Rect(0f, 0f, 54f, 54f), Affine.identity(), Affine.scale(416f / 96f, 416f / 96f))
+        val geometry =
+            patternTileGeometry(
+                tileRect = Rect(x = 0f, y = 0f, width = 54f, height = 54f),
+                transform = Affine.identity(),
+                deviceTransform =
+                    Affine.scale(
+                        sx =
+                            416f / 96f,
+                        sy = 416f / 96f,
+                    ),
+            )
 
-        assertEquals(234, geometry.bitmapWidth)
-        assertEquals(234, geometry.bitmapHeight)
+        assertEquals(expected = 234, actual = geometry.bitmapWidth)
+        assertEquals(expected = 234, actual = geometry.bitmapHeight)
     }
 
     @Test
     fun wholePixelTilesAreRecognisedInEveryQuarterTurnAndMirrored() {
-        val tile = Rect(5f, 7f, 24f, 12f)
+        val tile = Rect(x = 5f, y = 7f, width = 24f, height = 12f)
         for (quarter in 0..3) {
-            val turn = Affine.rotate((quarter * PI / 2).toFloat())
-            assertTrue(patternTileGeometry(tile, turn, Affine.scale(3f, 3f)).isOnWholePixels, "quarter turn $quarter")
-            val mirrored = turn * Affine.scale(-1f, 1f)
-            assertTrue(patternTileGeometry(tile, mirrored, Affine.scale(3f, 3f)).isOnWholePixels, "mirrored, quarter turn $quarter")
+            val turn = Affine.rotate(radians = (quarter * PI / 2).toFloat())
+            assertTrue(
+                actual =
+                    patternTileGeometry(
+                        tileRect = tile,
+                        transform = turn,
+                        deviceTransform = Affine.scale(sx = 3f, sy = 3f),
+                    ).isOnWholePixels,
+                message = "quarter turn $quarter",
+            )
+            val mirrored = turn * Affine.scale(sx = -1f, sy = 1f)
+            assertTrue(
+                actual =
+                    patternTileGeometry(
+                        tileRect = tile,
+                        transform = mirrored,
+                        deviceTransform = Affine.scale(sx = 3f, sy = 3f),
+                    ).isOnWholePixels,
+                message = "mirrored, quarter turn $quarter",
+            )
         }
         // Float noise in the scale: 54 * (416 / 96) is slightly more than 234.
         assertTrue(
-            patternTileGeometry(Rect(0f, 0f, 54f, 54f), Affine.identity(), Affine.scale(416f / 96f, 416f / 96f)).isOnWholePixels,
-            "noise",
+            actual =
+                patternTileGeometry(
+                    tileRect = Rect(x = 0f, y = 0f, width = 54f, height = 54f),
+                    transform = Affine.identity(),
+                    deviceTransform =
+                        Affine.scale(
+                            sx =
+                                416f / 96f,
+                            sy = 416f / 96f,
+                        ),
+                ).isOnWholePixels,
+            message = "noise",
         )
     }
 
     @Test
     fun tilesOffTheWholePixelsAreNotRecognised() {
         val identity = Affine.identity()
-        val tile = Rect(0f, 0f, 24f, 24f)
+        val tile = Rect(x = 0f, y = 0f, width = 24f, height = 24f)
         val cases =
             mapOf(
-                "half-pixel offset" to patternTileGeometry(Rect(0f, .5f, 24f, 24f), identity, identity),
-                "fractional size" to patternTileGeometry(Rect(0f, 0f, 24f, 24.5f), identity, identity),
-                "wide fractional size" to patternTileGeometry(Rect(0f, 0f, 2000.5f, 24f), identity, identity),
-                "fractional scale" to patternTileGeometry(tile, identity, Affine.scale(1.02f, 1.02f)),
-                "rotation" to patternTileGeometry(tile, Affine.rotate(.5f), identity),
-                "slight rotation" to patternTileGeometry(tile, Affine.rotate(.001f), identity),
-                "skew" to patternTileGeometry(tile, Affine.skewX(.3f), identity),
-                "size limit" to patternTileGeometry(Rect(0f, 0f, 16384f, 24f), identity, identity),
-                "subpixel size" to patternTileGeometry(Rect(0f, 0f, .25f, 24f), identity, identity),
+                "half-pixel offset" to
+                    patternTileGeometry(
+                        tileRect = Rect(x = 0f, y = .5f, width = 24f, height = 24f),
+                        transform = identity,
+                        deviceTransform = identity,
+                    ),
+                "fractional size" to
+                    patternTileGeometry(
+                        tileRect = Rect(x = 0f, y = 0f, width = 24f, height = 24.5f),
+                        transform = identity,
+                        deviceTransform = identity,
+                    ),
+                "wide fractional size" to
+                    patternTileGeometry(
+                        tileRect = Rect(x = 0f, y = 0f, width = 2000.5f, height = 24f),
+                        transform = identity,
+                        deviceTransform = identity,
+                    ),
+                "fractional scale" to
+                    patternTileGeometry(
+                        tileRect = tile,
+                        transform = identity,
+                        deviceTransform = Affine.scale(sx = 1.02f, sy = 1.02f),
+                    ),
+                "rotation" to
+                    patternTileGeometry(
+                        tileRect = tile,
+                        transform = Affine.rotate(radians = .5f),
+                        deviceTransform = identity,
+                    ),
+                "slight rotation" to
+                    patternTileGeometry(
+                        tileRect = tile,
+                        transform = Affine.rotate(radians = .001f),
+                        deviceTransform = identity,
+                    ),
+                "skew" to
+                    patternTileGeometry(
+                        tileRect = tile,
+                        transform = Affine.skewX(radians = .3f),
+                        deviceTransform = identity,
+                    ),
+                "size limit" to
+                    patternTileGeometry(
+                        tileRect = Rect(x = 0f, y = 0f, width = 16384f, height = 24f),
+                        transform = identity,
+                        deviceTransform = identity,
+                    ),
+                "subpixel size" to
+                    patternTileGeometry(
+                        tileRect = Rect(x = 0f, y = 0f, width = .25f, height = 24f),
+                        transform = identity,
+                        deviceTransform = identity,
+                    ),
             )
         for (case in cases) {
-            assertFalse(case.value.isOnWholePixels, case.key)
+            assertFalse(actual = case.value.isOnWholePixels, message = case.key)
         }
     }
 }

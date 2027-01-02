@@ -17,7 +17,11 @@ private const val BLEND_MULTIPLY: String = "multiply"
 private const val BLEND_NORMAL: String = "normal"
 
 /** The board with the band gradient painted normally instead of multiplied. */
-internal val REFERENCE_BOARD_NORMAL_BLEND_SVG: String = REFERENCE_BOARD_SVG.replace(BLEND_MULTIPLY, BLEND_NORMAL)
+internal val REFERENCE_BOARD_NORMAL_BLEND_SVG: String =
+    REFERENCE_BOARD_SVG.replace(
+        oldValue = BLEND_MULTIPLY,
+        newValue = BLEND_NORMAL,
+    )
 
 /** Aspect ratio (width over height) of the board's 200 by 100 viewBox. */
 internal const val BOARD_ASPECT_RATIO: Float = 2f
@@ -38,18 +42,42 @@ internal data class BoardTile(
     internal fun geometryAt(
         dx: Float,
         dy: Float,
-    ): SlotGeometry = SlotGeometry(Rect(box.x + dx, box.y + dy, box.width, box.height))
+    ): SlotGeometry = SlotGeometry(box = Rect(x = box.x + dx, y = box.y + dy, width = box.width, height = box.height))
 }
 
 /** The six tiles of [REFERENCE_BOARD_SVG]; the colours repeat the template fills. */
 internal val BOARD_TILES: ImmutableList<BoardTile> =
     persistentListOf(
-        BoardTile("tile1", Rect(8f, 8f, 40f, 36f), Color(0xFF6C9AC4)),
-        BoardTile("tile2", Rect(52f, 8f, 30f, 36f), Color(0xFF8FBF8F)),
-        BoardTile("tile3", Rect(84f, 20f, 32f, 40f), Color(0xFFE0A458)),
-        BoardTile("tile4", Rect(8f, 52f, 40f, 40f), Color(0xFFC47A8A)),
-        BoardTile("tile5", Rect(120f, 8f, 34f, 36f), Color(0xFF9A8CC4)),
-        BoardTile("tile6", Rect(158f, 8f, 34f, 40f), Color(0xFF5FB3B3)),
+        BoardTile(
+            id = "tile1",
+            box = Rect(x = 8f, y = 8f, width = 40f, height = 36f),
+            color = Color(color = 0xFF6C9AC4),
+        ),
+        BoardTile(
+            id = "tile2",
+            box = Rect(x = 52f, y = 8f, width = 30f, height = 36f),
+            color = Color(color = 0xFF8FBF8F),
+        ),
+        BoardTile(
+            id = "tile3",
+            box = Rect(x = 84f, y = 20f, width = 32f, height = 40f),
+            color = Color(color = 0xFFE0A458),
+        ),
+        BoardTile(
+            id = "tile4",
+            box = Rect(x = 8f, y = 52f, width = 40f, height = 40f),
+            color = Color(color = 0xFFC47A8A),
+        ),
+        BoardTile(
+            id = "tile5",
+            box = Rect(x = 120f, y = 8f, width = 34f, height = 36f),
+            color = Color(color = 0xFF9A8CC4),
+        ),
+        BoardTile(
+            id = "tile6",
+            box = Rect(x = 158f, y = 8f, width = 34f, height = 40f),
+            color = Color(color = 0xFF5FB3B3),
+        ),
     )
 
 /** Slot content standing in for a tile: a flat [color] fill, with [label] centred when given. */
@@ -59,9 +87,9 @@ internal fun TileFill(
     modifier: Modifier = Modifier,
     label: String? = null,
 ) {
-    Box(modifier.fillMaxSize().background(color), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.fillMaxSize().background(color = color), contentAlignment = Alignment.Center) {
         if (label != null) {
-            Text(label, color = Color.White)
+            Text(text = label, color = Color.White)
         }
     }
 }

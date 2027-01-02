@@ -25,41 +25,46 @@ private fun assertWellFormed(svg: String) {
     factory.newDocumentBuilder().parse(InputSource(StringReader(svg)))
 }
 
-private fun rectDoc(): SvgDocument = runBlocking { VektorParser.parse("""<svg><rect id="r" width="1" height="1"/></svg>""").doc }
+private fun rectDoc(): SvgDocument =
+    runBlocking {
+        VektorParser.parse(xml = """<svg><rect id="r" width="1" height="1"/></svg>""").doc
+    }
 
-private fun writeChecked(doc: SvgDocument): SvgWriteResult = writeSvg(doc).also { assertWellFormed(it.svg) }
+private fun writeChecked(doc: SvgDocument): SvgWriteResult = writeSvg(doc = doc).also { assertWellFormed(svg = it.svg) }
 
 /** ADR-0027 §2: whatever the edit API puts in the model, the output is strictly well-formed. */
 class SvgWriterWellFormedTest {
     @Test
     fun `non-ASCII data keys are reported and left out`() {
         for (key in listOf("a×b", "a　b", "a→b", "ab")) {
-            val written = writeChecked(rectDoc().set("r", Attributes.data(key), "1"))
-            assertFalse("data-a" in written.svg, written.svg)
-            assertEquals(1, written.issues.size, "$key: ${written.issues}")
+            val written =
+                writeChecked(doc = rectDoc().set(svgId = "r", attr = Attributes.data(name = key), value = "1"))
+            assertFalse(actual = "data-a" in written.svg, message = written.svg)
+            assertEquals(expected = 1, actual = written.issues.size, message = "$key: ${written.issues}")
         }
     }
 
     @Test
     fun `a lone surrogate in a data value is replaced and reported`() {
-        val written = writeChecked(rectDoc().set("r", Attributes.data("q"), "x\uD800y"))
-        assertTrue("x�y" in written.svg, written.svg)
-        assertEquals(1, written.issues.size, written.issues.toString())
+        val written =
+            writeChecked(doc = rectDoc().set(svgId = "r", attr = Attributes.data(name = "q"), value = "x\uD800y"))
+        assertTrue(actual = "x�y" in written.svg, message = written.svg)
+        assertEquals(expected = 1, actual = written.issues.size, message = written.issues.toString())
     }
 
     @Test
     fun `a valid surrogate pair is kept`() {
-        val written = writeChecked(rectDoc().set("r", Attributes.data("q"), "x😀y"))
-        assertTrue("x😀y" in written.svg, written.svg)
-        assertEquals(emptyList(), written.issues)
+        val written = writeChecked(doc = rectDoc().set(svgId = "r", attr = Attributes.data(name = "q"), value = "x😀y"))
+        assertTrue(actual = "x😀y" in written.svg, message = written.svg)
+        assertEquals(expected = emptyList(), actual = written.issues)
     }
 
     @Test
     fun `a lone surrogate in title text is replaced and reported`() {
-        val doc = runBlocking { VektorParser.parse("<svg><title>a\uDC00b</title></svg>").doc }
-        val written = writeChecked(doc)
-        assertTrue("a�b" in written.svg, written.svg)
-        assertEquals(1, written.issues.size, written.issues.toString())
+        val doc = runBlocking { VektorParser.parse(xml = "<svg><title>a\uDC00b</title></svg>").doc }
+        val written = writeChecked(doc = doc)
+        assertTrue(actual = "a�b" in written.svg, message = written.svg)
+        assertEquals(expected = 1, actual = written.issues.size, message = written.issues.toString())
     }
 
     @Test
@@ -68,48 +73,74 @@ class SvgWriterWellFormedTest {
             runBlocking {
                 VektorParser
                     .parse(
-                        """<svg><linearGradient id="NaN"><stop offset="0" stop-color="red"/></linearGradient>""" +
-                            """<rect width="1" height="1" fill="url(#NaN)"/></svg>""",
+                        xml =
+                            """<svg><linearGradient id="NaN"><stop offset="0" stop-color="red"/></linearGradient>""" +
+                                """<rect width="1" height="1" fill="url(#NaN)"/></svg>""",
                     ).doc
             }
-        val written = writeChecked(doc)
-        assertEquals(emptyList(), written.issues)
-        assertEquals(doc.structure(), runBlocking { VektorParser.parse(written.svg).doc }.structure())
+        val written = writeChecked(doc = doc)
+        assertEquals(expected = emptyList(), actual = written.issues)
+        assertEquals(
+            expected = doc.structure(),
+            actual = runBlocking { VektorParser.parse(xml = written.svg).doc }.structure(),
+        )
     }
 
     @Test
     fun `a NaN number is dropped and reported`() {
-        val doc = rectDoc().set("r", Attributes.Style, Style(strokeWidth = Float.NaN))
-        val written = writeChecked(doc)
-        assertFalse("stroke-width" in written.svg, written.svg)
+        val doc = rectDoc().set(svgId = "r", attr = Attributes.Style, value = Style(strokeWidth = Float.NaN))
+        val written = writeChecked(doc = doc)
+        assertFalse(actual = "stroke-width" in written.svg, message = written.svg)
         assertTrue(
-            written.issues
-                .single()
-                .message
-                .contains("'stroke-width'"),
-            written.issues.toString(),
+            actual =
+                written.issues
+                    .single()
+                    .message
+                    .contains(other = "'stroke-width'"),
+            message = written.issues.toString(),
         )
     }
 
     @Test
     fun `a NaN colour channel is dropped and reported`() {
-        for (c in listOf(Color.Resolved(Float.NaN, 0f, 0f, 1f), Color.Resolved(0f, 0f, 0f, Float.NaN))) {
-            val written = writeChecked(rectDoc().set("r", Attributes.Style, Style(fill = Paint.Solid(c))))
-            assertFalse("fill" in written.svg, written.svg)
+        for (c in listOf(
+            Color.Resolved(r = Float.NaN, g = 0f, b = 0f, a = 1f),
+            Color.Resolved(r = 0f, g = 0f, b = 0f, a = Float.NaN),
+        )) {
+            val written =
+                writeChecked(
+                    doc =
+                        rectDoc().set(
+                            svgId = "r",
+                            attr = Attributes.Style,
+                            value = Style(fill = Paint.Solid(color = c)),
+                        ),
+                )
+            assertFalse(actual = "fill" in written.svg, message = written.svg)
             assertTrue(
-                written.issues
-                    .single()
-                    .message
-                    .contains("'fill'"),
-                written.issues.toString(),
+                actual =
+                    written.issues
+                        .single()
+                        .message
+                        .contains(other = "'fill'"),
+                message = written.issues.toString(),
             )
         }
     }
 
     @Test
     fun `an empty data key is reported and left out`() {
-        val written = writeChecked(rectDoc().set("r", Attributes.Data, persistentMapOf("" to "1")))
-        assertFalse("data-" in written.svg, written.svg)
-        assertEquals(1, written.issues.size, written.issues.toString())
+        val written =
+            writeChecked(
+                doc =
+                    rectDoc().set(
+                        svgId = "r",
+                        attr = Attributes.Data,
+                        value =
+                            persistentMapOf("" to "1"),
+                    ),
+            )
+        assertFalse(actual = "data-" in written.svg, message = written.svg)
+        assertEquals(expected = 1, actual = written.issues.size, message = written.issues.toString())
     }
 }

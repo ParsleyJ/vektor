@@ -27,41 +27,41 @@ class UnicodeBidiParseTest {
 
     @Test
     fun `normal maps to NORMAL`() {
-        val result = parseSvgUnicodeBidi("normal")
+        val result = parseSvgUnicodeBidi(raw = "normal")
         assertEquals(
-            UnicodeBidi.NORMAL,
-            result,
-            "\"normal\" must coerce to UnicodeBidi.NORMAL; got $result",
+            expected = UnicodeBidi.NORMAL,
+            actual = result,
+            message = "\"normal\" must coerce to UnicodeBidi.NORMAL; got $result",
         )
     }
 
     @Test
     fun `embed maps to EMBED`() {
-        val result = parseSvgUnicodeBidi("embed")
+        val result = parseSvgUnicodeBidi(raw = "embed")
         assertEquals(
-            UnicodeBidi.EMBED,
-            result,
-            "\"embed\" must coerce to UnicodeBidi.EMBED; got $result",
+            expected = UnicodeBidi.EMBED,
+            actual = result,
+            message = "\"embed\" must coerce to UnicodeBidi.EMBED; got $result",
         )
     }
 
     @Test
     fun `bidi-override maps to BIDI_OVERRIDE`() {
-        val result = parseSvgUnicodeBidi("bidi-override")
+        val result = parseSvgUnicodeBidi(raw = "bidi-override")
         assertEquals(
-            UnicodeBidi.BIDI_OVERRIDE,
-            result,
-            "\"bidi-override\" must coerce to UnicodeBidi.BIDI_OVERRIDE; got $result",
+            expected = UnicodeBidi.BIDI_OVERRIDE,
+            actual = result,
+            message = "\"bidi-override\" must coerce to UnicodeBidi.BIDI_OVERRIDE; got $result",
         )
     }
 
     @Test
     fun `BIDI-OVERRIDE uppercase is case insensitive`() {
-        val result = parseSvgUnicodeBidi("BIDI-OVERRIDE")
+        val result = parseSvgUnicodeBidi(raw = "BIDI-OVERRIDE")
         assertEquals(
-            UnicodeBidi.BIDI_OVERRIDE,
-            result,
-            "\"BIDI-OVERRIDE\" must be treated case-insensitively; got $result",
+            expected = UnicodeBidi.BIDI_OVERRIDE,
+            actual = result,
+            message = "\"BIDI-OVERRIDE\" must be treated case-insensitively; got $result",
         )
     }
 
@@ -71,28 +71,28 @@ class UnicodeBidiParseTest {
 
     @Test
     fun `isolate yields null as it is a deferred keyword`() {
-        val result = parseSvgUnicodeBidi("isolate")
+        val result = parseSvgUnicodeBidi(raw = "isolate")
         assertNull(
-            result,
-            "\"isolate\" is deferred and must return null (treated as unset → NORMAL); got $result",
+            actual = result,
+            message = "\"isolate\" is deferred and must return null (treated as unset → NORMAL); got $result",
         )
     }
 
     @Test
     fun `isolate-override yields null as it is a deferred keyword`() {
-        val result = parseSvgUnicodeBidi("isolate-override")
+        val result = parseSvgUnicodeBidi(raw = "isolate-override")
         assertNull(
-            result,
-            "\"isolate-override\" is deferred and must return null; got $result",
+            actual = result,
+            message = "\"isolate-override\" is deferred and must return null; got $result",
         )
     }
 
     @Test
     fun `plaintext yields null as it is a deferred keyword`() {
-        val result = parseSvgUnicodeBidi("plaintext")
+        val result = parseSvgUnicodeBidi(raw = "plaintext")
         assertNull(
-            result,
-            "\"plaintext\" is deferred and must return null; got $result",
+            actual = result,
+            message = "\"plaintext\" is deferred and must return null; got $result",
         )
     }
 
@@ -102,28 +102,28 @@ class UnicodeBidiParseTest {
 
     @Test
     fun `blank yields null`() {
-        val result = parseSvgUnicodeBidi("")
+        val result = parseSvgUnicodeBidi(raw = "")
         assertNull(
-            result,
-            "blank input must return null (unset handled by cascade initial value); got $result",
+            actual = result,
+            message = "blank input must return null (unset handled by cascade initial value); got $result",
         )
     }
 
     @Test
     fun `inherit yields null`() {
-        val result = parseSvgUnicodeBidi("inherit")
+        val result = parseSvgUnicodeBidi(raw = "inherit")
         assertNull(
-            result,
-            "\"inherit\" must return null (non-inherited; caller unsets the field); got $result",
+            actual = result,
+            message = "\"inherit\" must return null (non-inherited; caller unsets the field); got $result",
         )
     }
 
     @Test
     fun `garbage yields null`() {
-        val result = parseSvgUnicodeBidi("always-ltr")
+        val result = parseSvgUnicodeBidi(raw = "always-ltr")
         assertNull(
-            result,
-            "\"always-ltr\" is not a valid unicode-bidi keyword and must return null; got $result",
+            actual = result,
+            message = "\"always-ltr\" is not a valid unicode-bidi keyword and must return null; got $result",
         )
     }
 
@@ -136,19 +136,20 @@ class UnicodeBidiParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" unicode-bidi="bidi-override">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" unicode-bidi="bidi-override">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertEquals(
-                UnicodeBidi.BIDI_OVERRIDE,
-                style.unicodeBidi,
-                "presentation attribute unicode-bidi=\"bidi-override\" must parse to " +
-                    "UnicodeBidi.BIDI_OVERRIDE; got ${style.unicodeBidi}",
+                expected = UnicodeBidi.BIDI_OVERRIDE,
+                actual = style.unicodeBidi,
+                message =
+                    "presentation attribute unicode-bidi=\"bidi-override\" must parse to " +
+                        "UnicodeBidi.BIDI_OVERRIDE; got ${style.unicodeBidi}",
             )
         }
 }

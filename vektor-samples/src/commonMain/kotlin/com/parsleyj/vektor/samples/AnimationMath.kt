@@ -25,10 +25,10 @@ internal fun lerpColor(
     progress: Float,
 ): Color.Resolved =
     Color.Resolved(
-        r = lerpFloat(from.r, to.r, progress),
-        g = lerpFloat(from.g, to.g, progress),
-        b = lerpFloat(from.b, to.b, progress),
-        a = lerpFloat(from.a, to.a, progress),
+        r = lerpFloat(from = from.r, to = to.r, progress = progress),
+        g = lerpFloat(from = from.g, to = to.g, progress = progress),
+        b = lerpFloat(from = from.b, to = to.b, progress = progress),
+        a = lerpFloat(from = from.a, to = to.a, progress = progress),
     )
 
 /**
@@ -40,24 +40,24 @@ internal fun periodicProgress(
     period: Float,
 ): Float {
     val cycles = phase / period
-    return cycles - floor(cycles)
+    return cycles - floor(x = cycles)
 }
 
 /** Rises from 0 at `progress = 0` to 1 at `0.5` and falls back to 0 at `1`. */
-internal fun triangleWave(progress: Float): Float = 1f - abs(2f * progress - 1f)
+internal fun triangleWave(progress: Float): Float = 1f - abs(x = 2f * progress - 1f)
 
 /** Smooth ease-in-out on `[0, 1]` (half a cosine period); endpoints map to themselves. */
-internal fun easeInOutSine(progress: Float): Float = 0.5f - 0.5f * cos(progress * PI_FLOAT)
+internal fun easeInOutSine(progress: Float): Float = 0.5f - 0.5f * cos(x = progress * PI_FLOAT)
 
 /** Point on a circle of [radius] around [centre] at [angle] radians, measured from +x. */
 internal fun orbitPoint(
     centre: Point,
     radius: Float,
     angle: Float,
-): Point = Point(centre.x + radius * cos(angle), centre.y + radius * sin(angle))
+): Point = Point(x = centre.x + radius * cos(x = angle), y = centre.y + radius * sin(x = angle))
 
 /** Orbit angle in radians after [phase] seconds on an orbit of [periodSeconds]. */
 internal fun orbitAngleRadians(
     phase: Float,
     periodSeconds: Float,
-): Float = periodicProgress(phase, periodSeconds) * TAU
+): Float = periodicProgress(phase = phase, period = periodSeconds) * TAU

@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.writeSvg
@@ -16,17 +16,21 @@ class PatternWithoutContentTest {
     fun `a pattern whose only use names nothing paints nothing`() =
         runTest {
             for (use in listOf("""<use href="#nope"/>""", """<use href="#p"/>""", """<use/>""")) {
-                assertEquals(0f, alphaOf(patternWith(use)), use)
+                assertEquals(expected = 0f, actual = alphaOf(svg = patternWith(child = use)), message = use)
             }
-            assertEquals(1f, alphaOf(patternWith("<!-- nothing -->")), "without child elements")
+            assertEquals(
+                expected = 1f,
+                actual = alphaOf(svg = patternWith(child = "<!-- nothing -->")),
+                message = "without child elements",
+            )
         }
 
     @Test
     fun `a pattern that holds only metadata paints nothing after writing either`() =
         runTest {
-            val svg = patternWith("<metadata>x</metadata>")
-            assertEquals(0f, alphaOf(svg))
-            assertEquals(0f, alphaOf(writeSvg(VektorParser.parse(svg).doc).svg))
+            val svg = patternWith(child = "<metadata>x</metadata>")
+            assertEquals(expected = 0f, actual = alphaOf(svg = svg))
+            assertEquals(expected = 0f, actual = alphaOf(svg = writeSvg(doc = VektorParser.parse(xml = svg).doc).svg))
         }
 
     private fun patternWith(child: String): String =
@@ -41,8 +45,9 @@ class PatternWithoutContentTest {
     private suspend fun alphaOf(svg: String): Float {
         awaitSkiaRuntime()
         return VektorRasterizer
-            .rasterize(VektorParser.parse(svg).doc, PixelSize(10, 10))
-            .bitmap.toRasterPixelMap()[5, 5]
+            .rasterize(document = VektorParser.parse(xml = svg).doc, size = PixelSize(width = 10, height = 10))
+            .bitmap
+            .toRasterPixelMap()[5, 5]
             .alpha
     }
 }

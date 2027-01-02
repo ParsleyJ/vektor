@@ -25,58 +25,70 @@ import kotlin.test.assertNull
 class EnableBackgroundBuildTest {
     @Test
     fun `the g factory folds the enableBackground attribute into the style`() {
-        val node = Build.g(persistentListOf(), enableBackground = EnableBackground.New(null))
-        assertEquals(EnableBackground.New(null), node.style.enableBackground)
+        val node = Build.g(children = persistentListOf(), enableBackground = EnableBackground.New(region = null))
+        assertEquals(expected = EnableBackground.New(region = null), actual = node.style.enableBackground)
     }
 
     @Test
     fun `the attribute parameter wins over the style field`() {
-        val region = Rect(1f, 2f, 3f, 4f)
+        val region = Rect(x = 1f, y = 2f, width = 3f, height = 4f)
         val node =
             Build.g(
-                persistentListOf(),
+                children = persistentListOf(),
                 style = Style(enableBackground = EnableBackground.Accumulate),
-                enableBackground = EnableBackground.New(region),
+                enableBackground = EnableBackground.New(region = region),
             )
-        assertEquals(EnableBackground.New(region), node.style.enableBackground)
+        assertEquals(expected = EnableBackground.New(region = region), actual = node.style.enableBackground)
     }
 
     @Test
     fun `a null attribute parameter keeps the style field`() {
-        val node = Build.g(persistentListOf(), style = Style(enableBackground = EnableBackground.New(null)))
-        assertEquals(EnableBackground.New(null), node.style.enableBackground)
+        val node =
+            Build.g(
+                children = persistentListOf(),
+                style = Style(enableBackground = EnableBackground.New(region = null)),
+            )
+        assertEquals(expected = EnableBackground.New(region = null), actual = node.style.enableBackground)
     }
 
     @Test
     fun `the svg factory takes the attribute`() {
-        val node = Build.svg(viewBox = null, children = persistentListOf(), enableBackground = EnableBackground.New(null))
-        assertEquals(EnableBackground.New(null), node.style.enableBackground)
+        val node =
+            Build.svg(
+                viewBox = null,
+                children = persistentListOf(),
+                enableBackground = EnableBackground.New(region = null),
+            )
+        assertEquals(expected = EnableBackground.New(region = null), actual = node.style.enableBackground)
     }
 
     @Test
     fun `the symbol factory takes the attribute`() {
-        val node = Build.symbol(persistentListOf(), enableBackground = EnableBackground.New(null))
-        assertEquals(EnableBackground.New(null), node.style.enableBackground)
+        val node = Build.symbol(children = persistentListOf(), enableBackground = EnableBackground.New(region = null))
+        assertEquals(expected = EnableBackground.New(region = null), actual = node.style.enableBackground)
     }
 
     @Test
     fun `the DSL block forms take the attribute`() {
         val doc =
             Build.document {
-                svg(viewBox = null, enableBackground = EnableBackground.New(null)) {
-                    g(enableBackground = EnableBackground.New(Rect(1f, 2f, 3f, 4f))) {
+                svg(viewBox = null, enableBackground = EnableBackground.New(region = null)) {
+                    g(enableBackground = EnableBackground.New(region = Rect(x = 1f, y = 2f, width = 3f, height = 4f))) {
                         rect(x = 0f, y = 0f, width = 1f, height = 1f)
                     }
                 }
             }
-        assertEquals(EnableBackground.New(null), doc.root.style.enableBackground)
-        val group = assertIs<SvgG>(doc.root.children.single())
-        assertEquals(EnableBackground.New(Rect(1f, 2f, 3f, 4f)), group.style.enableBackground)
+        assertEquals(expected = EnableBackground.New(region = null), actual = doc.root.style.enableBackground)
+        val group = assertIs<SvgG>(value = doc.root.children.single())
+        assertEquals(
+            expected = EnableBackground.New(region = Rect(x = 1f, y = 2f, width = 3f, height = 4f)),
+            actual = group.style.enableBackground,
+        )
     }
 
     @Test
     fun `a container without the attribute keeps the property unset`() {
-        val node = Build.g(persistentListOf())
-        assertNull(node.style.enableBackground)
+        val node = Build.g(children = persistentListOf())
+        assertNull(actual = node.style.enableBackground)
     }
 }

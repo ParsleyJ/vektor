@@ -1,12 +1,11 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -23,6 +22,7 @@ import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.KeptProjection
 import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
+import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -44,33 +44,73 @@ class DocumentProjectionCachePortTest {
         val fonts = RasterFontResolver { _, _, _ -> null }
 
         runBlocking {
-            rasterizerWith(cache).rasterize(document = doc, size = PixelSize(SIZE.width, SIZE.height), assetResolver = resolver, fontResolver = fonts)
+            rasterizerWith(
+                cache = cache,
+            ).rasterize(
+                document = doc,
+                size = PixelSize(width = SIZE.width, height = SIZE.height),
+                assetResolver = resolver,
+                fontResolver = fonts,
+            )
         }
 
         val expectedKey = DocProjectionKey(document = doc, resolverToken = resolver, viewport = null)
-        assertEquals(listOf(expectedKey), cache.lookups, "one lookup under the document key")
-        assertEquals(listOf<Any?>(fonts), cache.lookupFonts, "the lookup carries the caller's font resolver")
+        assertEquals(
+            expected = listOf(element = expectedKey),
+            actual = cache.lookups,
+            message = "one lookup under the document key",
+        )
+        assertEquals(
+            expected = listOf<Any?>(element = fonts),
+            actual = cache.lookupFonts,
+            message = "the lookup carries the caller's font resolver",
+        )
         val stored = cache.stores.single()
-        assertEquals(expectedKey, stored.key, "the computed tree is stored under the looked-up key")
-        assertSame(doc, stored.key.document, "the key holds the document by reference")
-        assertSame(resolver, stored.key.resolverToken, "the key holds the resolver by reference")
-        assertTrue(stored.projection.tree.isNotEmpty(), "the stored tree is the computed projection")
-        assertFalse(stored.projection.dependsOnFonts, "a document without nested SVG does not depend on fonts")
-        assertSame(fonts, stored.projection.fontResolver, "the store carries the caller's font resolver")
+        assertEquals(
+            expected = expectedKey,
+            actual = stored.key,
+            message = "the computed tree is stored under the looked-up key",
+        )
+        assertSame(expected = doc, actual = stored.key.document, message = "the key holds the document by reference")
+        assertSame(
+            expected = resolver,
+            actual = stored.key.resolverToken,
+            message = "the key holds the resolver by reference",
+        )
+        assertTrue(actual = stored.projection.tree.isNotEmpty(), message = "the stored tree is the computed projection")
+        assertFalse(
+            actual = stored.projection.dependsOnFonts,
+            message = "a document without nested SVG does not depend on fonts",
+        )
+        assertSame(
+            expected = fonts,
+            actual = stored.projection.fontResolver,
+            message = "the store carries the caller's font resolver",
+        )
     }
 
     @Test
     fun `a hit draws the cached tree and stores nothing`() {
-        val cache = RecordingProjectionCache(cached = KeptProjection(emptyList()))
+        val cache = RecordingProjectionCache(cached = KeptProjection(tree = emptyList()))
 
         val result =
             runBlocking {
-                rasterizerWith(cache).rasterize(document = circleDoc(), size = PixelSize(SIZE.width, SIZE.height), background = ArgbColor.WHITE)
+                rasterizerWith(
+                    cache = cache,
+                ).rasterize(
+                    document = circleDoc(),
+                    size = PixelSize(width = SIZE.width, height = SIZE.height),
+                    background = ArgbColor.WHITE,
+                )
             }
 
-        assertEquals(0, cache.stores.size, "a hit never stores")
+        assertEquals(expected = 0, actual = cache.stores.size, message = "a hit never stores")
         val centre = result.bitmap.toRasterPixelMap()[SIZE.width / 2, SIZE.height / 2]
-        assertEquals(Color.White, centre, "the empty cached tree is drawn instead of the document's circle")
+        assertEquals(
+            expected = Color.White,
+            actual = centre,
+            message = "the empty cached tree is drawn instead of the document's circle",
+        )
     }
 }
 
@@ -102,19 +142,24 @@ private class RecordingProjectionCache(
         projection: KeptProjection,
         drawn: SvgDocument,
     ) {
-        stores += StoredProjection(key, projection)
+        stores += StoredProjection(key = key, projection = projection)
     }
 }
 
 /** A default-wired rasterizer whose projection cache is [cache]. */
 private fun rasterizerWith(cache: DocumentProjectionCache): VektorRasterizer =
-    VektorRasterizer(VektorParser.Default, VektorPipeline.Default, ComposeCanvasRenderer(), cache)
+    VektorRasterizer(
+        parser = VektorParser.Default,
+        pipeline = VektorPipeline.Default,
+        treeRenderer = ComposeCanvasRenderer(),
+        projectionCache = cache,
+    )
 
-private val SIZE: IntSize = IntSize(64, 64)
+private val SIZE: IntSize = IntSize(width = 64, height = 64)
 
 private fun circleDoc() =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-            circle(cx = 32f, cy = 32f, r = 16f, style = Style(fill = Paint.Solid(TestColors.GREEN)))
+        svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
+            circle(cx = 32f, cy = 32f, r = 16f, style = Style(fill = Paint.Solid(color = TestColors.GREEN)))
         }
     }

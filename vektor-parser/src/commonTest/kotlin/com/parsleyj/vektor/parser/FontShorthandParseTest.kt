@@ -55,14 +55,19 @@ class FontShorthandParseTest {
                             fontVariant = FontVariant.SMALL_CAPS,
                             fontStretch = FontStretch.Condensed,
                         ),
-                    "condensed 12px bold serif" to plain.copy(fontFamily = "bold serif", fontStretch = FontStretch.Condensed),
+                    "condensed 12px bold serif" to
+                        plain.copy(fontFamily = "bold serif", fontStretch = FontStretch.Condensed),
                     "1.5em x" to plain.copy(fontSize = 30f),
                     "50% x" to plain.copy(fontSize = 10f),
                     "12px x; font-size: 30px" to plain.copy(fontSize = 30f),
                     "12px x; font-weight: 600" to plain.copy(fontWeight = 600),
                 )
             for (entry in expected) {
-                assertEquals(Reading(entry.value, emptyList()), readingOf("font: ${entry.key}"), entry.key)
+                assertEquals(
+                    expected = Reading(style = entry.value, messages = emptyList()),
+                    actual = readingOf(declarations = "font: ${entry.key}"),
+                    message = entry.key,
+                )
             }
         }
 
@@ -84,10 +89,13 @@ class FontShorthandParseTest {
                     "",
                 )
             for (value in unreadable) {
-                val reading = readingOf("font-weight: 200; font: $value")
-                assertEquals(Style(fontWeight = 200), reading.style, value)
-                assertEquals(1, reading.messages.size, "$value: ${reading.messages}")
-                assertTrue(reading.messages.single().startsWith("could not parse font: ${value.trim()};"), reading.messages.single())
+                val reading = readingOf(declarations = "font-weight: 200; font: $value")
+                assertEquals(expected = Style(fontWeight = 200), actual = reading.style, message = value)
+                assertEquals(expected = 1, actual = reading.messages.size, message = "$value: ${reading.messages}")
+                assertTrue(
+                    actual = reading.messages.single().startsWith(prefix = "could not parse font: ${value.trim()};"),
+                    message = reading.messages.single(),
+                )
             }
         }
 
@@ -101,12 +109,12 @@ class FontShorthandParseTest {
                     "20px/-10% serif",
                 )
             for (value in invalidLineHeights) {
-                val reading = readingOf("font-size: 12px; font: $value")
-                assertEquals(Style(fontSize = 12f), reading.style, value)
-                assertEquals(1, reading.messages.size, "$value: ${reading.messages}")
+                val reading = readingOf(declarations = "font-size: 12px; font: $value")
+                assertEquals(expected = Style(fontSize = 12f), actual = reading.style, message = value)
+                assertEquals(expected = 1, actual = reading.messages.size, message = "$value: ${reading.messages}")
                 assertTrue(
-                    reading.messages.single().startsWith("could not parse font: ${value.trim()};"),
-                    reading.messages.single(),
+                    actual = reading.messages.single().startsWith(prefix = "could not parse font: ${value.trim()};"),
+                    message = reading.messages.single(),
                 )
             }
         }
@@ -114,22 +122,28 @@ class FontShorthandParseTest {
     @Test
     fun `inherit unsets every font property`() =
         runTest {
-            assertEquals(Reading(Style(), emptyList()), readingOf("font-weight: 200; font-style: italic; font: inherit"))
+            assertEquals(
+                expected = Reading(style = Style(), messages = emptyList()),
+                actual = readingOf(declarations = "font-weight: 200; font-style: italic; font: inherit"),
+            )
         }
 
     @Test
     fun `an important shorthand wins over a later longhand and the attribute is no property`() =
         runTest {
-            assertEquals(Reading(plain, emptyList()), readingOf("font: 12px x !important; font-size: 30px"))
-            assertEquals(Style(), textOf("""<text font="12px x">a</text>""").style)
+            assertEquals(
+                expected = Reading(style = plain, messages = emptyList()),
+                actual = readingOf(declarations = "font: 12px x !important; font-size: 30px"),
+            )
+            assertEquals(expected = Style(), actual = textOf(text = """<text font="12px x">a</text>""").style)
         }
 
     @Test
     fun `a rule with the shorthand sets the size that em is measured with`() =
         runTest {
-            val text = textOf("""<text class="a" letter-spacing="2em">a</text>""", rules = ".a { font: 30px x }")
-            assertEquals(30f, text.style.fontSize)
-            assertEquals(60f, text.style.letterSpacing)
+            val text = textOf(text = """<text class="a" letter-spacing="2em">a</text>""", rules = ".a { font: 30px x }")
+            assertEquals(expected = 30f, actual = text.style.fontSize)
+            assertEquals(expected = 60f, actual = text.style.letterSpacing)
         }
 
     private data class Reading(
@@ -138,13 +152,15 @@ class FontShorthandParseTest {
     )
 
     private suspend fun readingOf(declarations: String): Reading {
-        val result = VektorParser.parse(svg("""<text style="$declarations">a</text>"""))
+        val result = VektorParser.parse(xml = svg(content = """<text style="$declarations">a</text>"""))
         return Reading(
-            assertIs<SvgText>(
-                result.doc.root.children
-                    .last(),
-            ).style,
-            result.issues.map { it.message },
+            style =
+                assertIs<SvgText>(
+                    value =
+                        result.doc.root.children
+                            .last(),
+                ).style,
+            messages = result.issues.map { it.message },
         )
     }
 
@@ -153,11 +169,13 @@ class FontShorthandParseTest {
         rules: String = "",
     ): SvgText =
         assertIs<SvgText>(
-            VektorParser
-                .parse(svg("<style>$rules</style>$text"))
-                .doc.root.children
-                .last(),
+            value =
+                VektorParser
+                    .parse(xml = svg(content = "<style>$rules</style>$text"))
+                    .doc.root.children
+                    .last(),
         )
 
-    private fun svg(content: String): String = """<svg xmlns="http://www.w3.org/2000/svg" font-size="20">$content</svg>"""
+    private fun svg(content: String): String =
+        """<svg xmlns="http://www.w3.org/2000/svg" font-size="20">$content</svg>"""
 }

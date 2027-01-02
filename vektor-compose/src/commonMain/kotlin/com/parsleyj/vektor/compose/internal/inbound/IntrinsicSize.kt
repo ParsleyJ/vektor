@@ -8,4 +8,5 @@ import com.parsleyj.vektor.core.geometry.Rect
  * width × height, or [Size.Unspecified] when [viewBox] is `null` (signals
  * Compose to size the painter entirely from layout constraints).
  */
-internal fun intrinsicSizeOf(viewBox: Rect?): Size = viewBox?.let { Size(it.width, it.height) } ?: Size.Unspecified
+internal fun intrinsicSizeOf(viewBox: Rect?): Size =
+    viewBox?.let { Size(width = it.width, height = it.height) } ?: Size.Unspecified

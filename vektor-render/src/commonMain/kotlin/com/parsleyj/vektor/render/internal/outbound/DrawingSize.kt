@@ -27,7 +27,7 @@ internal fun drawingSizeInBytes(
     var drawnNodes = 0L
     projection.tree.forEachDrawnNode { drawnNodes++ }
     val issueBytes = projection.issues.sumOf { it.sizeInBytes() }
-    return drawn.root.sizeInBytes(::pictureBytes) + drawnNodes * BYTES_PER_DRAWN_NODE + issueBytes
+    return drawn.root.sizeInBytes(pictureBytes = ::pictureBytes) + drawnNodes * BYTES_PER_DRAWN_NODE + issueBytes
 }
 
 /** The bytes of a decoded picture, which has fewer pixels than it declares when it was reduced. */

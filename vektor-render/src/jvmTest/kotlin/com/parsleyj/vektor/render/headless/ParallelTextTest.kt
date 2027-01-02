@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.render.drawTree
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -14,6 +13,7 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.render.drawTree
 import com.parsleyj.vektor.render.headless.RenderTestSupport.rasterizeToPixels
 import com.parsleyj.vektor.render.suite.resvgRasterFontResolver
 import kotlinx.coroutines.runBlocking
@@ -39,7 +39,7 @@ private const val TURNS = 500
 private const val STYLES_PER_DOCUMENT = 10
 private const val PROGRAM_TIMEOUT_SECONDS = 120L
 private const val OVERLAP_WAIT_SECONDS = 1L
-private val CANVAS: IntSize = IntSize(100, 50)
+private val CANVAS: IntSize = IntSize(width = 100, height = 50)
 private val COLOURS: List<String> = listOf("f00", "0f0", "00f", "fc0", "0ff", "f0f", "000", "888")
 private val FAMILIES: List<String> = listOf("Noto Sans", "Noto Serif", "Noto Mono", "Yellowtail")
 
@@ -54,17 +54,17 @@ private const val NO_FAMILY = "Unknown"
 internal class ParallelTextTest {
     @Test
     fun `texts differing only in colour draw in parallel as they do alone`() {
-        assertProgramSucceeds(COLOURS_ONLY)
+        assertProgramSucceeds(texts = COLOURS_ONLY)
     }
 
     @Test
     fun `texts in application fonts draw in parallel as they do alone`() {
-        assertProgramSucceeds(APPLICATION_FONTS)
+        assertProgramSucceeds(texts = APPLICATION_FONTS)
     }
 
     @Test
     fun `texts in many styles draw in parallel as they do alone`() {
-        assertProgramSucceeds(MANY_STYLES)
+        assertProgramSucceeds(texts = MANY_STYLES)
     }
 
     /**
@@ -85,19 +85,24 @@ internal class ParallelTextTest {
                 inside.decrementAndGet()
                 null
             }
-        val tree = runBlocking { VektorPipeline.renderTree(document(text())) }
-        inParallel(workers = 2) { drawTree(tree, resolver) }
-        assertEquals(1, mostInside.get())
+        val tree = runBlocking { VektorPipeline.renderTree(document = document(texts = text())) }
+        inParallel(workers = 2) { drawTree(tree = tree, resolver = resolver) }
+        assertEquals(expected = 1, actual = mostInside.get())
     }
 
     private fun drawTree(
         tree: List<Renderable>,
         resolver: FontResolver,
     ) {
-        val canvas = Canvas(ImageBitmap(CANVAS.width, CANVAS.height))
-        val size = Size(CANVAS.width.toFloat(), CANVAS.height.toFloat())
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, size) {
-            drawTree(this, tree, fontResolver = resolver)
+        val canvas = Canvas(image = ImageBitmap(width = CANVAS.width, height = CANVAS.height))
+        val size = Size(width = CANVAS.width.toFloat(), height = CANVAS.height.toFloat())
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = canvas,
+            size = size,
+        ) {
+            drawTree(scope = this, tree = tree, fontResolver = resolver)
         }
     }
 
@@ -125,8 +130,8 @@ internal class ParallelTextTest {
             if (!hasFinished) {
                 process.destroyForcibly().waitFor()
             }
-            assertTrue(hasFinished, "still drawing after $PROGRAM_TIMEOUT_SECONDS s")
-            assertEquals(0, process.exitValue(), output.readText())
+            assertTrue(actual = hasFinished, message = "still drawing after $PROGRAM_TIMEOUT_SECONDS s")
+            assertEquals(expected = 0, actual = process.exitValue(), message = output.readText())
         } finally {
             directory.toFile().deleteRecursively()
         }
@@ -145,46 +150,62 @@ private class Drawing(
  * so it also covers the first use of every font and style.
  */
 internal fun main(args: Array<String>) {
-    val documents = documentsFor(args.single())
+    val documents = documentsFor(texts = args.single())
     val drawings =
-        inParallel(WORKERS) { worker ->
-            List(TURNS) { turn ->
+        inParallel(workers = WORKERS) { worker ->
+            List(size = TURNS) { turn ->
                 val index = (worker + turn) % documents.size
-                Drawing(index, pixels(documents[index]))
+                Drawing(document = index, pixels = pixels(document = documents[index]))
             }
         }.flatten()
-    val expected = documents.map { pixels(it) }
-    val differing = drawings.count { !it.pixels.contentEquals(expected[it.document]) }
-    println("$differing of ${drawings.size} parallel drawings differ from the drawing made alone")
+    val expected = documents.map { pixels(document = it) }
+    val differing = drawings.count { !it.pixels.contentEquals(other = expected[it.document]) }
+    println(message = "$differing of ${drawings.size} parallel drawings differ from the drawing made alone")
     exitProcess(
-        if (differing == 0) {
-            0
-        } else {
-            1
-        },
+        status =
+            if (differing == 0) {
+                0
+            } else {
+                1
+            },
     )
 }
 
 private fun documentsFor(texts: String): List<SvgDocument> =
     when (texts) {
         COLOURS_ONLY -> {
-            COLOURS.map { document(text(colour = it)) }
+            COLOURS.map { document(texts = text(colour = it)) }
         }
 
         APPLICATION_FONTS -> {
-            COLOURS.mapIndexed { index, colour -> document(text(colour, FAMILIES[index % FAMILIES.size])) }
+            COLOURS.mapIndexed { index, colour ->
+                document(
+                    texts =
+                        text(
+                            colour = colour,
+                            family =
+                                FAMILIES[
+                                    index %
+                                        FAMILIES.size,
+                                ],
+                        ),
+                )
+            }
         }
 
         MANY_STYLES -> {
-            List(TURNS) { index ->
+            List(size = TURNS) { index ->
                 document(
-                    List(STYLES_PER_DOCUMENT) { style -> text(size = 20f + index * 0.05f + style * 0.001f) }.joinToString(""),
+                    texts =
+                        List(
+                            size = STYLES_PER_DOCUMENT,
+                        ) { style -> text(size = 20f + index * 0.05f + style * 0.001f) }.joinToString(separator = ""),
                 )
             }
         }
 
         else -> {
-            error("unknown texts: $texts")
+            error(message = "unknown texts: $texts")
         }
     }
 
@@ -196,11 +217,12 @@ private fun text(
 
 private fun document(texts: String): SvgDocument =
     runBlocking {
-        VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">$texts</svg>""").doc
+        VektorParser.parse(xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">$texts</svg>""").doc
     }
 
 /** The suite's resolver knows [FAMILIES]. */
-private fun pixels(document: SvgDocument): IntArray = rasterizeToPixels(document, CANVAS, fontResolver = resvgRasterFontResolver).buffer
+private fun pixels(document: SvgDocument): IntArray =
+    rasterizeToPixels(doc = document, size = CANVAS, fontResolver = resvgRasterFontResolver).buffer
 
 private fun <T> inParallel(
     workers: Int,
@@ -208,7 +230,7 @@ private fun <T> inParallel(
 ): List<T> {
     val pool: ExecutorService = Executors.newFixedThreadPool(workers)
     try {
-        return pool.invokeAll(List(workers) { worker -> Callable { work(worker) } }).map { it.get() }
+        return pool.invokeAll(List(size = workers) { worker -> Callable { work(worker) } }).map { it.get() }
     } finally {
         pool.shutdownNow()
     }

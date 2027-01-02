@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.SvgIssue
@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 
-private val SIZE = IntSize(40, 40)
+private val SIZE = IntSize(width = 40, height = 40)
 
 /** Kernels that the platform refuses must not stop the drawing. */
 class ConvolutionKernelRenderTest {
@@ -24,22 +24,41 @@ class ConvolutionKernelRenderTest {
     @Test
     fun `a kernel that is too large leaves its input as it is and gives a warning`() =
         runTest {
-            val plain = pixels(document("<feOffset/>"))
+            val plain = pixels(document = document(primitive = "<feOffset/>"))
             val issues = mutableListOf<SvgIssue>()
 
-            assertNotEquals(plain, pixels(document(convolution(order = 16)), issues::add))
-            assertEquals(emptyList(), issues)
-            assertEquals(plain, pixels(document(convolution(order = 17)), issues::add))
-            assertEquals(1, issues.count { "feConvolveMatrix" in it.message }, issues.toString())
+            assertNotEquals(
+                illegal = plain,
+                actual = pixels(document = document(primitive = convolution(order = 16)), onIssue = issues::add),
+            )
+            assertEquals(expected = emptyList(), actual = issues)
+            assertEquals(
+                expected = plain,
+                actual = pixels(document = document(primitive = convolution(order = 17)), onIssue = issues::add),
+            )
+            assertEquals(
+                expected = 1,
+                actual = issues.count { "feConvolveMatrix" in it.message },
+                message = issues.toString(),
+            )
         }
 
     /** The reader marks such a kernel as an error, code need not. */
     @Test
     fun `a wrong kernel made in code hides the element as one from a file does`() =
         runTest {
-            val document = document(convolution(order = 3))
-            val right = assertIs<FilterPrimitive.ConvolveMatrix>(assertIs<SvgFilter>(document.getElementById("f")).primitives.single())
-            val nothing = pixels(document(convolution(order = 3).replace("kernelMatrix", "x")))
+            val document = document(primitive = convolution(order = 3))
+            val right =
+                assertIs<FilterPrimitive.ConvolveMatrix>(
+                    value = assertIs<SvgFilter>(value = document.getElementById(svgId = "f")).primitives.single(),
+                )
+            val nothing =
+                pixels(
+                    document =
+                        document(
+                            primitive = convolution(order = 3).replace(oldValue = "kernelMatrix", newValue = "x"),
+                        ),
+                )
             val wrong =
                 listOf(
                     right.copy(orderX = 4),
@@ -50,18 +69,33 @@ class ConvolutionKernelRenderTest {
                 )
 
             for (primitive in wrong) {
-                assertEquals(nothing, pixels(document.set("f", SvgFilter.Primitives, persistentListOf(primitive))), primitive.toString())
+                assertEquals(
+                    expected = nothing,
+                    actual =
+                        pixels(
+                            document =
+                                document.set(
+                                    svgId = "f",
+                                    attr = SvgFilter.Primitives,
+                                    value = persistentListOf(primitive),
+                                ),
+                        ),
+                    message = primitive.toString(),
+                )
             }
         }
 
     private fun convolution(order: Int): String =
-        """<feConvolveMatrix order="$order" kernelMatrix="${List(order * order) { 1 }.joinToString(" ")}"/>"""
+        """<feConvolveMatrix order="$order" kernelMatrix="${List(
+            size = order * order,
+        ) { 1 }.joinToString(separator = " ")}"/>"""
 
     private suspend fun document(primitive: String): SvgDocument =
         VektorParser
             .parse(
-                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><filter id="f">$primitive</filter>""" +
-                    """<rect x="10" y="10" width="20" height="20" fill="red" filter="url(#f)"/></svg>""",
+                xml =
+                    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><filter id="f">$primitive</filter>""" +
+                        """<rect x="10" y="10" width="20" height="20" fill="red" filter="url(#f)"/></svg>""",
             ).doc
 
     private suspend fun pixels(
@@ -69,8 +103,14 @@ class ConvolutionKernelRenderTest {
         onIssue: (SvgIssue) -> Unit = {},
     ): List<Int> {
         awaitSkiaRuntime()
-        val pixels = IntArray(SIZE.width * SIZE.height)
-        VektorRasterizer.rasterize(document, PixelSize(SIZE.width, SIZE.height), onIssue = onIssue).bitmap.readPixels(pixels)
+        val pixels = IntArray(size = SIZE.width * SIZE.height)
+        VektorRasterizer
+            .rasterize(
+                document = document,
+                size = PixelSize(width = SIZE.width, height = SIZE.height),
+                onIssue = onIssue,
+            ).bitmap
+            .readPixels(buffer = pixels)
         return pixels.toList()
     }
 }

@@ -36,13 +36,13 @@ class DisplayNoneExpandUsesTest {
                 }
             }
         // Expand uses first, then project.
-        val expanded = InliningExpandUses().invoke(doc, NoopIssueSink)
-        val root = assertIs<Container>(pg(expanded, null, NoopIssueSink).single())
+        val expanded = InliningExpandUses().invoke(doc = doc, onIssue = NoopIssueSink)
+        val root = assertIs<Container>(value = pg(doc = expanded, viewport = null, onIssue = NoopIssueSink).single())
         // The defs container and the display:none use clone must both produce nothing.
         // Expect zero rendered children (defs always project to null; use clone pruned).
         assertTrue(
-            root.children.isEmpty(),
-            "display:none <use> must produce no rendered child; got ${root.children.size} children",
+            actual = root.children.isEmpty(),
+            message = "display:none <use> must produce no rendered child; got ${root.children.size} children",
         )
     }
 
@@ -66,14 +66,15 @@ class DisplayNoneExpandUsesTest {
                     use(href = "#dot-inline", style = Style(display = Display.None))
                 }
             }
-        val expanded = InliningExpandUses().invoke(doc, NoopIssueSink)
-        val root = assertIs<Container>(pg(expanded, null, NoopIssueSink).single())
+        val expanded = InliningExpandUses().invoke(doc = doc, onIssue = NoopIssueSink)
+        val root = assertIs<Container>(value = pg(doc = expanded, viewport = null, onIssue = NoopIssueSink).single())
         // display:none on <use> must suppress the clone even when the target
         // carries an explicit display:inline; root must have no rendered children.
         assertTrue(
-            root.children.isEmpty(),
-            "display:none <use> referencing display:inline shape must produce no rendered child; " +
-                "got ${root.children.size} children",
+            actual = root.children.isEmpty(),
+            message =
+                "display:none <use> referencing display:inline shape must produce no rendered child; " +
+                    "got ${root.children.size} children",
         )
     }
 }

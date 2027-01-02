@@ -18,8 +18,8 @@ internal fun reportAndroidDroppedFilterPrimitives(
     tree: List<Renderable>,
     onIssue: (SvgIssue) -> Unit,
 ) {
-    for (name in collectAndroidDroppedFilterPrimitives(tree)) {
-        onIssue(androidDroppedPrimitiveIssue(name))
+    for (name in collectAndroidDroppedFilterPrimitives(tree = tree)) {
+        onIssue(androidDroppedPrimitiveIssue(name = name))
     }
 }
 
@@ -32,8 +32,9 @@ internal fun reportAndroidDroppedFilterPrimitives(
  */
 internal fun androidDroppedPrimitiveIssue(name: String): SvgIssue =
     SvgIssue(
-        Severity.Warning,
-        "filter primitive $name is not supported by the Android effect backend " +
-            "on this device; affected elements render without it",
-        null,
+        severity = Severity.Warning,
+        message =
+            "filter primitive $name is not supported by the Android effect backend " +
+                "on this device; affected elements render without it",
+        source = null,
     )

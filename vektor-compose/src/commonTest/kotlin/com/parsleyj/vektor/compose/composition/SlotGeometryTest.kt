@@ -61,36 +61,50 @@ class SlotGeometryTest {
                 </svg>
                 """
             setContent {
-                Box(Modifier.size(150.dp).onSizeChanged { canvas = it }) {
+                Box(modifier = Modifier.size(size = 150.dp).onSizeChanged { canvas = it }) {
                     Vektor(svg = svg, modifier = Modifier.fillMaxSize(), viewState = viewState) {
-                        Slot(key = "plain", placement = SlotPlacement.Element("plain")) {
-                            Box(Modifier.fillMaxSize().onSizeChanged { plain = it })
+                        Slot(key = "plain", placement = SlotPlacement.Element(id = "plain")) {
+                            Box(modifier = Modifier.fillMaxSize().onSizeChanged { plain = it })
                         }
-                        Slot(key = "scaled", placement = SlotPlacement.Element("scaled")) {
-                            Box(Modifier.fillMaxSize().onSizeChanged { scaledAncestor = it })
+                        Slot(key = "scaled", placement = SlotPlacement.Element(id = "scaled")) {
+                            Box(modifier = Modifier.fillMaxSize().onSizeChanged { scaledAncestor = it })
                         }
                         Slot(
                             key = "own",
-                            placement = SlotPlacement.Element("own"),
-                            geometry = { SlotGeometry(Rect(5f, 60f, 30f, 17f), scaleX = 3f, scaleY = 0.5f) },
+                            placement = SlotPlacement.Element(id = "own"),
+                            geometry = {
+                                SlotGeometry(
+                                    box = Rect(x = 5f, y = 60f, width = 30f, height = 17f),
+                                    scaleX = 3f,
+                                    scaleY = 0.5f,
+                                )
+                            },
                         ) {
-                            Box(Modifier.fillMaxSize().onSizeChanged { ownScale = it })
+                            Box(modifier = Modifier.fillMaxSize().onSizeChanged { ownScale = it })
                         }
                     }
                 }
             }
             for (zoom in listOf(1f, 2.5f)) {
-                viewState.viewTransform = Affine.scale(zoom, zoom)
+                viewState.viewTransform = Affine.scale(sx = zoom, sy = zoom)
                 waitForIdle()
                 val pxPerUnit = canvas.width / 100f * zoom
-                val expected = IntSize((30 * pxPerUnit).roundToInt(), (17 * pxPerUnit).roundToInt())
-                assertEquals(expected, plain, "plain element box in on-screen px at zoom $zoom")
+                val expected = IntSize(width = (30 * pxPerUnit).roundToInt(), height = (17 * pxPerUnit).roundToInt())
                 assertEquals(
-                    IntSize((20 * pxPerUnit).roundToInt(), (14 * pxPerUnit).roundToInt()),
-                    scaledAncestor,
-                    "an ancestor scale(2) doubles the on-screen size at zoom $zoom",
+                    expected = expected,
+                    actual = plain,
+                    message = "plain element box in on-screen px at zoom $zoom",
                 )
-                assertEquals(expected, ownScale, "the slot's own scale is visual and leaves the constraints alone at zoom $zoom")
+                assertEquals(
+                    expected = IntSize(width = (20 * pxPerUnit).roundToInt(), height = (14 * pxPerUnit).roundToInt()),
+                    actual = scaledAncestor,
+                    message = "an ancestor scale(2) doubles the on-screen size at zoom $zoom",
+                )
+                assertEquals(
+                    expected = expected,
+                    actual = ownScale,
+                    message = "the slot's own scale is visual and leaves the constraints alone at zoom $zoom",
+                )
             }
         }
 
@@ -107,27 +121,58 @@ class SlotGeometryTest {
                 """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50">""" +
                     """<g transform="translate(20 8) rotate(30)"><rect id="tile" width="20" height="12" fill="red"/></g></svg>"""
             setContent {
-                WhiteCanvas(svg, viewState) {
-                    Slot("tile", SlotPlacement.Element("tile")) { Fill(SlotBlue) }
+                WhiteCanvas(svg = svg, viewState = viewState) {
+                    Slot(key = "tile", placement = SlotPlacement.Element(id = "tile")) { Fill(color = SlotBlue) }
                 }
             }
             waitForIdle()
-            val transform = viewState.slotTransform("tile").let(::assertNotNull)
-            val fit = viewState.templateToScreen.let(::assertNotNull)
-            val expected = fit * Affine.translate(20f, 8f) * Affine.rotate(30f * PI.toFloat() / 180f)
-            for (corner in listOf(Point(0f, 0f), Point(20f, 0f), Point(20f, 12f), Point(0f, 12f))) {
-                assertClose(expected.apply(corner), transform.apply(corner), HALF_PX, "box corner $corner")
+            val transform = viewState.slotTransform(key = "tile").let(block = ::assertNotNull)
+            val fit = viewState.templateToScreen.let(block = ::assertNotNull)
+            val expected =
+                fit * Affine.translate(tx = 20f, ty = 8f) * Affine.rotate(radians = 30f * PI.toFloat() / 180f)
+            for (corner in listOf(
+                Point(x = 0f, y = 0f),
+                Point(x = 20f, y = 0f),
+                Point(x = 20f, y = 12f),
+                Point(x = 0f, y = 12f),
+            )) {
+                assertClose(
+                    expected = expected.apply(p = corner),
+                    actual = transform.apply(p = corner),
+                    tolerance = HALF_PX,
+                    what = "box corner $corner",
+                )
             }
-            val px = pixels("c")
+            val px = pixels(tag = "c")
             val coverage = px.moments { color -> 1f - color.red }
-            val area = abs(transform.a * transform.d - transform.b * transform.c) * 20f * 12f
-            assertTrue(abs(coverage.area - area) <= area * AREA_TOLERANCE, "covered ${coverage.area} px² vs quad $area px²")
-            assertClose(transform.apply(Point(10f, 6f)), coverage.centroid, HALF_PX, "coverage centroid")
-            val centre = transform.apply(Point(10f, 6f))
-            for (corner in listOf(Point(0f, 0f), Point(20f, 0f), Point(20f, 12f), Point(0f, 12f))) {
-                val screen = transform.apply(corner)
-                assertTrue(px.blueAt(screen.toward(centre, CORNER_PROBE_PX)) > 0.9f, "inside corner $corner")
-                assertTrue(px.blueAt(screen.toward(centre, -CORNER_PROBE_PX)) < 0.1f, "outside corner $corner")
+            val area = abs(x = transform.a * transform.d - transform.b * transform.c) * 20f * 12f
+            assertTrue(
+                actual = abs(x = coverage.area - area) <= area * AREA_TOLERANCE,
+                message = "covered ${coverage.area} px² vs quad $area px²",
+            )
+            assertClose(
+                expected = transform.apply(p = Point(x = 10f, y = 6f)),
+                actual = coverage.centroid,
+                tolerance = HALF_PX,
+                what = "coverage centroid",
+            )
+            val centre = transform.apply(p = Point(x = 10f, y = 6f))
+            for (corner in listOf(
+                Point(x = 0f, y = 0f),
+                Point(x = 20f, y = 0f),
+                Point(x = 20f, y = 12f),
+                Point(x = 0f, y = 12f),
+            )) {
+                val screen = transform.apply(p = corner)
+                assertTrue(
+                    actual = px.blueAt(point = screen.toward(target = centre, distance = CORNER_PROBE_PX)) > 0.9f,
+                    message = "inside corner $corner",
+                )
+                assertTrue(
+                    actual =
+                        px.blueAt(point = screen.toward(target = centre, distance = -CORNER_PROBE_PX)) < 0.1f,
+                    message = "outside corner $corner",
+                )
             }
         }
 
@@ -139,27 +184,51 @@ class SlotGeometryTest {
     fun slot_bounds_and_transform_match_pixels() =
         runComposeUiTest {
             val viewState = VektorViewState()
-            var geometry by mutableStateOf(SlotGeometry(Rect(10f, 20f, 40f, 20f)))
+            var geometry by mutableStateOf(
+                value = SlotGeometry(box = Rect(x = 10f, y = 20f, width = 40f, height = 20f)),
+            )
             setContent {
-                WhiteCanvas(PLAIN, viewState) {
-                    Slot("s", SlotPlacement.Top, geometry = { geometry }) { Fill(SlotBlue) }
+                WhiteCanvas(svg = PLAIN, viewState = viewState) {
+                    Slot(key = "s", placement = SlotPlacement.Top, geometry = { geometry }) { Fill(color = SlotBlue) }
                 }
             }
             waitForIdle()
             val steps =
                 listOf(
-                    Step("move") { geometry = SlotGeometry(Rect(30.3f, 20f, 40f, 20f)) },
-                    Step("rotation") { geometry = SlotGeometry(Rect(30.3f, 20f, 40f, 20f), rotationDegrees = 90f) },
-                    Step("zoom") { viewState.viewTransform = Affine.translate(-10f, -5f) * Affine.scale(1.5f, 1.5f) },
+                    Step(name = "move") {
+                        geometry =
+                            SlotGeometry(box = Rect(x = 30.3f, y = 20f, width = 40f, height = 20f))
+                    },
+                    Step(name = "rotation") {
+                        geometry =
+                            SlotGeometry(
+                                box = Rect(x = 30.3f, y = 20f, width = 40f, height = 20f),
+                                rotationDegrees = 90f,
+                            )
+                    },
+                    Step(name = "zoom") {
+                        viewState.viewTransform =
+                            Affine.translate(tx = -10f, ty = -5f) * Affine.scale(sx = 1.5f, sy = 1.5f)
+                    },
                 )
             for (step in steps) {
                 val name = step.name
                 step.apply()
                 waitForIdle()
-                val bounds = viewState.slotBounds("s").let(::assertNotNull)
-                val measured = pixels("c").blueBounds(bounds)
-                assertClose(Point(bounds.x, bounds.y), Point(measured.x, measured.y), HALF_PX, "$name: top-left")
-                assertClose(Point(bounds.right, bounds.bottom), Point(measured.right, measured.bottom), HALF_PX, "$name: bottom-right")
+                val bounds = viewState.slotBounds(key = "s").let(block = ::assertNotNull)
+                val measured = pixels(tag = "c").blueBounds(near = bounds)
+                assertClose(
+                    expected = Point(x = bounds.x, y = bounds.y),
+                    actual = Point(x = measured.x, y = measured.y),
+                    tolerance = HALF_PX,
+                    what = "$name: top-left",
+                )
+                assertClose(
+                    expected = Point(x = bounds.right, y = bounds.bottom),
+                    actual = Point(x = measured.right, y = measured.bottom),
+                    tolerance = HALF_PX,
+                    what = "$name: bottom-right",
+                )
             }
         }
 
@@ -174,19 +243,30 @@ class SlotGeometryTest {
             val svg =
                 """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">""" +
                     """<rect x="60" y="60" width="10" height="10" fill="#ff0000"/></svg>"""
-            setContent { WhiteCanvas(svg, viewState) }
+            setContent { WhiteCanvas(svg = svg, viewState = viewState) }
             waitForIdle()
-            viewState.viewTransform = Affine.translate(-30f, -20f) * Affine.scale(1.3f, 1.3f)
+            viewState.viewTransform = Affine.translate(tx = -30f, ty = -20f) * Affine.scale(sx = 1.3f, sy = 1.3f)
             waitForIdle()
-            for (screen in listOf(Point(0f, 0f), Point(13.7f, 81.2f), Point(99f, 2.5f))) {
-                val template = viewState.screenToTemplate(screen).let(::assertNotNull)
-                assertClose(screen, viewState.templateToScreen(template).let(::assertNotNull), ROUND_TRIP, "round trip of $screen")
+            for (screen in listOf(Point(x = 0f, y = 0f), Point(x = 13.7f, y = 81.2f), Point(x = 99f, y = 2.5f))) {
+                val template = viewState.screenToTemplate(point = screen).let(block = ::assertNotNull)
+                assertClose(
+                    expected = screen,
+                    actual = viewState.templateToScreen(point = template).let(block = ::assertNotNull),
+                    tolerance = ROUND_TRIP,
+                    what = "round trip of $screen",
+                )
             }
-            val onMark = viewState.templateToScreen(Point(65f, 65f)).let(::assertNotNull)
-            val color = pixels("c")[onMark.x.toInt(), onMark.y.toInt()]
-            assertTrue(channelDelta(color, Color.Red) <= TOLERANCE, "the mark's centre maps onto red, got $color")
-            viewState.viewTransform = Affine.scale(0f, 0f)
-            assertNull(viewState.screenToTemplate(Point(1f, 1f)), "a singular view maps nothing back")
+            val onMark = viewState.templateToScreen(point = Point(x = 65f, y = 65f)).let(block = ::assertNotNull)
+            val color = pixels(tag = "c")[onMark.x.toInt(), onMark.y.toInt()]
+            assertTrue(
+                actual = channelDelta(a = color, b = Color.Red) <= TOLERANCE,
+                message = "the mark's centre maps onto red, got $color",
+            )
+            viewState.viewTransform = Affine.scale(sx = 0f, sy = 0f)
+            assertNull(
+                actual = viewState.screenToTemplate(point = Point(x = 1f, y = 1f)),
+                message = "a singular view maps nothing back",
+            )
         }
 
     /**
@@ -199,40 +279,54 @@ class SlotGeometryTest {
             val viewState = VektorViewState()
             mainClock.autoAdvance = false
             setContent {
-                WhiteCanvas(MARKED, viewState) {
-                    Slot("s", SlotPlacement.Top, geometry = { SlotGeometry(Rect(20f, 35f, 40f, 25f)) }) { Fill(SlotBlue) }
+                WhiteCanvas(svg = MARKED, viewState = viewState) {
+                    Slot(key = "s", placement = SlotPlacement.Top, geometry = {
+                        SlotGeometry(box = Rect(x = 20f, y = 35f, width = 40f, height = 25f))
+                    }) { Fill(color = SlotBlue) }
                 }
             }
             mainClock.advanceTimeByFrame()
-            val pxPerUnit = pixels("c").width / 100f
+            val pxPerUnit = pixels(tag = "c").width / 100f
             val centre = 40f * pxPerUnit
             for (step in 1..ZOOM_STEPS) {
                 val zoom = 1f + step * 0.09f
                 viewState.viewTransform =
-                    Affine.translate(centre + step * 0.7f * pxPerUnit, centre - step * 0.4f * pxPerUnit) *
-                    Affine.scale(zoom, zoom) *
-                    Affine.translate(-centre, -centre)
+                    Affine.translate(tx = centre + step * 0.7f * pxPerUnit, ty = centre - step * 0.4f * pxPerUnit) *
+                    Affine.scale(sx = zoom, sy = zoom) *
+                    Affine.translate(tx = -centre, ty = -centre)
                 mainClock.advanceTimeByFrame()
-                val px = pixels("c")
+                val px = pixels(tag = "c")
                 val markRow =
                     viewState
-                        .templateToScreen(Point(40f, 27.5f))
-                        .let(::assertNotNull)
+                        .templateToScreen(point = Point(x = 40f, y = 27.5f))
+                        .let(block = ::assertNotNull)
                         .y
                         .toInt()
                 val slotRow =
                     viewState
-                        .templateToScreen(Point(40f, 47.5f))
-                        .let(::assertNotNull)
+                        .templateToScreen(point = Point(x = 40f, y = 47.5f))
+                        .let(block = ::assertNotNull)
                         .y
                         .toInt()
-                val mark = px.rowSpan(markRow) { color -> 1f - color.green }
-                val content = px.rowSpan(slotRow) { color -> 1f - color.red }
-                assertTrue(abs(mark.start - content.start) <= HALF_PX, "step $step: left edges ${mark.start} vs ${content.start}")
-                assertTrue(abs(mark.end - content.end) <= HALF_PX, "step $step: right edges ${mark.end} vs ${content.end}")
-                val bounds = viewState.slotBounds("s").let(::assertNotNull)
-                assertTrue(abs(bounds.x - content.start) <= HALF_PX, "step $step: slotBounds left ${bounds.x} vs ${content.start}")
-                assertTrue(abs(bounds.right - content.end) <= HALF_PX, "step $step: slotBounds right ${bounds.right} vs ${content.end}")
+                val mark = px.rowSpan(y = markRow) { color -> 1f - color.green }
+                val content = px.rowSpan(y = slotRow) { color -> 1f - color.red }
+                assertTrue(
+                    actual = abs(x = mark.start - content.start) <= HALF_PX,
+                    message = "step $step: left edges ${mark.start} vs ${content.start}",
+                )
+                assertTrue(
+                    actual = abs(x = mark.end - content.end) <= HALF_PX,
+                    message = "step $step: right edges ${mark.end} vs ${content.end}",
+                )
+                val bounds = viewState.slotBounds(key = "s").let(block = ::assertNotNull)
+                assertTrue(
+                    actual = abs(x = bounds.x - content.start) <= HALF_PX,
+                    message = "step $step: slotBounds left ${bounds.x} vs ${content.start}",
+                )
+                assertTrue(
+                    actual = abs(x = bounds.right - content.end) <= HALF_PX,
+                    message = "step $step: slotBounds right ${bounds.right} vs ${content.end}",
+                )
             }
         }
 
@@ -248,30 +342,38 @@ class SlotGeometryTest {
             val viewState = VektorViewState()
             mainClock.autoAdvance = false
             setContent {
-                WhiteCanvas(PLAIN, viewState) {
+                WhiteCanvas(svg = PLAIN, viewState = viewState) {
                     Slot(
-                        "s",
-                        SlotPlacement.Top,
-                        geometry = { SlotGeometry(Rect(10.25f, 20f, 30f, 30f)) },
+                        key = "s",
+                        placement = SlotPlacement.Top,
+                        geometry = { SlotGeometry(box = Rect(x = 10.25f, y = 20f, width = 30f, height = 30f)) },
                         clipping = SlotClipping.None,
-                    ) { Fill(SlotBlue) }
+                    ) { Fill(color = SlotBlue) }
                 }
             }
             mainClock.advanceTimeByFrame()
-            val edge = viewState.templateToScreen(Point(10.25f, 20f)).let(::assertNotNull)
-            val bounds = viewState.slotBounds("s").let(::assertNotNull)
-            assertClose(edge, Point(bounds.x, bounds.y), EXACT, "slotBounds origin")
+            val edge = viewState.templateToScreen(point = Point(x = 10.25f, y = 20f)).let(block = ::assertNotNull)
+            val bounds = viewState.slotBounds(key = "s").let(block = ::assertNotNull)
+            assertClose(
+                expected = edge,
+                actual = Point(x = bounds.x, y = bounds.y),
+                tolerance = EXACT,
+                what = "slotBounds origin",
+            )
             val row =
                 viewState
-                    .templateToScreen(Point(25f, 35f))
-                    .let(::assertNotNull)
+                    .templateToScreen(point = Point(x = 25f, y = 35f))
+                    .let(block = ::assertNotNull)
                     .y
                     .toInt()
-            val first = pixels("c").rowSpan(row) { color -> 1f - color.red }
-            assertTrue(abs(first.start - edge.x) <= SUBPIXEL, "painted edge ${first.start} vs ${edge.x}")
+            val first = pixels(tag = "c").rowSpan(y = row) { color -> 1f - color.red }
+            assertTrue(
+                actual = abs(x = first.start - edge.x) <= SUBPIXEL,
+                message = "painted edge ${first.start} vs ${edge.x}",
+            )
             mainClock.advanceTimeByFrame()
-            val second = pixels("c").rowSpan(row) { color -> 1f - color.red }
-            assertEquals(first, second, "the edge is unchanged on the next frame")
+            val second = pixels(tag = "c").rowSpan(y = row) { color -> 1f - color.red }
+            assertEquals(expected = first, actual = second, message = "the edge is unchanged on the next frame")
         }
 }
 
@@ -295,7 +397,7 @@ private fun WhiteCanvas(
     viewState: VektorViewState,
     slots: @Composable VektorSlotScope.() -> Unit = {},
 ) {
-    Box(Modifier.size(100.dp).testTag("c").background(Color.White)) {
+    Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "c").background(color = Color.White)) {
         Vektor(svg = svg, modifier = Modifier.fillMaxSize(), viewState = viewState, slots = slots)
     }
 }
@@ -334,7 +436,7 @@ private fun PixelMap.rowSpan(
         weighted += c * (x + 0.5f)
     }
     val centre = weighted / sum
-    return Span(centre - sum / 2f, centre + sum / 2f)
+    return Span(start = centre - sum / 2f, end = centre + sum / 2f)
 }
 
 /** The span of a solid shape crossing column [x]; see [rowSpan]. */
@@ -350,14 +452,20 @@ private fun PixelMap.columnSpan(
         weighted += c * (y + 0.5f)
     }
     val centre = weighted / sum
-    return Span(centre - sum / 2f, centre + sum / 2f)
+    return Span(start = centre - sum / 2f, end = centre + sum / 2f)
 }
 
 /** The measured bounds of an axis-aligned blue rectangle on white, crossed through the centre of [near]. */
 private fun PixelMap.blueBounds(near: Rect): Rect {
-    val horizontal = rowSpan((near.y + near.height / 2f).toInt()) { color -> 1f - color.red }
-    val vertical = columnSpan((near.x + near.width / 2f).toInt()) { color -> 1f - color.red }
-    return Rect(horizontal.start, vertical.start, horizontal.end - horizontal.start, vertical.end - vertical.start)
+    val horizontal = rowSpan(y = (near.y + near.height / 2f).toInt()) { color -> 1f - color.red }
+    val vertical = columnSpan(x = (near.x + near.width / 2f).toInt()) { color -> 1f - color.red }
+    return Rect(
+        x = horizontal.start,
+        y = vertical.start,
+        width = horizontal.end - horizontal.start,
+        height =
+            vertical.end - vertical.start,
+    )
 }
 
 private fun PixelMap.moments(coverage: (Color) -> Float): Moments {
@@ -372,7 +480,7 @@ private fun PixelMap.moments(coverage: (Color) -> Float): Moments {
             sumY += c * (y + 0.5f)
         }
     }
-    return Moments(sum, Point(sumX / sum, sumY / sum))
+    return Moments(area = sum, centroid = Point(x = sumX / sum, y = sumY / sum))
 }
 
 /** Blue coverage on white at screen [point]. */
@@ -385,8 +493,8 @@ private fun Point.toward(
 ): Point {
     val dx = target.x - x
     val dy = target.y - y
-    val length = hypot(dx, dy)
-    return Point(x + dx / length * distance, y + dy / length * distance)
+    val length = hypot(x = dx, y = dy)
+    return Point(x = x + dx / length * distance, y = y + dy / length * distance)
 }
 
 private fun assertClose(
@@ -395,5 +503,8 @@ private fun assertClose(
     tolerance: Float,
     what: String,
 ) {
-    assertTrue(abs(expected.x - actual.x) <= tolerance && abs(expected.y - actual.y) <= tolerance, "$what: expected $expected, got $actual")
+    assertTrue(
+        actual = abs(x = expected.x - actual.x) <= tolerance && abs(x = expected.y - actual.y) <= tolerance,
+        message = "$what: expected $expected, got $actual",
+    )
 }

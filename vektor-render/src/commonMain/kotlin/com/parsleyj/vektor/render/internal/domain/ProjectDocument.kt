@@ -38,14 +38,24 @@ internal class ProjectDocument(
     ): List<Renderable> {
         val issues = store?.loadIssues.orEmpty().toMutableList()
         val tree =
-            projector.project(document, budget) { issue ->
+            projector.project(document = document, budget = budget) { issue ->
                 issues += issue
                 onIssue(issue)
             }
         if (store != null && !budget.hasLeftOut) {
-            store.cache.put(store.key, KeptProjection(tree, issues, store.dependsOnFonts, store.fontResolver), drawn = document)
+            store.cache.put(
+                key = store.key,
+                projection =
+                    KeptProjection(
+                        tree = tree,
+                        issues = issues,
+                        dependsOnFonts = store.dependsOnFonts,
+                        fontResolver = store.fontResolver,
+                    ),
+                drawn = document,
+            )
         }
-        droppedEffects.report(tree, onIssue)
+        droppedEffects.report(tree = tree, onIssue = onIssue)
         return tree
     }
 }

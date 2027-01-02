@@ -17,12 +17,24 @@ import kotlin.test.assertTrue
 class TextPaintRenderTest {
     @Test
     fun `text filled with a paint server is drawn in every layout`() {
-        assertEquals(emptyList(), layoutsThatDiffer("fill=\"$GREEN\"") { "fill=\"url(#$it)\"" })
+        assertEquals(
+            expected = emptyList(),
+            actual =
+                layoutsThatDiffer(colourPaint = "fill=\"$GREEN\"") {
+                    "fill=\"url(#$it)\""
+                },
+        )
     }
 
     @Test
     fun `text outlined with a paint server is drawn in every layout`() {
-        assertEquals(emptyList(), layoutsThatDiffer("$OUTLINE stroke=\"$GREEN\"") { "$OUTLINE stroke=\"url(#$it)\"" })
+        assertEquals(
+            expected = emptyList(),
+            actual =
+                layoutsThatDiffer(colourPaint = "$OUTLINE stroke=\"$GREEN\"") {
+                    "$OUTLINE stroke=\"url(#$it)\""
+                },
+        )
     }
 
     /** Red up to the middle of the text and blue after it, so three red letters come before three blue ones. */
@@ -30,50 +42,79 @@ class TextPaintRenderTest {
     fun `a gradient spans the letters as they are drawn`() {
         val wrong =
             listOf(
-                Halved("<text $FONT x=\"20\" y=\"100\" PAINT>MMM<tspan>MMM</tspan></text>", middle = 20 + 3 * LETTER_WIDTH),
-                Halved("<text $FONT x=\"20\" y=\"100\">MMM<tspan PAINT>MMM</tspan></text>", middle = 20 + 3 * LETTER_WIDTH),
-                Halved("<text $FONT x=\"200\" y=\"100\" PAINT text-anchor=\"middle\">MMMMMM</text>", middle = 200),
-                Halved("<text $FONT x=\"40\" y=\"100\" PAINT textLength=\"300\" lengthAdjust=\"spacingAndGlyphs\">MM</text>", middle = 190),
-                Halved("<text $FONT PAINT><textPath xlink:href=\"#line\">MMMMMM</textPath></text>", middle = 20 + 3 * LETTER_WIDTH),
+                Halved(
+                    layout = "<text $FONT x=\"20\" y=\"100\" PAINT>MMM<tspan>MMM</tspan></text>",
+                    middle =
+                        20 + 3 * LETTER_WIDTH,
+                ),
+                Halved(
+                    layout = "<text $FONT x=\"20\" y=\"100\">MMM<tspan PAINT>MMM</tspan></text>",
+                    middle =
+                        20 + 3 * LETTER_WIDTH,
+                ),
+                Halved(
+                    layout = "<text $FONT x=\"200\" y=\"100\" PAINT text-anchor=\"middle\">MMMMMM</text>",
+                    middle = 200,
+                ),
+                Halved(
+                    layout = "<text $FONT x=\"40\" y=\"100\" PAINT textLength=\"300\" lengthAdjust=\"spacingAndGlyphs\">MM</text>",
+                    middle = 190,
+                ),
+                Halved(
+                    layout = "<text $FONT PAINT><textPath xlink:href=\"#line\">MMMMMM</textPath></text>",
+                    middle =
+                        20 + 3 * LETTER_WIDTH,
+                ),
             ).filter { text ->
-                val drawn = pixelsOf(DEFS + text.layout.replace("PAINT", "fill=\"url(#sides)\""))
-                val blueBefore = drawn.count(0 until text.middle - 2) { it.blue - it.red > LIGHT }
-                val redAfter = drawn.count(text.middle + 2 until drawn.width) { it.red - it.blue > LIGHT }
+                val drawn =
+                    pixelsOf(
+                        content =
+                            DEFS + text.layout.replace(oldValue = "PAINT", newValue = "fill=\"url(#sides)\""),
+                    )
+                val blueBefore = drawn.count(columns = 0 until text.middle - 2) { it.blue - it.red > LIGHT }
+                val redAfter = drawn.count(columns = text.middle + 2 until drawn.width) { it.red - it.blue > LIGHT }
                 val blue = drawn.count { it.blue - it.red > LIGHT }
                 blueBefore != 0 || redAfter != 0 || blue == 0
             }
 
-        assertEquals(emptyList(), wrong.map { it.layout })
+        assertEquals(expected = emptyList(), actual = wrong.map { it.layout })
     }
 
     @Test
     fun `text falls back to the colour after a missing paint server`() {
-        val expected = text("fill=\"#aa0000\" stroke=\"#0000ff\"")
-        val fallback = text("fill=\"url(#missing) #aa0000\" stroke=\"url(#missing) #0000ff\"")
+        val expected = text(attributes = "fill=\"#aa0000\" stroke=\"#0000ff\"")
+        val fallback = text(attributes = "fill=\"url(#missing) #aa0000\" stroke=\"url(#missing) #0000ff\"")
 
-        assertEquals(0, differingPixels(expected, fallback))
+        assertEquals(expected = 0, actual = differingPixels(first = expected, second = fallback))
     }
 
     @Test
     fun `an outline leaves the inside of the letters empty`() {
-        val filled = pixelsOf(text("fill=\"#0000ff\""))
-        val outlined = pixelsOf(text("fill=\"none\" stroke=\"#0000ff\" stroke-width=\"2\""))
+        val filled = pixelsOf(content = text(attributes = "fill=\"#0000ff\""))
+        val outlined = pixelsOf(content = text(attributes = "fill=\"none\" stroke=\"#0000ff\" stroke-width=\"2\""))
 
-        val outside = filled.countWith(outlined) { fill, outline -> fill.red > LIGHT && outline.red < DARK }
-        val inside = filled.countWith(outlined) { fill, outline -> fill.red < DARK && outline.red > LIGHT }
+        val outside = filled.countWith(other = outlined) { fill, outline -> fill.red > LIGHT && outline.red < DARK }
+        val inside = filled.countWith(other = outlined) { fill, outline -> fill.red < DARK && outline.red > LIGHT }
 
-        assertTrue(outside > 0, "the outline does not go around the letters")
-        assertTrue(inside > 0, "the outline covers the whole letters")
+        assertTrue(actual = outside > 0, message = "the outline does not go around the letters")
+        assertTrue(actual = inside > 0, message = "the outline covers the whole letters")
     }
 
     @Test
     fun `the paint order decides whether the outline covers the letters`() {
-        val letters = pixelsOf(text("fill=\"#0000ff\"")).count { it.red < DARK }
-        val outlineLast = pixelsOf(text("fill=\"#0000ff\" $WIDE_OUTLINE")).count { it.red < DARK }
-        val outlineFirst = pixelsOf(text("fill=\"#0000ff\" $WIDE_OUTLINE paint-order=\"stroke\"")).count { it.red < DARK }
+        val letters = pixelsOf(content = text(attributes = "fill=\"#0000ff\"")).count { it.red < DARK }
+        val outlineLast =
+            pixelsOf(
+                content = text(attributes = "fill=\"#0000ff\" $WIDE_OUTLINE"),
+            ).count { it.red < DARK }
+        val outlineFirst =
+            pixelsOf(content = text(attributes = "fill=\"#0000ff\" $WIDE_OUTLINE paint-order=\"stroke\"")).count {
+                it.red <
+                    DARK
+            }
 
-        assertTrue(outlineLast < letters / 2, "$outlineLast of $letters")
-        assertEquals(letters, outlineFirst)
+        assertTrue(actual = outlineLast < letters / 2, message = "$outlineLast of $letters")
+        assertEquals(expected = letters, actual = outlineFirst)
     }
 
     /**
@@ -84,22 +125,33 @@ class TextPaintRenderTest {
     @Test
     fun `underline and overline lie below the letters and a line through them above`() {
         val style = "fill=\"#0000ff\" $DARK_OUTLINE"
-        val letters = text(style, "gÅg")
+        val letters = text(attributes = style, content = "gÅg")
 
         val wrong =
             listOf("underline", "overline", "line-through").filter { name ->
-                val line = text("$style text-decoration=\"$name\"", BLANKS)
+                val line = text(attributes = "$style text-decoration=\"$name\"", content = BLANKS)
                 val order =
                     if (name == "line-through") {
                         letters + line
                     } else {
                         line + letters
                     }
-                differingPixels(order, text("$style text-decoration=\"$name\"", "gÅg")) != 0
+                differingPixels(
+                    first = order,
+                    second = text(attributes = "$style text-decoration=\"$name\"", content = "gÅg"),
+                ) !=
+                    0
             }
 
-        assertEquals(emptyList(), wrong)
-        assertTrue(differingPixels(text(style, "ggg"), text("$style text-decoration=\"underline\"", "ggg")) > 0)
+        assertEquals(expected = emptyList(), actual = wrong)
+        assertTrue(
+            actual =
+                differingPixels(
+                    first = text(attributes = style, content = "ggg"),
+                    second = text(attributes = "$style text-decoration=\"underline\"", content = "ggg"),
+                ) >
+                    0,
+        )
     }
 
     /** @covers SVG11.10.12.02 */
@@ -108,7 +160,16 @@ class TextPaintRenderTest {
         val around = "fill=\"#ff0000\" $DARK_OUTLINE text-decoration=\"underline\""
         val part = "<tspan fill=\"#0000ff\" stroke=\"none\">gÅg</tspan>"
 
-        assertEquals(0, differingPixels(text(around, BLANKS) + text("fill=\"#0000ff\"", "gÅg"), text(around, part)))
+        assertEquals(
+            expected = 0,
+            actual =
+                differingPixels(
+                    first =
+                        text(attributes = around, content = BLANKS) +
+                            text(attributes = "fill=\"#0000ff\"", content = "gÅg"),
+                    second = text(attributes = around, content = part),
+                ),
+        )
     }
 
     @Test
@@ -116,7 +177,14 @@ class TextPaintRenderTest {
         val part = "<tspan fill=\"#0000ff\">gÅg</tspan>"
         val around = "fill=\"#ff0000\" text-decoration=\"underline line-through\""
 
-        assertEquals(0, differingPixels("<g opacity=\"0.7\">${text(around, part)}</g>", text("$around opacity=\"0.7\"", part)))
+        assertEquals(
+            expected = 0,
+            actual =
+                differingPixels(
+                    first = "<g opacity=\"0.7\">${text(attributes = around, content = part)}</g>",
+                    second = text(attributes = "$around opacity=\"0.7\"", content = part),
+                ),
+        )
     }
 
     @Test
@@ -124,7 +192,7 @@ class TextPaintRenderTest {
         val parts = "<text $FONT x=\"20\" y=\"100\" fill=\"none\" $WIDE_OUTLINE>M<tspan stroke=\"none\">M</tspan></text>"
         val one = "<text $FONT x=\"20\" y=\"100\" fill=\"none\" $WIDE_OUTLINE>M</text>"
 
-        assertEquals(0, differingPixels(one, parts))
+        assertEquals(expected = 0, actual = differingPixels(first = one, second = parts))
     }
 
     @Test
@@ -133,10 +201,15 @@ class TextPaintRenderTest {
 
         val different =
             paints.filter { paint ->
-                differingPixels("$DEFS<g opacity=\"0.7\">${text(paint)}</g>", DEFS + text("$paint opacity=\"0.7\"")) != 0
+                differingPixels(
+                    first = "$DEFS<g opacity=\"0.7\">${text(attributes = paint)}</g>",
+                    second =
+                        DEFS + text(attributes = "$paint opacity=\"0.7\""),
+                ) !=
+                    0
             }
 
-        assertEquals(emptyList(), different)
+        assertEquals(expected = emptyList(), actual = different)
     }
 }
 
@@ -153,8 +226,14 @@ private fun layoutsThatDiffer(
 ): List<String> =
     LAYOUTS.flatMap { layout ->
         SERVERS
-            .map { DEFS + layout.replace("PAINT", serverPaint(it)) }
-            .filter { differingPixels(DEFS + layout.replace("PAINT", colourPaint), it) != 0 }
+            .map { DEFS + layout.replace(oldValue = "PAINT", newValue = serverPaint(it)) }
+            .filter {
+                differingPixels(
+                    first = DEFS + layout.replace(oldValue = "PAINT", newValue = colourPaint),
+                    second = it,
+                ) !=
+                    0
+            }
     }
 
 private fun text(

@@ -22,7 +22,13 @@ private val standardValueOperations: Set<String> = setOf("equals", "hashCode", "
 private val standardObjectMethods: Set<String> = setOf("equals", "hashCode", "toString")
 private val binaryArithmetic: Set<String> = setOf("plus", "minus", "times", "div")
 private val nonPlainClassModifiers =
-    listOf(KtTokens.OPEN_KEYWORD, KtTokens.ABSTRACT_KEYWORD, KtTokens.SEALED_KEYWORD, KtTokens.DATA_KEYWORD, KtTokens.INNER_KEYWORD)
+    listOf(
+        KtTokens.OPEN_KEYWORD,
+        KtTokens.ABSTRACT_KEYWORD,
+        KtTokens.SEALED_KEYWORD,
+        KtTokens.DATA_KEYWORD,
+        KtTokens.INNER_KEYWORD,
+    )
 private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.core.projection.internal.domain"
 
 // These interface methods are callable with operator syntax in the published API.
@@ -39,9 +45,10 @@ internal fun customOperators(source: Source): List<Finding> =
         .collectDescendantsOfType<KtNamedFunction> { fn ->
             val customOperator =
                 fn.hasModifier(KtTokens.OPERATOR_KEYWORD) && fn.name !in standardValueOperations &&
-                    !isValueArithmetic(source, fn) && !isPublishedOperator(fn) && !isUseCaseInvoke(fn)
+                    !isValueArithmetic(source = source, fn = fn) && !isPublishedOperator(fn = fn) &&
+                    !isUseCaseInvoke(fn = fn)
             fn.hasModifier(KtTokens.INFIX_KEYWORD) || customOperator
-        }.map { Finding(it.nameIdentifier ?: it, "custom-operation") }
+        }.map { Finding(element = it.nameIdentifier ?: it, reason = "custom-operation") }
 
 private fun isPublishedOperator(fn: KtNamedFunction): Boolean {
     if (!fn.hasModifier(KtTokens.PUBLIC_KEYWORD) || fn.typeParameters.isNotEmpty() ||
@@ -51,11 +58,11 @@ private fun isPublishedOperator(fn: KtNamedFunction): Boolean {
     }
     val name = fn.fqName?.asString() ?: return false
     val parameters =
-        fn.valueParameters.joinToString(",") {
+        fn.valueParameters.joinToString(separator = ",") {
             it.typeReference
                 ?.text
                 .orEmpty()
-                .filterNot(Char::isWhitespace)
+                .filterNot(predicate = Char::isWhitespace)
         }
     val result = fn.typeReference?.text
     return when (fn.receiverTypeReference?.text) {
@@ -90,8 +97,9 @@ private fun isUseCaseInvoke(fn: KtNamedFunction): Boolean {
         return false
     }
     val owner = (fn.parent as? KtClassBody)?.parent as? KtClass ?: return false
-    return !owner.isInterface() && isClosedPlainClass(owner) && isOnlyFunctionMember(owner, fn) && isStateless(owner) &&
-        owner.declarations.filterIsInstance<KtClassOrObject>().all(::isConstantCompanion)
+    return !owner.isInterface() && isClosedPlainClass(owner = owner) && isOnlyFunctionMember(owner = owner, fn = fn) &&
+        isStateless(owner = owner) &&
+        owner.declarations.filterIsInstance<KtClassOrObject>().all(predicate = ::isConstantCompanion)
 }
 
 // Subclasses of an open owner inherit invoke with their own state; a data or inner owner carries
@@ -101,7 +109,10 @@ private fun isClosedPlainClass(owner: KtClass): Boolean = nonPlainClassModifiers
 // A supertype can carry state, so only a bare companion of constants qualifies.
 private fun isConstantCompanion(nested: KtClassOrObject): Boolean =
     nested is KtObjectDeclaration && nested.isCompanion() && nested.superTypeListEntries.isEmpty() &&
-        nested.declarations.all { it is KtProperty && isConstant(it, nested, emptySet()) }
+        nested.declarations.all {
+            it is KtProperty &&
+                isConstant(property = it, companion = nested, visited = emptySet())
+        }
 
 // A `const val`, or a `val` holding a literal or naming a constant of the same companion. Any
 // other reference, such as a top-level `val` or `Registry.cache`, may hold shared state.
@@ -110,7 +121,7 @@ private fun isConstant(
     companion: KtObjectDeclaration,
     visited: Set<KtProperty>,
 ): Boolean {
-    if (!isPlainValue(property) || property in visited) {
+    if (!isPlainValue(property = property) || property in visited) {
         return false
     }
     if (property.hasModifier(KtTokens.CONST_KEYWORD)) {
@@ -129,7 +140,7 @@ private fun isConstant(
             companion.declarations
                 .filterIsInstance<KtProperty>()
                 .filter { it.name == initializer.getReferencedName() }
-                .any { isConstant(it, companion, visited + property) }
+                .any { isConstant(property = it, companion = companion, visited = visited + property) }
         }
 
         else -> {
@@ -139,7 +150,8 @@ private fun isConstant(
 }
 
 private fun isPlainValue(property: KtProperty): Boolean =
-    !property.isVar && !property.hasModifier(KtTokens.LATEINIT_KEYWORD) && property.accessors.isEmpty() && !property.hasDelegate()
+    !property.isVar && !property.hasModifier(KtTokens.LATEINIT_KEYWORD) && property.accessors.isEmpty() &&
+        !property.hasDelegate()
 
 private fun isOnlyFunctionMember(
     owner: KtClass,
@@ -156,7 +168,7 @@ private fun isStateless(owner: KtClass): Boolean {
             ?.valueParameters
             .orEmpty()
             .filter { it.hasValOrVar() }
-    return bodyProperties.all(::isPlainValue) && constructorProperties.none { it.isMutable() }
+    return bodyProperties.all(predicate = ::isPlainValue) && constructorProperties.none { it.isMutable() }
 }
 
 private fun isValueArithmetic(
@@ -167,12 +179,19 @@ private fun isValueArithmetic(
     if ((!owner.isData() && !owner.hasModifier(KtTokens.VALUE_KEYWORD)) || fn.receiverTypeReference != null) {
         return false
     }
-    if (!isSelfType(source, fn.typeReference, owner)) {
+    if (!isSelfType(source = source, type = fn.typeReference, owner = owner)) {
         return false
     }
     return when (fn.name) {
         "unaryMinus" -> fn.valueParameters.isEmpty()
-        in binaryArithmetic -> isSelfType(source, fn.valueParameters.singleOrNull()?.typeReference, owner)
+
+        in binaryArithmetic ->
+            isSelfType(
+                source = source,
+                type = fn.valueParameters.singleOrNull()?.typeReference,
+                owner = owner,
+            )
+
         else -> false
     }
 }
@@ -183,26 +202,30 @@ private fun isSelfType(
     owner: KtClass,
 ): Boolean {
     val userType = type?.typeElement as? KtUserType ?: return false
-    val name = listOfNotNull(userType.qualifier?.text, userType.referencedName).joinToString(".")
+    val name = listOfNotNull(userType.qualifier?.text, userType.referencedName).joinToString(separator = ".")
     val ownerName = owner.fqName?.asString() ?: return false
-    val relativeName = ownerName.removePrefix("${source.psi.packageFqName.asString()}.")
-    return importedName(source, name) in setOf(owner.name, relativeName, ownerName) &&
+    val relativeName = ownerName.removePrefix(prefix = "${source.psi.packageFqName.asString()}.")
+    return importedName(source = source, name = name) in setOf(owner.name, relativeName, ownerName) &&
         userType.typeArguments.map { it.text } == owner.typeParameters.map { it.name }
 }
 
 internal fun memberOrder(source: Source): List<Finding> =
     source.psi.collectDescendantsOfType<KtClassOrObject>().flatMap { owner ->
         val order = MemberOrder()
-        owner.declarations.mapNotNull(order::inspect)
+        owner.declarations.mapNotNull(transform = order::inspect)
     }
 
 private class MemberOrder {
     private var highest: Int = -1
 
     public fun inspect(member: KtDeclaration): Finding? {
-        val rank = memberRank(member) ?: return null
+        val rank = memberRank(member = member) ?: return null
         if (rank < highest) {
-            return Finding((member as? KtNamedDeclaration)?.nameIdentifier ?: member, "misordered-member", memberIdentity(member))
+            return Finding(
+                element = (member as? KtNamedDeclaration)?.nameIdentifier ?: member,
+                reason = "misordered-member",
+                identity = memberIdentity(member = member),
+            )
         }
         highest = rank
         return null
@@ -243,12 +266,17 @@ private fun memberRank(member: KtDeclaration): Int? =
 private fun memberIdentity(member: KtDeclaration): String =
     when (member) {
         is KtNamedDeclaration -> member.name ?: "companion"
-        is KtSecondaryConstructor -> member.valueParameters.joinToString(",") { it.typeReference?.text.orEmpty() }
-        else -> tokens(member)
+
+        is KtSecondaryConstructor ->
+            member.valueParameters.joinToString(
+                separator = ",",
+            ) { it.typeReference?.text.orEmpty() }
+
+        else -> tokens(element = member)
     }
 
-private val factoryName: Regex = Regex("(?:from|parse|of|create|empty|decode)(?:[A-Z_].*)?")
-private val constantName: Regex = Regex("[A-Z][A-Z0-9_]*")
+private val factoryName: Regex = Regex(pattern = "(?:from|parse|of|create|empty|decode)(?:[A-Z_].*)?")
+private val constantName: Regex = Regex(pattern = "[A-Z][A-Z0-9_]*")
 private const val MODEL_PACKAGE = "com.parsleyj.vektor.core.model"
 private const val ATTRIBUTE_TYPE = "$MODEL_PACKAGE.Attribute"
 private const val AFFINE_COMPANION = "com.parsleyj.vektor.core.geometry.Affine.Companion"
@@ -268,27 +296,35 @@ private val existingFactories: Set<String> =
     )
 
 /** Constants that keep the names they had as the entries of an enum. */
-private val existingConstants: Set<String> = setOf("$CSS_POLICY_COMPANION.None:CssPolicy", "$CSS_POLICY_COMPANION.Inline:CssPolicy")
+private val existingConstants: Set<String> =
+    setOf("$CSS_POLICY_COMPANION.None:CssPolicy", "$CSS_POLICY_COMPANION.Inline:CssPolicy")
 
 internal fun companionContents(source: Source): List<Finding> =
     source.psi
         .collectDescendantsOfType<KtObjectDeclaration>()
         .filter { it.isCompanion() }
-        .flatMap { companion -> companion.declarations.filterNot(::isConstantOrFactory) }
-        .map { Finding((it as? KtNamedDeclaration)?.nameIdentifier ?: it, "non-factory-companion-member", memberIdentity(it)) }
+        .flatMap { companion -> companion.declarations.filterNot(predicate = ::isConstantOrFactory) }
+        .map {
+            Finding(
+                element = (it as? KtNamedDeclaration)?.nameIdentifier ?: it,
+                reason = "non-factory-companion-member",
+                identity = memberIdentity(member = it),
+            )
+        }
 
 private fun isConstantOrFactory(member: KtDeclaration): Boolean =
     when (member) {
         is KtProperty -> {
             val constantNameOrType =
-                member.name?.matches(constantName) == true || isAttributeDescriptor(member) ||
+                member.name?.matches(regex = constantName) == true || isAttributeDescriptor(property = member) ||
                     "${member.fqName?.asString()}:${member.typeReference?.text}" in existingConstants
-            val constant = member.hasModifier(KtTokens.CONST_KEYWORD) || (member.initializer != null && constantNameOrType)
+            val constant =
+                member.hasModifier(KtTokens.CONST_KEYWORD) || (member.initializer != null && constantNameOrType)
             !member.isVar && !member.hasDelegate() && member.getter == null && constant
         }
 
         is KtNamedFunction -> {
-            member.name?.matches(factoryName) == true || isExistingFactory(member)
+            member.name?.matches(regex = factoryName) == true || isExistingFactory(function = member)
         }
 
         else -> {
@@ -307,10 +343,10 @@ private fun isAttributeDescriptor(property: KtProperty): Boolean {
     val importedType =
         file.importDirectives.firstOrNull {
             !it.isAllUnder &&
-                (it.aliasName ?: importPath(it).substringAfterLast('.')) == name
+                (it.aliasName ?: importPath(element = it).substringAfterLast(delimiter = '.')) == name
         }
     return if (importedType != null) {
-        importPath(importedType) == ATTRIBUTE_TYPE
+        importPath(element = importedType) == ATTRIBUTE_TYPE
     } else {
         "${file.packageFqName.asString()}.$name" == ATTRIBUTE_TYPE
     }
@@ -323,17 +359,19 @@ private fun isExistingFactory(function: KtNamedFunction): Boolean {
         return false
     }
     val name = function.fqName?.asString() ?: return false
-    val parameters = function.valueParameters.joinToString(",") { it.typeReference?.text.orEmpty() }
-    return function.valueParameters.none { it.isVarArg } && "$name($parameters):${function.typeReference?.text}" in existingFactories
+    val parameters = function.valueParameters.joinToString(separator = ",") { it.typeReference?.text.orEmpty() }
+    return function.valueParameters.none { it.isVarArg } &&
+        "$name($parameters):${function.typeReference?.text}" in existingFactories
 }
 
 internal fun reflectionImports(source: Source): List<Finding> =
     source.psi.importDirectives
         .filter { directive ->
-            val path = importPath(directive)
+            val path = importPath(element = directive)
             val packages = setOf("kotlin.reflect", "java.lang.reflect")
-            packages.any { path == it || path.startsWith("$it.") } && !isJvmParityReflection(source, path)
-        }.map { Finding(it, "reflection-import") }
+            packages.any { path == it || path.startsWith(prefix = "$it.") } &&
+                !isJvmParityReflection(source = source, path = path)
+        }.map { Finding(element = it, reason = "reflection-import") }
 
 private fun isJvmParityReflection(
     source: Source,

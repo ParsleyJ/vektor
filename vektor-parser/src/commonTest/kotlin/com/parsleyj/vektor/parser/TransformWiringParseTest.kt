@@ -31,22 +31,28 @@ class TransformWiringParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>
+                    xml = """<svg>
                         <linearGradient id="g" gradientTransform="translate(10-20)"/>
                         <pattern id="p" patternTransform="matrix(1 0 0 1 .5.5)"/>
                     </svg>""",
                 )
             val children = result.doc.root.children
-            assertEquals(Affine.translate(10f, -20f), assertIs<SvgLinearGradient>(children[0]).gradientTransform)
-            assertEquals(Affine.translate(0.5f, 0.5f), assertIs<SvgPattern>(children[1]).patternTransform)
-            assertTrue(result.issues.isEmpty(), result.issues.toString())
+            assertEquals(
+                expected = Affine.translate(tx = 10f, ty = -20f),
+                actual = assertIs<SvgLinearGradient>(value = children[0]).gradientTransform,
+            )
+            assertEquals(
+                expected = Affine.translate(tx = 0.5f, ty = 0.5f),
+                actual = assertIs<SvgPattern>(value = children[1]).patternTransform,
+            )
+            assertTrue(actual = result.issues.isEmpty(), message = result.issues.toString())
         }
 
     @Test
     fun `missing arguments and junk invalidate the entire transform with one warning`() =
         runTest {
             for (args in listOf("10,", ",10", "10,,20", "10, ,20", "10-20x", "10e+")) {
-                assertRefusedWithOneWarning("scale(2) translate($args)")
+                assertRefusedWithOneWarning(raw = "scale(2) translate($args)")
             }
         }
 
@@ -87,15 +93,15 @@ class TransformWiringParseTest {
                     "translate(10px) rotate(10px)",
                 )
             for (raw in refused) {
-                assertRefusedWithOneWarning(raw)
+                assertRefusedWithOneWarning(raw = raw)
             }
         }
 
     @Test
     fun `transform parses on the root svg`() =
         runTest {
-            val result = VektorParser.parse("""<svg transform="translate(10, 20)"/>""")
-            assertEquals(Affine.translate(10f, 20f), result.doc.root.transform)
+            val result = VektorParser.parse(xml = """<svg transform="translate(10, 20)"/>""")
+            assertEquals(expected = Affine.translate(tx = 10f, ty = 20f), actual = result.doc.root.transform)
         }
 
     @Test
@@ -103,7 +109,7 @@ class TransformWiringParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>
+                    xml = """<svg>
                 <circle r="1" transform="translate(1)"/>
                 <rect width="1" height="1" transform="translate(2)"/>
                 <ellipse rx="1" ry="1" transform="translate(3)"/>
@@ -113,34 +119,55 @@ class TransformWiringParseTest {
             </svg>""",
                 )
             val children = result.doc.root.children
-            assertEquals(Affine.translate(1f, 0f), assertIs<SvgCircle>(children[0]).transform)
-            assertEquals(Affine.translate(2f, 0f), assertIs<SvgRect>(children[1]).transform)
-            assertEquals(Affine.translate(3f, 0f), assertIs<SvgEllipse>(children[2]).transform)
-            assertEquals(Affine.translate(4f, 0f), assertIs<SvgLine>(children[3]).transform)
-            assertEquals(Affine.translate(5f, 0f), assertIs<SvgPolygon>(children[4]).transform)
-            assertEquals(Affine.translate(6f, 0f), assertIs<SvgPolyline>(children[5]).transform)
+            assertEquals(
+                expected = Affine.translate(tx = 1f, ty = 0f),
+                actual = assertIs<SvgCircle>(value = children[0]).transform,
+            )
+            assertEquals(
+                expected = Affine.translate(tx = 2f, ty = 0f),
+                actual = assertIs<SvgRect>(value = children[1]).transform,
+            )
+            assertEquals(
+                expected = Affine.translate(tx = 3f, ty = 0f),
+                actual = assertIs<SvgEllipse>(value = children[2]).transform,
+            )
+            assertEquals(
+                expected = Affine.translate(tx = 4f, ty = 0f),
+                actual = assertIs<SvgLine>(value = children[3]).transform,
+            )
+            assertEquals(
+                expected = Affine.translate(tx = 5f, ty = 0f),
+                actual = assertIs<SvgPolygon>(value = children[4]).transform,
+            )
+            assertEquals(
+                expected = Affine.translate(tx = 6f, ty = 0f),
+                actual = assertIs<SvgPolyline>(value = children[5]).transform,
+            )
         }
 
     @Test
     fun `missing transform defaults to identity`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle r="1"/></svg>""")
-            assertEquals(Affine.identity(), assertIs<SvgCircle>(result.doc.root.children[0]).transform)
+            val result = VektorParser.parse(xml = """<svg><circle r="1"/></svg>""")
+            assertEquals(
+                expected = Affine.identity(),
+                actual = assertIs<SvgCircle>(value = result.doc.root.children[0]).transform,
+            )
         }
 
     @Test
     fun `malformed transform warns and ignores the whole attribute`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle r="1" transform="translate(10) rote(45)"/></svg>""")
-            val circle = assertIs<SvgCircle>(result.doc.root.children[0])
+            val result = VektorParser.parse(xml = """<svg><circle r="1" transform="translate(10) rote(45)"/></svg>""")
+            val circle = assertIs<SvgCircle>(value = result.doc.root.children[0])
             assertEquals(
-                Affine.identity(),
-                circle.transform,
-                "no valid-prefix recovery: the whole attribute must be ignored",
+                expected = Affine.identity(),
+                actual = circle.transform,
+                message = "no valid-prefix recovery: the whole attribute must be ignored",
             )
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning && "transform" in it.message },
-                "expected a transform warning; issues: ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Warning && "transform" in it.message },
+                message = "expected a transform warning; issues: ${result.issues}",
             )
         }
 
@@ -156,11 +183,15 @@ class TransformWiringParseTest {
                     """<style>circle{transform:$raw}</style><circle r="1" transform="scale(2)"/>""",
                 )
             for (shape in shapes) {
-                val result = VektorParser.parse("<svg>$shape</svg>")
+                val result = VektorParser.parse(xml = "<svg>$shape</svg>")
                 val children = result.doc.root.children
-                val circle = assertIs<SvgCircle>(children.last())
-                assertEquals(parseSvgTransform("translate(40,10) rotate(90)"), circle.transform, shape)
-                assertNoRefusedTransform(result)
+                val circle = assertIs<SvgCircle>(value = children.last())
+                assertEquals(
+                    expected = parseSvgTransform(raw = "translate(40,10) rotate(90)"),
+                    actual = circle.transform,
+                    message = shape,
+                )
+                assertNoRefusedTransform(result = result)
             }
         }
 
@@ -170,19 +201,21 @@ class TransformWiringParseTest {
             val inline = """<circle r="1" style="transform: translate(10em)"/>"""
             val rule = """<style>circle{transform: translate(10em)}</style><circle r="1"/>"""
             for (shape in listOf(inline, rule)) {
-                val result = VektorParser.parse("<svg>$shape</svg>")
+                val result = VektorParser.parse(xml = "<svg>$shape</svg>")
                 assertEquals(
-                    Affine.identity(),
-                    assertIs<SvgCircle>(
-                        result.doc.root.children
-                            .last(),
-                    ).transform,
-                    shape,
+                    expected = Affine.identity(),
+                    actual =
+                        assertIs<SvgCircle>(
+                            value =
+                                result.doc.root.children
+                                    .last(),
+                        ).transform,
+                    message = shape,
                 )
                 assertEquals(
-                    listOf("could not parse transform: translate(10em); ignoring the declaration"),
-                    result.issues.map { it.message },
-                    shape,
+                    expected = listOf(element = "could not parse transform: translate(10em); ignoring the declaration"),
+                    actual = result.issues.map { it.message },
+                    message = shape,
                 )
             }
         }
@@ -192,29 +225,36 @@ class TransformWiringParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>
+                    xml = """<svg>
                         <linearGradient id="g" gradientTransform="rotate(90deg)"/>
                         <pattern id="p" patternTransform="translate(10px 20px) skewX(0.125turn)"/>
                     </svg>""",
                 )
             val children = result.doc.root.children
-            assertEquals(parseSvgTransform("rotate(90)"), assertIs<SvgLinearGradient>(children[0]).gradientTransform)
             assertEquals(
-                parseSvgTransform("translate(10 20) skewX(45)"),
-                assertIs<SvgPattern>(children[1]).patternTransform,
+                expected = parseSvgTransform(raw = "rotate(90)"),
+                actual = assertIs<SvgLinearGradient>(value = children[0]).gradientTransform,
             )
-            assertNoRefusedTransform(result)
+            assertEquals(
+                expected = parseSvgTransform(raw = "translate(10 20) skewX(45)"),
+                actual = assertIs<SvgPattern>(value = children[1]).patternTransform,
+            )
+            assertNoRefusedTransform(result = result)
         }
 
     private fun assertNoRefusedTransform(result: ParseResult) {
-        assertTrue(result.issues.none { "could not parse" in it.message }, result.issues.toString())
+        assertTrue(actual = result.issues.none { "could not parse" in it.message }, message = result.issues.toString())
     }
 
     private suspend fun assertRefusedWithOneWarning(raw: String) {
-        val result = VektorParser.parse("""<svg><circle r="1" transform="$raw"/></svg>""")
-        assertEquals(Affine.identity(), assertIs<SvgCircle>(result.doc.root.children[0]).transform, raw)
+        val result = VektorParser.parse(xml = """<svg><circle r="1" transform="$raw"/></svg>""")
+        assertEquals(
+            expected = Affine.identity(),
+            actual = assertIs<SvgCircle>(value = result.doc.root.children[0]).transform,
+            message = raw,
+        )
         val issue = result.issues.single()
-        assertEquals(Severity.Warning, issue.severity)
-        assertEquals("""could not parse transform="$raw"; ignoring the attribute""", issue.message)
+        assertEquals(expected = Severity.Warning, actual = issue.severity)
+        assertEquals(expected = """could not parse transform="$raw"; ignoring the attribute""", actual = issue.message)
     }
 }

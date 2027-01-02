@@ -124,7 +124,8 @@ internal data class Specificity(
     val classes: Int,
     val types: Int,
 ) : Comparable<Specificity> {
-    override fun compareTo(other: Specificity): Int = compareValuesBy(this, other, { it.ids }, { it.classes }, { it.types })
+    override fun compareTo(other: Specificity): Int =
+        compareValuesBy(a = this, b = other, { it.ids }, { it.classes }, { it.types })
 }
 
 /**
@@ -262,11 +263,11 @@ internal fun AttributeSelector.matchesValue(attrValue: String): Boolean =
     when (op) {
         AttrOp.Exists -> true
         AttrOp.Equals -> attrValue == value
-        AttrOp.Includes -> includesWord(attrValue, value)
-        AttrOp.DashMatch -> value != null && (attrValue == value || attrValue.startsWith("$value-"))
-        AttrOp.Prefix -> !value.isNullOrEmpty() && attrValue.startsWith(value)
-        AttrOp.Suffix -> !value.isNullOrEmpty() && attrValue.endsWith(value)
-        AttrOp.Substring -> !value.isNullOrEmpty() && attrValue.contains(value)
+        AttrOp.Includes -> includesWord(attrValue = attrValue, word = value)
+        AttrOp.DashMatch -> value != null && (attrValue == value || attrValue.startsWith(prefix = "$value-"))
+        AttrOp.Prefix -> !value.isNullOrEmpty() && attrValue.startsWith(prefix = value)
+        AttrOp.Suffix -> !value.isNullOrEmpty() && attrValue.endsWith(suffix = value)
+        AttrOp.Substring -> !value.isNullOrEmpty() && attrValue.contains(other = value)
         null -> false
     }
 
@@ -276,5 +277,5 @@ private fun includesWord(
     word: String?,
 ): Boolean =
     !word.isNullOrEmpty() &&
-        word.none(Char::isWhitespace) &&
-        attrValue.split(' ', '\t', '\n', '\r', '\u000C').contains(word)
+        word.none(predicate = Char::isWhitespace) &&
+        attrValue.split(' ', '\t', '\n', '\r', '\u000C').contains(element = word)

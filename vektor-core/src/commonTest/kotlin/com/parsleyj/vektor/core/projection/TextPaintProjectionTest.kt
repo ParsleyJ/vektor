@@ -31,81 +31,94 @@ class TextPaintProjectionTest {
     @Test
     fun `a gradient spans the box of the whole text in every run`() {
         val text =
-            projectText(Style(fontSize = 10f, fill = Paint.Ref("g"))) {
+            projectText(style = Style(fontSize = 10f, fill = Paint.Ref(id = "g"))) {
                 +"ab"
                 tspan(style = Style(fontWeight = 700)) { +"cd" }
             }
 
-        val box = assertNotNull(text.geometryBox)
-        val fills = text.runs.map { assertIs<ResolvedPaint.Linear>(it.style.fill).transform }
+        val box = assertNotNull(actual = text.geometryBox)
+        val fills = text.runs.map { assertIs<ResolvedPaint.Linear>(value = it.style.fill).transform }
 
-        assertEquals(List(2) { Affine(a = box.width, b = 0f, c = 0f, d = box.height, e = box.x, f = box.y) }, fills)
+        assertEquals(
+            expected =
+                List(size = 2) {
+                    Affine(a = box.width, b = 0f, c = 0f, d = box.height, e = box.x, f = box.y)
+                },
+            actual = fills,
+        )
     }
 
     @Test
     fun `the parts of a text inherit its outline`() {
         val outline =
             Style(
-                stroke = Paint.Solid(TestColors.RED),
+                stroke = Paint.Solid(color = TestColors.RED),
                 strokeWidth = 3f,
                 strokeOpacity = 0.5f,
                 strokeDashArray = persistentListOf(1f, 2f),
                 paintOrder = persistentListOf(PaintOrderSlot.STROKE, PaintOrderSlot.FILL, PaintOrderSlot.MARKERS),
             )
         val text =
-            projectText(outline) {
+            projectText(style = outline) {
                 +"a"
                 tspan(style = Style(strokeWidth = 1f)) { +"b" }
                 tspan(style = Style(stroke = Paint.None)) { +"c" }
             }
 
         val strokes = text.runs.map { it.style.stroke }
-        assertEquals(listOf(3f, 1f, null), strokes.map { it?.width })
-        val inherited = assertNotNull(strokes[1])
-        assertEquals<ResolvedPaint>(ResolvedPaint.Solid(TestColors.RED.copy(a = 0.5f)), inherited.paint)
-        assertEquals<List<Float>>(listOf(1f, 2f), inherited.dashArray)
+        assertEquals(expected = listOf(3f, 1f, null), actual = strokes.map { it?.width })
+        val inherited = assertNotNull(actual = strokes[1])
+        assertEquals<ResolvedPaint>(
+            expected = ResolvedPaint.Solid(color = TestColors.RED.copy(a = 0.5f)),
+            actual = inherited.paint,
+        )
+        assertEquals<List<Float>>(expected = listOf(1f, 2f), actual = inherited.dashArray)
         assertEquals(
-            PaintOrderSlot.STROKE,
-            text.runs[1]
-                .style.paintOrder
-                .first(),
+            expected = PaintOrderSlot.STROKE,
+            actual =
+                text.runs[1]
+                    .style.paintOrder
+                    .first(),
         )
     }
 
     /** @covers SVG11.11.2.01 */
     @Test
     fun `a paint server that is not there leaves the colour behind it`() {
-        val fallback = Paint.Ref("missing", Paint.Solid(TestColors.RED))
-        val text = projectText(Style(fill = fallback, stroke = Paint.Ref("missing"))) { +"a" }
+        val fallback = Paint.Ref(id = "missing", fallback = Paint.Solid(color = TestColors.RED))
+        val text = projectText(style = Style(fill = fallback, stroke = Paint.Ref(id = "missing"))) { +"a" }
 
         val style = text.runs.single().style
-        assertEquals<ResolvedPaint>(ResolvedPaint.Solid(TestColors.RED), style.fill)
-        assertNull(style.stroke)
+        assertEquals<ResolvedPaint>(expected = ResolvedPaint.Solid(color = TestColors.RED), actual = style.fill)
+        assertNull(actual = style.stroke)
     }
 
     @Test
     fun `a paint server is read once for all parts that are painted alike`() {
         val messages = mutableListOf<String>()
 
-        projectText(Style(fill = Paint.Ref("missing")), { messages += it.message }) {
+        projectText(style = Style(fill = Paint.Ref(id = "missing")), onIssue = { messages += it.message }) {
             +"a"
-            tspan(style = Style(fill = Paint.Solid(TestColors.RED))) { +"b" }
+            tspan(style = Style(fill = Paint.Solid(color = TestColors.RED))) { +"b" }
             tspan(style = Style(fontWeight = 700, letterSpacing = 2f)) { +"c" }
             +"d"
         }
 
-        assertEquals(1, messages.size, messages.toString())
+        assertEquals(expected = 1, actual = messages.size, message = messages.toString())
     }
 
     @Test
     fun `the outline belongs to the layer box and not to the geometry box`() {
-        val plain = projectText(Style(fontSize = 10f)) { +"abc" }
-        val outlined = projectText(Style(fontSize = 10f, stroke = Paint.Solid(TestColors.RED), strokeWidth = 6f)) { +"abc" }
+        val plain = projectText(style = Style(fontSize = 10f)) { +"abc" }
+        val outlined =
+            projectText(
+                style = Style(fontSize = 10f, stroke = Paint.Solid(color = TestColors.RED), strokeWidth = 6f),
+            ) { +"abc" }
 
-        assertEquals(plain.geometryBox, outlined.geometryBox)
+        assertEquals(expected = plain.geometryBox, actual = outlined.geometryBox)
         // Half the width, as far as the miter limit of 4 lets a corner reach.
-        assertEquals(plain.localBounds.x - 12f, outlined.localBounds.x)
-        assertEquals(plain.localBounds.bottom + 12f, outlined.localBounds.bottom)
+        assertEquals(expected = plain.localBounds.x - 12f, actual = outlined.localBounds.x)
+        assertEquals(expected = plain.localBounds.bottom + 12f, actual = outlined.localBounds.bottom)
     }
 }
 
@@ -119,13 +132,13 @@ private fun projectText(
             svg(viewBox = null) {
                 defs {
                     linearGradient(id = "g") {
-                        stop(0f, TestColors.RED)
-                        stop(1f, TestColors.BLUE)
+                        stop(offset = 0f, color = TestColors.RED)
+                        stop(offset = 1f, color = TestColors.BLUE)
                     }
                 }
                 text(x = 5f, y = 50f, style = style, block = content)
             }
         }
-    val root = VektorPipeline.renderTree(doc, onIssue = onIssue).single()
-    return asTextLike(asContainer(root).children.single())
+    val root = VektorPipeline.renderTree(document = doc, onIssue = onIssue).single()
+    return asTextLike(node = asContainer(node = root).children.single())
 }

@@ -19,7 +19,7 @@ import com.parsleyj.vektor.core.projection.internal.domain.textHits
  */
 public fun List<Renderable>.hitTest(point: Point): NodeId? =
     // ponytail: full traversal per query, no early exit; stop at the first hit if pointer moves get hot.
-    hitTestAll(point).firstOrNull()
+    hitTestAll(point = point).firstOrNull()
 
 /**
  * Every painted leaf under [point], topmost first.
@@ -44,7 +44,7 @@ public fun List<Renderable>.hitTest(point: Point): NodeId? =
  */
 public fun List<Renderable>.hitTestAll(point: Point): List<NodeId> {
     val hits = mutableListOf<NodeId>()
-    collectHits(Affine.identity(), point, hits)
+    collectHits(parentCtm = Affine.identity(), point = point, hits = hits)
     return hits.distinct()
 }
 
@@ -56,35 +56,35 @@ private fun List<Renderable>.collectHits(
     for (node in asReversed()) {
         val abs = parentCtm * node.ctm
         val inverse = abs.inverseOrNull() ?: continue
-        val local = inverse.apply(point)
+        val local = inverse.apply(p = point)
         when (node) {
             is Container -> {
-                if (containerAccepts(node, local)) {
-                    node.children.collectHits(abs, point, hits)
+                if (containerAccepts(node = node, local = local)) {
+                    node.children.collectHits(parentCtm = abs, point = point, hits = hits)
                 }
             }
 
             is PathLike -> {
-                if (pathHits(node, local)) {
-                    hits.add(node.nodeId)
+                if (pathHits(node = node, local = local)) {
+                    hits.add(element = node.nodeId)
                 }
             }
 
             is ImageLike -> {
-                if (imageHits(node, local)) {
-                    hits.add(node.nodeId)
+                if (imageHits(node = node, local = local)) {
+                    hits.add(element = node.nodeId)
                 }
             }
 
             is TextLike -> {
-                if (textHits(node, local)) {
-                    hits.add(node.nodeId)
+                if (textHits(node = node, local = local)) {
+                    hits.add(element = node.nodeId)
                 }
             }
 
             is SlotMarker -> {
-                if (slotHits(node, local)) {
-                    hits.add(node.nodeId)
+                if (slotHits(node = node, local = local)) {
+                    hits.add(element = node.nodeId)
                 }
             }
         }

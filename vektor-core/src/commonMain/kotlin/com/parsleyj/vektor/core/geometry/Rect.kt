@@ -49,11 +49,11 @@ public data class Rect(
             }
 
             else -> {
-                val l = minOf(x, other.x)
-                val t = minOf(y, other.y)
-                val r = maxOf(right, other.right)
-                val b = maxOf(bottom, other.bottom)
-                Rect(l, t, r - l, b - t)
+                val l = minOf(a = x, b = other.x)
+                val t = minOf(a = y, b = other.y)
+                val r = maxOf(a = right, b = other.right)
+                val b = maxOf(a = bottom, b = other.bottom)
+                Rect(x = l, y = t, width = r - l, height = b - t)
             }
         }
 
@@ -62,14 +62,14 @@ public data class Rect(
      * disjoint or touch only at an edge (zero-area overlap).
      */
     public fun intersect(other: Rect): Rect? {
-        val l = maxOf(x, other.x)
-        val t = maxOf(y, other.y)
-        val r = minOf(right, other.right)
-        val b = minOf(bottom, other.bottom)
+        val l = maxOf(a = x, b = other.x)
+        val t = maxOf(a = y, b = other.y)
+        val r = minOf(a = right, b = other.right)
+        val b = minOf(a = bottom, b = other.bottom)
         if (r <= l || b <= t) {
             return null
         }
-        return Rect(l, t, r - l, b - t)
+        return Rect(x = l, y = t, width = r - l, height = b - t)
     }
 
     /**

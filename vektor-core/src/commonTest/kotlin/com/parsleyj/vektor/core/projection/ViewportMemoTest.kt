@@ -28,68 +28,129 @@ class ViewportMemoTest {
     @Test
     fun `walk creates and reuses memo only on lookup`() {
         val gradient = Build.linearGradient(id = "gradient")
-        val doc = svgDocOf(gradient, viewBox = Rect(0f, 0f, 80f, 60f))
-        val walk = WalkState(doc, NoopIssueSink, computeDefsEpochForDoc(doc), ViewportBucket.None)
+        val doc = svgDocOf(gradient, viewBox = Rect(x = 0f, y = 0f, width = 80f, height = 60f))
+        val walk =
+            WalkState(
+                doc = doc,
+                issues = NoopIssueSink,
+                defsEpoch = computeDefsEpochForDoc(doc = doc),
+                viewportBucket = ViewportBucket.None,
+            )
 
-        assertNull(walk.viewportMemo)
-        assertEquals(Size(80f, 60f), walk.around(gradient.nodeId))
-        val memo = assertNotNull(walk.viewportMemo)
-        assertEquals(Size(80f, 60f), walk.around(gradient.nodeId))
-        assertSame(memo, walk.viewportMemo)
+        assertNull(actual = walk.viewportMemo)
+        assertEquals(expected = Size(width = 80f, height = 60f), actual = walk.around(nodeId = gradient.nodeId))
+        val memo = assertNotNull(actual = walk.viewportMemo)
+        assertEquals(expected = Size(width = 80f, height = 60f), actual = walk.around(nodeId = gradient.nodeId))
+        assertSame(expected = memo, actual = walk.viewportMemo)
     }
 
     @Test
     fun `nested viewports and duplicate ids use node identity`() {
         val first = Build.linearGradient(id = "same")
         val second = Build.linearGradient(id = "same")
-        val inner = viewport(Size(30f, 20f))
-        val outer = viewport(Size(80f, 60f))
+        val inner = viewport(size = Size(width = 30f, height = 20f))
+        val outer = viewport(size = Size(width = 80f, height = 60f))
         val doc =
             svgDocOf(
                 Build.viewportG(
-                    persistentListOf(first, Build.viewportG(persistentListOf(second), inner)),
-                    outer,
+                    children =
+                        persistentListOf(
+                            first,
+                            Build.viewportG(children = persistentListOf(second), viewport = inner),
+                        ),
+                    viewport = outer,
                 ),
             )
-        val memo = ViewportMemo(doc)
+        val memo = ViewportMemo(doc = doc)
 
-        assertEquals(first.nodeId, doc.elementsById["same"])
+        assertEquals(expected = first.nodeId, actual = doc.elementsById["same"])
         for (entry in listOf(first to outer.size, second to inner.size)) {
-            assertEquals(entry.second, doc.viewportAround(entry.first.nodeId))
-            assertEquals(doc.viewportAround(entry.first.nodeId), memo.around(entry.first.nodeId))
-            assertEquals(doc.viewportAround(entry.first.nodeId), memo.around(entry.first.nodeId))
+            assertEquals(expected = entry.second, actual = doc.viewportAround(nodeId = entry.first.nodeId))
+            assertEquals(
+                expected = doc.viewportAround(nodeId = entry.first.nodeId),
+                actual = memo.around(nodeId = entry.first.nodeId),
+            )
+            assertEquals(
+                expected = doc.viewportAround(nodeId = entry.first.nodeId),
+                actual = memo.around(nodeId = entry.first.nodeId),
+            )
         }
     }
 
     @Test
     fun `new pass sees a definition moved into another viewport`() {
         val gradient = Build.linearGradient(id = "gradient")
-        val source = Build.viewportG(persistentListOf(gradient), viewport(Size(80f, 60f)))
-        val destination = Build.viewportG(persistentListOf(), viewport(Size(30f, 20f)))
+        val source =
+            Build.viewportG(
+                children = persistentListOf(gradient),
+                viewport = viewport(size = Size(width = 80f, height = 60f)),
+            )
+        val destination =
+            Build.viewportG(
+                children = persistentListOf(),
+                viewport = viewport(size = Size(width = 30f, height = 20f)),
+            )
         val doc = svgDocOf(source, destination)
-        val firstPass = ViewportMemo(doc)
-        assertEquals(Size(80f, 60f), firstPass.around(gradient.nodeId))
+        val firstPass = ViewportMemo(doc = doc)
+        assertEquals(expected = Size(width = 80f, height = 60f), actual = firstPass.around(nodeId = gradient.nodeId))
 
-        val edited = doc.move(gradient.nodeId, destination.nodeId, 0)
-        val secondPass = ViewportMemo(edited)
-        assertEquals(Size(30f, 20f), edited.viewportAround(gradient.nodeId))
-        assertEquals(edited.viewportAround(gradient.nodeId), secondPass.around(gradient.nodeId))
-        assertEquals(edited.viewportAround(gradient.nodeId), secondPass.around(gradient.nodeId))
+        val edited = doc.move(nodeId = gradient.nodeId, parentId = destination.nodeId, index = 0)
+        val secondPass = ViewportMemo(doc = edited)
+        assertEquals(
+            expected = Size(width = 30f, height = 20f),
+            actual = edited.viewportAround(nodeId = gradient.nodeId),
+        )
+        assertEquals(
+            expected = edited.viewportAround(nodeId = gradient.nodeId),
+            actual = secondPass.around(nodeId = gradient.nodeId),
+        )
+        assertEquals(
+            expected = edited.viewportAround(nodeId = gradient.nodeId),
+            actual = secondPass.around(nodeId = gradient.nodeId),
+        )
     }
 
     @Test
     fun `use of a definition under a nested viewport retains the definition viewport`() {
         val gradient = Build.linearGradient(id = "gradient")
-        val shape = Build.rect(0f, 0f, 10f, 10f, style = Style(fill = Paint.Ref("gradient")), id = "shape")
-        val nested = Build.viewportG(persistentListOf(gradient, shape), viewport(Size(80f, 60f)))
-        val doc = svgDocOf(nested, Build.use(href = "shape"), viewBox = Rect(0f, 0f, 200f, 100f))
-        val expanded = InliningExpandUses()(doc) { }
-        val memo = ViewportMemo(expanded)
+        val shape =
+            Build.rect(
+                x = 0f,
+                y = 0f,
+                width = 10f,
+                height = 10f,
+                style = Style(fill = Paint.Ref(id = "gradient")),
+                id = "shape",
+            )
+        val nested =
+            Build.viewportG(
+                children = persistentListOf(gradient, shape),
+                viewport = viewport(size = Size(width = 80f, height = 60f)),
+            )
+        val doc =
+            svgDocOf(nested, Build.use(href = "shape"), viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f))
+        val expanded = InliningExpandUses()(doc = doc) { }
+        val memo = ViewportMemo(doc = expanded)
 
-        assertEquals(Size(80f, 60f), expanded.viewportAround(gradient.nodeId))
-        assertEquals(expanded.viewportAround(gradient.nodeId), memo.around(gradient.nodeId))
-        assertEquals(expanded.viewportAround(gradient.nodeId), memo.around(gradient.nodeId))
+        assertEquals(
+            expected = Size(width = 80f, height = 60f),
+            actual = expanded.viewportAround(nodeId = gradient.nodeId),
+        )
+        assertEquals(
+            expected = expanded.viewportAround(nodeId = gradient.nodeId),
+            actual = memo.around(nodeId = gradient.nodeId),
+        )
+        assertEquals(
+            expected = expanded.viewportAround(nodeId = gradient.nodeId),
+            actual = memo.around(nodeId = gradient.nodeId),
+        )
     }
 }
 
-private fun viewport(size: Size): NestedSvgViewport = NestedSvgViewport(size, null, PreserveAspectRatio.DEFAULT, sizeAuthored = true)
+private fun viewport(size: Size): NestedSvgViewport =
+    NestedSvgViewport(
+        size = size,
+        viewBox = null,
+        preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        sizeAuthored = true,
+    )

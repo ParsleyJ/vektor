@@ -31,7 +31,7 @@ internal class FontSizes(
 /** This length, in user units if it is one of `em` or `ex` of the font size [own][FontSizes.own]; `null` when too large to hold. */
 internal fun Length.measuredWith(sizes: FontSizes): Length? =
     if (unit == LengthUnit.EM || unit == LengthUnit.EX) {
-        toUserUnits { sizes.own }?.let { Length(it, LengthUnit.USER) }
+        toUserUnits { sizes.own }?.let { Length(value = it, unit = LengthUnit.USER) }
     } else {
         this
     }
@@ -57,5 +57,5 @@ internal fun Length.toUserUnits(fontSize: () -> Float): Float? {
             LengthUnit.PERCENT,
             -> fontSize()
         }
-    return finiteOrNull(resolve(LengthContext(viewportRefLength = size, fontSize = size)))
+    return finiteOrNull(value = resolve(ctx = LengthContext(viewportRefLength = size, fontSize = size)))
 }

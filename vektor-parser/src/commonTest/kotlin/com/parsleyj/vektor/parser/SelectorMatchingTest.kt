@@ -15,8 +15,14 @@ class SelectorMatchingTest {
         runTest {
             for (entry in MATCHES) {
                 val drawing = "<svg><style>${entry.key}{fill:red}</style>$TREE</svg>"
-                val filled = listOf("top", "mid", "low", "next").filter { style(drawing, it).fill != null }
-                assertEquals(entry.value, filled.joinToString(" "), entry.key)
+                val filled =
+                    listOf(
+                        "top",
+                        "mid",
+                        "low",
+                        "next",
+                    ).filter { style(drawing = drawing, id = it).fill != null }
+                assertEquals(expected = entry.value, actual = filled.joinToString(separator = " "), message = entry.key)
             }
         }
 
@@ -24,11 +30,22 @@ class SelectorMatchingTest {
     @Test
     fun `a selector with many steps is matched in a deep tree`() =
         runTest {
-            val steps = List(60) { "g" }
-            for (selector in listOf(steps.joinToString(" "), steps.chunked(2).joinToString(" ") { it.joinToString(" > ") })) {
+            val steps = List(size = 60) { "g" }
+            for (selector in listOf(
+                steps.joinToString(
+                    separator = " ",
+                ),
+                steps.chunked(size = 2).joinToString(separator = " ") {
+                    it.joinToString(separator = " > ")
+                },
+            )) {
                 val sheet = "<style>.a $selector rect{fill:red}g $selector rect{stroke:red}</style>"
-                val drawing = "<svg>$sheet${"<g>".repeat(200)}<rect id=\"r\"/>${"</g>".repeat(200)}</svg>"
-                assertEquals(style("""<svg><rect id="r" stroke="red"/></svg>""", "r"), style(drawing, "r"), selector)
+                val drawing = "<svg>$sheet${"<g>".repeat(n = 200)}<rect id=\"r\"/>${"</g>".repeat(n = 200)}</svg>"
+                assertEquals(
+                    expected = style(drawing = """<svg><rect id="r" stroke="red"/></svg>""", id = "r"),
+                    actual = style(drawing = drawing, id = "r"),
+                    message = selector,
+                )
             }
         }
 
@@ -37,8 +54,12 @@ class SelectorMatchingTest {
         runTest {
             for (entry in SIBLING_MATCHES) {
                 val drawing = "<svg><style>${entry.key}{fill:red}</style>$SIBLINGS</svg>"
-                val filled = listOf("one", "two", "three", "four").filter { style(drawing, it).fill != null }
-                assertEquals(entry.value, filled.joinToString(" "), entry.key)
+                val filled =
+                    listOf("one", "two", "three", "four").filter {
+                        style(drawing = drawing, id = it).fill !=
+                            null
+                    }
+                assertEquals(expected = entry.value, actual = filled.joinToString(separator = " "), message = entry.key)
             }
         }
 
@@ -46,12 +67,16 @@ class SelectorMatchingTest {
     fun `a comma or bracket in the quotes of an attribute selector is part of the value`() =
         runTest {
             for (value in listOf("a,b", "a]b", "a, .c", "[a] > b")) {
-                val red = style("""<svg><rect id="r" fill="red"/></svg>""", "r")
+                val red = style(drawing = """<svg><rect id="r" fill="red"/></svg>""", id = "r")
                 for (selector in listOf("""rect[data-x="$value"]""", """circle, [data-x='$value'], g""")) {
                     assertEquals(
-                        red,
-                        style("""<svg><style>$selector{fill:red}</style><rect id="r" data-x="$value"/></svg>""", "r"),
-                        selector,
+                        expected = red,
+                        actual =
+                            style(
+                                drawing = """<svg><style>$selector{fill:red}</style><rect id="r" data-x="$value"/></svg>""",
+                                id = "r",
+                            ),
+                        message = selector,
                     )
                 }
             }
@@ -60,7 +85,7 @@ class SelectorMatchingTest {
     private suspend fun style(
         drawing: String,
         id: String,
-    ): Style = assertIs<SvgRect>(VektorParser.parse(drawing).doc.getElementById(id)).style
+    ): Style = assertIs<SvgRect>(value = VektorParser.parse(xml = drawing).doc.getElementById(svgId = id)).style
 }
 
 private const val TREE =

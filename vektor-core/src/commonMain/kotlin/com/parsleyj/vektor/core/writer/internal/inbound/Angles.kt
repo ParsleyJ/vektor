@@ -10,7 +10,12 @@ private const val SEARCH_STEPS = 4
  * the float nearest `rad * 180 / PI` that the parser's `deg / 180 * PI` maps
  * back to exactly [rad], so the round trip is bit-exact when one exists.
  */
-internal fun degrees(rad: Float): Float = nearestThat(rad / PI.toFloat() * HALF_TURN_DEG) { it / HALF_TURN_DEG * PI.toFloat() == rad }
+internal fun degrees(rad: Float): Float =
+    nearestThat(guess = rad / PI.toFloat() * HALF_TURN_DEG) {
+        it / HALF_TURN_DEG *
+            PI.toFloat() ==
+            rad
+    }
 
 /** The float nearest [guess], a few steps away at most, that [readsBack]; [guess] itself when there is none. */
 internal fun nearestThat(
@@ -19,15 +24,15 @@ internal fun nearestThat(
 ): Float {
     var down = guess
     var up = guess
-    repeat(SEARCH_STEPS) {
+    repeat(times = SEARCH_STEPS) {
         if (readsBack(down)) {
             return down
         }
         if (readsBack(up)) {
             return up
         }
-        down = step(down, -1)
-        up = step(up, 1)
+        down = step(f = down, dir = -1)
+        up = step(f = up, dir = 1)
     }
     return guess
 }
@@ -38,10 +43,11 @@ private fun step(
     dir: Int,
 ): Float =
     Float.fromBits(
-        f.toRawBits() +
-            if (f >= 0f) {
-                dir
-            } else {
-                -dir
-            },
+        bits =
+            f.toRawBits() +
+                if (f >= 0f) {
+                    dir
+                } else {
+                    -dir
+                },
     )

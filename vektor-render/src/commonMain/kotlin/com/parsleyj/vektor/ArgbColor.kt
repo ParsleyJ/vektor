@@ -32,12 +32,12 @@ public value class ArgbColor(
     /** Common ARGB colours and factories. */
     public companion object {
         /** Fully transparent black. */
-        public val TRANSPARENT: ArgbColor = ArgbColor(0x00000000)
+        public val TRANSPARENT: ArgbColor = ArgbColor(argb = 0x00000000)
 
         /** Opaque black. */
-        public val BLACK: ArgbColor = ArgbColor(ARGB_BLACK)
+        public val BLACK: ArgbColor = ArgbColor(argb = ARGB_BLACK)
 
         /** Opaque white. */
-        public val WHITE: ArgbColor = ArgbColor(ARGB_WHITE)
+        public val WHITE: ArgbColor = ArgbColor(argb = ARGB_WHITE)
     }
 }

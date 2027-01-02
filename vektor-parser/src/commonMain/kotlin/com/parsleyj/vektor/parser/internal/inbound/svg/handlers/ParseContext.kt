@@ -125,13 +125,16 @@ internal class ParseContext(
     // call sites that omit it compile unchanged. The user-facing system
     // languages against which `systemLanguage` conditionals are matched at
     // prune time.
-    internal val systemLanguages: List<String> = listOf(DEFAULT_SYSTEM_LANGUAGE),
+    internal val systemLanguages: List<String> = listOf(element = DEFAULT_SYSTEM_LANGUAGE),
     // The rules of every style sheet, when an earlier reading of the same file collected them.
     private val allRules: List<CssRule>? = null,
 ) {
-    internal val pull: XmlPull = XmlPull(xml) { message -> recordIssue(Severity.Error, message, source = currentLoc()) }
+    internal val pull: XmlPull =
+        XmlPull(
+            src = xml,
+        ) { message -> recordIssue(severity = Severity.Error, message = message, source = currentLoc()) }
     private val issues: MutableList<SvgIssue> = mutableListOf()
-    private val sourceMap = SourceMap(xml)
+    private val sourceMap = SourceMap(text = xml)
 
     /**
      * The parse-time viewport stack: innermost last. Seeded by
@@ -150,8 +153,8 @@ internal class ParseContext(
      */
     internal var media: MediaSituation? = css.media
     internal val styleReader: StyleAttributeReader =
-        StyleAttributeReader(pull::attribute) { message ->
-            recordIssue(Severity.Warning, message, currentLoc())
+        StyleAttributeReader(attribute = pull::attribute) { message ->
+            recordIssue(severity = Severity.Warning, message = message, source = currentLoc())
         }
 
     // --- author-CSS accumulators ---
@@ -167,8 +170,11 @@ internal class ParseContext(
     /** The font sizes of the element at the cursor, and its viewport. */
     private val fontSizes =
         FontSizes(
-            ofElement = { fontSizeOf(openElements.currentContext, sizingRulesToTake()) },
-            ofParent = { openElements.currentContext.parent?.let { fontSizeOf(it, sizingRulesToTake()) } ?: DEFAULT_FONT_SIZE },
+            ofElement = { fontSizeOf(context = openElements.currentContext, rules = sizingRulesToTake()) },
+            ofParent = {
+                openElements.currentContext.parent?.let { fontSizeOf(context = it, rules = sizingRulesToTake()) }
+                    ?: DEFAULT_FONT_SIZE
+            },
             ofViewport = ::currentViewport,
         )
 
@@ -176,7 +182,10 @@ internal class ParseContext(
     private var fewestRulesUsed = Int.MAX_VALUE
 
     /** The rules that set a font size, of all that are known. */
-    private val sizingRules: MutableList<CssRule> = allRules.orEmpty().filterTo(mutableListOf()) { rule -> rule.setsFontSize }
+    private val sizingRules: MutableList<CssRule> =
+        allRules.orEmpty().filterTo(
+            destination = mutableListOf(),
+        ) { rule -> rule.setsFontSize }
 
     /** The fewest [sizingRules] that were known when a length was measured with a font size. */
     private var fewestSizingRulesUsed = Int.MAX_VALUE
@@ -249,9 +258,9 @@ internal class ParseContext(
 
     /** Append the rules from an inline style block in source order. */
     internal fun recordCssRules(rules: List<CssRule>) {
-        capturedCssRules.addAll(rules)
+        capturedCssRules.addAll(elements = rules)
         if (allRules == null) {
-            rules.filterTo(sizingRules) { rule -> rule.setsFontSize }
+            rules.filterTo(destination = sizingRules) { rule -> rule.setsFontSize }
         }
     }
 
@@ -281,19 +290,29 @@ internal class ParseContext(
 
     /** The rules known now, for an element that takes them while it is read. */
     internal fun rulesToTake(): List<CssRule> {
-        fewestRulesUsed = minOf(fewestRulesUsed, capturedCssRules.size)
+        fewestRulesUsed = minOf(a = fewestRulesUsed, b = capturedCssRules.size)
         return allRules ?: capturedCssRules
     }
 
     /** The [length] of an attribute of the current element, in user units if it is one of `em` or `ex`. */
-    internal fun measuredWithFont(length: Length): Length? = length.measuredWith(fontSizes)
+    internal fun measuredWithFont(length: Length): Length? = length.measuredWith(sizes = fontSizes)
 
     /**
      * A context to read the same file again, in which the rules collected here are known from the start. It
      * keeps the [media] they were checked against: a size in `em` could be another one with these rules.
      */
     internal fun withAllRules(): ParseContext =
-        ParseContext(xml, strict, unknown, css, systemLanguages, cssRules).also { context -> context.media = media }
+        ParseContext(
+            xml = xml,
+            strict = strict,
+            unknown = unknown,
+            css = css,
+            systemLanguages = systemLanguages,
+            allRules = cssRules,
+        ).also { context ->
+            context.media =
+                media
+        }
 
     /** The next [CssRule.sourceOrder] to assign, without advancing the counter. */
     internal fun peekCssSourceOrder(): Int = cssSourceOrder
@@ -323,9 +342,10 @@ internal class ParseContext(
         tag: String,
         common: StylableAttrs,
     ) {
-        recordConditionalFor(nodeId, common.conditional)
+        recordConditionalFor(nodeId = nodeId, cp = common.conditional)
         val info = common.matchInfo ?: return
-        capturedContexts[nodeId] = openElements.contextOf(buildMatchKey(tag, info), currentViewport())
+        capturedContexts[nodeId] =
+            openElements.contextOf(key = buildMatchKey(tag = tag, info = info), viewport = currentViewport())
     }
 
     /**
@@ -351,7 +371,7 @@ internal class ParseContext(
      * (first-passing-child selection) rather than a plain transparent group.
      */
     internal fun markSwitchGroup(nodeId: NodeId) {
-        capturedSwitchGroups.add(nodeId)
+        capturedSwitchGroups.add(element = nodeId)
     }
 
     /**
@@ -366,9 +386,9 @@ internal class ParseContext(
      * attribute stays `null` (always passes), distinct from a present-but-empty list.
      */
     internal fun readConditionalAttrs(): ConditionalProcessing? {
-        val requiredFeatures = pull.attribute("requiredFeatures")?.split(WHITESPACE_RUN)?.toTokens()
-        val requiredExtensions = pull.attribute("requiredExtensions")?.split(WHITESPACE_RUN)?.toTokens()
-        val systemLanguage = pull.attribute("systemLanguage")?.split(',')?.toTokens()
+        val requiredFeatures = pull.attribute(name = "requiredFeatures")?.split(regex = WHITESPACE_RUN)?.toTokens()
+        val requiredExtensions = pull.attribute(name = "requiredExtensions")?.split(regex = WHITESPACE_RUN)?.toTokens()
+        val systemLanguage = pull.attribute(name = "systemLanguage")?.split(',')?.toTokens()
         if (requiredFeatures == null && requiredExtensions == null && systemLanguage == null) {
             return null
         }
@@ -388,14 +408,22 @@ internal class ParseContext(
         source: SourceLoc?,
         unsupportedFeature: String? = null,
     ) {
-        issues.add(SvgIssue(severity, message, source, unsupportedFeature))
+        issues.add(
+            element =
+                SvgIssue(
+                    severity = severity,
+                    message = message,
+                    source = source,
+                    unsupportedFeature = unsupportedFeature,
+                ),
+        )
     }
 
     /** Record that the current START event is a child that [parentName] does not take, and that it is skipped. */
     internal fun recordUnsupportedChild(parentName: String) {
         recordIssue(
-            Severity.Info,
-            "skipping unsupported element <${pull.name.issueName()}> inside <$parentName>",
+            severity = Severity.Info,
+            message = "skipping unsupported element <${pull.name.issueName()}> inside <$parentName>",
             source = currentLoc(),
             unsupportedFeature = pull.name.elementFeature(),
         )
@@ -410,7 +438,7 @@ internal class ParseContext(
     // --- cursor-derived helpers ---
 
     /** Source location of the current cursor event. */
-    internal fun currentLoc(): SourceLoc = sourceMap.locationOf(pull.eventOffset)
+    internal fun currentLoc(): SourceLoc = sourceMap.locationOf(pos = pull.eventOffset)
 
     /** Human-readable description of the current cursor event, for issue messages. */
     internal fun describeCurrent(): String =
@@ -455,16 +483,30 @@ internal class ParseContext(
      * presentation attributes, its `style=""` and the rules that match it.
      */
     internal fun readStyleAttrs(): Style {
-        val presentation = styleReader.readPresentationOnly(fontSizes)
+        val presentation = styleReader.readPresentationOnly(sizes = fontSizes)
         val declarations = styleReader.readInlineDeclarations()
-        val style = styleReader.readInlineOnto(presentation, declarations, tag = null, fontSizes)
+        val style =
+            styleReader.readInlineOnto(
+                presentation = presentation,
+                declarations = declarations,
+                tag = null,
+                sizes = fontSizes,
+            )
         val rules = rulesToTake()
         if (rules.isEmpty()) {
             return style
         }
         val key = openElements.current.copy(presentationStyle = presentation, inlineDeclarations = declarations)
-        val warn: (String) -> Unit = { message -> recordIssue(Severity.Warning, message, currentLoc()) }
-        return matchAndMerge(rules, openElements.contextOf(key, currentViewport()), styleReader, warn)?.style ?: style
+        val warn: (
+            String,
+        ) -> Unit = { message -> recordIssue(severity = Severity.Warning, message = message, source = currentLoc()) }
+        return matchAndMerge(
+            rules = rules,
+            context = openElements.contextOf(key = key, viewport = currentViewport()),
+            reader = styleReader,
+            warn = warn,
+        )?.style
+            ?: style
     }
 
     /**
@@ -479,7 +521,12 @@ internal class ParseContext(
             return declarations
         }
         val key = openElements.current.copy(inlineDeclarations = declarations)
-        return cascadedDeclarations(rules, openElements.contextOf(key, currentViewport())).map { it.declaration }
+        return cascadedDeclarations(
+            rules = rules,
+            context = openElements.contextOf(key = key, viewport = currentViewport()),
+        ).map {
+            it.declaration
+        }
     }
 
     /**
@@ -490,21 +537,33 @@ internal class ParseContext(
     internal fun readColor(
         name: String,
         declarations: List<StyleDeclaration>,
-    ): Color? = readProperty(readAttr(name, ::parseSvgColor), name, declarations, StyleDeclaration::readColor)
+    ): Color? =
+        readProperty(
+            attribute = readAttr(name = name, parse = ::parseSvgColor),
+            name = name,
+            declarations = declarations,
+            read = StyleDeclaration::readColor,
+        )
 
     /** Read the opacity property [name], as [readColor] does a colour. */
     internal fun readOpacity(
         name: String,
         declarations: List<StyleDeclaration>,
-    ): Float? = readProperty(readAttr(name, ::parseSvgOpacity), name, declarations, StyleDeclaration::readOpacity)
+    ): Float? =
+        readProperty(
+            attribute = readAttr(name = name, parse = ::parseSvgOpacity),
+            name = name,
+            declarations = declarations,
+            read = StyleDeclaration::readOpacity,
+        )
 
     /** Read `color-interpolation`, as [readColor] does a colour. */
     internal fun readColorInterpolation(declarations: List<StyleDeclaration>): ColorInterpolation? =
         readProperty(
-            readAttr(COLOR_INTERPOLATION_PROPERTY, ::parseSvgColorInterpolation),
-            COLOR_INTERPOLATION_PROPERTY,
-            declarations,
-        ) { declaration -> parseSvgColorInterpolation(declaration.value) }
+            attribute = readAttr(name = COLOR_INTERPOLATION_PROPERTY, parse = ::parseSvgColorInterpolation),
+            name = COLOR_INTERPOLATION_PROPERTY,
+            declarations = declarations,
+        ) { declaration -> parseSvgColorInterpolation(raw = declaration.value) }
 
     /**
      * Read the common id/style/transform of the current element's START.
@@ -525,7 +584,7 @@ internal class ParseContext(
      */
     internal fun readCommonStylable(): StylableAttrs {
         val id = readIdAttr()
-        val presentation = styleReader.readPresentationOnly(fontSizes)
+        val presentation = styleReader.readPresentationOnly(sizes = fontSizes)
         val declarations = styleReader.readInlineDeclarations()
         val tag =
             if (css != CssPolicy.None) {
@@ -533,7 +592,13 @@ internal class ParseContext(
             } else {
                 null
             }
-        val style = styleReader.readInlineOnto(presentation, declarations, tag, fontSizes)
+        val style =
+            styleReader.readInlineOnto(
+                presentation = presentation,
+                declarations = declarations,
+                tag = tag,
+                sizes = fontSizes,
+            )
         val transform = readTransformAttr()
         // Conditional-processing attrs are always captured (not CSS-gated).
         val conditional = readConditionalAttrs()
@@ -549,7 +614,13 @@ internal class ParseContext(
             } else {
                 null
             }
-        return StylableAttrs(id, style, transform, matchInfo, conditional)
+        return StylableAttrs(
+            id = id,
+            style = style,
+            transform = transform,
+            matchInfo = matchInfo,
+            conditional = conditional,
+        )
     }
 
     /**
@@ -560,7 +631,12 @@ internal class ParseContext(
     internal fun readLengthAttr(
         name: String,
         percentReference: Float? = null,
-    ): Length? = readAttr(name) { raw -> parseSvgLength(raw)?.let { measured(it, percentReference) } }
+    ): Length? =
+        readAttr(name = name) { raw ->
+            parseSvgLength(raw = raw)?.let {
+                measured(length = it, percentReference = percentReference)
+            }
+        }
 
     // --- the parse-time viewport stack ---
 
@@ -580,7 +656,7 @@ internal class ParseContext(
      * children's parse, and a `<symbol>` its `viewBox`. Every push MUST be paired with a [popViewport].
      */
     internal fun pushViewport(size: Size) {
-        viewportStack.addLast(size)
+        viewportStack.addLast(element = size)
     }
 
     /** Undo the matching [pushViewport] once the element's children are parsed. */
@@ -597,9 +673,9 @@ internal class ParseContext(
         name: String,
         axis: ViewportAxis,
     ): Float? {
-        val reference = viewportLength(axis)
-        val length = readLengthAttr(name, reference) ?: return null
-        return coordinates(name, listOf(length)).firstOrNull()
+        val reference = viewportLength(axis = axis)
+        val length = readLengthAttr(name = name, percentReference = reference) ?: return null
+        return coordinates(name = name, lengths = listOf(element = length)).firstOrNull()
     }
 
     /**
@@ -610,9 +686,14 @@ internal class ParseContext(
         name: String,
         axis: ViewportAxis,
     ): List<Float> {
-        val reference = viewportLength(axis)
-        val lengths = readListAttr(name) { token -> parseSvgLength(token)?.let { measured(it, reference) } }
-        return coordinates(name, lengths)
+        val reference = viewportLength(axis = axis)
+        val lengths =
+            readListAttr(name = name) { token ->
+                parseSvgLength(raw = token)?.let {
+                    measured(length = it, percentReference = reference)
+                }
+            }
+        return coordinates(name = name, lengths = lengths)
     }
 
     /**
@@ -623,12 +704,15 @@ internal class ParseContext(
         name: String,
         parse: (String) -> T?,
     ): List<T> {
-        val tokens = readAttr(name) { raw -> raw.split(LIST_SEPARATORS).filter { it.isNotEmpty() } }.orEmpty()
-        val values = tokens.map(parse).takeWhile { it != null }.filterNotNull()
+        val tokens =
+            readAttr(
+                name = name,
+            ) { raw -> raw.split(regex = LIST_SEPARATORS).filter { it.isNotEmpty() } }.orEmpty()
+        val values = tokens.map(transform = parse).takeWhile { it != null }.filterNotNull()
         if (values.size < tokens.size) {
             recordIssue(
-                Severity.Warning,
-                "could not parse ${quoted(name)}; using the first ${values.size} value(s)",
+                severity = Severity.Warning,
+                message = "could not parse ${quoted(name = name)}; using the first ${values.size} value(s)",
                 source = currentLoc(),
             )
         }
@@ -636,7 +720,7 @@ internal class ParseContext(
     }
 
     /** Read `href` with the legacy `xlink:href` spelling as fallback. */
-    internal fun readHrefAttr(): String? = pull.attribute("href") ?: pull.attribute("xlink:href")
+    internal fun readHrefAttr(): String? = pull.attribute(name = "href") ?: pull.attribute(name = "xlink:href")
 
     /**
      * Read the `d` attribute of the current `<path>`. A missing
@@ -645,13 +729,14 @@ internal class ParseContext(
      * render up to but not including the first errored command.
      */
     internal fun readPathDataAttr(): PathData {
-        val raw = pull.attribute("d") ?: return PathData(persistentListOf())
-        val parsed = parseSvgPathData(raw)
+        val raw = pull.attribute(name = "d") ?: return PathData(commands = persistentListOf())
+        val parsed = parseSvgPathData(raw = raw)
         if (!parsed.complete) {
             recordIssue(
-                Severity.Warning,
-                "malformed path data; rendering the first " +
-                    "${parsed.data.commands.size} command(s)",
+                severity = Severity.Warning,
+                message =
+                    "malformed path data; rendering the first " +
+                        "${parsed.data.commands.size} command(s)",
                 source = currentLoc(),
             )
         }
@@ -680,8 +765,8 @@ internal class ParseContext(
     ) {
         if (value < 0f) {
             recordIssue(
-                Severity.Warning,
-                "negative ${quoted(name)}; element will not render",
+                severity = Severity.Warning,
+                message = "negative ${quoted(name = name)}; element will not render",
                 source = currentLoc(),
             )
         }
@@ -701,11 +786,11 @@ internal class ParseContext(
         if (openLevels >= MAX_NESTING_LEVELS) {
             reportTooDeep()
             if (!pull.selfClose) {
-                skipToMatchingEnd(pull.name)
+                skipToMatchingEnd(startName = pull.name)
             }
             return emptyList()
         }
-        return descend(levels = 1) { readElement(read) }
+        return descend(levels = 1) { readElement(read = read) }
     }
 
     /**
@@ -738,8 +823,8 @@ internal class ParseContext(
         }
         isDepthReported = true
         recordIssue(
-            Severity.Error,
-            "nested more than $MAX_NESTING_LEVELS levels deep; everything below that level is skipped",
+            severity = Severity.Error,
+            message = "nested more than $MAX_NESTING_LEVELS levels deep; everything below that level is skipped",
             source = currentLoc(),
         )
     }
@@ -771,7 +856,7 @@ internal class ParseContext(
                 parseContainerChildren()
             }
         val node = build(children.toPersistentList(), common)
-        record(node.nodeId, name, common)
+        record(nodeId = node.nodeId, tag = name, common = common)
         return node
     }
 
@@ -780,7 +865,10 @@ internal class ParseContext(
      * [finishChildren] receives the built nodes and whether any child element was authored.
      */
     internal fun parseContainerChildren(
-        finishChildren: (children: List<SvgNode>, hasChildElements: Boolean) -> List<SvgNode> = { children, _ -> children },
+        finishChildren: (
+            children: List<SvgNode>,
+            hasChildElements: Boolean,
+        ) -> List<SvgNode> = { children, _ -> children },
     ): List<SvgNode> {
         val out = mutableListOf<SvgNode>()
         var hasChildElements = false
@@ -788,7 +876,7 @@ internal class ParseContext(
             when (pull.event) {
                 XmlEvent.START -> {
                     hasChildElements = true
-                    out.addAll(readChildElement(::parseStartTag))
+                    out.addAll(elements = readChildElement(read = ::parseStartTag))
                 }
 
                 XmlEvent.END -> {
@@ -814,15 +902,15 @@ internal class ParseContext(
         val name = pull.name
         val isSelfClose = pull.selfClose
         recordIssue(
-            Severity.Info,
-            "skipping unsupported element <${name.issueName()}>",
+            severity = Severity.Info,
+            message = "skipping unsupported element <${name.issueName()}>",
             source = currentLoc(),
             unsupportedFeature = name.elementFeature(),
         )
         return when (unknown) {
             UnknownPolicy.Drop -> {
                 if (!isSelfClose) {
-                    skipToMatchingEnd(name)
+                    skipToMatchingEnd(startName = name)
                 }
                 emptyList()
             }
@@ -851,17 +939,17 @@ internal class ParseContext(
      */
     internal fun parseStartTag(): List<SvgNode> {
         if (pull.name == STYLE_ELEMENT) {
-            return handleStyle(this)
+            return handleStyle(ctx = this)
         }
         val handler = elementHandlers[pull.name] ?: return handleUnknownStart()
         val data = readDataAttributes()
         val effect = readEffectAttribute()
         val nodes = handler.handle(this, handler.name)
         if (data.isNotEmpty()) {
-            nodes.forEach { recordDataAttrs(it.nodeId, data) }
+            nodes.forEach { recordDataAttrs(nodeId = it.nodeId, attributes = data) }
         }
         if (effect != null) {
-            nodes.forEach { recordEffectAttr(it.nodeId, effect) }
+            nodes.forEach { recordEffectAttr(nodeId = it.nodeId, effect = effect) }
         }
         return nodes
     }
@@ -875,10 +963,13 @@ internal class ParseContext(
         var value = attribute
         for (declaration in declarations.filter { it.property == name }) {
             val declared = read(declaration)
-            if (declared != null || clearsProperty(declaration.value)) {
+            if (declared != null || clearsProperty(raw = declaration.value)) {
                 value = declared
             } else {
-                warnUnreadable(declaration, reason = "") { message -> recordIssue(Severity.Warning, message, currentLoc()) }
+                warnUnreadable(
+                    declaration = declaration,
+                    reason = "",
+                ) { message -> recordIssue(severity = Severity.Warning, message = message, source = currentLoc()) }
             }
         }
         return value
@@ -886,20 +977,21 @@ internal class ParseContext(
 
     /** The rules known now that set a font size, for a length that is measured while its element is read. */
     private fun sizingRulesToTake(): List<CssRule> {
-        fewestSizingRulesUsed = minOf(fewestSizingRulesUsed, sizingRules.size)
+        fewestSizingRulesUsed = minOf(a = fewestSizingRulesUsed, b = sizingRules.size)
         return sizingRules
     }
 
     private fun openElement() {
         openElements.open(
-            ElementMatchKey(
-                tag = pull.name,
-                svgId = readIdAttr(),
-                classes = readClassAttr(),
-                rawAttributes = readRawAttributes(),
-                presentationStyle = Style(),
-                inlineDeclarations = emptyList(),
-            ),
+            element =
+                ElementMatchKey(
+                    tag = pull.name,
+                    svgId = readIdAttr(),
+                    classes = readClassAttr(),
+                    rawAttributes = readRawAttributes(),
+                    presentationStyle = Style(),
+                    inlineDeclarations = emptyList(),
+                ),
         )
     }
 
@@ -912,15 +1004,18 @@ internal class ParseContext(
         percentReference: Float?,
     ): Length? =
         if (length.unit == LengthUnit.PERCENT && percentReference != null) {
-            finiteOrNull(length.value / PERCENT_SCALE * percentReference)?.let { Length(it, LengthUnit.USER) }
+            finiteOrNull(value = length.value / PERCENT_SCALE * percentReference)?.let {
+                Length(value = it, unit = LengthUnit.USER)
+            }
         } else {
-            length.measuredWith(fontSizes)
+            length.measuredWith(sizes = fontSizes)
         }
 
     /** The attribute [name] and its text as a warning quotes them; the name alone when it is not there. */
-    private fun quoted(name: String): String = pull.attribute(name)?.let { """$name="${it.issueValue()}"""" } ?: name
+    private fun quoted(name: String): String =
+        pull.attribute(name = name)?.let { """$name="${it.issueValue()}"""" } ?: name
 
-    private fun viewportLength(axis: ViewportAxis): Float? = currentViewport()?.along(axis)
+    private fun viewportLength(axis: ViewportAxis): Float? = currentViewport()?.along(axis = axis)
 
     /** The [measured] [lengths] of attribute [name] in user units, up to the first percentage without a reference. */
     private fun coordinates(
@@ -930,8 +1025,10 @@ internal class ParseContext(
         val known = lengths.takeWhile { it.unit != LengthUnit.PERCENT }
         if (known.size < lengths.size) {
             recordIssue(
-                Severity.Warning,
-                "${quoted(name)} needs a viewport size, which the document does not give; treating as unset",
+                severity = Severity.Warning,
+                message = "${quoted(
+                    name = name,
+                )} needs a viewport size, which the document does not give; treating as unset",
                 source = currentLoc(),
             )
         }
@@ -940,7 +1037,10 @@ internal class ParseContext(
 }
 
 /** The parts of a list attribute, trimmed and without the empty ones. */
-private fun List<String>.toTokens(): PersistentList<String> = map { it.trim() }.filter { it.isNotEmpty() }.toPersistentList()
+private fun List<String>.toTokens(): PersistentList<String> =
+    map {
+        it.trim()
+    }.filter { it.isNotEmpty() }.toPersistentList()
 
 /**
  * Build an [ElementMatchKey] from a [MatchInfo] snapshot and the
@@ -971,7 +1071,7 @@ internal fun readColorOrOwn(
     declarations: List<StyleDeclaration>,
     outerColor: Color? = null,
 ): Color? =
-    when (val color = ctx.readColor(name, declarations)) {
+    when (val color = ctx.readColor(name = name, declarations = declarations)) {
         is Color.Resolved,
         null,
         -> {
@@ -979,7 +1079,7 @@ internal fun readColorOrOwn(
         }
 
         Color.CurrentColor -> {
-            when (val own = ctx.readColor(COLOR_PROPERTY, declarations)) {
+            when (val own = ctx.readColor(name = COLOR_PROPERTY, declarations = declarations)) {
                 is Color.Resolved -> own
 
                 Color.CurrentColor,

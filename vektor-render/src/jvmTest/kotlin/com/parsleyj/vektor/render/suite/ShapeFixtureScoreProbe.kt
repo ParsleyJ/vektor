@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.suite
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -50,52 +50,52 @@ class ShapeFixtureScoreProbe {
         for (dir in PROBED_DIRS) {
             val root = suiteRoot.resolve(dir)
             if (!Files.isDirectory(root)) {
-                out.appendLine("$dir: MISSING")
+                out.appendLine(value = "$dir: MISSING")
                 continue
             }
             val rows =
                 Files.walk(root).use { stream ->
                     stream
                         .asSequence()
-                        .filter { it.isRegularFile() && it.extension.equals("svg", ignoreCase = true) }
+                        .filter { it.isRegularFile() && it.extension.equals(other = "svg", ignoreCase = true) }
                         .sortedBy { it.toString() }
-                        .map { svg -> scoreRow(svg, suiteRoot) }
+                        .map { svg -> scoreRow(svg = svg, suiteRoot = suiteRoot) }
                         .toList()
                 }
             rows.sortedBy { it.score ?: -1f }.forEach { row ->
                 val score = row.score?.let { "%6.2f".format(it) } ?: "  ----"
-                out.appendLine("$score  ${row.fixture}${row.note?.let { "  ($it)" } ?: ""}")
+                out.appendLine(value = "$score  ${row.fixture}${row.note?.let { "  ($it)" } ?: ""}")
             }
         }
         val target: Path = Path.of("build/shape-fixture-scores.txt")
         Files.createDirectories(target.parent)
         Files.writeString(target, out.toString())
-        println(out.toString())
+        println(message = out.toString())
     }
 
     private fun scoreRow(
         svg: Path,
         suiteRoot: Path,
     ): ScoreRow {
-        val rel = svg.relativeTo(suiteRoot).toString()
+        val rel = svg.relativeTo(base = suiteRoot).toString()
         val png: Path = svg.resolveSibling("${svg.nameWithoutExtension}.png")
         if (!Files.exists(png)) {
-            return ScoreRow(rel, null, "no expected png")
+            return ScoreRow(fixture = rel, score = null, note = "no expected png")
         }
         return try {
-            val expected = loadPng(png)
+            val expected = loadPng(path = png)
             val actual =
                 runBlocking {
                     VektorRasterizer
                         .rasterize(
-                            VektorParser.parse(svg.readText()).doc,
-                            PixelSize(expected.width, expected.height),
-                            assetResolver = DataUriAssetResolver().chain(siblingFileResolver(svg.parent)),
+                            document = VektorParser.parse(xml = svg.readText()).doc,
+                            size = PixelSize(width = expected.width, height = expected.height),
+                            assetResolver = DataUriAssetResolver().chain(other = siblingFileResolver(dir = svg.parent)),
                         ).bitmap
                 }
-            ScoreRow(rel, ssim(actual.toComposeBitmap(), expected), null)
+            ScoreRow(fixture = rel, score = ssim(a = actual.toComposeBitmap(), b = expected), note = null)
         } catch (e: IOException) {
-            ScoreRow(rel, null, "${e::class.simpleName}: ${e.message?.take(80)}")
+            ScoreRow(fixture = rel, score = null, note = "${e::class.simpleName}: ${e.message?.take(n = 80)}")
         }
     }
 

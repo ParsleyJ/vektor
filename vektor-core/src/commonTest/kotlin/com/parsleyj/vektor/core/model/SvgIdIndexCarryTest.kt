@@ -40,9 +40,9 @@ class SvgIdIndexCarryTest {
                 }
             }
         val before = doc.elementsById
-        val updated = doc.set("a", SvgRect.Width, 9f)
-        assertSame(before, updated.elementsById)
-        assertEquals(9f, assertIs<SvgRect>(updated.getElementById("a")).width)
+        val updated = doc.set(svgId = "a", attr = SvgRect.Width, value = 9f)
+        assertSame(expected = before, actual = updated.elementsById)
+        assertEquals(expected = 9f, actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "a")).width)
     }
 
     @Test
@@ -52,11 +52,14 @@ class SvgIdIndexCarryTest {
             Build.document {
                 svg(viewBox = null) { minted = rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "a") }
             }
-        val target = minted.let(::assertNotNull)
-        assertNotNull(doc.getElementById("a"))
-        val updated = doc.set(target.nodeId, idAttribute, "b")
-        assertNull(updated.getElementById("a"))
-        assertEquals(target.nodeId, assertIs<SvgRect>(updated.getElementById("b")).nodeId)
+        val target = minted.let(block = ::assertNotNull)
+        assertNotNull(actual = doc.getElementById(svgId = "a"))
+        val updated = doc.set(id = target.nodeId, attr = idAttribute, value = "b")
+        assertNull(actual = updated.getElementById(svgId = "a"))
+        assertEquals(
+            expected = target.nodeId,
+            actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "b")).nodeId,
+        )
     }
 
     @Test
@@ -66,12 +69,12 @@ class SvgIdIndexCarryTest {
             Build.document {
                 svg(viewBox = null) { minted = rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "g") }
             }
-        val target = minted.let(::assertNotNull)
-        assertNotNull(doc.getElementById("g"))
-        val replacement = idRect("g", 9f)
-        val updated = doc.replace(target.nodeId, replacement)
-        assertEquals(replacement.nodeId, updated.elementsById["g"])
-        assertEquals(9f, assertIs<SvgRect>(updated.getElementById("g")).width)
+        val target = minted.let(block = ::assertNotNull)
+        assertNotNull(actual = doc.getElementById(svgId = "g"))
+        val replacement = idRect(id = "g", width = 9f)
+        val updated = doc.replace(nodeId = target.nodeId, new = replacement)
+        assertEquals(expected = replacement.nodeId, actual = updated.elementsById["g"])
+        assertEquals(expected = 9f, actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "g")).width)
     }
 
     @Test
@@ -87,14 +90,14 @@ class SvgIdIndexCarryTest {
                         }
                 }
             }
-        val target = group.let(::assertNotNull)
-        assertNotNull(doc.getElementById("a"))
+        val target = group.let(block = ::assertNotNull)
+        assertNotNull(actual = doc.getElementById(svgId = "a"))
         val replacement =
             Build.g(
-                children = persistentListOf(idRect("a", 8f), idRect("a", 9f)),
+                children = persistentListOf(idRect(id = "a", width = 8f), idRect(id = "a", width = 9f)),
             )
-        val updated = doc.replace(target.nodeId, replacement)
-        assertEquals(8f, assertIs<SvgRect>(updated.getElementById("a")).width)
+        val updated = doc.replace(nodeId = target.nodeId, new = replacement)
+        assertEquals(expected = 8f, actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "a")).width)
     }
 
     @Test
@@ -107,10 +110,14 @@ class SvgIdIndexCarryTest {
                     group = g { rect(x = 0f, y = 0f, width = 2f, height = 1f, id = "a") }
                 }
             }
-        val target = group.let(::assertNotNull)
-        assertNotNull(doc.getElementById("a"))
-        val updated = doc.replace(target.nodeId, Build.g(children = persistentListOf(idRect("a", 5f))))
-        assertEquals(1f, assertIs<SvgRect>(updated.getElementById("a")).width)
+        val target = group.let(block = ::assertNotNull)
+        assertNotNull(actual = doc.getElementById(svgId = "a"))
+        val updated =
+            doc.replace(
+                nodeId = target.nodeId,
+                new = Build.g(children = persistentListOf(idRect(id = "a", width = 5f))),
+            )
+        assertEquals(expected = 1f, actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "a")).width)
     }
 
     @Test
@@ -123,10 +130,14 @@ class SvgIdIndexCarryTest {
                     rect(x = 0f, y = 0f, width = 2f, height = 1f, id = "a")
                 }
             }
-        val target = group.let(::assertNotNull)
-        assertNotNull(doc.getElementById("a"))
-        val updated = doc.replace(target.nodeId, Build.g(children = persistentListOf(idRect("a", 5f))))
-        assertEquals(5f, assertIs<SvgRect>(updated.getElementById("a")).width)
+        val target = group.let(block = ::assertNotNull)
+        assertNotNull(actual = doc.getElementById(svgId = "a"))
+        val updated =
+            doc.replace(
+                nodeId = target.nodeId,
+                new = Build.g(children = persistentListOf(idRect(id = "a", width = 5f))),
+            )
+        assertEquals(expected = 5f, actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "a")).width)
     }
 
     @Test
@@ -136,11 +147,11 @@ class SvgIdIndexCarryTest {
             Build.document {
                 svg(viewBox = null) { minted = rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "x") }
             }
-        val target = minted.let(::assertNotNull)
-        assertNotNull(doc.getElementById("x"))
-        val updated = doc.replace(target.nodeId, idRect("y", 9f))
-        assertNull(updated.getElementById("x"))
-        assertEquals(9f, assertIs<SvgRect>(updated.getElementById("y")).width)
+        val target = minted.let(block = ::assertNotNull)
+        assertNotNull(actual = doc.getElementById(svgId = "x"))
+        val updated = doc.replace(nodeId = target.nodeId, new = idRect(id = "y", width = 9f))
+        assertNull(actual = updated.getElementById(svgId = "x"))
+        assertEquals(expected = 9f, actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "y")).width)
     }
 
     @Test
@@ -153,11 +164,11 @@ class SvgIdIndexCarryTest {
                     rect(x = 0f, y = 0f, width = 2f, height = 1f, id = "s")
                 }
             }
-        val target = minted.let(::assertNotNull)
-        assertNotNull(doc.getElementById("r"))
-        val updated = doc.remove(target.nodeId)
-        assertNull(updated.getElementById("r"))
-        assertEquals(2f, assertIs<SvgRect>(updated.getElementById("s")).width)
+        val target = minted.let(block = ::assertNotNull)
+        assertNotNull(actual = doc.getElementById(svgId = "r"))
+        val updated = doc.remove(nodeId = target.nodeId)
+        assertNull(actual = updated.getElementById(svgId = "r"))
+        assertEquals(expected = 2f, actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "s")).width)
     }
 
     @Test
@@ -170,10 +181,10 @@ class SvgIdIndexCarryTest {
                     rect(x = 0f, y = 0f, width = 2f, height = 1f, id = "a")
                 }
             }
-        val target = first.let(::assertNotNull)
-        assertNotNull(doc.getElementById("a"))
-        val updated = doc.remove(target.nodeId)
-        assertEquals(2f, assertIs<SvgRect>(updated.getElementById("a")).width)
+        val target = first.let(block = ::assertNotNull)
+        assertNotNull(actual = doc.getElementById(svgId = "a"))
+        val updated = doc.remove(nodeId = target.nodeId)
+        assertEquals(expected = 2f, actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "a")).width)
     }
 
     @Test
@@ -186,13 +197,16 @@ class SvgIdIndexCarryTest {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "a")
                 }
             }
-        val target = dest.let(::assertNotNull)
-        assertNotNull(doc.getElementById("a"))
-        val appended = idRect("n", 3f)
-        val updated = doc.append(target.nodeId, appended)
-        assertEquals(appended.nodeId, assertIs<SvgRect>(updated.getElementById("n")).nodeId)
-        assertNotNull(updated.getElementById("a"))
-        assertEquals("dst", assertIs<SvgG>(updated.getElementById("dst")).id)
+        val target = dest.let(block = ::assertNotNull)
+        assertNotNull(actual = doc.getElementById(svgId = "a"))
+        val appended = idRect(id = "n", width = 3f)
+        val updated = doc.append(parentId = target.nodeId, child = appended)
+        assertEquals(
+            expected = appended.nodeId,
+            actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "n")).nodeId,
+        )
+        assertNotNull(actual = updated.getElementById(svgId = "a"))
+        assertEquals(expected = "dst", actual = assertIs<SvgG>(value = updated.getElementById(svgId = "dst")).id)
     }
 
     @Test
@@ -208,12 +222,15 @@ class SvgIdIndexCarryTest {
                     }
                 }
             }
-        val target = dest.let(::assertNotNull)
-        val node = moved.let(::assertNotNull)
-        assertNotNull(doc.getElementById("r"))
-        val updated = doc.move(node.nodeId, target.nodeId, 0)
-        assertEquals(node.nodeId, assertIs<SvgRect>(updated.getElementById("r")).nodeId)
-        assertEquals(target.nodeId, updated.parentOf(node.nodeId)?.nodeId)
+        val target = dest.let(block = ::assertNotNull)
+        val node = moved.let(block = ::assertNotNull)
+        assertNotNull(actual = doc.getElementById(svgId = "r"))
+        val updated = doc.move(nodeId = node.nodeId, parentId = target.nodeId, index = 0)
+        assertEquals(
+            expected = node.nodeId,
+            actual = assertIs<SvgRect>(value = updated.getElementById(svgId = "r")).nodeId,
+        )
+        assertEquals(expected = target.nodeId, actual = updated.parentOf(nodeId = node.nodeId)?.nodeId)
     }
 
     private fun idRect(

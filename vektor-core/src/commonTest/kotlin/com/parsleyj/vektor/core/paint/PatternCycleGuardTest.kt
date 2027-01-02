@@ -38,21 +38,22 @@ class PatternCycleGuardTest {
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(fill = Paint.Ref("pat")),
+                style = Style(fill = Paint.Ref(id = "pat")),
             )
-        val doc = docWithPattern(tileChildren = listOf(innerRect))
-        val resolution = resolvePat(doc)
+        val doc = docWithPattern(tileChildren = listOf(element = innerRect))
+        val resolution = resolvePat(doc = doc)
         val paint = resolution.paint
         val issues = resolution.issues
 
         assertIs<ResolvedPaint.Pattern>(
-            paint,
-            "self-referencing pattern must resolve to Pattern (outer), not None. " +
-                "FAILS at scaffold: resolvePattern stub returns None.",
+            value = paint,
+            message =
+                "self-referencing pattern must resolve to Pattern (outer), not None. " +
+                    "FAILS at scaffold: resolvePattern stub returns None.",
         )
         assertTrue(
-            issues.any { it.severity == Severity.Warning && "cyclic" in it.message },
-            "resolution of the inner self-fill must emit a cyclic Warning.",
+            actual = issues.any { it.severity == Severity.Warning && "cyclic" in it.message },
+            message = "resolution of the inner self-fill must emit a cyclic Warning.",
         )
     }
 
@@ -65,7 +66,7 @@ class PatternCycleGuardTest {
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(fill = Paint.Ref("b")),
+                style = Style(fill = Paint.Ref(id = "b")),
             )
         val innerB =
             Build.rect(
@@ -73,21 +74,21 @@ class PatternCycleGuardTest {
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(fill = Paint.Ref("a")),
+                style = Style(fill = Paint.Ref(id = "a")),
             )
         val patA =
             Build.pattern(
                 id = "a",
                 tile = persistentListOf(innerA),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val patB =
             Build.pattern(
                 id = "b",
                 tile = persistentListOf(innerB),
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
             )
         val refRect =
             Build.rect(
@@ -95,28 +96,30 @@ class PatternCycleGuardTest {
                 y = 20f,
                 width = 40f,
                 height = 30f,
-                style = Style(fill = Paint.Ref("a")),
+                style = Style(fill = Paint.Ref(id = "a")),
             )
         val doc =
             SvgDocument.fromRoot(
-                Build.svg(
-                    viewBox = Rect(0f, 0f, 200f, 100f),
-                    children = persistentListOf(patA, patB, refRect),
-                ),
+                root =
+                    Build.svg(
+                        viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
+                        children = persistentListOf(patA, patB, refRect),
+                    ),
             )
 
-        val resolution = resolvePat(doc, refId = "a")
+        val resolution = resolvePat(doc = doc, refId = "a")
         val paint = resolution.paint
         val issues = resolution.issues
 
         assertIs<ResolvedPaint.Pattern>(
-            paint,
-            "mutual-cycle resolution of #a must produce Pattern, not hang. " +
-                "FAILS at scaffold: resolvePattern stub returns None.",
+            value = paint,
+            message =
+                "mutual-cycle resolution of #a must produce Pattern, not hang. " +
+                    "FAILS at scaffold: resolvePattern stub returns None.",
         )
         assertTrue(
-            issues.any { it.severity == Severity.Warning && "cyclic" in it.message },
-            "mutual cycle must emit a cyclic Warning.",
+            actual = issues.any { it.severity == Severity.Warning && "cyclic" in it.message },
+            message = "mutual cycle must emit a cyclic Warning.",
         )
     }
 }

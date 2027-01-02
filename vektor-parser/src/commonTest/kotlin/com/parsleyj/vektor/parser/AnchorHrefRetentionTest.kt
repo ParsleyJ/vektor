@@ -34,16 +34,19 @@ class AnchorHrefRetentionTest {
     fun `container a retains its href attribute on the SvgG`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><a href="https://example.com/target"><rect width="1" height="1"/></a></svg>""")
+                VektorParser.parse(
+                    xml = """<svg><a href="https://example.com/target"><rect width="1" height="1"/></a></svg>""",
+                )
             val a =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             assertEquals(
-                "https://example.com/target",
-                a.href,
-                "the <a>'s href attribute must be retained on the produced SvgG",
+                expected = "https://example.com/target",
+                actual = a.href,
+                message = "the <a>'s href attribute must be retained on the produced SvgG",
             )
         }
 
@@ -52,32 +55,38 @@ class AnchorHrefRetentionTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg xmlns:xlink="http://www.w3.org/1999/xlink">""" +
-                        """<a xlink:href="https://example.com/legacy"><circle r="5"/></a></svg>""",
+                    xml =
+                        """<svg xmlns:xlink="http://www.w3.org/1999/xlink">""" +
+                            """<a xlink:href="https://example.com/legacy"><circle r="5"/></a></svg>""",
                 )
             val a =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             assertEquals(
-                "https://example.com/legacy",
-                a.href,
-                "the <a>'s xlink:href attribute must be retained on the produced SvgG",
+                expected = "https://example.com/legacy",
+                actual = a.href,
+                message = "the <a>'s xlink:href attribute must be retained on the produced SvgG",
             )
         }
 
     @Test
     fun `container a without href leaves the SvgG href null and well-formed`() =
         runTest {
-            val result = VektorParser.parse("""<svg><a><rect width="1" height="1"/></a></svg>""")
+            val result = VektorParser.parse(xml = """<svg><a><rect width="1" height="1"/></a></svg>""")
             val a =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertNull(a.href, "an <a> with no href attribute must project to a null href, not a placeholder")
-            assertEquals(1, a.children.size, "the anchor's child must still be retained")
+            assertNull(
+                actual = a.href,
+                message = "an <a> with no href attribute must project to a null href, not a placeholder",
+            )
+            assertEquals(expected = 1, actual = a.children.size, message = "the anchor's child must still be retained")
         }
 
     // ========================================================
@@ -88,35 +97,42 @@ class AnchorHrefRetentionTest {
     fun `inline a retains its href attribute on the Tspan`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><text x="0" y="0"><a href="https://example.com/inline">Text</a></text></svg>""")
+                VektorParser.parse(
+                    xml = """<svg><text x="0" y="0"><a href="https://example.com/inline">Text</a></text></svg>""",
+                )
             val text =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val tspan = assertIs<SvgTextRun.Tspan>(text.runs.single())
+            val tspan = assertIs<SvgTextRun.Tspan>(value = text.runs.single())
             assertEquals(
-                "https://example.com/inline",
-                tspan.href,
-                "an inline <a>'s href must be retained on the produced Tspan",
+                expected = "https://example.com/inline",
+                actual = tspan.href,
+                message = "an inline <a>'s href must be retained on the produced Tspan",
             )
         }
 
     @Test
     fun `inline a without href leaves the Tspan href null and well-formed`() =
         runTest {
-            val result = VektorParser.parse("""<svg><text x="0" y="0"><a>Text</a></text></svg>""")
+            val result = VektorParser.parse(xml = """<svg><text x="0" y="0"><a>Text</a></text></svg>""")
             val text =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val tspan = assertIs<SvgTextRun.Tspan>(text.runs.single())
-            assertNull(tspan.href, "an inline <a> with no href attribute must project to a null href")
+            val tspan = assertIs<SvgTextRun.Tspan>(value = text.runs.single())
+            assertNull(
+                actual = tspan.href,
+                message = "an inline <a> with no href attribute must project to a null href",
+            )
             assertEquals(
-                "Text",
-                assertIs<SvgTextRun.Text>(tspan.runs.single()).content,
-                "the inline anchor's text content must still be retained",
+                expected = "Text",
+                actual = assertIs<SvgTextRun.Text>(value = tspan.runs.single()).content,
+                message = "the inline anchor's text content must still be retained",
             )
         }
 }

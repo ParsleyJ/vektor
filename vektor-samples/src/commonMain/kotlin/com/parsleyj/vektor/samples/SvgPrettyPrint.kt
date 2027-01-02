@@ -32,36 +32,47 @@ private class SvgToken(
  * text between markup-only elements is formatting and is dropped, which makes the function idempotent.
  */
 internal fun prettyPrintSvg(svg: String): String {
-    val tokens = tokenizeSvg(svg)
+    val tokens = tokenizeSvg(svg = svg)
     val out = StringBuilder()
     var depth = 0
     var index = 0
     while (index < tokens.size) {
         val token = tokens[index]
-        val closing = verbatimEnd(tokens, index)
+        val closing = verbatimEnd(tokens = tokens, openIndex = index)
         if (closing != null) {
-            appendLine(out, depth, tokens.subList(index, closing + 1).joinToString(separator = "") { it.raw })
+            appendLine(
+                out = out,
+                depth = depth,
+                text =
+                    tokens
+                        .subList(
+                            fromIndex = index,
+                            toIndex = closing + 1,
+                        ).joinToString(separator = "") {
+                            it.raw
+                        },
+            )
             index = closing + 1
             continue
         }
         when (token.kind) {
             TokenKind.OPEN -> {
-                appendLine(out, depth, token.raw)
+                appendLine(out = out, depth = depth, text = token.raw)
                 depth++
             }
 
             TokenKind.CLOSE -> {
                 depth--
-                appendLine(out, depth, token.raw)
+                appendLine(out = out, depth = depth, text = token.raw)
             }
 
             TokenKind.EMPTY -> {
-                appendLine(out, depth, token.raw)
+                appendLine(out = out, depth = depth, text = token.raw)
             }
 
             TokenKind.TEXT -> {
                 if (token.raw.isNotBlank()) {
-                    appendLine(out, depth, token.raw)
+                    appendLine(out = out, depth = depth, text = token.raw)
                 }
             }
         }
@@ -74,17 +85,18 @@ private fun tokenizeSvg(svg: String): List<SvgToken> {
     val tokens = mutableListOf<SvgToken>()
     var pos = 0
     while (pos < svg.length) {
-        val start = svg.indexOf('<', pos)
+        val start = svg.indexOf(char = '<', startIndex = pos)
         if (start < 0) {
-            tokens += SvgToken(TokenKind.TEXT, svg.substring(pos), "")
+            tokens += SvgToken(kind = TokenKind.TEXT, raw = svg.substring(startIndex = pos), name = "")
             break
         }
         if (start > pos) {
-            tokens += SvgToken(TokenKind.TEXT, svg.substring(pos, start), "")
+            tokens +=
+                SvgToken(kind = TokenKind.TEXT, raw = svg.substring(startIndex = pos, endIndex = start), name = "")
         }
-        val end = tagEnd(svg, start)
-        val raw = svg.substring(start, end + 1)
-        tokens += SvgToken(tagKind(raw), raw, tagName(raw))
+        val end = tagEnd(svg = svg, start = start)
+        val raw = svg.substring(startIndex = start, endIndex = end + 1)
+        tokens += SvgToken(kind = tagKind(raw = raw), raw = raw, name = tagName(raw = raw))
         pos = end + 1
     }
     return tokens
@@ -120,17 +132,18 @@ private fun tagEnd(
 /** The element name of a tag such as `<text x="1">` or `</tspan>`; empty for declarations. */
 private fun tagName(raw: String): String =
     raw
-        .removePrefix(CLOSE_TAG_PREFIX)
-        .removePrefix(OPEN_TAG_PREFIX)
+        .removePrefix(prefix = CLOSE_TAG_PREFIX)
+        .removePrefix(prefix = OPEN_TAG_PREFIX)
         .takeWhile { it.isLetterOrDigit() || it in TAG_NAME_EXTRA_CHARS }
 
 private fun tagKind(raw: String): TokenKind =
     when {
-        raw.startsWith(CLOSE_TAG_PREFIX) -> {
+        raw.startsWith(prefix = CLOSE_TAG_PREFIX) -> {
             TokenKind.CLOSE
         }
 
-        raw.startsWith(DECLARATION_PREFIX) || raw.startsWith(PROCESSING_PREFIX) || raw.endsWith(SELF_CLOSING_SUFFIX) -> {
+        raw.startsWith(prefix = DECLARATION_PREFIX) || raw.startsWith(prefix = PROCESSING_PREFIX) ||
+            raw.endsWith(suffix = SELF_CLOSING_SUFFIX) -> {
             TokenKind.EMPTY
         }
 
@@ -177,10 +190,10 @@ private fun verbatimEnd(
             }
         }
         if (depth == 0) {
-            return closeIfVerbatim(index, byName || hasText)
+            return closeIfVerbatim(closeIndex = index, verbatim = byName || hasText)
         }
     }
-    return closeIfVerbatim(tokens.lastIndex, byName || hasText)
+    return closeIfVerbatim(closeIndex = tokens.lastIndex, verbatim = byName || hasText)
 }
 
 private fun closeIfVerbatim(
@@ -201,6 +214,6 @@ private fun appendLine(
     if (out.isNotEmpty()) {
         out.append('\n')
     }
-    repeat(depth) { out.append(INDENT) }
+    repeat(times = depth) { out.append(INDENT) }
     out.append(text)
 }

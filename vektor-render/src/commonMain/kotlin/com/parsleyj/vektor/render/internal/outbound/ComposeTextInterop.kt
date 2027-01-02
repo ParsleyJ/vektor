@@ -38,19 +38,19 @@ import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
  * This shifts MIDDLE/END-anchored chunks (known limitation).
  */
 internal fun ResolvedTextStyle.toComposeTextStyle(fontResolver: FontResolver? = null): TextStyle {
-    val weight = FontWeight(fontWeight)
+    val weight = FontWeight(weight = fontWeight)
     val style = fontStyle.toComposeFontStyle()
     return TextStyle(
         fontSize = fontSize.sp,
         fontWeight = weight,
         fontStyle = style,
-        fontFamily = matchFontFamily(fontFamily, weight, style, fontResolver).family,
+        fontFamily = matchFontFamily(raw = fontFamily, weight = weight, style = style, resolver = fontResolver).family,
         letterSpacing = letterSpacing.sp,
         platformStyle = platformTextStyle,
         // Android fits every glyph's advance to whole pixels otherwise, and a pixel is a user unit here.
         textMotion = TextMotion.Animated,
         // best-effort: CMP exposes no per-run bidi override
-        textDirection = directionToTextDirection(direction),
+        textDirection = directionToTextDirection(d = direction),
     )
 }
 
@@ -81,20 +81,20 @@ internal fun FontStyle.toComposeFontStyle(): ComposeFontStyle =
  */
 internal fun ResolvedTextStyle.toComposeAnnotatedString(content: String): AnnotatedString {
     if (wordSpacing == 0f) {
-        return AnnotatedString(content)
+        return AnnotatedString(text = content)
     }
     return buildAnnotatedString {
-        append(content)
+        append(text = content)
         content.forEachIndexed { i, ch ->
             if (ch == ' ') {
-                addStyle(SpanStyle(letterSpacing = (letterSpacing + wordSpacing).sp), i, i + 1)
+                addStyle(style = SpanStyle(letterSpacing = (letterSpacing + wordSpacing).sp), start = i, end = i + 1)
             }
         }
     }
 }
 
 /** SVG user units ARE the layout units — see [layoutText]. */
-internal val MEASURE_DENSITY: Density = Density(1f)
+internal val MEASURE_DENSITY: Density = Density(density = 1f)
 
 /** Map a [Direction] to the Compose [LayoutDirection] for the `measure` call. */
 internal fun directionToLayout(d: Direction): LayoutDirection =

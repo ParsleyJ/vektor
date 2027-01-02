@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.render.drawTree
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -30,6 +29,7 @@ import com.parsleyj.vektor.core.projection.SlotUnderlyingKind
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.render.SlotPainter
+import com.parsleyj.vektor.render.drawTree
 import com.parsleyj.vektor.render.toPath
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -47,78 +47,120 @@ import com.parsleyj.vektor.core.paint.Color as SvgColor
  */
 class SlotPainterRenderTest {
     private val size = 64
-    private val box = Rect(16f, 16f, 32f, 32f)
-    private val green = Color(0f, 0.6f, 0f, 1f)
-    private val fillPainter = SlotPainter { scope, marker -> scope.drawRectOf(marker.bounds, green) }
+    private val box = Rect(x = 16f, y = 16f, width = 32f, height = 32f)
+    private val green = Color(red = 0f, green = 0.6f, blue = 0f, alpha = 1f)
+    private val fillPainter = SlotPainter { scope, marker -> scope.drawRectOf(rect = marker.bounds, color = green) }
 
     @Test
     fun `marker_painted_in_document_order`() {
         val tree: List<Renderable> =
             listOf(
-                rectPath(Rect(0f, 0f, 64f, 64f), RED),
+                rectPath(rect = Rect(x = 0f, y = 0f, width = 64f, height = 64f), color = RED),
                 marker(),
-                rectPath(Rect(24f, 24f, 16f, 16f), BLUE),
+                rectPath(rect = Rect(x = 24f, y = 24f, width = 16f, height = 16f), color = BLUE),
             )
 
-        val px = render(tree, fillPainter)
+        val px = render(tree = tree, painter = fillPainter)
 
-        assertClose(RED, px[4, 4], "earlier rect outside the slot box")
-        assertClose(green, px[20, 20], "slot over the earlier rect")
-        assertClose(Color(0f, 0f, 1f, 1f), px[32, 32], "later rect over the slot")
+        assertClose(expected = RED, actual = px[4, 4], message = "earlier rect outside the slot box")
+        assertClose(expected = green, actual = px[20, 20], message = "slot over the earlier rect")
+        assertClose(
+            expected = Color(red = 0f, green = 0f, blue = 1f, alpha = 1f),
+            actual = px[32, 32],
+            message = "later rect over the slot",
+        )
     }
 
     @Test
     fun `marker_is_not_drawn_without_a_painter`() {
-        val px = render(listOf(rectPath(Rect(0f, 0f, 64f, 64f), RED), marker()), painter = null)
+        val px =
+            render(
+                tree = listOf(rectPath(rect = Rect(x = 0f, y = 0f, width = 64f, height = 64f), color = RED), marker()),
+                painter = null,
+            )
 
-        assertClose(RED, px[32, 32], "no painter: the backdrop shows through the marker")
+        assertClose(expected = RED, actual = px[32, 32], message = "no painter: the backdrop shows through the marker")
     }
 
     @Test
     fun `marker_is_painted_under_the_ancestor_ctm`() {
-        val inner = SlotMarker(NodeId.mint(), Affine.identity(), Rect(0f, 0f, 10f, 10f), null, SlotUnderlyingKind.Runtime)
-        val tree: List<Renderable> = listOf(group(listOf(inner), ctm = Affine.translate(20f, 30f)))
+        val inner =
+            SlotMarker(
+                nodeId = NodeId.mint(),
+                ctm = Affine.identity(),
+                bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                node = null,
+                underlyingKind = SlotUnderlyingKind.Runtime,
+            )
+        val tree: List<Renderable> =
+            listOf(element = group(children = listOf(element = inner), ctm = Affine.translate(tx = 20f, ty = 30f)))
 
-        val px = render(tree, fillPainter)
+        val px = render(tree = tree, painter = fillPainter)
 
-        assertClose(green, px[25, 35], "inside the translated box")
-        assertClose(Color.White, px[5, 5], "outside the translated box")
+        assertClose(expected = green, actual = px[25, 35], message = "inside the translated box")
+        assertClose(expected = Color.White, actual = px[5, 5], message = "outside the translated box")
     }
 
     @Test
     fun `overlap_like_raster_image`() {
-        val backdrop = rectPath(Rect(0f, 0f, 64f, 64f), RED)
-        val half = rectPath(Rect(0f, 0f, 40f, 64f), SvgColor.Resolved(1f, 1f, 1f, 1f))
+        val backdrop = rectPath(rect = Rect(x = 0f, y = 0f, width = 64f, height = 64f), color = RED)
+        val half =
+            rectPath(
+                rect = Rect(x = 0f, y = 0f, width = 40f, height = 64f),
+                color = SvgColor.Resolved(r = 1f, g = 1f, b = 1f, a = 1f),
+            )
         val variants: List<(List<Renderable>) -> Container> =
             listOf(
-                { kids -> group(kids, opacity = 0.5f) },
-                { kids -> group(kids, blendMode = BlendMode.Multiply) },
-                { kids -> group(kids, mask = MaskSpec(persistentListOf(half), Rect(0f, 0f, 64f, 64f), MaskType.LUMINANCE)) },
+                { kids -> group(children = kids, opacity = 0.5f) },
+                { kids -> group(children = kids, blendMode = BlendMode.Multiply) },
+                { kids ->
+                    group(
+                        children = kids,
+                        mask =
+                            MaskSpec(
+                                content = persistentListOf(half),
+                                region = Rect(x = 0f, y = 0f, width = 64f, height = 64f),
+                                maskType = MaskType.LUMINANCE,
+                            ),
+                    )
+                },
             )
 
         for (variant in variants) {
-            val slotted = render(listOf(backdrop, variant(listOf(marker()))), fillPainter)
-            val reference = render(listOf(backdrop, variant(listOf(rectPath(box, GREEN)))), painter = null)
+            val slotted = render(tree = listOf(backdrop, variant(listOf(element = marker()))), painter = fillPainter)
+            val reference =
+                render(
+                    tree = listOf(backdrop, variant(listOf(element = rectPath(rect = box, color = GREEN)))),
+                    painter = null,
+                )
 
-            assertSame(reference, slotted, "overlap variant")
+            assertSame(expected = reference, actual = slotted, message = "overlap variant")
         }
     }
 
     @Test
     fun `slot_larger_than_its_group_is_drawn_in_full`() {
-        val small = rectPath(Rect(20f, 20f, 4f, 4f), BLUE)
+        val small = rectPath(rect = Rect(x = 20f, y = 20f, width = 4f, height = 4f), color = BLUE)
         val variants: List<(List<Renderable>) -> Container> =
             listOf(
-                { kids -> group(kids, opacity = 0.5f) },
-                { kids -> group(kids, blendMode = BlendMode.Multiply) },
-                { kids -> group(listOf(group(kids)), opacity = 0.5f) },
+                { kids -> group(children = kids, opacity = 0.5f) },
+                { kids -> group(children = kids, blendMode = BlendMode.Multiply) },
+                { kids -> group(children = listOf(element = group(children = kids)), opacity = 0.5f) },
             )
 
         for (variant in variants) {
-            val slotted = render(listOf(variant(listOf(small, marker())).copy(bounds = small.bounds)), fillPainter)
-            val reference = render(listOf(variant(listOf(small, rectPath(box, GREEN)))), painter = null)
+            val slotted =
+                render(
+                    tree = listOf(element = variant(listOf(small, marker())).copy(bounds = small.bounds)),
+                    painter = fillPainter,
+                )
+            val reference =
+                render(
+                    tree = listOf(element = variant(listOf(small, rectPath(rect = box, color = GREEN)))),
+                    painter = null,
+                )
 
-            assertSame(reference, slotted, "larger slot")
+            assertSame(expected = reference, actual = slotted, message = "larger slot")
         }
     }
 
@@ -126,44 +168,76 @@ class SlotPainterRenderTest {
     fun `clip_edge_aa_matches_template`() {
         val diagonal =
             ClipDefinition(
-                persistentListOf(
-                    ClipChild(
-                        PathData(
-                            persistentListOf(
-                                PathCommand.MoveTo(0f, 0f),
-                                PathCommand.LineTo(64f, 20f),
-                                PathCommand.LineTo(0f, 64f),
-                                PathCommand.Close,
-                            ),
+                children =
+                    persistentListOf(
+                        ClipChild(
+                            path =
+                                PathData(
+                                    commands =
+                                        persistentListOf(
+                                            PathCommand.MoveTo(x = 0f, y = 0f),
+                                            PathCommand.LineTo(x = 64f, y = 20f),
+                                            PathCommand.LineTo(x = 0f, y = 64f),
+                                            PathCommand.Close,
+                                        ),
+                                ),
+                            ctm = Affine.identity(),
+                            fillRule = FillRule.NonZero,
                         ),
-                        Affine.identity(),
-                        FillRule.NonZero,
                     ),
-                ),
             )
 
-        val slotted = render(listOf(group(listOf(marker()), clip = diagonal)), fillPainter)
-        val reference = render(listOf(group(listOf(rectPath(box, GREEN)), clip = diagonal)), painter = null)
+        val slotted =
+            render(
+                tree = listOf(element = group(children = listOf(element = marker()), clip = diagonal)),
+                painter = fillPainter,
+            )
+        val reference =
+            render(
+                tree =
+                    listOf(
+                        element =
+                            group(
+                                children = listOf(element = rectPath(rect = box, color = GREEN)),
+                                clip = diagonal,
+                            ),
+                    ),
+                painter = null,
+            )
 
-        assertSame(reference, slotted, "diagonal clip edge", eps = 2f / MAX_CHANNEL)
+        assertSame(expected = reference, actual = slotted, message = "diagonal clip edge", eps = 2f / MAX_CHANNEL)
     }
 
     @Test
     fun `clip_definition_converts_to_a_path_covering_its_region`() {
         val clip =
             ClipDefinition(
-                persistentListOf(ClipChild(squarePath(Rect(5f, 6f, 10f, 20f)), Affine.identity(), FillRule.NonZero)),
+                children =
+                    persistentListOf(
+                        ClipChild(
+                            path = squarePath(rect = Rect(x = 5f, y = 6f, width = 10f, height = 20f)),
+                            ctm = Affine.identity(),
+                            fillRule = FillRule.NonZero,
+                        ),
+                    ),
             )
 
         val bounds = clip.toPath().getBounds()
 
-        assertEquals(5f, bounds.left)
-        assertEquals(6f, bounds.top)
-        assertEquals(15f, bounds.right)
-        assertEquals(26f, bounds.bottom)
+        assertEquals(expected = 5f, actual = bounds.left)
+        assertEquals(expected = 6f, actual = bounds.top)
+        assertEquals(expected = 15f, actual = bounds.right)
+        assertEquals(expected = 26f, actual = bounds.bottom)
     }
 
-    private fun marker(): SlotMarker = SlotMarker(NodeId.mint(), Affine.identity(), box, null, SlotUnderlyingKind.Runtime)
+    private fun marker(): SlotMarker =
+        SlotMarker(
+            nodeId = NodeId.mint(),
+            ctm = Affine.identity(),
+            bounds = box,
+            node = null,
+            underlyingKind = SlotUnderlyingKind.Runtime,
+        )
 
     private fun rectPath(
         rect: Rect,
@@ -172,8 +246,8 @@ class SlotPainterRenderTest {
         PathLike(
             nodeId = NodeId.mint(),
             ctm = Affine.identity(),
-            path = squarePath(rect),
-            fill = ResolvedPaint.Solid(color),
+            path = squarePath(rect = rect),
+            fill = ResolvedPaint.Solid(color = color),
             fillRule = FillRule.NonZero,
             stroke = null,
             bounds = rect,
@@ -191,7 +265,7 @@ class SlotPainterRenderTest {
             nodeId = NodeId.mint(),
             ctm = ctm,
             children = children.toPersistentList(),
-            bounds = Rect(0f, 0f, 64f, 64f),
+            bounds = Rect(x = 0f, y = 0f, width = 64f, height = 64f),
             opacity = opacity,
             clip = clip,
             mask = mask,
@@ -200,24 +274,30 @@ class SlotPainterRenderTest {
 
     private fun squarePath(rect: Rect): PathData =
         PathData(
-            persistentListOf(
-                PathCommand.MoveTo(rect.x, rect.y),
-                PathCommand.LineTo(rect.right, rect.y),
-                PathCommand.LineTo(rect.right, rect.bottom),
-                PathCommand.LineTo(rect.x, rect.bottom),
-                PathCommand.Close,
-            ),
+            commands =
+                persistentListOf(
+                    PathCommand.MoveTo(x = rect.x, y = rect.y),
+                    PathCommand.LineTo(x = rect.right, y = rect.y),
+                    PathCommand.LineTo(x = rect.right, y = rect.bottom),
+                    PathCommand.LineTo(x = rect.x, y = rect.bottom),
+                    PathCommand.Close,
+                ),
         )
 
     private fun render(
         tree: List<Renderable>,
         painter: SlotPainter?,
     ): PixelMap {
-        val bitmap = ImageBitmap(size, size, ImageBitmapConfig.Argb8888)
-        val canvas = Canvas(bitmap)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(size.toFloat(), size.toFloat())) {
-            drawRect(Color.White)
-            drawTree(this, tree, textMeasurer = null, slotPainter = painter)
+        val bitmap = ImageBitmap(width = size, height = size, config = ImageBitmapConfig.Argb8888)
+        val canvas = Canvas(image = bitmap)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = canvas,
+            size = Size(width = size.toFloat(), height = size.toFloat()),
+        ) {
+            drawRect(color = Color.White)
+            drawTree(scope = this, tree = tree, textMeasurer = null, slotPainter = painter)
         }
         return bitmap.toPixelMap()
     }
@@ -227,15 +307,31 @@ class SlotPainterRenderTest {
         actual: Color,
         message: String,
     ) {
-        val delta = maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
-        assertTrue(delta <= RenderTestSupport.DEFAULT_EPS, "$message: expected $expected, got $actual")
+        val delta =
+            maxOf(
+                a = abs(x = expected.red - actual.red),
+                b = abs(x = expected.green - actual.green),
+                c =
+                    abs(
+                        x =
+                            expected.blue - actual.blue,
+                    ),
+            )
+        assertTrue(
+            actual = delta <= RenderTestSupport.DEFAULT_EPS,
+            message = "$message: expected $expected, got $actual",
+        )
     }
 
     private fun assertClose(
         expected: SvgColor.Resolved,
         actual: Color,
         message: String,
-    ) = assertClose(Color(expected.r, expected.g, expected.b, expected.a), actual, message)
+    ) = assertClose(
+        expected = Color(red = expected.r, green = expected.g, blue = expected.b, alpha = expected.a),
+        actual = actual,
+        message = message,
+    )
 
     private fun assertSame(
         expected: PixelMap,
@@ -247,8 +343,17 @@ class SlotPainterRenderTest {
             for (x in 0 until size) {
                 val e = expected[x, y]
                 val a = actual[x, y]
-                val delta = maxOf(abs(e.red - a.red), abs(e.green - a.green), abs(e.blue - a.blue), abs(e.alpha - a.alpha))
-                assertTrue(delta <= eps, "$message: pixel ($x,$y) expected $e, got $a")
+                val delta =
+                    maxOf(
+                        a = abs(x = e.red - a.red),
+                        abs(x = e.green - a.green),
+                        abs(x = e.blue - a.blue),
+                        abs(
+                            x =
+                                e.alpha - a.alpha,
+                        ),
+                    )
+                assertTrue(actual = delta <= eps, message = "$message: pixel ($x,$y) expected $e, got $a")
             }
         }
     }
@@ -258,19 +363,19 @@ class SlotPainterRenderTest {
         color: Color,
     ) {
         drawRect(
-            color,
+            color = color,
             topLeft =
                 androidx.compose.ui.geometry
-                    .Offset(rect.x, rect.y),
-            size = Size(rect.width, rect.height),
+                    .Offset(x = rect.x, y = rect.y),
+            size = Size(width = rect.width, height = rect.height),
         )
     }
 
     private companion object {
         const val MAX_CHANNEL: Float = 255f
         const val PARITY_EPS: Float = 3f / MAX_CHANNEL
-        val RED: SvgColor.Resolved = SvgColor.Resolved(1f, 0f, 0f, 1f)
-        val BLUE: SvgColor.Resolved = SvgColor.Resolved(0f, 0f, 1f, 1f)
-        val GREEN: SvgColor.Resolved = SvgColor.Resolved(0f, 0.6f, 0f, 1f)
+        val RED: SvgColor.Resolved = SvgColor.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
+        val BLUE: SvgColor.Resolved = SvgColor.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)
+        val GREEN: SvgColor.Resolved = SvgColor.Resolved(r = 0f, g = 0.6f, b = 0f, a = 1f)
     }
 }

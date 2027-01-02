@@ -32,14 +32,18 @@ class TextScaleTest {
     @Test
     fun middleAnchorKeepsTheRunCentred() =
         runTest {
-            assertScaled { s -> """<text x="${12 * s}" y="${8 * s}" font-size="${3 * s}" text-anchor="middle">Hello</text>""" }
+            assertScaled { s ->
+                """<text x="${12 * s}" y="${8 * s}" font-size="${3 * s}" text-anchor="middle">Hello</text>"""
+            }
         }
 
     /** @covers SVG11.10.9.1.03 */
     @Test
     fun endAnchorKeepsTheRunRightAligned() =
         runTest {
-            assertScaled { s -> """<text x="${12 * s}" y="${8 * s}" font-size="${3 * s}" text-anchor="end">Hello</text>""" }
+            assertScaled { s ->
+                """<text x="${12 * s}" y="${8 * s}" font-size="${3 * s}" text-anchor="end">Hello</text>"""
+            }
         }
 
     /** @covers SVG11.10.9.1.04 */
@@ -59,9 +63,14 @@ class TextScaleTest {
             for (s in listOf(1, 100)) {
                 for (spacing in listOf("word-spacing='${0.5f * s}'", "letter-spacing='${0.5f * s}'")) {
                     val start = """<text x="${2 * s}" y="${8 * s}" font-size="${3 * s}" $spacing>"""
-                    val whole = draw(s, "${start}Hello i</text>")
-                    val split = draw(s, "$start<tspan>Hello </tspan><tspan>i</tspan></text>")
-                    assertSameExtent(whole, split, vertical = false, label = "whole vs spans at scale $s, $spacing")
+                    val whole = draw(scale = s, content = "${start}Hello i</text>")
+                    val split = draw(scale = s, content = "$start<tspan>Hello </tspan><tspan>i</tspan></text>")
+                    assertSameExtent(
+                        first = whole,
+                        second = split,
+                        vertical = false,
+                        label = "whole vs spans at scale $s, $spacing",
+                    )
                 }
             }
         }
@@ -72,9 +81,14 @@ class TextScaleTest {
             awaitSkiaRuntime()
             for (anchor in mapOf("ltr" to "start", "rtl" to "end")) {
                 val start = """<text x="4" y="8" font-size="3" direction="${anchor.key}" text-anchor="${anchor.value}""""
-                val spaced = draw(1, """$start letter-spacing="2">II</text>""")
-                val placed = draw(1, """$start>I<tspan dx="2">I</tspan></text>""")
-                assertSameExtent(placed, spaced, vertical = false, label = "letter-spacing vs dx, ${anchor.key}")
+                val spaced = draw(scale = 1, content = """$start letter-spacing="2">II</text>""")
+                val placed = draw(scale = 1, content = """$start>I<tspan dx="2">I</tspan></text>""")
+                assertSameExtent(
+                    first = placed,
+                    second = spaced,
+                    vertical = false,
+                    label = "letter-spacing vs dx, ${anchor.key}",
+                )
             }
         }
 
@@ -87,9 +101,14 @@ class TextScaleTest {
                     val start =
                         """<text x="12" y="8" font-size="3" direction="rtl" text-anchor="$anchor" """ +
                             """letter-spacing="1" word-spacing="$wordSpacing">"""
-                    val whole = draw(1, "${start}II</text>")
-                    val split = draw(1, "$start<tspan>I</tspan><tspan>I</tspan></text>")
-                    assertSameExtent(whole, split, vertical = false, label = "$anchor word spacing $wordSpacing")
+                    val whole = draw(scale = 1, content = "${start}II</text>")
+                    val split = draw(scale = 1, content = "$start<tspan>I</tspan><tspan>I</tspan></text>")
+                    assertSameExtent(
+                        first = whole,
+                        second = split,
+                        vertical = false,
+                        label = "$anchor word spacing $wordSpacing",
+                    )
                     for (content in listOf("I I", "II ")) {
                         assertScaled { s ->
                             """<text xml:space="preserve" x="${12 * s}" y="${8 * s}" font-size="${3 * s}" """ +
@@ -106,11 +125,12 @@ class TextScaleTest {
         runTest {
             awaitSkiaRuntime()
             val start = """<text x="2" y="8" font-size="3" letter-spacing="1"""
-            val both = draw(1, """$start" word-spacing="4">I I</text>""")
-            val shifted = draw(1, """$start">I <tspan dx="4">I</tspan></text>""")
-            assertSameExtent(both, shifted, vertical = false, label = "word-spacing vs dx")
-            val split = draw(1, """$start" word-spacing="4"><tspan>I</tspan><tspan> I</tspan></text>""")
-            assertSameExtent(both, split, vertical = false, label = "a run that begins with the space")
+            val both = draw(scale = 1, content = """$start" word-spacing="4">I I</text>""")
+            val shifted = draw(scale = 1, content = """$start">I <tspan dx="4">I</tspan></text>""")
+            assertSameExtent(first = both, second = shifted, vertical = false, label = "word-spacing vs dx")
+            val split =
+                draw(scale = 1, content = """$start" word-spacing="4"><tspan>I</tspan><tspan> I</tspan></text>""")
+            assertSameExtent(first = both, second = split, vertical = false, label = "a run that begins with the space")
         }
 
     /** The first piece's letters run with the line in one half of the cases and against it in the other. */
@@ -137,9 +157,24 @@ class TextScaleTest {
                     for (s in listOf(1, 100)) {
                         val start =
                             """<text x="${2 * s}" y="${8 * s}" font-size="${3 * s}" direction="${anchor.key}" text-anchor="${anchor.value}">"""
-                        val whole = extent(draw(s, "$start$word ${word.first()}</text>"), vertical = false)
-                        val split = extent(draw(s, "$start<tspan>$word </tspan><tspan>${word.first()}</tspan></text>"), vertical = false)
-                        assertTrue(abs(whole.last - split.last) <= 2, "$word, ${anchor.key}, scale $s: whole $whole, in spans $split")
+                        val whole =
+                            extent(
+                                pixels = draw(scale = s, content = "$start$word ${word.first()}</text>"),
+                                vertical = false,
+                            )
+                        val split =
+                            extent(
+                                pixels =
+                                    draw(
+                                        scale = s,
+                                        content = "$start<tspan>$word </tspan><tspan>${word.first()}</tspan></text>",
+                                    ),
+                                vertical = false,
+                            )
+                        assertTrue(
+                            actual = abs(n = whole.last - split.last) <= 2,
+                            message = "$word, ${anchor.key}, scale $s: whole $whole, in spans $split",
+                        )
                     }
                 }
             }
@@ -180,9 +215,20 @@ class TextScaleTest {
             for (s in listOf(1, 100)) {
                 val path = """<defs><path id="line" d="M0 ${8 * s} H${24 * s}"/></defs>"""
                 val run = """<textPath xlink:href="#line" startOffset="50%">HHH</textPath>"""
-                val ink = extent(draw(s, """$path<text font-size="${3 * s}" text-anchor="middle">$run</text>"""), vertical = false)
+                val ink =
+                    extent(
+                        pixels =
+                            draw(
+                                scale = s,
+                                content = """$path<text font-size="${3 * s}" text-anchor="middle">$run</text>""",
+                            ),
+                        vertical = false,
+                    )
                 val centre = (ink.first + ink.last + 1) / 2
-                assertTrue(abs(centre - 12 * PIXELS_PER_UNIT) <= 2, "the text's middle is at column $centre at scale $s")
+                assertTrue(
+                    actual = abs(n = centre - 12 * PIXELS_PER_UNIT) <= 2,
+                    message = "the text's middle is at column $centre at scale $s",
+                )
             }
         }
 
@@ -199,13 +245,13 @@ class TextScaleTest {
     fun aSpaceOnAStraightPathAdvancesAsInStraightText() =
         runTest {
             awaitSkiaRuntime()
-            val straight = draw(1, """<text x="2" y="8" font-size="3">i i</text>""")
+            val straight = draw(scale = 1, content = """<text x="2" y="8" font-size="3">i i</text>""")
             val path =
                 draw(
-                    1,
-                    """<defs><path id="line" d="M2 8 H24"/></defs><text font-size="3"><textPath xlink:href="#line">i i</textPath></text>""",
+                    scale = 1,
+                    content = """<defs><path id="line" d="M2 8 H24"/></defs><text font-size="3"><textPath xlink:href="#line">i i</textPath></text>""",
                 )
-            assertSameExtent(straight, path, vertical = false, label = "straight vs path")
+            assertSameExtent(first = straight, second = path, vertical = false, label = "straight vs path")
         }
 
     /** @covers SVG11.10.12.01, SVG11.10.9.1.03 */
@@ -216,8 +262,8 @@ class TextScaleTest {
             for (s in listOf(1, 100)) {
                 val pixels =
                     draw(
-                        s,
-                        """<text x="${12 * s}" y="${8 * s}" font-size="${3 * s}" text-anchor="end" text-decoration="underline">Hello</text>""",
+                        scale = s,
+                        content = """<text x="${12 * s}" y="${8 * s}" font-size="${3 * s}" text-anchor="end" text-decoration="underline">Hello</text>""",
                     )
                 // No descenders: the solid row at or below the baseline is the underline.
                 val underline =
@@ -225,8 +271,11 @@ class TextScaleTest {
                         .map { y ->
                             (0 until pixels.width).filter { x -> pixels[x, y].alpha > 0.5f }
                         }.maxBy { it.size }
-                assertTrue(underline.size > 2 * PIXELS_PER_UNIT, "missing underline at scale $s")
-                assertTrue(abs(underline.last() + 1 - 12 * PIXELS_PER_UNIT) <= 2, "underline ends at ${underline.last() + 1} at scale $s")
+                assertTrue(actual = underline.size > 2 * PIXELS_PER_UNIT, message = "missing underline at scale $s")
+                assertTrue(
+                    actual = abs(n = underline.last() + 1 - 12 * PIXELS_PER_UNIT) <= 2,
+                    message = "underline ends at ${underline.last() + 1} at scale $s",
+                )
             }
         }
 
@@ -247,8 +296,12 @@ class TextScaleTest {
             for (s in listOf(1, 100)) {
                 for (size in listOf(1, 2, 3, 7, 12, 16)) {
                     assertFootAtBaseline(
-                        draw(s, """<text x="${2 * s}" y="${20 * s}" font-size="${size * s}">H</text>"""),
-                        "size $size at scale $s",
+                        pixels =
+                            draw(
+                                scale = s,
+                                content = """<text x="${2 * s}" y="${20 * s}" font-size="${size * s}">H</text>""",
+                            ),
+                        label = "size $size at scale $s",
                     )
                 }
             }
@@ -262,7 +315,7 @@ class TextScaleTest {
             for (s in listOf(1, 100)) {
                 val path = """<defs><path id="line" d="M0 ${20 * s} H${24 * s}"/></defs>"""
                 val text = """<text font-size="${3 * s}"><textPath xlink:href="#line">H</textPath></text>"""
-                assertFootAtBaseline(draw(s, path + text), "on a path at scale $s")
+                assertFootAtBaseline(pixels = draw(scale = s, content = path + text), label = "on a path at scale $s")
             }
         }
 
@@ -270,7 +323,16 @@ class TextScaleTest {
     @Test
     fun namedBaselinesKeepTheirPositions() =
         runTest {
-            val baselines = listOf("hanging", "mathematical", "central", "middle", "ideographic", "text-before-edge", "text-after-edge")
+            val baselines =
+                listOf(
+                    "hanging",
+                    "mathematical",
+                    "central",
+                    "middle",
+                    "ideographic",
+                    "text-before-edge",
+                    "text-after-edge",
+                )
             for (baseline in baselines) {
                 assertScaled(vertical = true) { s ->
                     """<text x="${2 * s}" y="${12 * s}" font-size="${3 * s}" dominant-baseline="$baseline">H</text>"""
@@ -281,7 +343,15 @@ class TextScaleTest {
     @Test
     fun alignmentBaselinesKeepTheirPositions() =
         runTest {
-            for (baseline in listOf("hanging", "mathematical", "central", "middle", "ideographic", "text-before-edge", "text-after-edge")) {
+            for (baseline in listOf(
+                "hanging",
+                "mathematical",
+                "central",
+                "middle",
+                "ideographic",
+                "text-before-edge",
+                "text-after-edge",
+            )) {
                 assertScaled(vertical = true) { s ->
                     """<text x="${2 * s}" y="${12 * s}" font-size="${3 * s}" alignment-baseline="$baseline">H</text>"""
                 }
@@ -312,16 +382,26 @@ class TextScaleTest {
     fun aFontSizeNearTheLargestFloatDoesNotStopTheDrawing() =
         runTest {
             awaitSkiaRuntime()
-            val pixels = draw(1, """<text x="2" y="8" font-size="3.4e38">H</text><rect x="2" y="2" width="4" height="4"/>""")
-            assertTrue(pixels[4 * PIXELS_PER_UNIT, 4 * PIXELS_PER_UNIT].alpha > 0.5f, "the shape after the text is drawn")
+            val pixels =
+                draw(
+                    scale = 1,
+                    content = """<text x="2" y="8" font-size="3.4e38">H</text><rect x="2" y="2" width="4" height="4"/>""",
+                )
+            assertTrue(
+                actual = pixels[4 * PIXELS_PER_UNIT, 4 * PIXELS_PER_UNIT].alpha > 0.5f,
+                message = "the shape after the text is drawn",
+            )
         }
 
     private fun assertFootAtBaseline(
         pixels: PixelMap,
         label: String,
     ) {
-        val foot = extent(pixels, vertical = true).last + 1
-        assertTrue(abs(foot - 20 * PIXELS_PER_UNIT) <= 2, "$label: the glyph ends at row $foot instead of ${20 * PIXELS_PER_UNIT}")
+        val foot = extent(pixels = pixels, vertical = true).last + 1
+        assertTrue(
+            actual = abs(n = foot - 20 * PIXELS_PER_UNIT) <= 2,
+            message = "$label: the glyph ends at row $foot instead of ${20 * PIXELS_PER_UNIT}",
+        )
     }
 
     private suspend fun assertScaled(
@@ -329,7 +409,12 @@ class TextScaleTest {
         content: (Int) -> String,
     ) {
         awaitSkiaRuntime()
-        assertSameExtent(draw(1, content(1)), draw(100, content(100)), vertical, "${content(1)} at 1× and 100×")
+        assertSameExtent(
+            first = draw(scale = 1, content = content(1)),
+            second = draw(scale = 100, content = content(100)),
+            vertical = vertical,
+            label = "${content(1)} at 1× and 100×",
+        )
     }
 
     private fun assertSameExtent(
@@ -338,11 +423,11 @@ class TextScaleTest {
         vertical: Boolean,
         label: String,
     ) {
-        val small = extent(first, vertical)
-        val large = extent(second, vertical)
+        val small = extent(pixels = first, vertical = vertical)
+        val large = extent(pixels = second, vertical = vertical)
         assertTrue(
-            abs(small.first - large.first) <= 2 && abs(small.last - large.last) <= 2,
-            "$label: ink spans $small and $large",
+            actual = abs(n = small.first - large.first) <= 2 && abs(n = small.last - large.last) <= 2,
+            message = "$label: ink spans $small and $large",
         )
     }
 
@@ -353,11 +438,16 @@ class TextScaleTest {
         val side = 24 * scale
         val svg =
             """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 $side $side">$content</svg>"""
-        val prepared = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(svg).doc)
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = VektorParser.parse(xml = svg).doc)
         val factor = PIXELS_PER_UNIT.toFloat() / scale
-        val bitmap = ImageBitmap(24 * PIXELS_PER_UNIT, 24 * PIXELS_PER_UNIT)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(bitmap.width.toFloat(), bitmap.height.toFloat())) {
-            prepared.draw(this, Affine.scale(factor, factor), textMeasurer = testTextMeasurer())
+        val bitmap = ImageBitmap(width = 24 * PIXELS_PER_UNIT, height = 24 * PIXELS_PER_UNIT)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = bitmap.width.toFloat(), height = bitmap.height.toFloat()),
+        ) {
+            prepared.draw(scope = this, fit = Affine.scale(sx = factor, sy = factor), textMeasurer = testTextMeasurer())
         }
         return bitmap.toPixelMap()
     }
@@ -378,7 +468,7 @@ class TextScaleTest {
                     pixel.alpha > 0.5f
                 }
             }
-        assertTrue(ink.isNotEmpty(), "expected visible text")
+        assertTrue(actual = ink.isNotEmpty(), message = "expected visible text")
         return ink.first()..ink.last()
     }
 

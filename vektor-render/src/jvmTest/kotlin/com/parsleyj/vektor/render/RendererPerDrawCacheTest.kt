@@ -52,21 +52,25 @@ class RendererPerDrawCacheTest {
      */
     @Test
     fun `distinct PathTranslator instances do not share a process-wide cache`() {
-        val data = pathDataAt(7f)
+        val data = pathDataAt(x = 7f)
         val a = PathTranslator()
         val b = PathTranslator()
         // Within one instance, equal data hits the same cached instance.
-        assertSame(a.translate(data), a.translate(data), "within-instance cache hit")
+        assertSame(
+            expected = a.translate(data = data),
+            actual = a.translate(data = data),
+            message = "within-instance cache hit",
+        )
         // Across instances, equal data must NOT share — no global cache.
         assertNotSame(
-            a.translate(data),
-            b.translate(data),
-            "two PathTranslator instances must not share a process-wide cache",
+            illegal = a.translate(data = data),
+            actual = b.translate(data = data),
+            message = "two PathTranslator instances must not share a process-wide cache",
         )
     }
 
     private fun pathDataAt(x: Float): PathData =
         PathData(
-            persistentListOf(PathCommand.MoveTo(x, 0f), PathCommand.LineTo(x, 1f)),
+            commands = persistentListOf(PathCommand.MoveTo(x = x, y = 0f), PathCommand.LineTo(x = x, y = 1f)),
         )
 }

@@ -81,8 +81,8 @@ internal fun parseSvgOrient(raw: String): MarkerOrient? {
         }
 
         else -> {
-            val deg = parseSvgAngle(trimmed) ?: return null
-            MarkerOrient.Angle(deg)
+            val deg = parseSvgAngle(raw = trimmed) ?: return null
+            MarkerOrient.Angle(degrees = deg)
         }
     }
 }

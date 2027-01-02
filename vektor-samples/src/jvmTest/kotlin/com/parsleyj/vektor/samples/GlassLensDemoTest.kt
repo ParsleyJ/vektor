@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.samples
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.render.ShaderEffect
 import com.parsleyj.vektor.render.ShaderEffectEntry
@@ -22,8 +22,13 @@ class GlassLensDemoTest {
         runBlocking {
             val mosaic =
                 initialGlassTools().first { it.effect == "mosaic" }.copy(
-                    center = Offset(0.5f, 0.5f),
-                    shape = ToolShape.Rectangle(Offset(45f / 360f, 45f / 240f), 12f / 240f),
+                    center = Offset(x = 0.5f, y = 0.5f),
+                    shape =
+                        ToolShape.Rectangle(
+                            halfSize = Offset(x = 45f / 360f, y = 45f / 240f),
+                            cornerRadius =
+                                12f / 240f,
+                        ),
                 )
             val document = """
                 <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 360 240">
@@ -31,12 +36,40 @@ class GlassLensDemoTest {
                   <g enable-background="new"><rect width="360" height="240" fill="url(#g)"/>$MOSAIC_RECT</g>
                 </svg>
             """
-            val result = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = glassToolEffects(listOf(mosaic)))
-            val plain = VektorRasterizer.rasterizeSvg(document.replace(MOSAIC_RECT, ""), PixelSize(360, 240))
-            assertTrue(result.issues.isEmpty(), "issues: ${result.issues}")
-            assertNotEquals(plain.bitmap.toRasterPixelMap()[180, 120], result.bitmap.toRasterPixelMap()[180, 120])
-            assertEquals(plain.bitmap.toRasterPixelMap()[223, 163], result.bitmap.toRasterPixelMap()[223, 163])
-            assertEquals(null, hitTool(listOf(mosaic), Offset(223.5f / 360f, 163.5f / 240f), 1.5f))
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = glassToolEffects(tools = listOf(element = mosaic)),
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document.replace(oldValue = MOSAIC_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
+            assertTrue(actual = result.issues.isEmpty(), message = "issues: ${result.issues}")
+            assertNotEquals(
+                illegal = plain.bitmap.toRasterPixelMap()[180, 120],
+                actual = result.bitmap.toRasterPixelMap()[180, 120],
+            )
+            assertEquals(
+                expected = plain.bitmap.toRasterPixelMap()[223, 163],
+                actual = result.bitmap.toRasterPixelMap()[223, 163],
+            )
+            assertEquals(
+                expected = null,
+                actual =
+                    hitTool(
+                        tools = listOf(element = mosaic),
+                        point =
+                            Offset(
+                                x =
+                                    223.5f / 360f,
+                                y = 163.5f / 240f,
+                            ),
+                        aspectRatio = 1.5f,
+                    ),
+            )
         }
 
     @Test
@@ -48,141 +81,303 @@ class GlassLensDemoTest {
                 uniform float radius;
                 half4 main(float2 p) { return half4(center.x, radius, 0.0, 1.0) * content.eval(p).a; }
             """
-            val tool = DraggableTool("custom", ToolShape.Circle(0.25f), Offset(0.5f, 0.5f), program, animated = true)
+            val tool =
+                DraggableTool(
+                    effect = "custom",
+                    shape = ToolShape.Circle(radius = 0.25f),
+                    center = Offset(x = 0.5f, y = 0.5f),
+                    program = program,
+                    animated = true,
+                )
             val document = """
                 <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 360 240">
                   <rect width="360" height="240" fill="white" vk:effect="custom"/>
                 </svg>
             """
-            val result = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = glassToolEffects(listOf(tool)))
-            assertTrue(result.issues.isEmpty(), "issues: ${result.issues}")
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = glassToolEffects(tools = listOf(element = tool)),
+                )
+            assertTrue(actual = result.issues.isEmpty(), message = "issues: ${result.issues}")
             val pixel = result.bitmap.toRasterPixelMap()[100, 100]
-            assertTrue(pixel.red > pixel.green && pixel.green > pixel.blue)
+            assertTrue(actual = pixel.red > pixel.green && pixel.green > pixel.blue)
         }
 
     @Test
     fun `lens halo darkens its backdrop and is draggable`() =
         runBlocking {
             val tools = initialGlassTools()
-            val result = VektorRasterizer.rasterizeSvg(lensDocument, PixelSize(360, 240), effects = glassToolEffects(tools), timeSeconds = 0f)
-            val plain = VektorRasterizer.rasterizeSvg(lensDocument.replace(LENS_RECT, ""), PixelSize(360, 240))
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = lensDocument,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = glassToolEffects(tools = tools),
+                    timeSeconds = 0f,
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml = lensDocument.replace(oldValue = LENS_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
             val halo = result.bitmap.toRasterPixelMap()[237, 120]
             val background = plain.bitmap.toRasterPixelMap()[237, 120]
-            assertTrue(result.issues.isEmpty(), "issues: ${result.issues}")
-            assertTrue(halo.red + halo.green + halo.blue < background.red + background.green + background.blue)
-            assertEquals("lens", hitTool(tools, Offset(237.5f / 360f, 120.5f / 240f), 1.5f)?.effect)
+            assertTrue(actual = result.issues.isEmpty(), message = "issues: ${result.issues}")
+            assertTrue(actual = halo.red + halo.green + halo.blue < background.red + background.green + background.blue)
+            assertEquals(
+                expected = "lens",
+                actual =
+                    hitTool(
+                        tools = tools,
+                        point =
+                            Offset(
+                                x = 237.5f / 360f,
+                                y =
+                                    120.5f / 240f,
+                            ),
+                        aspectRatio = 1.5f,
+                    )?.effect,
+            )
         }
 
     @Test
     fun `ripple has the same document-space effect at double resolution`() =
         runBlocking {
-            val document = GLASS_LENS_DOCUMENT.replace(FROST_RECT, "").replace(MOSAIC_RECT, "").replace(LENS_RECT, "")
-            val effects = glassToolEffects(initialGlassTools())
-            val normal = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = effects, timeSeconds = 0f)
-            val doubled = VektorRasterizer.rasterizeSvg(document, PixelSize(720, 480), effects = effects, timeSeconds = 0f)
-            val plain = VektorRasterizer.rasterizeSvg(document.replace(RIPPLE_RECT, ""), PixelSize(360, 240))
-            assertTrue(normal.issues.isEmpty(), "issues: ${normal.issues}")
-            assertTrue(doubled.issues.isEmpty(), "issues: ${doubled.issues}")
-            assertNotEquals(plain.bitmap.toRasterPixelMap()[293, 195], normal.bitmap.toRasterPixelMap()[293, 195])
-            assertClose(normal.bitmap.toRasterPixelMap()[293, 195], doubled.bitmap.toRasterPixelMap()[587, 391])
+            val document =
+                GLASS_LENS_DOCUMENT
+                    .replace(
+                        oldValue = FROST_RECT,
+                        newValue = "",
+                    ).replace(oldValue = MOSAIC_RECT, newValue = "")
+                    .replace(oldValue = LENS_RECT, newValue = "")
+            val effects = glassToolEffects(tools = initialGlassTools())
+            val normal =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = effects,
+                    timeSeconds = 0f,
+                )
+            val doubled =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 720, height = 480),
+                    effects = effects,
+                    timeSeconds = 0f,
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document.replace(oldValue = RIPPLE_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
+            assertTrue(actual = normal.issues.isEmpty(), message = "issues: ${normal.issues}")
+            assertTrue(actual = doubled.issues.isEmpty(), message = "issues: ${doubled.issues}")
+            assertNotEquals(
+                illegal = plain.bitmap.toRasterPixelMap()[293, 195],
+                actual = normal.bitmap.toRasterPixelMap()[293, 195],
+            )
+            assertClose(
+                expected = normal.bitmap.toRasterPixelMap()[293, 195],
+                actual = doubled.bitmap.toRasterPixelMap()[587, 391],
+            )
         }
 
     @Test
     fun `ripple displacement keeps its document-space size in scaled shader coordinates`() =
         runBlocking {
-            val ripple = initialGlassTools().first { it.effect == "ripple" }.copy(center = Offset(0.5f, 0.5f))
-            val effects = glassToolEffects(listOf(ripple))
-            val normal = VektorRasterizer.rasterizeSvg(rippleStripeDocument(1), PixelSize(360, 240), effects = effects)
-            val doubled = VektorRasterizer.rasterizeSvg(rippleStripeDocument(2), PixelSize(720, 480), effects = effects)
-            assertTrue(normal.issues.isEmpty(), "issues: ${normal.issues}")
-            assertTrue(doubled.issues.isEmpty(), "issues: ${doubled.issues}")
-            assertClose(normal.bitmap.toRasterPixelMap()[194, 120], doubled.bitmap.toRasterPixelMap()[389, 241], tolerance = 0.08f)
+            val ripple = initialGlassTools().first { it.effect == "ripple" }.copy(center = Offset(x = 0.5f, y = 0.5f))
+            val effects = glassToolEffects(tools = listOf(element = ripple))
+            val normal =
+                VektorRasterizer.rasterizeSvg(
+                    xml = rippleStripeDocument(scale = 1),
+                    size = PixelSize(width = 360, height = 240),
+                    effects = effects,
+                )
+            val doubled =
+                VektorRasterizer.rasterizeSvg(
+                    xml = rippleStripeDocument(scale = 2),
+                    size = PixelSize(width = 720, height = 480),
+                    effects = effects,
+                )
+            assertTrue(actual = normal.issues.isEmpty(), message = "issues: ${normal.issues}")
+            assertTrue(actual = doubled.issues.isEmpty(), message = "issues: ${doubled.issues}")
+            assertClose(
+                expected = normal.bitmap.toRasterPixelMap()[194, 120],
+                actual = doubled.bitmap.toRasterPixelMap()[389, 241],
+                tolerance = 0.08f,
+            )
         }
 
     @Test
     fun `frost blur keeps its document-space spread in scaled shader coordinates`() =
         runBlocking {
-            val frost = initialGlassTools().first { it.effect == "frost" }.copy(center = Offset(0.5f, 0.5f))
-            val effects = glassToolEffects(listOf(frost))
-            val normal = VektorRasterizer.rasterizeSvg(frostStripeDocument(1), PixelSize(360, 240), effects = effects)
-            val doubled = VektorRasterizer.rasterizeSvg(frostStripeDocument(2), PixelSize(720, 480), effects = effects)
-            assertTrue(normal.issues.isEmpty(), "issues: ${normal.issues}")
-            assertTrue(doubled.issues.isEmpty(), "issues: ${doubled.issues}")
-            assertClose(normal.bitmap.toRasterPixelMap()[188, 120], doubled.bitmap.toRasterPixelMap()[377, 241], tolerance = 0.05f)
+            val frost = initialGlassTools().first { it.effect == "frost" }.copy(center = Offset(x = 0.5f, y = 0.5f))
+            val effects = glassToolEffects(tools = listOf(element = frost))
+            val normal =
+                VektorRasterizer.rasterizeSvg(
+                    xml = frostStripeDocument(scale = 1),
+                    size = PixelSize(width = 360, height = 240),
+                    effects = effects,
+                )
+            val doubled =
+                VektorRasterizer.rasterizeSvg(
+                    xml = frostStripeDocument(scale = 2),
+                    size = PixelSize(width = 720, height = 480),
+                    effects = effects,
+                )
+            assertTrue(actual = normal.issues.isEmpty(), message = "issues: ${normal.issues}")
+            assertTrue(actual = doubled.issues.isEmpty(), message = "issues: ${doubled.issues}")
+            assertClose(
+                expected = normal.bitmap.toRasterPixelMap()[188, 120],
+                actual = doubled.bitmap.toRasterPixelMap()[377, 241],
+                tolerance = 0.05f,
+            )
         }
 
     @Test
     fun `frost has the same document-space blur at double resolution`() =
         runBlocking {
-            val document = GLASS_LENS_DOCUMENT.replace(MOSAIC_RECT, "").replace(RIPPLE_RECT, "").replace(LENS_RECT, "")
-            val effects = glassToolEffects(initialGlassTools())
-            val normal = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = effects, timeSeconds = 0f)
-            val doubled = VektorRasterizer.rasterizeSvg(document, PixelSize(720, 480), effects = effects, timeSeconds = 0f)
-            val plain = VektorRasterizer.rasterizeSvg(document.replace(FROST_RECT, ""), PixelSize(360, 240))
-            assertTrue(normal.issues.isEmpty(), "issues: ${normal.issues}")
-            assertTrue(doubled.issues.isEmpty(), "issues: ${doubled.issues}")
-            assertNotEquals(plain.bitmap.toRasterPixelMap()[85, 55], normal.bitmap.toRasterPixelMap()[85, 55])
-            assertClose(normal.bitmap.toRasterPixelMap()[85, 55], doubled.bitmap.toRasterPixelMap()[171, 111])
+            val document =
+                GLASS_LENS_DOCUMENT
+                    .replace(
+                        oldValue = MOSAIC_RECT,
+                        newValue = "",
+                    ).replace(oldValue = RIPPLE_RECT, newValue = "")
+                    .replace(oldValue = LENS_RECT, newValue = "")
+            val effects = glassToolEffects(tools = initialGlassTools())
+            val normal =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = effects,
+                    timeSeconds = 0f,
+                )
+            val doubled =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 720, height = 480),
+                    effects = effects,
+                    timeSeconds = 0f,
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document.replace(oldValue = FROST_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
+            assertTrue(actual = normal.issues.isEmpty(), message = "issues: ${normal.issues}")
+            assertTrue(actual = doubled.issues.isEmpty(), message = "issues: ${doubled.issues}")
+            assertNotEquals(
+                illegal = plain.bitmap.toRasterPixelMap()[85, 55],
+                actual = normal.bitmap.toRasterPixelMap()[85, 55],
+            )
+            assertClose(
+                expected = normal.bitmap.toRasterPixelMap()[85, 55],
+                actual = doubled.bitmap.toRasterPixelMap()[171, 111],
+            )
         }
 
     @Test
     fun `ripple rings animate on a flat backdrop`() =
         runBlocking {
-            val ripple = initialGlassTools().first { it.effect == "ripple" }.copy(center = Offset(0.5f, 0.5f))
+            val ripple = initialGlassTools().first { it.effect == "ripple" }.copy(center = Offset(x = 0.5f, y = 0.5f))
             val document = """
                 <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 360 240">
                   <g enable-background="new"><rect width="360" height="240" fill="#808080"/>$RIPPLE_RECT</g>
                 </svg>
             """
-            val effects = glassToolEffects(listOf(ripple))
-            val first = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = effects, timeSeconds = 0f)
-            val later = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = effects, timeSeconds = 0.4f)
-            assertTrue(first.issues.isEmpty(), "issues: ${first.issues}")
-            assertTrue(later.issues.isEmpty(), "issues: ${later.issues}")
-            assertNotEquals(first.bitmap.toRasterPixelMap()[200, 120], later.bitmap.toRasterPixelMap()[200, 120])
+            val effects = glassToolEffects(tools = listOf(element = ripple))
+            val first =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = effects,
+                    timeSeconds = 0f,
+                )
+            val later =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = effects,
+                    timeSeconds = 0.4f,
+                )
+            assertTrue(actual = first.issues.isEmpty(), message = "issues: ${first.issues}")
+            assertTrue(actual = later.issues.isEmpty(), message = "issues: ${later.issues}")
+            assertNotEquals(
+                illegal = first.bitmap.toRasterPixelMap()[200, 120],
+                actual = later.bitmap.toRasterPixelMap()[200, 120],
+            )
         }
 
     @Test
     fun `frost spreads a fine line at least five units`() =
         runBlocking {
-            val frost = initialGlassTools().first { it.effect == "frost" }.copy(center = Offset(0.5f, 0.5f))
+            val frost = initialGlassTools().first { it.effect == "frost" }.copy(center = Offset(x = 0.5f, y = 0.5f))
             val stripe = """<rect x="180" y="0" width="1" height="240" fill="white"/>"""
             val document = """
                 <svg xmlns="http://www.w3.org/2000/svg" xmlns:vk="https://github.com/ParsleyJ/vektor" viewBox="0 0 360 240">
                   <g enable-background="new"><rect width="360" height="240" fill="black"/>$stripe$FROST_RECT</g>
                 </svg>
             """
-            val striped = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = glassToolEffects(listOf(frost)))
+            val striped =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = glassToolEffects(tools = listOf(element = frost)),
+                )
             val black =
                 VektorRasterizer.rasterizeSvg(
-                    document.replace(stripe, ""),
-                    PixelSize(360, 240),
-                    effects = glassToolEffects(listOf(frost)),
+                    xml = document.replace(oldValue = stripe, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                    effects = glassToolEffects(tools = listOf(element = frost)),
                 )
-            assertTrue(striped.issues.isEmpty(), "issues: ${striped.issues}")
-            assertTrue(striped.bitmap.toRasterPixelMap()[185, 120].red > black.bitmap.toRasterPixelMap()[185, 120].red)
+            assertTrue(actual = striped.issues.isEmpty(), message = "issues: ${striped.issues}")
+            assertTrue(
+                actual =
+                    striped.bitmap.toRasterPixelMap()[185, 120].red > black.bitmap.toRasterPixelMap()[185, 120].red,
+            )
         }
 
     @Test
     fun `lens over mosaic reads the mosaic backdrop`() =
         runBlocking {
-            val center = Offset(54f / 360f, 200f / 240f)
+            val center = Offset(x = 54f / 360f, y = 200f / 240f)
             val tools = initialGlassTools().map { it.copy(center = center) }
-            val document = GLASS_LENS_DOCUMENT.replace(FROST_RECT, "").replace(RIPPLE_RECT, "")
-            val stacked = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = glassToolEffects(tools), timeSeconds = 0f)
-            val mosaic =
+            val document =
+                GLASS_LENS_DOCUMENT
+                    .replace(
+                        oldValue = FROST_RECT,
+                        newValue = "",
+                    ).replace(oldValue = RIPPLE_RECT, newValue = "")
+            val stacked =
                 VektorRasterizer.rasterizeSvg(
-                    document.replace(LENS_RECT, ""),
-                    PixelSize(360, 240),
-                    effects = glassToolEffects(tools),
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = glassToolEffects(tools = tools),
                     timeSeconds = 0f,
                 )
-            val plain = VektorRasterizer.rasterizeSvg(document.replace(MOSAIC_RECT, "").replace(LENS_RECT, ""), PixelSize(360, 240))
-            assertTrue(stacked.issues.isEmpty(), "issues: ${stacked.issues}")
-            assertTrue(mosaic.issues.isEmpty(), "issues: ${mosaic.issues}")
+            val mosaic =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document.replace(oldValue = LENS_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                    effects = glassToolEffects(tools = tools),
+                    timeSeconds = 0f,
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml =
+                        document
+                            .replace(
+                                oldValue = MOSAIC_RECT,
+                                newValue = "",
+                            ).replace(oldValue = LENS_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
+            assertTrue(actual = stacked.issues.isEmpty(), message = "issues: ${stacked.issues}")
+            assertTrue(actual = mosaic.issues.isEmpty(), message = "issues: ${mosaic.issues}")
             val pixel = stacked.bitmap.toRasterPixelMap()[54, 200]
-            assertNotEquals(plain.bitmap.toRasterPixelMap()[54, 200], pixel)
-            assertNotEquals(mosaic.bitmap.toRasterPixelMap()[54, 200], pixel)
+            assertNotEquals(illegal = plain.bitmap.toRasterPixelMap()[54, 200], actual = pixel)
+            assertNotEquals(illegal = mosaic.bitmap.toRasterPixelMap()[54, 200], actual = pixel)
         }
 
     @Test
@@ -190,87 +385,181 @@ class GlassLensDemoTest {
         runBlocking {
             val result =
                 VektorRasterizer.rasterizeSvg(
-                    GLASS_LENS_DOCUMENT,
-                    PixelSize(360, 240),
-                    effects = glassToolEffects(initialGlassTools()),
+                    xml = GLASS_LENS_DOCUMENT,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = glassToolEffects(tools = initialGlassTools()),
                     timeSeconds = 0f,
                 )
             val plain =
                 VektorRasterizer.rasterizeSvg(
-                    GLASS_LENS_DOCUMENT
-                        .replace(FROST_RECT, "")
-                        .replace(MOSAIC_RECT, "")
-                        .replace(RIPPLE_RECT, "")
-                        .replace(LENS_RECT, ""),
-                    PixelSize(360, 240),
+                    xml =
+                        GLASS_LENS_DOCUMENT
+                            .replace(oldValue = FROST_RECT, newValue = "")
+                            .replace(oldValue = MOSAIC_RECT, newValue = "")
+                            .replace(oldValue = RIPPLE_RECT, newValue = "")
+                            .replace(oldValue = LENS_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
                 )
-            assertTrue(result.issues.isEmpty(), "issues: ${result.issues}")
-            assertTrue(plain.issues.isEmpty(), "issues: ${plain.issues}")
+            assertTrue(actual = result.issues.isEmpty(), message = "issues: ${result.issues}")
+            assertTrue(actual = plain.issues.isEmpty(), message = "issues: ${plain.issues}")
             val actual = result.bitmap.toRasterPixelMap()
             val background = plain.bitmap.toRasterPixelMap()
-            assertNotEquals(background[60, 50], actual[60, 50], "frost")
-            assertNotEquals(background[54, 200], actual[54, 200], "mosaic")
-            assertNotEquals(background[305, 200], actual[305, 200], "ripple")
-            assertNotEquals(background[180, 160], actual[180, 160], "lens")
-            assertEquals(background[10, 110], actual[10, 110])
+            assertNotEquals(illegal = background[60, 50], actual = actual[60, 50], message = "frost")
+            assertNotEquals(illegal = background[54, 200], actual = actual[54, 200], message = "mosaic")
+            assertNotEquals(illegal = background[305, 200], actual = actual[305, 200], message = "ripple")
+            assertNotEquals(illegal = background[180, 160], actual = actual[180, 160], message = "lens")
+            assertEquals(expected = background[10, 110], actual = actual[10, 110])
         }
 
     @Test
     fun `ripple changes its backdrop`() =
         runBlocking {
-            val document = GLASS_LENS_DOCUMENT.replace(FROST_RECT, "").replace(MOSAIC_RECT, "").replace(LENS_RECT, "")
-            val result = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = rippleEffects, timeSeconds = 0f)
-            val plain = VektorRasterizer.rasterizeSvg(document.replace(RIPPLE_RECT, ""), PixelSize(360, 240))
-            assertTrue(result.issues.isEmpty(), "issues: ${result.issues}")
-            assertNotEquals(plain.bitmap.toRasterPixelMap()[300, 200], result.bitmap.toRasterPixelMap()[300, 200])
+            val document =
+                GLASS_LENS_DOCUMENT
+                    .replace(
+                        oldValue = FROST_RECT,
+                        newValue = "",
+                    ).replace(oldValue = MOSAIC_RECT, newValue = "")
+                    .replace(oldValue = LENS_RECT, newValue = "")
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = rippleEffects,
+                    timeSeconds = 0f,
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document.replace(oldValue = RIPPLE_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
+            assertTrue(actual = result.issues.isEmpty(), message = "issues: ${result.issues}")
+            assertNotEquals(
+                illegal = plain.bitmap.toRasterPixelMap()[300, 200],
+                actual = result.bitmap.toRasterPixelMap()[300, 200],
+            )
         }
 
     @Test
     fun `mosaic changes its backdrop`() =
         runBlocking {
-            val document = GLASS_LENS_DOCUMENT.replace(FROST_RECT, "").replace(RIPPLE_RECT, "").replace(LENS_RECT, "")
-            val result = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = mosaicEffects, timeSeconds = 0f)
-            val plain = VektorRasterizer.rasterizeSvg(document.replace(MOSAIC_RECT, ""), PixelSize(360, 240))
-            assertTrue(result.issues.isEmpty(), "issues: ${result.issues}")
-            assertNotEquals(plain.bitmap.toRasterPixelMap()[54, 200], result.bitmap.toRasterPixelMap()[54, 200])
+            val document =
+                GLASS_LENS_DOCUMENT
+                    .replace(
+                        oldValue = FROST_RECT,
+                        newValue = "",
+                    ).replace(oldValue = RIPPLE_RECT, newValue = "")
+                    .replace(oldValue = LENS_RECT, newValue = "")
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = mosaicEffects,
+                    timeSeconds = 0f,
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document.replace(oldValue = MOSAIC_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
+            assertTrue(actual = result.issues.isEmpty(), message = "issues: ${result.issues}")
+            assertNotEquals(
+                illegal = plain.bitmap.toRasterPixelMap()[54, 200],
+                actual = result.bitmap.toRasterPixelMap()[54, 200],
+            )
         }
 
     @Test
     fun `frost changes its backdrop`() =
         runBlocking {
-            val document = GLASS_LENS_DOCUMENT.replace(MOSAIC_RECT, "").replace(RIPPLE_RECT, "").replace(LENS_RECT, "")
-            val result = VektorRasterizer.rasterizeSvg(document, PixelSize(360, 240), effects = frostEffects, timeSeconds = 0f)
-            val plain = VektorRasterizer.rasterizeSvg(document.replace(FROST_RECT, ""), PixelSize(360, 240))
-            assertTrue(result.issues.isEmpty(), "issues: ${result.issues}")
-            assertNotEquals(plain.bitmap.toRasterPixelMap()[60, 50], result.bitmap.toRasterPixelMap()[60, 50])
+            val document =
+                GLASS_LENS_DOCUMENT
+                    .replace(
+                        oldValue = MOSAIC_RECT,
+                        newValue = "",
+                    ).replace(oldValue = RIPPLE_RECT, newValue = "")
+                    .replace(oldValue = LENS_RECT, newValue = "")
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = frostEffects,
+                    timeSeconds = 0f,
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml = document.replace(oldValue = FROST_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
+            assertTrue(actual = result.issues.isEmpty(), message = "issues: ${result.issues}")
+            assertNotEquals(
+                illegal = plain.bitmap.toRasterPixelMap()[60, 50],
+                actual = result.bitmap.toRasterPixelMap()[60, 50],
+            )
         }
 
     @Test
     fun `rim brightens the scene`() =
         runBlocking {
-            val result = VektorRasterizer.rasterizeSvg(lensDocument, PixelSize(360, 240), effects = lensEffects, timeSeconds = 0f)
-            val plain = VektorRasterizer.rasterizeSvg(lensDocument.replace(LENS_RECT, ""), PixelSize(360, 240))
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = lensDocument,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = lensEffects,
+                    timeSeconds = 0f,
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml = lensDocument.replace(oldValue = LENS_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
             val rim = result.bitmap.toRasterPixelMap()[232, 120]
             val background = plain.bitmap.toRasterPixelMap()[232, 120]
-            assertTrue(rim.red + rim.green + rim.blue > background.red + background.green + background.blue)
+            assertTrue(actual = rim.red + rim.green + rim.blue > background.red + background.green + background.blue)
         }
 
     @Test
     fun `lens magnifies the scene away from its centre`() =
         runBlocking {
-            val result = VektorRasterizer.rasterizeSvg(lensDocument, PixelSize(360, 240), effects = lensEffects, timeSeconds = 0f)
-            val plain = VektorRasterizer.rasterizeSvg(lensDocument.replace(LENS_RECT, ""), PixelSize(360, 240))
-            assertNotEquals(plain.bitmap.toRasterPixelMap()[180, 160], result.bitmap.toRasterPixelMap()[180, 160])
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = lensDocument,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = lensEffects,
+                    timeSeconds = 0f,
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml = lensDocument.replace(oldValue = LENS_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
+            assertNotEquals(
+                illegal = plain.bitmap.toRasterPixelMap()[180, 160],
+                actual = result.bitmap.toRasterPixelMap()[180, 160],
+            )
         }
 
     @Test
     fun `outside the lens preserves the scene without issues`() =
         runBlocking {
-            val result = VektorRasterizer.rasterizeSvg(lensDocument, PixelSize(360, 240), effects = lensEffects, timeSeconds = 0f)
-            val plain = VektorRasterizer.rasterizeSvg(lensDocument.replace(LENS_RECT, ""), PixelSize(360, 240))
-            assertTrue(result.issues.isEmpty(), "issues: ${result.issues}")
-            assertTrue(plain.issues.isEmpty(), "issues: ${plain.issues}")
-            assertEquals(plain.bitmap.toRasterPixelMap()[10, 10], result.bitmap.toRasterPixelMap()[10, 10])
+            val result =
+                VektorRasterizer.rasterizeSvg(
+                    xml = lensDocument,
+                    size = PixelSize(width = 360, height = 240),
+                    effects = lensEffects,
+                    timeSeconds = 0f,
+                )
+            val plain =
+                VektorRasterizer.rasterizeSvg(
+                    xml = lensDocument.replace(oldValue = LENS_RECT, newValue = ""),
+                    size = PixelSize(width = 360, height = 240),
+                )
+            assertTrue(actual = result.issues.isEmpty(), message = "issues: ${result.issues}")
+            assertTrue(actual = plain.issues.isEmpty(), message = "issues: ${plain.issues}")
+            assertEquals(
+                expected = plain.bitmap.toRasterPixelMap()[10, 10],
+                actual = result.bitmap.toRasterPixelMap()[10, 10],
+            )
         }
 }
 
@@ -279,9 +568,9 @@ private fun assertClose(
     actual: Color,
     tolerance: Float = 0.03f,
 ) {
-    assertTrue(abs(expected.red - actual.red) < tolerance, "red: $expected vs $actual")
-    assertTrue(abs(expected.green - actual.green) < tolerance, "green: $expected vs $actual")
-    assertTrue(abs(expected.blue - actual.blue) < tolerance, "blue: $expected vs $actual")
+    assertTrue(actual = abs(x = expected.red - actual.red) < tolerance, message = "red: $expected vs $actual")
+    assertTrue(actual = abs(x = expected.green - actual.green) < tolerance, message = "green: $expected vs $actual")
+    assertTrue(actual = abs(x = expected.blue - actual.blue) < tolerance, message = "blue: $expected vs $actual")
 }
 
 private fun frostStripeDocument(scale: Int): String =
@@ -312,49 +601,59 @@ private const val LENS_RECT = """<rect width="360" height="240" fill="#ffffff" v
 private const val FROST_RECT = """<rect width="360" height="240" fill="#ffffff" vk:effect="frost"/>"""
 private const val MOSAIC_RECT = """<rect width="360" height="240" fill="#ffffff" vk:effect="mosaic"/>"""
 private const val RIPPLE_RECT = """<rect width="360" height="240" fill="#ffffff" vk:effect="ripple"/>"""
-private val lensDocument = GLASS_LENS_DOCUMENT.replace(FROST_RECT, "").replace(MOSAIC_RECT, "").replace(RIPPLE_RECT, "")
+private val lensDocument =
+    GLASS_LENS_DOCUMENT
+        .replace(
+            oldValue = FROST_RECT,
+            newValue = "",
+        ).replace(oldValue = MOSAIC_RECT, newValue = "")
+        .replace(oldValue = RIPPLE_RECT, newValue = "")
 
 private val rippleEffects =
     shaderEffectsOf(
         ShaderEffectEntry(
-            "ripple",
-            ShaderEffect(RIPPLE_TOOL_SHADER) {
-                uniform("center", 300f / 360f, 180f / 240f)
-                uniform("radius", 45f / 240f)
-            },
+            name = "ripple",
+            effect =
+                ShaderEffect(program = RIPPLE_TOOL_SHADER) {
+                    uniform(name = "center", x = 300f / 360f, y = 180f / 240f)
+                    uniform(name = "radius", value = 45f / 240f)
+                },
         ),
     )
 
 private val mosaicEffects =
     shaderEffectsOf(
         ShaderEffectEntry(
-            "mosaic",
-            ShaderEffect(MOSAIC_TOOL_SHADER) {
-                uniform("center", 50f / 360f, 180f / 240f)
-                uniform("halfSize", 45f / 360f, 45f / 240f)
-            },
+            name = "mosaic",
+            effect =
+                ShaderEffect(program = MOSAIC_TOOL_SHADER) {
+                    uniform(name = "center", x = 50f / 360f, y = 180f / 240f)
+                    uniform(name = "halfSize", x = 45f / 360f, y = 45f / 240f)
+                },
         ),
     )
 
 private val frostEffects =
     shaderEffectsOf(
         ShaderEffectEntry(
-            "frost",
-            ShaderEffect(FROST_TOOL_SHADER) {
-                uniform("center", 60f / 360f, 50f / 240f)
-                uniform("halfSize", 60f / 360f, 40f / 240f)
-                uniform("cornerRadius", 12f / 240f)
-            },
+            name = "frost",
+            effect =
+                ShaderEffect(program = FROST_TOOL_SHADER) {
+                    uniform(name = "center", x = 60f / 360f, y = 50f / 240f)
+                    uniform(name = "halfSize", x = 60f / 360f, y = 40f / 240f)
+                    uniform(name = "cornerRadius", value = 12f / 240f)
+                },
         ),
     )
 
 private val lensEffects =
     shaderEffectsOf(
         ShaderEffectEntry(
-            "lens",
-            ShaderEffect(GLASS_LENS_SHADER) {
-                uniform("center", 0.5f, 0.5f)
-                uniform("radius", 0.2552f)
-            },
+            name = "lens",
+            effect =
+                ShaderEffect(program = GLASS_LENS_SHADER) {
+                    uniform(name = "center", x = 0.5f, y = 0.5f)
+                    uniform(name = "radius", value = 0.2552f)
+                },
         ),
     )

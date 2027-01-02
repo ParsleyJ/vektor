@@ -31,13 +31,13 @@ internal fun ssim(
     width: Int,
     height: Int,
 ): Float {
-    require(lumaA.size == width * height) {
+    require(value = lumaA.size == width * height) {
         "lumaA size ${lumaA.size} != width*height ${width * height}"
     }
-    require(lumaB.size == width * height) {
+    require(value = lumaB.size == width * height) {
         "lumaB size ${lumaB.size} != width*height ${width * height}"
     }
-    require(width >= WINDOW_SIZE && height >= WINDOW_SIZE) {
+    require(value = width >= WINDOW_SIZE && height >= WINDOW_SIZE) {
         "image dimensions ${width}x$height must be >= ${WINDOW_SIZE}x$WINDOW_SIZE"
     }
 
@@ -49,7 +49,14 @@ internal fun ssim(
         for (cx in WINDOW_RADIUS until width - WINDOW_RADIUS) {
             var muX = 0f
             var muY = 0f
-            forEachWindowPixel(cy, cx, width, window, lumaA, lumaB) { w, a, b ->
+            forEachWindowPixel(
+                cy = cy,
+                cx = cx,
+                width = width,
+                window = window,
+                lumaA = lumaA,
+                lumaB = lumaB,
+            ) { w, a, b ->
                 muX += w * a
                 muY += w * b
             }
@@ -57,7 +64,14 @@ internal fun ssim(
             var sigmaX2 = 0f
             var sigmaY2 = 0f
             var sigmaXY = 0f
-            forEachWindowPixel(cy, cx, width, window, lumaA, lumaB) { w, a, b ->
+            forEachWindowPixel(
+                cy = cy,
+                cx = cx,
+                width = width,
+                window = window,
+                lumaA = lumaA,
+                lumaB = lumaB,
+            ) { w, a, b ->
                 val dx = a - muX
                 val dy = b - muY
                 sigmaX2 += w * dx * dx
@@ -73,7 +87,7 @@ internal fun ssim(
     }
 
     val mean = (sumSsim / count).toFloat()
-    return (mean * 100f).coerceIn(0f, 100f)
+    return (mean * 100f).coerceIn(minimumValue = 0f, maximumValue = 100f)
 }
 
 /**
@@ -116,14 +130,14 @@ private const val C2: Float = (K2 * DYNAMIC_RANGE) * (K2 * DYNAMIC_RANGE)
 private val gaussianWindow: FloatArray = buildGaussianWindow()
 
 private fun buildGaussianWindow(): FloatArray {
-    val window = FloatArray(WINDOW_SIZE * WINDOW_SIZE)
+    val window = FloatArray(size = WINDOW_SIZE * WINDOW_SIZE)
     var sum = 0f
     val twoSigmaSq = 2f * SIGMA * SIGMA
     for (y in 0 until WINDOW_SIZE) {
         val dy = (y - WINDOW_RADIUS).toFloat()
         for (x in 0 until WINDOW_SIZE) {
             val dx = (x - WINDOW_RADIUS).toFloat()
-            val w = exp(-(dx * dx + dy * dy) / twoSigmaSq)
+            val w = exp(x = -(dx * dx + dy * dy) / twoSigmaSq)
             window[y * WINDOW_SIZE + x] = w
             sum += w
         }

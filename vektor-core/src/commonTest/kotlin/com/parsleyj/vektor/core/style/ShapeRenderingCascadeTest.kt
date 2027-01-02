@@ -36,14 +36,15 @@ class ShapeRenderingCascadeTest {
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val gNode = assertIs<SvgG>(out.root.children.single())
-        val child = assertIs<SvgRect>(gNode.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val gNode = assertIs<SvgG>(value = out.root.children.single())
+        val child = assertIs<SvgRect>(value = gNode.children.single())
         assertEquals(
-            ShapeRendering.CrispEdges,
-            child.style.shapeRendering,
-            "shape-rendering must inherit: child SvgRect.style.shapeRendering must be CrispEdges after " +
-                "cascade (parent <g> was CrispEdges, child had no own value); got ${child.style.shapeRendering}",
+            expected = ShapeRendering.CrispEdges,
+            actual = child.style.shapeRendering,
+            message =
+                "shape-rendering must inherit: child SvgRect.style.shapeRendering must be CrispEdges after " +
+                    "cascade (parent <g> was CrispEdges, child had no own value); got ${child.style.shapeRendering}",
         )
     }
 
@@ -66,24 +67,26 @@ class ShapeRenderingCascadeTest {
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         // The intermediate <g> has no own shapeRendering → it must inherit CrispEdges from
         // the parent <svg>.  If cascade doesn't propagate shapeRendering this assertion fails
         // (null ≠ CrispEdges), proving the cascade line is missing.
-        val gNode = assertIs<SvgG>(out.root.children.single())
+        val gNode = assertIs<SvgG>(value = out.root.children.single())
         assertEquals(
-            ShapeRendering.CrispEdges,
-            gNode.style.shapeRendering,
-            "<g> with no own shape-rendering must inherit CrispEdges from its parent <svg>; " +
-                "got ${gNode.style.shapeRendering}",
+            expected = ShapeRendering.CrispEdges,
+            actual = gNode.style.shapeRendering,
+            message =
+                "<g> with no own shape-rendering must inherit CrispEdges from its parent <svg>; " +
+                    "got ${gNode.style.shapeRendering}",
         )
         // The <rect> has its own GeometricPrecision — it must survive the cascade unchanged.
-        val rectNode = assertIs<SvgRect>(gNode.children.single())
+        val rectNode = assertIs<SvgRect>(value = gNode.children.single())
         assertEquals(
-            ShapeRendering.GeometricPrecision,
-            rectNode.style.shapeRendering,
-            "<rect> with explicit shapeRendering=GeometricPrecision must keep GeometricPrecision " +
-                "after cascade; got ${rectNode.style.shapeRendering}",
+            expected = ShapeRendering.GeometricPrecision,
+            actual = rectNode.style.shapeRendering,
+            message =
+                "<rect> with explicit shapeRendering=GeometricPrecision must keep GeometricPrecision " +
+                    "after cascade; got ${rectNode.style.shapeRendering}",
         )
     }
 }

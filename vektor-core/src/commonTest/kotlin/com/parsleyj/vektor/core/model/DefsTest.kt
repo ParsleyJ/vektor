@@ -37,9 +37,9 @@ class DefsTest {
                     defs { circle(cx = 0f, cy = 0f, r = 5f, id = "dot") }
                 }
             }
-        val defs = assertIs<SvgDefs>(doc.root.children.single())
-        assertIs<SvgCircle>(defs.children.single())
-        assertIs<SvgCircle>(doc.getElementById("dot"))
+        val defs = assertIs<SvgDefs>(value = doc.root.children.single())
+        assertIs<SvgCircle>(value = defs.children.single())
+        assertIs<SvgCircle>(value = doc.getElementById(svgId = "dot"))
     }
 
     /** @covers SVG11.5.3.01 */
@@ -52,9 +52,9 @@ class DefsTest {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f)
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        assertEquals(1, root.children.size, "only the rect renders; defs is definitional")
-        assertIs<PathLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        assertEquals(expected = 1, actual = root.children.size, message = "only the rect renders; defs is definitional")
+        assertIs<PathLike>(value = root.children.single())
     }
 
     @Test
@@ -69,9 +69,9 @@ class DefsTest {
                     defs { circle(cx = 0f, cy = 0f, r = 1f) }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val defs = assertIs<SvgDefs>(out.root.children.single())
-        val child = assertIs<SvgCircle>(defs.children.single())
-        assertEquals(FillRule.EvenOdd, child.style.fillRule)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val defs = assertIs<SvgDefs>(value = out.root.children.single())
+        val child = assertIs<SvgCircle>(value = defs.children.single())
+        assertEquals(expected = FillRule.EvenOdd, actual = child.style.fillRule)
     }
 }

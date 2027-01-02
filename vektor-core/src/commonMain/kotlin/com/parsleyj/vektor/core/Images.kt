@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.core.internal.domain.LoadAssets
 import com.parsleyj.vektor.core.internal.domain.DATA_URI_SCHEME
+import com.parsleyj.vektor.core.internal.domain.LoadAssets
 import com.parsleyj.vektor.core.internal.outbound.DecoderImageCodec
 import com.parsleyj.vektor.core.internal.outbound.ResolverAssetSource
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -93,7 +93,11 @@ public fun interface AssetResolver {
 }
 
 /** First non-null resolution wins: `this`, then [other]. */
-public fun AssetResolver.chain(other: AssetResolver): AssetResolver = AssetResolver { href -> this.resolve(href) ?: other.resolve(href) }
+public fun AssetResolver.chain(other: AssetResolver): AssetResolver =
+    AssetResolver { href ->
+        this.resolve(href = href)
+            ?: other.resolve(href = href)
+    }
 
 /** Parsed `data:` metadata: the mediatype and whether `;base64` was present. */
 private data class DataUriMeta(
@@ -117,8 +121,8 @@ private fun parseMeta(meta: String): DataUriMeta {
             ?.trim()
             ?.lowercase()
             .orEmpty()
-    val isBase64 = parts.drop(1).any { it.trim().lowercase() == BASE64_TOKEN }
-    return DataUriMeta(mediaType, isBase64)
+    val isBase64 = parts.drop(n = 1).any { it.trim().lowercase() == BASE64_TOKEN }
+    return DataUriMeta(mediaType = mediaType, isBase64 = isBase64)
 }
 
 /**
@@ -144,25 +148,25 @@ private fun parseMeta(meta: String): DataUriMeta {
  */
 public class DataUriAssetResolver : AssetResolver {
     override suspend fun resolve(href: String): ByteArray? {
-        if (!href.startsWith(DATA_URI_SCHEME)) {
+        if (!href.startsWith(prefix = DATA_URI_SCHEME)) {
             return null
         }
-        val comma = href.indexOf(',')
+        val comma = href.indexOf(char = ',')
         if (comma < 0) {
             return null
         }
-        val parsed = parseMeta(href.substring(DATA_URI_SCHEME.length, comma))
-        val payload = href.substring(comma + 1)
+        val parsed = parseMeta(meta = href.substring(startIndex = DATA_URI_SCHEME.length, endIndex = comma))
+        val payload = href.substring(startIndex = comma + 1)
         return if (parsed.isBase64) {
             try {
                 // MIME variant tolerates the line wraps data URIs in
                 // the wild often carry.
-                Base64.Mime.decode(payload)
+                Base64.Mime.decode(source = payload)
             } catch (_: IllegalArgumentException) {
                 null
             }
         } else {
-            percentDecode(payload)
+            percentDecode(payload = payload)
         }
     }
 
@@ -182,8 +186,8 @@ public class DataUriAssetResolver : AssetResolver {
                 if (payload.length - i < PERCENT_ESCAPE_LENGTH) {
                     return null
                 }
-                val high = payload[i + 1].digitToIntOrNull(HEX_RADIX) ?: return null
-                val low = payload[i + 2].digitToIntOrNull(HEX_RADIX) ?: return null
+                val high = payload[i + 1].digitToIntOrNull(radix = HEX_RADIX) ?: return null
+                val low = payload[i + 2].digitToIntOrNull(radix = HEX_RADIX) ?: return null
                 out.add((high * HEX_RADIX + low).toByte())
                 i += PERCENT_ESCAPE_LENGTH
             } else {
@@ -192,7 +196,7 @@ public class DataUriAssetResolver : AssetResolver {
                 while (i < payload.length && payload[i] != '%') {
                     i++
                 }
-                for (b in payload.encodeToByteArray(start, i)) {
+                for (b in payload.encodeToByteArray(startIndex = start, endIndex = i)) {
                     out.add(b)
                 }
             }
@@ -271,4 +275,10 @@ public suspend fun loadAssets(
     resolver: AssetResolver,
     decoder: ImageDecoder,
     onIssue: (SvgIssue) -> Unit = {},
-): SvgDocument = LoadAssets()(doc, ResolverAssetSource(resolver), DecoderImageCodec(decoder), onIssue)
+): SvgDocument =
+    LoadAssets()(
+        doc = doc,
+        source = ResolverAssetSource(resolver = resolver),
+        codec = DecoderImageCodec(decoder = decoder),
+        onIssue = onIssue,
+    )

@@ -63,9 +63,9 @@ import kotlin.test.assertTrue
  * wrong and must be fixed before the green phase.
  */
 class MarkerWalkContractTest {
-    private val red = Color.Resolved(1f, 0f, 0f, 1f)
-    private val blue = Color.Resolved(0f, 0f, 1f, 1f)
-    private val black = Color.Resolved(0f, 0f, 0f, 1f)
+    private val red = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
+    private val blue = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)
+    private val black = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)
 
     /** An 8x8 PNG data URI (top half red, bottom half blue). */
     private val pngDataUri =
@@ -81,16 +81,16 @@ class MarkerWalkContractTest {
         val d =
             doc {
                 linearGradient(id = "g") {
-                    stop(0f, red)
-                    stop(1f, blue)
+                    stop(offset = 0f, color = red)
+                    stop(offset = 1f, color = blue)
                 }
             }
-        val (paint, issues) = resolve(d)
-        assertTrue(issues.isEmpty(), "clean resolution reports nothing; got $issues")
-        val g = assertIs<ResolvedPaint.Linear>(paint)
-        assertEquals(listOf(0f, 1f), g.stops.map { it.offset })
-        assertEquals(red, g.stops[0].color)
-        assertEquals(blue, g.stops[1].color)
+        val (paint, issues) = resolve(doc = d)
+        assertTrue(actual = issues.isEmpty(), message = "clean resolution reports nothing; got $issues")
+        val g = assertIs<ResolvedPaint.Linear>(value = paint)
+        assertEquals(expected = listOf(0f, 1f), actual = g.stops.map { it.offset })
+        assertEquals(expected = red, actual = g.stops[0].color)
+        assertEquals(expected = blue, actual = g.stops[1].color)
     }
 
     // ---- Site B: paint-server target dispatch -----------------------------------
@@ -102,14 +102,14 @@ class MarkerWalkContractTest {
         val d =
             doc {
                 radialGradient(id = "g") {
-                    stop(0f, red)
-                    stop(1f, blue)
+                    stop(offset = 0f, color = red)
+                    stop(offset = 1f, color = blue)
                 }
             }
-        val (paint, issues) = resolve(d)
-        assertTrue(issues.isEmpty(), "clean resolution reports nothing; got $issues")
-        val g = assertIs<ResolvedPaint.Radial>(paint)
-        assertEquals(listOf(0f, 1f), g.stops.map { it.offset })
+        val (paint, issues) = resolve(doc = d)
+        assertTrue(actual = issues.isEmpty(), message = "clean resolution reports nothing; got $issues")
+        val g = assertIs<ResolvedPaint.Radial>(value = paint)
+        assertEquals(expected = listOf(0f, 1f), actual = g.stops.map { it.offset })
     }
 
     @Test
@@ -123,13 +123,13 @@ class MarkerWalkContractTest {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f)
                 }
             }
-        val (paint, issues) = resolve(d)
-        assertEquals(ResolvedPaint.None, paint)
+        val (paint, issues) = resolve(doc = d)
+        assertEquals(expected = ResolvedPaint.None, actual = paint)
         val issue = issues.single()
-        assertEquals(Severity.Warning, issue.severity)
+        assertEquals(expected = Severity.Warning, actual = issue.severity)
         assertTrue(
-            "does not reference a supported paint server" in issue.message,
-            "names the unsupported-target reason; got ${issue.message}",
+            actual = "does not reference a supported paint server" in issue.message,
+            message = "names the unsupported-target reason; got ${issue.message}",
         )
     }
 
@@ -139,13 +139,13 @@ class MarkerWalkContractTest {
         // at a <rect> (a non-image SvgGraphic leaf, NOT covered by any
         // marker) still warns and paints None.
         val d = doc { rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "g") }
-        val (paint, issues) = resolve(d)
-        assertEquals(ResolvedPaint.None, paint)
+        val (paint, issues) = resolve(doc = d)
+        assertEquals(expected = ResolvedPaint.None, actual = paint)
         val issue = issues.single()
-        assertEquals(Severity.Warning, issue.severity)
+        assertEquals(expected = Severity.Warning, actual = issue.severity)
         assertTrue(
-            "does not reference a supported paint server" in issue.message,
-            "names the unsupported-target reason; got ${issue.message}",
+            actual = "does not reference a supported paint server" in issue.message,
+            message = "names the unsupported-target reason; got ${issue.message}",
         )
     }
 
@@ -155,13 +155,13 @@ class MarkerWalkContractTest {
         // unresolved reference -> None + one Warning naming the unresolved
         // reference.
         val d = doc { }
-        val (paint, issues) = resolve(d, refId = "nope")
-        assertEquals(ResolvedPaint.None, paint)
+        val (paint, issues) = resolve(doc = d, refId = "nope")
+        assertEquals(expected = ResolvedPaint.None, actual = paint)
         val issue = issues.single()
-        assertEquals(Severity.Warning, issue.severity)
+        assertEquals(expected = Severity.Warning, actual = issue.severity)
         assertTrue(
-            "unresolved paint reference" in issue.message,
-            "names the unresolved reference; got ${issue.message}",
+            actual = "unresolved paint reference" in issue.message,
+            message = "names the unresolved reference; got ${issue.message}",
         )
     }
 
@@ -172,15 +172,19 @@ class MarkerWalkContractTest {
         val d =
             doc {
                 linearGradient(id = "base") {
-                    stop(0f, red)
-                    stop(1f, blue)
+                    stop(offset = 0f, color = red)
+                    stop(offset = 1f, color = blue)
                 }
                 linearGradient(id = "g", href = "base")
             }
-        val g = assertIs<ResolvedPaint.Linear>(resolve(d).first)
-        assertEquals(listOf(0f, 1f), g.stops.map { it.offset }, "stops borrowed from base")
-        assertEquals(red, g.stops[0].color)
-        assertEquals(blue, g.stops[1].color)
+        val g = assertIs<ResolvedPaint.Linear>(value = resolve(doc = d).first)
+        assertEquals(
+            expected = listOf(0f, 1f),
+            actual = g.stops.map { it.offset },
+            message = "stops borrowed from base",
+        )
+        assertEquals(expected = red, actual = g.stops[0].color)
+        assertEquals(expected = blue, actual = g.stops[1].color)
     }
 
     // ---- Site C: mergeChain href walk -------------------------------------------
@@ -194,19 +198,23 @@ class MarkerWalkContractTest {
             doc {
                 radialGradient(
                     id = "base",
-                    cx = Length(120f, LengthUnit.USER),
-                    cy = Length(40f, LengthUnit.USER),
-                    r = Length(30f, LengthUnit.USER),
+                    cx = Length(value = 120f, unit = LengthUnit.USER),
+                    cy = Length(value = 40f, unit = LengthUnit.USER),
+                    r = Length(value = 30f, unit = LengthUnit.USER),
                     gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                 ) {
-                    stop(0f, red)
-                    stop(1f, blue)
+                    stop(offset = 0f, color = red)
+                    stop(offset = 1f, color = blue)
                 }
                 radialGradient(id = "g", href = "base")
             }
-        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
-        assertEquals(Point(120f, 40f), g.center, "center inherited from the radial base")
-        assertEquals(30f, g.radius, "radius inherited from the radial base")
+        val g = assertIs<ResolvedPaint.Radial>(value = resolve(doc = d).first)
+        assertEquals(
+            expected = Point(x = 120f, y = 40f),
+            actual = g.center,
+            message = "center inherited from the radial base",
+        )
+        assertEquals(expected = 30f, actual = g.radius, message = "radius inherited from the radial base")
     }
 
     @Test
@@ -221,8 +229,12 @@ class MarkerWalkContractTest {
                 rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "box")
                 linearGradient(id = "g", href = "box")
             }
-        val (paint, _) = resolve(d)
-        assertEquals(ResolvedPaint.None, paint, "chain terminates at the rect; no stops -> None")
+        val (paint, _) = resolve(doc = d)
+        assertEquals(
+            expected = ResolvedPaint.None,
+            actual = paint,
+            message = "chain terminates at the rect; no stops -> None",
+        )
     }
 
     @Test
@@ -243,30 +255,34 @@ class MarkerWalkContractTest {
                     group = g { rect(x = 0f, y = 0f, width = 4f, height = 4f) }
                     gradient =
                         linearGradient(id = "lg") {
-                            stop(0f, red)
-                            stop(1f, blue)
+                            stop(offset = 0f, color = red)
+                            stop(offset = 1f, color = blue)
                         }
                 }
 
-            val out = loadAssets(d, DataUriAssetResolver(), stubDecoder())
+            val out = loadAssets(doc = d, resolver = DataUriAssetResolver(), decoder = stubDecoder())
 
             val children = out.root.children
-            assertEquals(4, children.size, "node count is preserved")
+            assertEquals(expected = 4, actual = children.size, message = "node count is preserved")
 
-            val outImage = assertIs<SvgImage>(children[1])
-            assertEquals(image.nodeId, outImage.nodeId, "the image keeps its identity")
-            assertIs<ImageRef.Resolved>(outImage.href)
+            val outImage = assertIs<SvgImage>(value = children[1])
+            assertEquals(expected = image.nodeId, actual = outImage.nodeId, message = "the image keeps its identity")
+            assertIs<ImageRef.Resolved>(value = outImage.href)
 
-            val outCircle = assertIs<SvgCircle>(children[0])
-            assertEquals(circle.nodeId, outCircle.nodeId, "the circle is untouched")
+            val outCircle = assertIs<SvgCircle>(value = children[0])
+            assertEquals(expected = circle.nodeId, actual = outCircle.nodeId, message = "the circle is untouched")
 
-            val outGroup = assertIs<SvgG>(children[2])
-            assertEquals(group.nodeId, outGroup.nodeId, "the container is untouched")
-            assertIs<SvgRect>(outGroup.children.single())
+            val outGroup = assertIs<SvgG>(value = children[2])
+            assertEquals(expected = group.nodeId, actual = outGroup.nodeId, message = "the container is untouched")
+            assertIs<SvgRect>(value = outGroup.children.single())
 
-            val outGradient = assertIs<SvgLinearGradient>(children[3])
-            assertEquals(gradient.nodeId, outGradient.nodeId, "the gradient is untouched")
-            assertEquals(2, outGradient.stops.size, "the gradient still carries its stops")
+            val outGradient = assertIs<SvgLinearGradient>(value = children[3])
+            assertEquals(expected = gradient.nodeId, actual = outGradient.nodeId, message = "the gradient is untouched")
+            assertEquals(
+                expected = 2,
+                actual = outGradient.stops.size,
+                message = "the gradient still carries its stops",
+            )
         }
 
     // ---- Site A: loadAssets document walk ---------------------------------------
@@ -285,14 +301,14 @@ class MarkerWalkContractTest {
                     }
                     use(href = "box", x = 10f, y = 10f)
                     linearGradient(id = "lg") {
-                        stop(0f, red)
-                        stop(1f, blue)
+                        stop(offset = 0f, color = red)
+                        stop(offset = 1f, color = blue)
                     }
                 }
             assertSame(
-                d,
-                loadAssets(d, DataUriAssetResolver(), stubDecoder()),
-                "no <image> -> structural-sharing contract returns the same document",
+                expected = d,
+                actual = loadAssets(doc = d, resolver = DataUriAssetResolver(), decoder = stubDecoder()),
+                message = "no <image> -> structural-sharing contract returns the same document",
             )
         }
 
@@ -302,22 +318,22 @@ class MarkerWalkContractTest {
     /** A 200x100 viewBox doc holding the declared [block]. */
     private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) { block() }
         }
 
     private fun resolve(
         doc: SvgDocument,
         refId: String = "g",
-        bounds: Rect = Rect(10f, 20f, 40f, 30f),
+        bounds: Rect = Rect(x = 10f, y = 20f, width = 40f, height = 30f),
     ): Pair<ResolvedPaint, List<SvgIssue>> {
         val issues = mutableListOf<SvgIssue>()
         val paint =
             PaintProjection.projectPaint(
-                paint = Paint.Ref(refId),
+                paint = Paint.Ref(id = refId),
                 currentColor = black,
                 alpha = 1f,
                 bounds = bounds,
-                references = ReferenceResolution(doc, emptySet(), { issues += it }),
+                references = ReferenceResolution(doc = doc, visited = emptySet(), onIssue = { issues += it }),
             )
         return paint to issues
     }
@@ -326,6 +342,7 @@ class MarkerWalkContractTest {
         width: Int = 8,
         height: Int = 8,
     ) = object : ImageDecoder {
-        override suspend fun decode(bytes: ByteArray): DecodedImage? = DecodedImage(width, height, StubKey())
+        override suspend fun decode(bytes: ByteArray): DecodedImage? =
+            DecodedImage(width = width, height = height, key = StubKey())
     }
 }

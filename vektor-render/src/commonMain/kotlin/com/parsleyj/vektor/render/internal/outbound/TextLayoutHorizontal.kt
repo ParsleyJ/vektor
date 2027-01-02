@@ -86,24 +86,25 @@ internal fun layoutText(
     measurer: LineMeasurer,
     fontResolver: FontResolver? = null,
 ): TextLayout {
-    val pathGlyphs = placeRunsOnPaths(node, measurer, fontResolver)
+    val pathGlyphs = placeRunsOnPaths(node = node, measurer = measurer, fontResolver = fontResolver)
     val measured =
         node.runs.mapIndexed { i, run ->
             MeasuredRun(
-                run,
-                measurer.measure(
-                    text = run.style.toComposeAnnotatedString(run.content),
-                    style = run.style.toComposeTextStyle(fontResolver),
-                    direction = run.style.direction,
-                ),
-                pathGlyphs[i],
+                run = run,
+                line =
+                    measurer.measure(
+                        text = run.style.toComposeAnnotatedString(content = run.content),
+                        style = run.style.toComposeTextStyle(fontResolver = fontResolver),
+                        direction = run.style.direction,
+                    ),
+                pathGlyphs = pathGlyphs[i],
             )
         }
-    val adjustments = resolveLengthAdjustments(node, measured)
-    return PenAccumulator(node.anchor)
+    val adjustments = resolveLengthAdjustments(node = node, measured = measured)
+    return PenAccumulator(start = node.anchor)
         .also { accumulator ->
             measured.forEachIndexed { i, m ->
-                accumulator.place(m, adjustments[i])
+                accumulator.place(measured = m, adjustment = adjustments[i])
             }
         }.finish()
 }
@@ -175,9 +176,9 @@ private fun resolveLengthAdjustments(
     measured: List<MeasuredRun>,
 ): List<RunAdjustment> {
     if (node.lengthGroups.isEmpty()) {
-        return List(measured.size) { RunAdjustment.NONE }
+        return List(size = measured.size) { RunAdjustment.NONE }
     }
-    val extents = arrayOfNulls<GroupExtent>(node.lengthGroups.size)
+    val extents = arrayOfNulls<GroupExtent>(size = node.lengthGroups.size)
     var penX = node.anchor.x
     measured.forEachIndexed { i, m ->
         m.run.x?.let { penX = it }
@@ -194,7 +195,7 @@ private fun resolveLengthAdjustments(
     }
     return measured.mapIndexed { i, m ->
         val group = m.run.lengthGroup ?: return@mapIndexed RunAdjustment.NONE
-        val extent = extents.getOrNull(group) ?: return@mapIndexed RunAdjustment.NONE
+        val extent = extents.getOrNull(index = group) ?: return@mapIndexed RunAdjustment.NONE
         val spec = node.lengthGroups[group]
         val natural = extent.endX - extent.startX
         when (spec.adjust) {
@@ -270,8 +271,16 @@ private class PenAccumulator(
         if (startsChunk) {
             chunks += mutableListOf<PlacedRun>()
         }
-        val baseline = penY - run.baselineShift + baselineOffsetFor(run.style, measured.line)
-        val placed = PlacedRun(run, measured.line, penX, baseline, adjustment.scaleX, measured.pathGlyphs)
+        val baseline = penY - run.baselineShift + baselineOffsetFor(style = run.style, line = measured.line)
+        val placed =
+            PlacedRun(
+                run = run,
+                line = measured.line,
+                penX = penX,
+                penY = baseline,
+                scaleX = adjustment.scaleX,
+                pathGlyphs = measured.pathGlyphs,
+            )
         chunks.last() += placed
         penX += placed.advance + adjustment.extraAdvance
     }
@@ -290,31 +299,32 @@ private class PenAccumulator(
      */
     fun finish(): TextLayout =
         TextLayout(
-            chunks.map { chunk ->
-                val first = chunk.first()
-                val last = chunk.last()
-                val width = last.penX + last.advance - first.penX
-                val direction = first.run.style.direction
-                val anchorShift =
-                    when (direction) {
-                        Direction.LTR -> {
-                            when (first.run.style.textAnchor) {
-                                TextAnchor.START -> 0f
-                                TextAnchor.MIDDLE -> -width / 2f
-                                TextAnchor.END -> -width
+            chunks =
+                chunks.map { chunk ->
+                    val first = chunk.first()
+                    val last = chunk.last()
+                    val width = last.penX + last.advance - first.penX
+                    val direction = first.run.style.direction
+                    val anchorShift =
+                        when (direction) {
+                            Direction.LTR -> {
+                                when (first.run.style.textAnchor) {
+                                    TextAnchor.START -> 0f
+                                    TextAnchor.MIDDLE -> -width / 2f
+                                    TextAnchor.END -> -width
+                                }
                             }
-                        }
 
-                        Direction.RTL -> {
-                            when (first.run.style.textAnchor) {
-                                TextAnchor.START -> -width
-                                TextAnchor.MIDDLE -> -width / 2f
-                                TextAnchor.END -> 0f
+                            Direction.RTL -> {
+                                when (first.run.style.textAnchor) {
+                                    TextAnchor.START -> -width
+                                    TextAnchor.MIDDLE -> -width / 2f
+                                    TextAnchor.END -> 0f
+                                }
                             }
                         }
-                    }
-                TextChunk(chunk.toList(), anchorShift)
-            },
+                    TextChunk(runs = chunk.toList(), anchorShift = anchorShift)
+                },
         )
 }
 
@@ -342,14 +352,32 @@ private fun baselineOffsetFor(
     line: MeasuredLine,
 ): Float =
     when (style.alignmentBaseline) {
-        AlignmentBaseline.BASELINE -> dominantBaselineOffset(style.dominantBaseline, style.fontSize, line)
+        AlignmentBaseline.BASELINE ->
+            dominantBaselineOffset(
+                baseline = style.dominantBaseline,
+                fontSize = style.fontSize,
+                line = line,
+            )
+
         AlignmentBaseline.ALPHABETIC -> 0f
+
         AlignmentBaseline.BEFORE_EDGE, AlignmentBaseline.TEXT_BEFORE_EDGE -> line.baselineAscent
+
         AlignmentBaseline.AFTER_EDGE, AlignmentBaseline.TEXT_AFTER_EDGE -> -line.baselineDescent
-        AlignmentBaseline.IDEOGRAPHIC -> ideographicOffset(style.fontSize, line.baselineAscent, line.baselineDescent)
+
+        AlignmentBaseline.IDEOGRAPHIC ->
+            ideographicOffset(
+                fontSize = style.fontSize,
+                ascent = line.baselineAscent,
+                descent = line.baselineDescent,
+            )
+
         AlignmentBaseline.MIDDLE -> style.fontSize * X_HEIGHT_FRACTION / 2f
+
         AlignmentBaseline.CENTRAL -> (line.baselineAscent - line.baselineDescent) / 2f
+
         AlignmentBaseline.HANGING -> line.baselineAscent * HANGING_ASCENT_FRACTION
+
         AlignmentBaseline.MATHEMATICAL -> line.baselineAscent * MATHEMATICAL_ASCENT_FRACTION
     }
 
@@ -367,7 +395,12 @@ private fun dominantBaselineOffset(
         DominantBaseline.RESET_SIZE,
         -> 0f
 
-        DominantBaseline.IDEOGRAPHIC -> ideographicOffset(fontSize, line.baselineAscent, line.baselineDescent)
+        DominantBaseline.IDEOGRAPHIC ->
+            ideographicOffset(
+                fontSize = fontSize,
+                ascent = line.baselineAscent,
+                descent = line.baselineDescent,
+            )
 
         DominantBaseline.TEXT_AFTER_EDGE -> -line.baselineDescent
 

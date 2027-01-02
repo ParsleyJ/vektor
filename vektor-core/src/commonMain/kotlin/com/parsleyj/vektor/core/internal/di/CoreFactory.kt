@@ -15,14 +15,15 @@ internal fun coreExpandUses(): ExpandUses = InliningExpandUses()
 
 internal fun coreCascadeStyle(): CascadeStyle = InheritingCascadeStyle()
 
-internal fun coreProjectGeometry(): ProjectGeometry = BasicShapesProjectGeometry(ProjectionCache(maxEntries = 0))
+internal fun coreProjectGeometry(): ProjectGeometry =
+    BasicShapesProjectGeometry(cache = ProjectionCache(maxEntries = 0))
 
 internal fun coreToCanvas(): ToCanvas = RootFitToCanvas()
 
 internal fun corePipeline(): VektorPipeline =
     VektorPipeline(
-        coreExpandUses(),
-        coreCascadeStyle(),
-        coreProjectGeometry(),
-        coreToCanvas(),
+        expandUses = coreExpandUses(),
+        cascadeStyle = coreCascadeStyle(),
+        projectGeometry = coreProjectGeometry(),
+        fitToCanvas = coreToCanvas(),
     )

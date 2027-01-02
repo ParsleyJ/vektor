@@ -37,7 +37,7 @@ private const val SOLID_COLOR_PROPERTY = "solid-color"
 private const val SOLID_OPACITY_PROPERTY = "solid-opacity"
 
 /** The initial `stop-color`, `solid-color` and `flood-color`. */
-internal val OPAQUE_BLACK: Color.Resolved = Color.Resolved(0f, 0f, 0f, 1f)
+internal val OPAQUE_BLACK: Color.Resolved = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)
 private val INITIAL_STOP = SvgStop(offset = 0f, stopColor = OPAQUE_BLACK)
 
 // Paint-server handlers (split from ElementHandlers.kt): the definitional
@@ -45,16 +45,16 @@ private val INITIAL_STOP = SvgStop(offset = 0f, stopColor = OPAQUE_BLACK)
 // and their `<stop>` children, `<pattern>`, and `<solidColor>`.
 
 internal fun parseLinearGradient(ctx: ParseContext): SvgLinearGradient {
-    val x1 = ctx.readLengthAttr("x1")
-    val y1 = ctx.readLengthAttr("y1")
-    val x2 = ctx.readLengthAttr("x2")
-    val y2 = ctx.readLengthAttr("y2")
-    val common = readGradientCommonAttrs(ctx)
+    val x1 = ctx.readLengthAttr(name = "x1")
+    val y1 = ctx.readLengthAttr(name = "y1")
+    val x2 = ctx.readLengthAttr(name = "x2")
+    val y2 = ctx.readLengthAttr(name = "y2")
+    val common = readGradientCommonAttrs(ctx = ctx)
     val stops =
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseGradientStops(ctx, "linearGradient", common.inheritedStop)
+            parseGradientStops(ctx = ctx, parentName = "linearGradient", inherited = common.inheritedStop)
         }
     val node =
         Build.linearGradient(
@@ -73,23 +73,23 @@ internal fun parseLinearGradient(ctx: ParseContext): SvgLinearGradient {
         )
     // Commit the conditional-processing attrs captured in readGradientCommonAttrs
     // — gradients skip ParseContext.record, so record here.
-    ctx.recordConditionalFor(node.nodeId, common.conditional)
+    ctx.recordConditionalFor(nodeId = node.nodeId, cp = common.conditional)
     return node
 }
 
 internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
-    val cx = ctx.readLengthAttr("cx")
-    val cy = ctx.readLengthAttr("cy")
-    val r = ctx.readLengthAttr("r")
-    val fx = ctx.readLengthAttr("fx")
-    val fy = ctx.readLengthAttr("fy")
-    val fr = ctx.readLengthAttr("fr")
-    val common = readGradientCommonAttrs(ctx)
+    val cx = ctx.readLengthAttr(name = "cx")
+    val cy = ctx.readLengthAttr(name = "cy")
+    val r = ctx.readLengthAttr(name = "r")
+    val fx = ctx.readLengthAttr(name = "fx")
+    val fy = ctx.readLengthAttr(name = "fy")
+    val fr = ctx.readLengthAttr(name = "fr")
+    val common = readGradientCommonAttrs(ctx = ctx)
     val stops =
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseGradientStops(ctx, "radialGradient", common.inheritedStop)
+            parseGradientStops(ctx = ctx, parentName = "radialGradient", inherited = common.inheritedStop)
         }
     val node =
         Build.radialGradient(
@@ -110,7 +110,7 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
         )
     // Commit the conditional-processing attrs captured in readGradientCommonAttrs
     // — gradients skip ParseContext.record, so record here.
-    ctx.recordConditionalFor(node.nodeId, common.conditional)
+    ctx.recordConditionalFor(nodeId = node.nodeId, cp = common.conditional)
     return node
 }
 
@@ -127,23 +127,23 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
  * during loading and `<use>` references during projection (see [SvgPattern]).
  */
 internal fun parsePattern(ctx: ParseContext): SvgPattern {
-    val x = ctx.readLengthAttr("x")
-    val y = ctx.readLengthAttr("y")
-    val width = ctx.readLengthAttr("width")
-    val height = ctx.readLengthAttr("height")
-    val patternUnits = ctx.readAttr("patternUnits", ::parseSvgPatternUnits)
-    val patternContentUnits = ctx.readAttr("patternContentUnits", ::parseSvgPatternContentUnits)
-    val patternTransform = ctx.readAttr("patternTransform", ::parseSvgTransform)
-    val viewBox = readPatternViewBox(ctx)
-    val preserveAspectRatio = ctx.readAttr("preserveAspectRatio", ::parseSvgPreserveAspectRatio)
-    val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX)
+    val x = ctx.readLengthAttr(name = "x")
+    val y = ctx.readLengthAttr(name = "y")
+    val width = ctx.readLengthAttr(name = "width")
+    val height = ctx.readLengthAttr(name = "height")
+    val patternUnits = ctx.readAttr(name = "patternUnits", parse = ::parseSvgPatternUnits)
+    val patternContentUnits = ctx.readAttr(name = "patternContentUnits", parse = ::parseSvgPatternContentUnits)
+    val patternTransform = ctx.readAttr(name = "patternTransform", parse = ::parseSvgTransform)
+    val viewBox = readPatternViewBox(ctx = ctx)
+    val preserveAspectRatio = ctx.readAttr(name = "preserveAspectRatio", parse = ::parseSvgPreserveAspectRatio)
+    val href = ctx.readHrefAttr()?.removePrefix(prefix = FRAGMENT_PREFIX)
     val common = ctx.readCommonStylable()
     val tile: List<SvgNode> =
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
             ctx.parseContainerChildren { children, hasChildElements ->
-                finishTile(ctx, children, hasChildElements)
+                finishTile(ctx = ctx, tile = children, hasChildElements = hasChildElements)
             }
         }
     val pattern =
@@ -163,7 +163,7 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
             viewBox = viewBox,
             preserveAspectRatio = preserveAspectRatio,
         )
-    ctx.record(pattern.nodeId, PATTERN_ELEMENT, common)
+    ctx.record(nodeId = pattern.nodeId, tag = PATTERN_ELEMENT, common = common)
     return pattern
 }
 
@@ -193,20 +193,21 @@ private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs {
     val declarations = ctx.readDeclarations()
     return GradientCommonAttrs(
         id = ctx.readIdAttr(),
-        units = ctx.readAttr("gradientUnits", ::parseSvgGradientUnits),
-        transform = ctx.readAttr("gradientTransform", ::parseSvgTransform),
-        spread = ctx.readAttr("spreadMethod", ::parseSvgSpreadMethod),
-        href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX),
+        units = ctx.readAttr(name = "gradientUnits", parse = ::parseSvgGradientUnits),
+        transform = ctx.readAttr(name = "gradientTransform", parse = ::parseSvgTransform),
+        spread = ctx.readAttr(name = "spreadMethod", parse = ::parseSvgSpreadMethod),
+        href = ctx.readHrefAttr()?.removePrefix(prefix = FRAGMENT_PREFIX),
         // Feeds stop-color="currentColor" resolution at the
         // definition site (the cascade rewrites the sentinel).
-        color = ctx.readColor(COLOR_PROPERTY, declarations),
+        color = ctx.readColor(name = COLOR_PROPERTY, declarations = declarations),
         inheritedStop =
             SvgStop(
                 offset = 0f,
-                stopColor = readColorOrOwn(ctx, STOP_COLOR_PROPERTY, declarations) ?: OPAQUE_BLACK,
-                stopOpacity = ctx.readOpacity(STOP_OPACITY_PROPERTY, declarations) ?: 1f,
+                stopColor =
+                    readColorOrOwn(ctx = ctx, name = STOP_COLOR_PROPERTY, declarations = declarations) ?: OPAQUE_BLACK,
+                stopOpacity = ctx.readOpacity(name = STOP_OPACITY_PROPERTY, declarations = declarations) ?: 1f,
             ),
-        colorInterpolation = ctx.readColorInterpolation(declarations),
+        colorInterpolation = ctx.readColorInterpolation(declarations = declarations),
         conditional = ctx.readConditionalAttrs(),
     )
 }
@@ -227,12 +228,12 @@ private fun parseGradientStops(
             XmlEvent.START -> {
                 ctx.readElement {
                     if (ctx.pull.name == STOP_ELEMENT) {
-                        stops += parseStop(ctx, floor = stops.lastOrNull()?.offset ?: 0f, inherited)
+                        stops += parseStop(ctx = ctx, floor = stops.lastOrNull()?.offset ?: 0f, inherited = inherited)
                     } else {
-                        ctx.recordUnsupportedChild(parentName)
+                        ctx.recordUnsupportedChild(parentName = parentName)
                     }
                     if (!ctx.pull.selfClose) {
-                        ctx.skipToMatchingEnd(ctx.pull.name)
+                        ctx.skipToMatchingEnd(startName = ctx.pull.name)
                     }
                 }
             }
@@ -268,16 +269,26 @@ private fun parseStop(
     floor: Float,
     inherited: SvgStop,
 ): SvgStop {
-    val offset = ctx.readAttr("offset", ::parseSvgOpacity) ?: 0f
+    val offset = ctx.readAttr(name = "offset", parse = ::parseSvgOpacity) ?: 0f
     val declarations = ctx.readDeclarations()
     return SvgStop(
-        offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
+        offset = offset.coerceIn(minimumValue = 0f, maximumValue = 1f).coerceAtLeast(minimumValue = floor),
         stopColor =
-            readColorOrOwn(ctx, STOP_COLOR_PROPERTY, declarations)
-                ?: unsetStop(ctx, STOP_COLOR_PROPERTY, declarations, inherited).stopColor,
+            readColorOrOwn(ctx = ctx, name = STOP_COLOR_PROPERTY, declarations = declarations)
+                ?: unsetStop(
+                    ctx = ctx,
+                    name = STOP_COLOR_PROPERTY,
+                    declarations = declarations,
+                    inherited = inherited,
+                ).stopColor,
         stopOpacity =
-            ctx.readOpacity(STOP_OPACITY_PROPERTY, declarations)
-                ?: unsetStop(ctx, STOP_OPACITY_PROPERTY, declarations, inherited).stopOpacity,
+            ctx.readOpacity(name = STOP_OPACITY_PROPERTY, declarations = declarations)
+                ?: unsetStop(
+                    ctx = ctx,
+                    name = STOP_OPACITY_PROPERTY,
+                    declarations = declarations,
+                    inherited = inherited,
+                ).stopOpacity,
     )
 }
 
@@ -288,7 +299,7 @@ private fun unsetStop(
     declarations: List<StyleDeclaration>,
     inherited: SvgStop,
 ): SvgStop =
-    if (inherits(ctx, name, declarations)) {
+    if (inherits(ctx = ctx, name = name, declarations = declarations)) {
         inherited
     } else {
         INITIAL_STOP
@@ -309,10 +320,10 @@ internal fun parseSolidColor(
 ): SvgSolidColor {
     val id = ctx.readIdAttr()
     val declarations = ctx.readDeclarations()
-    val color = ctx.readColor(SOLID_COLOR_PROPERTY, declarations)
-    val opacity = ctx.readOpacity(SOLID_OPACITY_PROPERTY, declarations)
+    val color = ctx.readColor(name = SOLID_COLOR_PROPERTY, declarations = declarations)
+    val opacity = ctx.readOpacity(name = SOLID_OPACITY_PROPERTY, declarations = declarations)
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     return Build.solidColor(
         id = id,
@@ -327,6 +338,8 @@ private fun inherits(
     name: String,
     declarations: List<StyleDeclaration>,
 ): Boolean {
-    val keyword = declarations.lastOrNull { it.property == name && clearsProperty(it.value) }?.value ?: ctx.pull.attribute(name)
-    return keyword?.trim().equals(INHERIT_KEYWORD, ignoreCase = true)
+    val keyword =
+        declarations.lastOrNull { it.property == name && clearsProperty(raw = it.value) }?.value
+            ?: ctx.pull.attribute(name = name)
+    return keyword?.trim().equals(other = INHERIT_KEYWORD, ignoreCase = true)
 }

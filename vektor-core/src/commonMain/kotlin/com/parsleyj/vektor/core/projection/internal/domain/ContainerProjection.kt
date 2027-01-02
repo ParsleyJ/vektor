@@ -71,12 +71,13 @@ internal object ContainerProjection {
         scope: ProjectionScope,
     ): Container? {
         val resolved = node.style.resolved()
-        val layers = resolveLayers(node, children, resolved.fontSize, scope) ?: return null
-        val svgViewBox = viewportRectOf(node)
+        val layers =
+            resolveLayers(node = node, children = children, fontSize = resolved.fontSize, scope = scope) ?: return null
+        val svgViewBox = viewportRectOf(node = node)
         val group =
             Container(
                 nodeId = node.nodeId,
-                ctm = ctmOf(node, scope.viewport),
+                ctm = ctmOf(node = node, viewport = scope.viewport),
                 children = children.toPersistentList(),
                 bounds = layers.bounds,
                 opacity = resolved.opacity,
@@ -88,14 +89,21 @@ internal object ContainerProjection {
                     if (svgViewBox == null) {
                         null
                     } else {
-                        resolved.viewportFill?.let { fill -> resolveViewportFill(fill, resolved.viewportFillOpacity, svgViewBox, scope) }
+                        resolved.viewportFill?.let { fill ->
+                            resolveViewportFill(
+                                fill = fill,
+                                viewportFillOpacity = resolved.viewportFillOpacity,
+                                viewport = svgViewBox,
+                                scope = scope,
+                            )
+                        }
                     },
                 viewportRect = svgViewBox,
                 mask = layers.mask,
                 href = node.href,
-                backdropRoot = backdropRootOf(children, resolved, scope),
+                backdropRoot = backdropRootOf(children = children, resolved = resolved, scope = scope),
             )
-        return EffectWrapping.withGlyphClip(group, layers.clipMask)
+        return EffectWrapping.withGlyphClip(group = group, mask = layers.clipMask)
     }
 }
 
@@ -131,8 +139,8 @@ private fun backdropRootOf(
             is EnableBackground.New -> enableBackground.region
             EnableBackground.Accumulate -> return null
         }
-    return if (children.any(::hasPendingReader)) {
-        BackdropRoot(region)
+    return if (children.any(predicate = ::hasPendingReader)) {
+        BackdropRoot(region = region)
     } else {
         null
     }
@@ -151,7 +159,9 @@ private fun backdropRootOf(
  */
 private fun hasPendingReader(node: Renderable): Boolean =
     when (node) {
-        is Container -> node.carriesShaderStep() || (node.backdropRoot == null && node.children.any(::hasPendingReader))
+        is Container ->
+            node.carriesShaderStep() ||
+                (node.backdropRoot == null && node.children.any(predicate = ::hasPendingReader))
 
         is PathLike,
         is ImageLike,
@@ -161,7 +171,8 @@ private fun hasPendingReader(node: Renderable): Boolean =
     }
 
 /** Whether this container's effect graph carries a shader step — a possible backdrop reader. */
-private fun Container.carriesShaderStep(): Boolean = effect?.nodes?.any { node -> node.op.shaderStepOrNull() != null } == true
+private fun Container.carriesShaderStep(): Boolean =
+    effect?.nodes?.any { node -> node.op.shaderStepOrNull() != null } == true
 
 /**
  * The `<a>` hyperlink target carried by [node], or `null` for
@@ -226,22 +237,29 @@ private fun resolveLayers(
     fontSize: Float,
     scope: ProjectionScope,
 ): ContainerLayers? {
-    val childBounds = unionMappedBounds(children)
+    val childBounds = unionMappedBounds(children = children)
     if (node.style.filter == null && node.style.clipPath == null && node.style.mask == null && node.effect == null) {
         return ContainerLayers(bounds = childBounds, clip = null, effect = null, mask = null)
     }
-    val referenceBounds = objectBoundingBoxOf(children) ?: childBounds
+    val referenceBounds = objectBoundingBoxOf(children = children) ?: childBounds
     val effect =
         FilterProjection.appendShaderStep(
-            FilterProjection.project(
-                scope,
-                node.style.filter,
-                subjectBounds = referenceBounds,
-                currentColor = PaintProjection.projectColorForCurrentColor(node.style.resolved()),
-            ),
-            node.effect,
+            graph =
+                FilterProjection.project(
+                    scope = scope,
+                    filter = node.style.filter,
+                    subjectBounds = referenceBounds,
+                    currentColor = PaintProjection.projectColorForCurrentColor(resolved = node.style.resolved()),
+                ),
+            effect = node.effect,
         )
-    val clip = ClipProjection.project(scope, node.style.clipPath, referenceBounds, fontSize = fontSize)
+    val clip =
+        ClipProjection.project(
+            scope = scope,
+            clipPath = node.style.clipPath,
+            targetBounds = referenceBounds,
+            fontSize = fontSize,
+        )
     if (clip == ClipProjection.ClipResolution.Hidden) {
         return null
     }
@@ -249,9 +267,9 @@ private fun resolveLayers(
         when (
             val mask =
                 MaskProjection.project(
-                    scope,
-                    node.style.mask,
-                    referenceBounds,
+                    scope = scope,
+                    mask = node.style.mask,
+                    targetBounds = referenceBounds,
                     fontSize = fontSize,
                 )
         ) {
@@ -262,7 +280,7 @@ private fun resolveLayers(
     return ContainerLayers(
         bounds =
             if (effect != null) {
-                FilterProjection.outsetBounds(childBounds, effect)
+                FilterProjection.outsetBounds(bounds = childBounds, graph = effect)
             } else {
                 childBounds
             },
@@ -304,10 +322,10 @@ private fun viewportRectOf(node: SvgContainer): Rect? =
  */
 internal fun unionMappedBounds(children: List<Renderable>): Rect =
     children
-        .map { it.ctm.apply(it.localBounds) }
+        .map { it.ctm.apply(r = it.localBounds) }
         .filterNot { it.isEmpty }
-        .reduceOrNull(Rect::union)
-        ?: Rect(0f, 0f, 0f, 0f)
+        .reduceOrNull(operation = Rect::union)
+        ?: Rect(x = 0f, y = 0f, width = 0f, height = 0f)
 
 /**
  * The children that make up this node's geometry. In the group of a shape and
@@ -327,11 +345,17 @@ private val Container.isMarkedShape: Boolean
  */
 internal fun objectBoundingBoxOf(children: List<Renderable>): Rect? =
     children
-        .mapNotNull { child -> child.objectBoundingBox()?.let { box -> child.ctm.apply(box) } }
+        .mapNotNull { child -> child.objectBoundingBox()?.let { box -> child.ctm.apply(r = box) } }
         .reduceOrNull { all, box ->
-            val left = minOf(all.x, box.x)
-            val top = minOf(all.y, box.y)
-            Rect(left, top, maxOf(all.right, box.right) - left, maxOf(all.bottom, box.bottom) - top)
+            val left = minOf(a = all.x, b = box.x)
+            val top = minOf(a = all.y, b = box.y)
+            Rect(
+                x = left,
+                y = top,
+                width = maxOf(a = all.right, b = box.right) - left,
+                height =
+                    maxOf(a = all.bottom, b = box.bottom) - top,
+            )
         }
 
 /**
@@ -340,8 +364,8 @@ internal fun objectBoundingBoxOf(children: List<Renderable>): Rect? =
  */
 internal fun Renderable.objectBoundingBox(): Rect? =
     when (this) {
-        is Container -> objectBoundingBoxOf(geometryChildren)
-        is PathLike -> pathTightBounds(path)
+        is Container -> objectBoundingBoxOf(children = geometryChildren)
+        is PathLike -> pathTightBounds(data = path)
         is ImageLike -> dst
         is TextLike -> geometryBox
         is SlotMarker -> null
@@ -381,7 +405,13 @@ private fun resolveViewportFill(
             currentColor = SvgInitialValues.COLOR,
             alpha = viewportFillOpacity,
             bounds = viewport,
-            references = ReferenceResolution(scope.doc, emptySet(), scope.onIssue, scope.ctx.viewportLookup),
+            references =
+                ReferenceResolution(
+                    doc = scope.doc,
+                    visited = emptySet(),
+                    onIssue = scope.onIssue,
+                    viewportMemo = scope.ctx.viewportLookup,
+                ),
         )
     return if (resolved == ResolvedPaint.None) {
         null

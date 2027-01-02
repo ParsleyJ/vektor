@@ -33,7 +33,7 @@ public data class MediaSituation(
     val height: Float? = null,
 ) {
     init {
-        require(width == null || width >= 0f) { "width must be zero or more, was $width" }
-        require(height == null || height >= 0f) { "height must be zero or more, was $height" }
+        require(value = width == null || width >= 0f) { "width must be zero or more, was $width" }
+        require(value = height == null || height >= 0f) { "height must be zero or more, was $height" }
     }
 }

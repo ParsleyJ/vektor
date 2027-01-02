@@ -48,21 +48,21 @@ internal fun rasterizeFragment(
     if (region.width <= 0f || region.height <= 0f) {
         return null
     }
-    val geom = effectLayerGeometry(region, deviceScale, deviceScale)
-    val bitmap = ImageBitmap(geom.bitmapWidth, geom.bitmapHeight)
-    val canvas = Canvas(bitmap)
+    val geom = effectLayerGeometry(bounds = region, scaleX = deviceScale, scaleY = deviceScale)
+    val bitmap = ImageBitmap(width = geom.bitmapWidth, height = geom.bitmapHeight)
+    val canvas = Canvas(image = bitmap)
     CanvasDrawScope().draw(
-        density = Density(1f),
+        density = Density(density = 1f),
         layoutDirection = LayoutDirection.Ltr,
         canvas = canvas,
         size =
             androidx.compose.ui.geometry
-                .Size(bitmap.width.toFloat(), bitmap.height.toFloat()),
+                .Size(width = bitmap.width.toFloat(), height = bitmap.height.toFloat()),
     ) {
         withTransform(
             transformBlock = {
-                scale(geom.scaleX, geom.scaleY, pivot = Offset.Zero)
-                translate(dx + geom.recordDx, dy + geom.recordDy)
+                scale(scaleX = geom.scaleX, scaleY = geom.scaleY, pivot = Offset.Zero)
+                translate(left = dx + geom.recordDx, top = dy + geom.recordDy)
             },
         ) {
             drawNodes(content)
@@ -72,5 +72,5 @@ internal fun rasterizeFragment(
     // The offscreen covers the user-space region at its own scale: hand back an image
     // whose src rect the caller maps onto the region, undoing the scale.
     // Immutable: the image shares the pixels instead of copying them.
-    return bitmap.asSkiaBitmap().setImmutable().use { Image.makeFromBitmap(it) }
+    return bitmap.asSkiaBitmap().setImmutable().use { Image.makeFromBitmap(bitmap = it) }
 }

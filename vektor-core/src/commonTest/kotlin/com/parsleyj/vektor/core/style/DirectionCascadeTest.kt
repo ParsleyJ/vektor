@@ -45,10 +45,11 @@ class DirectionCascadeTest {
         // ResolvedStyle defaults null → Direction.LTR.
         val style = Style()
         assertEquals(
-            Direction.LTR,
-            ResolvedStyle(style).direction,
-            "ResolvedStyle must default unset direction to Direction.LTR; " +
-                "got ${ResolvedStyle(style).direction}",
+            expected = Direction.LTR,
+            actual = ResolvedStyle(style = style).direction,
+            message =
+                "ResolvedStyle must default unset direction to Direction.LTR; " +
+                    "got ${ResolvedStyle(style = style).direction}",
         )
     }
 
@@ -68,13 +69,14 @@ class DirectionCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertEquals(
-            Direction.RTL,
-            child.style.direction,
-            "text must inherit direction=RTL from parent svg; " +
-                "got ${child.style.direction}",
+            expected = Direction.RTL,
+            actual = child.style.direction,
+            message =
+                "text must inherit direction=RTL from parent svg; " +
+                    "got ${child.style.direction}",
         )
     }
 
@@ -94,13 +96,14 @@ class DirectionCascadeTest {
                     text(x = 0f, y = 0f, style = Style(direction = Direction.LTR)) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertEquals(
-            Direction.LTR,
-            child.style.direction,
-            "child's own direction=LTR must win over inherited RTL from parent; " +
-                "got ${child.style.direction}",
+            expected = Direction.LTR,
+            actual = child.style.direction,
+            message =
+                "child's own direction=LTR must win over inherited RTL from parent; " +
+                    "got ${child.style.direction}",
         )
     }
 }

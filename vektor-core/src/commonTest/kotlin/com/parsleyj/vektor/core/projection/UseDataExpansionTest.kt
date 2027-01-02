@@ -29,34 +29,34 @@ class UseDataExpansionTest {
     fun `an expanded shape use carries the use nodeId and its own data`() {
         lateinit var useNode: SvgUse
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 rect(x = 0f, y = 0f, width = 10f, height = 10f, id = "target")
                 useNode = use(href = "target", id = "u")
             }
-        val edited = setSlots(doc, useNode.nodeId, "a", "target", "b")
+        val edited = setSlots(doc = doc, useId = useNode.nodeId, useSlot = "a", targetId = "target", targetSlot = "b")
 
-        val out = expandedRoot(edited)
+        val out = expandedRoot(doc = edited)
 
-        val expanded = assertIs<SvgRect>(out.root.children[1])
-        assertEquals(useNode.nodeId, expanded.nodeId)
-        assertEquals(mapOf("slot" to "a"), expanded.data)
+        val expanded = assertIs<SvgRect>(value = out.root.children[1])
+        assertEquals(expected = useNode.nodeId, actual = expanded.nodeId)
+        assertEquals(expected = mapOf(pair = "slot" to "a"), actual = expanded.data)
     }
 
     @Test
     fun `an expanded group use carries the use nodeId and its own data`() {
         lateinit var useNode: SvgUse
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 g(id = "grp") { circle(cx = 5f, cy = 5f, r = 2f) }
                 useNode = use(href = "grp", id = "u")
             }
-        val edited = setSlots(doc, useNode.nodeId, "a", "grp", "b")
+        val edited = setSlots(doc = doc, useId = useNode.nodeId, useSlot = "a", targetId = "grp", targetSlot = "b")
 
-        val out = expandedRoot(edited)
+        val out = expandedRoot(doc = edited)
 
-        val wrapper = assertIs<SvgG>(out.root.children[1])
-        assertEquals(useNode.nodeId, wrapper.nodeId)
-        assertEquals(mapOf("slot" to "a"), wrapper.data)
+        val wrapper = assertIs<SvgG>(value = out.root.children[1])
+        assertEquals(expected = useNode.nodeId, actual = wrapper.nodeId)
+        assertEquals(expected = mapOf(pair = "slot" to "a"), actual = wrapper.data)
     }
 
     @Test
@@ -64,33 +64,43 @@ class UseDataExpansionTest {
         lateinit var useNode: SvgUse
         lateinit var kid: SvgCircle
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 g(id = "grp") { kid = circle(cx = 5f, cy = 5f, r = 2f) }
                 useNode = use(href = "grp", id = "u")
             }
-        val edited = setSlots(doc, useNode.nodeId, "a", "grp", "b").set(kid.nodeId, Attributes.data("own"), "c")
+        val edited =
+            setSlots(
+                doc = doc,
+                useId = useNode.nodeId,
+                useSlot = "a",
+                targetId = "grp",
+                targetSlot = "b",
+            ).set(id = kid.nodeId, attr = Attributes.data(name = "own"), value = "c")
 
-        val out = expandedRoot(edited)
+        val out = expandedRoot(doc = edited)
 
-        val wrapper = assertIs<SvgG>(out.root.children[1])
-        val clonedGroup = assertIs<SvgG>(wrapper.children.single())
-        val clonedKid = assertIs<SvgCircle>(clonedGroup.children.single())
-        assertEquals(mapOf("own" to "c"), clonedKid.data)
+        val wrapper = assertIs<SvgG>(value = out.root.children[1])
+        val clonedGroup = assertIs<SvgG>(value = wrapper.children.single())
+        val clonedKid = assertIs<SvgCircle>(value = clonedGroup.children.single())
+        assertEquals(expected = mapOf(pair = "own" to "c"), actual = clonedKid.data)
     }
 
     @Test
     fun `the referent keeps its own data after expansion`() {
         lateinit var useNode: SvgUse
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 rect(x = 0f, y = 0f, width = 10f, height = 10f, id = "target")
                 useNode = use(href = "target", id = "u")
             }
-        val edited = setSlots(doc, useNode.nodeId, "a", "target", "b")
+        val edited = setSlots(doc = doc, useId = useNode.nodeId, useSlot = "a", targetId = "target", targetSlot = "b")
 
-        val out = expandedRoot(edited)
+        val out = expandedRoot(doc = edited)
 
-        assertEquals(mapOf("slot" to "b"), assertNotNull(out.getElementById("target")).data)
+        assertEquals(
+            expected = mapOf(pair = "slot" to "b"),
+            actual = assertNotNull(actual = out.getElementById(svgId = "target")).data,
+        )
     }
 }
 
@@ -103,8 +113,8 @@ private fun setSlots(
     targetSlot: String,
 ): SvgDocument =
     doc
-        .set(useId, Attributes.data("slot"), useSlot)
-        .set(targetId, Attributes.data("slot"), targetSlot)
+        .set(id = useId, attr = Attributes.data(name = "slot"), value = useSlot)
+        .set(svgId = targetId, attr = Attributes.data(name = "slot"), value = targetSlot)
 
 /** Run the real `<use>` expansion over [doc] and return the resulting document. */
-private fun expandedRoot(doc: SvgDocument): SvgDocument = InliningExpandUses()(doc) { }
+private fun expandedRoot(doc: SvgDocument): SvgDocument = InliningExpandUses()(doc = doc) { }

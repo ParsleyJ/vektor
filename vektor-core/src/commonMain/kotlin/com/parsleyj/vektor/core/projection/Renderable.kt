@@ -93,7 +93,7 @@ public fun List<Renderable>.walk(
         val abs = parentCtm * node.ctm
         visit(node, abs)
         when (node) {
-            is Container -> node.children.walk(abs, visit)
+            is Container -> node.children.walk(parentCtm = abs, visit = visit)
 
             is PathLike,
             is ImageLike,
@@ -130,7 +130,7 @@ public fun List<Renderable>.anyNode(predicate: (node: Renderable) -> Boolean): B
         }
         val found =
             when (node) {
-                is Container -> node.children.anyNode(predicate)
+                is Container -> node.children.anyNode(predicate = predicate)
 
                 is PathLike,
                 is ImageLike,
@@ -171,9 +171,9 @@ public fun List<Renderable>.forEachNode(
         action(node)
         when (node) {
             is Container -> {
-                node.children.forEachNode(descendMaskContent, action)
+                node.children.forEachNode(descendMaskContent = descendMaskContent, action = action)
                 if (descendMaskContent) {
-                    node.mask?.content?.forEachNode(descendMaskContent, action)
+                    node.mask?.content?.forEachNode(descendMaskContent = descendMaskContent, action = action)
                 }
             }
 

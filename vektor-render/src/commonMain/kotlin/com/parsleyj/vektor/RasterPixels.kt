@@ -29,14 +29,14 @@ public class RasterPixels internal constructor(
         x: Int,
         y: Int,
     ): ArgbColor {
-        require(x in 0 until size.width && y in 0 until size.height) {
+        require(value = x in 0 until size.width && y in 0 until size.height) {
             "pixel ($x, $y) is outside ${size.width}x${size.height}"
         }
-        return ArgbColor(data[y * size.width + x])
+        return ArgbColor(argb = data[y * size.width + x])
     }
 
     override fun equals(other: Any?): Boolean =
-        other is RasterPixels && size == other.size && data.contentEquals(other.data)
+        other is RasterPixels && size == other.size && data.contentEquals(other = other.data)
 
     override fun hashCode(): Int = HASH_MULTIPLIER * size.hashCode() + data.contentHashCode()
 

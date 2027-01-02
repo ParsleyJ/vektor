@@ -41,9 +41,9 @@ private val navSavedStateConfiguration =
     SavedStateConfiguration {
         serializersModule =
             SerializersModule {
-                polymorphic(NavKey::class) {
-                    subclass(CatalogRoute::class)
-                    subclass(DetailRoute::class)
+                polymorphic(baseClass = NavKey::class) {
+                    subclass(clazz = CatalogRoute::class)
+                    subclass(clazz = DetailRoute::class)
                 }
             }
     }
@@ -69,7 +69,7 @@ private val navSavedStateConfiguration =
 public fun App() {
     MaterialTheme {
         Surface {
-            val backStack = rememberNavBackStack(navSavedStateConfiguration, CatalogRoute)
+            val backStack = rememberNavBackStack(configuration = navSavedStateConfiguration, CatalogRoute)
             NavDisplay(
                 backStack = backStack,
                 modifier = Modifier.fillMaxSize(),
@@ -80,7 +80,9 @@ public fun App() {
                             EntrySurface {
                                 CatalogScreen(
                                     groups = Catalog.groups,
-                                    onSelect = { exampleId -> backStack.add(DetailRoute(exampleId)) },
+                                    onSelect = { exampleId ->
+                                        backStack.add(element = DetailRoute(exampleId = exampleId))
+                                    },
                                 )
                             }
                         }
@@ -133,9 +135,9 @@ private fun ExampleDetailEntry(
     route: DetailRoute,
     onBack: () -> Unit,
 ) {
-    val example = Catalog.findExample(route.exampleId)
+    val example = Catalog.findExample(id = route.exampleId)
     if (example == null) {
-        LaunchedEffect(route) { onBack() }
+        LaunchedEffect(key1 = route) { onBack() }
     } else {
         DetailScreen(
             example = example,

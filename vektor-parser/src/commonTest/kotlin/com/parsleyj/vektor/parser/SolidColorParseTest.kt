@@ -42,19 +42,22 @@ class SolidColorParseTest {
     fun `solidColor parses solid-color and solid-opacity attributes`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><defs><solidColor id="c" solid-color="red" solid-opacity="0.5"/></defs></svg>""")
+                VektorParser.parse(
+                    xml = """<svg><defs><solidColor id="c" solid-color="red" solid-opacity="0.5"/></defs></svg>""",
+                )
             val defs =
                 assertIs<SvgDefs>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val sc = assertIs<SvgSolidColor>(defs.children.single())
-            assertEquals("c", sc.id, "id must be parsed")
-            val color = assertIs<Color.Resolved>(sc.solidColor)
-            assertEquals(1f, color.r, "solid-color=red: r must be 1")
-            assertEquals(0f, color.g, "solid-color=red: g must be 0")
-            assertEquals(0f, color.b, "solid-color=red: b must be 0")
-            assertEquals(0.5f, sc.solidOpacity, "solid-opacity must be 0.5")
+            val sc = assertIs<SvgSolidColor>(value = defs.children.single())
+            assertEquals(expected = "c", actual = sc.id, message = "id must be parsed")
+            val color = assertIs<Color.Resolved>(value = sc.solidColor)
+            assertEquals(expected = 1f, actual = color.r, message = "solid-color=red: r must be 1")
+            assertEquals(expected = 0f, actual = color.g, message = "solid-color=red: g must be 0")
+            assertEquals(expected = 0f, actual = color.b, message = "solid-color=red: b must be 0")
+            assertEquals(expected = 0.5f, actual = sc.solidOpacity, message = "solid-opacity must be 0.5")
         }
 
     // -------------------------------------------------------------------------
@@ -70,13 +73,14 @@ class SolidColorParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<defs><solidColor id="c" solid-color="red" solid-opacity="0.5"/></defs>""" +
-                        """<rect x="10" y="10" width="30" height="20" fill="url(#c)"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<defs><solidColor id="c" solid-color="red" solid-opacity="0.5"/></defs>""" +
+                            """<rect x="10" y="10" width="30" height="20" fill="url(#c)"/>""" +
+                            """</svg>""",
                 )
-            val svgRoot = extractSvgRoot(VektorPipeline.renderTree(result.doc))
-            val leaf = extractPathLike(svgRoot)
+            val svgRoot = extractSvgRoot(tree = VektorPipeline.renderTree(document = result.doc))
+            val leaf = extractPathLike(container = svgRoot)
             val fill =
                 when (val f = leaf.fill) {
                     is ResolvedPaint.Solid -> f
@@ -85,15 +89,15 @@ class SolidColorParseTest {
                     is ResolvedPaint.Linear,
                     is ResolvedPaint.Radial,
                     is ResolvedPaint.Pattern,
-                    -> fail("expected ResolvedPaint.Solid for fill=url(#c), got $f")
+                    -> fail(message = "expected ResolvedPaint.Solid for fill=url(#c), got $f")
                 }
-            assertEquals(1f, fill.color.r, "resolved fill color: r must be 1 (red)")
-            assertEquals(0f, fill.color.g, "resolved fill color: g must be 0")
-            assertEquals(0f, fill.color.b, "resolved fill color: b must be 0")
+            assertEquals(expected = 1f, actual = fill.color.r, message = "resolved fill color: r must be 1 (red)")
+            assertEquals(expected = 0f, actual = fill.color.g, message = "resolved fill color: g must be 0")
+            assertEquals(expected = 0f, actual = fill.color.b, message = "resolved fill color: b must be 0")
             assertEquals(
-                0.5f,
-                fill.color.a,
-                "resolved fill alpha must be solidOpacity(0.5) × fillOpacity(1.0) = 0.5",
+                expected = 0.5f,
+                actual = fill.color.a,
+                message = "resolved fill alpha must be solidOpacity(0.5) × fillOpacity(1.0) = 0.5",
             )
         }
 
@@ -117,13 +121,14 @@ class SolidColorParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<defs><solidColor id="t" solid-color="#ff000080" solid-opacity="0.5"/></defs>""" +
-                        """<rect x="10" y="10" width="30" height="20" fill="url(#t)"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<defs><solidColor id="t" solid-color="#ff000080" solid-opacity="0.5"/></defs>""" +
+                            """<rect x="10" y="10" width="30" height="20" fill="url(#t)"/>""" +
+                            """</svg>""",
                 )
-            val svgRoot = extractSvgRoot(VektorPipeline.renderTree(result.doc))
-            val leaf = extractPathLike(svgRoot)
+            val svgRoot = extractSvgRoot(tree = VektorPipeline.renderTree(document = result.doc))
+            val leaf = extractPathLike(container = svgRoot)
             val fill =
                 when (val f = leaf.fill) {
                     is ResolvedPaint.Solid -> f
@@ -132,15 +137,15 @@ class SolidColorParseTest {
                     is ResolvedPaint.Linear,
                     is ResolvedPaint.Radial,
                     is ResolvedPaint.Pattern,
-                    -> fail("expected ResolvedPaint.Solid for fill=url(#t), got $f")
+                    -> fail(message = "expected ResolvedPaint.Solid for fill=url(#t), got $f")
                 }
-            assertEquals(1f, fill.color.r, "solid-color=#ff000080: r must be 1")
-            assertEquals(0f, fill.color.g, "solid-color=#ff000080: g must be 0")
-            assertEquals(0f, fill.color.b, "solid-color=#ff000080: b must be 0")
+            assertEquals(expected = 1f, actual = fill.color.r, message = "solid-color=#ff000080: r must be 1")
+            assertEquals(expected = 0f, actual = fill.color.g, message = "solid-color=#ff000080: g must be 0")
+            assertEquals(expected = 0f, actual = fill.color.b, message = "solid-color=#ff000080: b must be 0")
             // color alpha ≈ 0x80/255 ≈ 0.502; × solid-opacity 0.5 ≈ 0.251
             assertTrue(
-                fill.color.a in 0.24f..0.26f,
-                "resolved alpha must be color.a(≈0.502) × solidOpacity(0.5) ≈ 0.251, got ${fill.color.a}",
+                actual = fill.color.a in 0.24f..0.26f,
+                message = "resolved alpha must be color.a(≈0.502) × solidOpacity(0.5) ≈ 0.251, got ${fill.color.a}",
             )
         }
 
@@ -160,13 +165,14 @@ class SolidColorParseTest {
             // must resolve to blue (r=0, g=0, b=1).
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100">""" +
-                        """<defs><solidColor id="cc" solid-color="currentColor"/></defs>""" +
-                        """<rect x="0" y="0" width="50" height="50" fill="url(#cc)" color="blue"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 100">""" +
+                            """<defs><solidColor id="cc" solid-color="currentColor"/></defs>""" +
+                            """<rect x="0" y="0" width="50" height="50" fill="url(#cc)" color="blue"/>""" +
+                            """</svg>""",
                 )
-            val svgRoot = extractSvgRoot(VektorPipeline.renderTree(result.doc))
-            val leaf = extractPathLike(svgRoot)
+            val svgRoot = extractSvgRoot(tree = VektorPipeline.renderTree(document = result.doc))
+            val leaf = extractPathLike(container = svgRoot)
             val fill =
                 when (val f = leaf.fill) {
                     is ResolvedPaint.Solid -> f
@@ -175,11 +181,11 @@ class SolidColorParseTest {
                     is ResolvedPaint.Linear,
                     is ResolvedPaint.Radial,
                     is ResolvedPaint.Pattern,
-                    -> fail("expected ResolvedPaint.Solid for fill=url(#cc), got $f")
+                    -> fail(message = "expected ResolvedPaint.Solid for fill=url(#cc), got $f")
                 }
-            assertEquals(0f, fill.color.r, "currentColor=blue: r must be 0")
-            assertEquals(0f, fill.color.g, "currentColor=blue: g must be 0")
-            assertEquals(1f, fill.color.b, "currentColor=blue: b must be 1")
+            assertEquals(expected = 0f, actual = fill.color.r, message = "currentColor=blue: r must be 0")
+            assertEquals(expected = 0f, actual = fill.color.g, message = "currentColor=blue: g must be 0")
+            assertEquals(expected = 1f, actual = fill.color.b, message = "currentColor=blue: b must be 1")
         }
 }
 
@@ -195,7 +201,7 @@ private fun extractSvgRoot(tree: List<Renderable>): Container =
         is ImageLike,
         is TextLike,
         is SlotMarker,
-        -> fail("expected a Container at the root, got ${root::class.simpleName}")
+        -> fail(message = "expected a Container at the root, got ${root::class.simpleName}")
     }
 
 private fun extractPathLike(container: Container): PathLike {
@@ -208,6 +214,6 @@ private fun extractPathLike(container: Container): PathLike {
         is ImageLike,
         is TextLike,
         is SlotMarker,
-        -> fail("expected a PathLike for the rect, got ${leaf::class.simpleName}")
+        -> fail(message = "expected a PathLike for the rect, got ${leaf::class.simpleName}")
     }
 }

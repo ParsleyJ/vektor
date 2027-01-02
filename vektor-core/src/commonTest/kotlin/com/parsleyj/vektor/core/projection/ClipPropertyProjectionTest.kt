@@ -32,7 +32,7 @@ import kotlin.test.assertNull
  */
 class ClipPropertyProjectionTest {
     /** Reference bounds for unit-level tests: origin (8,8), size 64×64. */
-    private val refBounds = Rect(8f, 8f, 64f, 64f)
+    private val refBounds = Rect(x = 8f, y = 8f, width = 64f, height = 64f)
 
     // =========================================================================
     // projectDeprecatedClip — unit-level geometry tests
@@ -53,20 +53,25 @@ class ClipPropertyProjectionTest {
      */
     @Test
     fun `rect clip synthesises the correct rect region`() {
-        val offset = ClipEdge.Offset(Length(10f, LengthUnit.USER))
+        val offset = ClipEdge.Offset(length = Length(value = 10f, unit = LengthUnit.USER))
         val clip = ClipValue.Rect(top = offset, right = offset, bottom = offset, left = offset)
         val def =
             ClipProjection
-                .projectDeprecatedClip(clip, refBounds)
-                .let(::assertNotNull)
-        assertEquals(1, def.children.size, "a rect clip must produce exactly one ClipChild")
-        assertNull(def.intersect, "a standalone rect clip has no chained intersect")
-        val expected = ShapeGeometry.sharpRectPath(18f, 18f, 44f, 44f)
+                .projectDeprecatedClip(clip = clip, refBounds = refBounds)
+                .let(block = ::assertNotNull)
         assertEquals(
-            expected,
-            def.children.single().path,
-            "rect(10,10,10,10) on Rect(8,8,64,64) must synthesise sharpRectPath(18,18,44,44); " +
-                "left=8+10=18, top=8+10=18, right=72-10=62, bottom=72-10=62 → w=h=44",
+            expected = 1,
+            actual = def.children.size,
+            message = "a rect clip must produce exactly one ClipChild",
+        )
+        assertNull(actual = def.intersect, message = "a standalone rect clip has no chained intersect")
+        val expected = ShapeGeometry.sharpRectPath(x = 18f, y = 18f, w = 44f, h = 44f)
+        assertEquals(
+            expected = expected,
+            actual = def.children.single().path,
+            message =
+                "rect(10,10,10,10) on Rect(8,8,64,64) must synthesise sharpRectPath(18,18,44,44); " +
+                    "left=8+10=18, top=8+10=18, right=72-10=62, bottom=72-10=62 → w=h=44",
         )
     }
 
@@ -88,14 +93,15 @@ class ClipPropertyProjectionTest {
             )
         val def =
             ClipProjection
-                .projectDeprecatedClip(clip, refBounds)
-                .let(::assertNotNull)
-        val expected = ShapeGeometry.sharpRectPath(8f, 8f, 64f, 64f)
+                .projectDeprecatedClip(clip = clip, refBounds = refBounds)
+                .let(block = ::assertNotNull)
+        val expected = ShapeGeometry.sharpRectPath(x = 8f, y = 8f, w = 64f, h = 64f)
         assertEquals(
-            expected,
-            def.children.single().path,
-            "rect(auto,auto,auto,auto) on Rect(8,8,64,64) must produce sharpRectPath(8,8,64,64) — " +
-                "auto edges collapse to the viewport boundary",
+            expected = expected,
+            actual = def.children.single().path,
+            message =
+                "rect(auto,auto,auto,auto) on Rect(8,8,64,64) must produce sharpRectPath(8,8,64,64) — " +
+                    "auto edges collapse to the viewport boundary",
         )
     }
 
@@ -106,8 +112,8 @@ class ClipPropertyProjectionTest {
      */
     @Test
     fun `clip auto produces no clip`() {
-        val result = ClipProjection.projectDeprecatedClip(ClipValue.Auto, refBounds)
-        assertNull(result, "ClipValue.Auto must resolve to null (no clip); got $result")
+        val result = ClipProjection.projectDeprecatedClip(clip = ClipValue.Auto, refBounds = refBounds)
+        assertNull(actual = result, message = "ClipValue.Auto must resolve to null (no clip); got $result")
     }
 
     /**
@@ -117,8 +123,8 @@ class ClipPropertyProjectionTest {
      */
     @Test
     fun `clip null produces no clip`() {
-        val result = ClipProjection.projectDeprecatedClip(null, refBounds)
-        assertNull(result, "null clip must resolve to null (no clip); got $result")
+        val result = ClipProjection.projectDeprecatedClip(clip = null, refBounds = refBounds)
+        assertNull(actual = result, message = "null clip must resolve to null (no clip); got $result")
     }
 
     // =========================================================================
@@ -134,13 +140,13 @@ class ClipPropertyProjectionTest {
      */
     @Test
     fun `image with rect clip projects to ImageLike carrying the clip definition`() {
-        val offset = ClipEdge.Offset(Length(10f, LengthUnit.USER))
+        val offset = ClipEdge.Offset(length = Length(value = 10f, unit = LengthUnit.USER))
         val clipValue = ClipValue.Rect(top = offset, right = offset, bottom = offset, left = offset)
         val doc =
             Build.document {
                 svg(viewBox = null) {
                     image(
-                        href = ImageRef.Unresolved("data:x"),
+                        href = ImageRef.Unresolved(href = "data:x"),
                         x = 8f,
                         y = 8f,
                         width = 64f,
@@ -150,16 +156,17 @@ class ClipPropertyProjectionTest {
                 }
             }
         val pg = BasicShapesProjectGeometry()
-        val renderables = pg(doc, null, NoopIssueSink)
-        val root = assertIs<Container>(renderables.single())
-        val imageLike = assertIs<ImageLike>(root.children.single())
-        val clipDef = imageLike.clip.let(::assertNotNull)
-        val expected = ShapeGeometry.sharpRectPath(18f, 18f, 44f, 44f)
+        val renderables = pg(doc = doc, viewport = null, onIssue = NoopIssueSink)
+        val root = assertIs<Container>(value = renderables.single())
+        val imageLike = assertIs<ImageLike>(value = root.children.single())
+        val clipDef = imageLike.clip.let(block = ::assertNotNull)
+        val expected = ShapeGeometry.sharpRectPath(x = 18f, y = 18f, w = 44f, h = 44f)
         assertEquals(
-            expected,
-            clipDef.children.single().path,
-            "image with clip=\"rect(10,10,10,10)\" at (8,8,64,64) must project to ImageLike with " +
-                "clip = sharpRectPath(18,18,44,44)",
+            expected = expected,
+            actual = clipDef.children.single().path,
+            message =
+                "image with clip=\"rect(10,10,10,10)\" at (8,8,64,64) must project to ImageLike with " +
+                    "clip = sharpRectPath(18,18,44,44)",
         )
     }
 
@@ -176,7 +183,7 @@ class ClipPropertyProjectionTest {
      */
     @Test
     fun `chained clipPath intersect is preserved when deprecated rect clip is also present`() {
-        val offset = ClipEdge.Offset(Length(5f, LengthUnit.USER))
+        val offset = ClipEdge.Offset(length = Length(value = 5f, unit = LengthUnit.USER))
         val rectClip = ClipValue.Rect(top = offset, right = offset, bottom = offset, left = offset)
         val doc =
             Build.document {
@@ -185,38 +192,38 @@ class ClipPropertyProjectionTest {
                         // #cp2: the innermost clipPath (no further chain)
                         clipPath(id = "cp2") { rect(x = 0f, y = 0f, width = 80f, height = 80f) }
                         // #cp: has its own clip-path="url(#cp2)" — so resolve() sets ownIntersect
-                        clipPath(id = "cp", style = Style(clipPath = ClipPathValue.Ref("cp2"))) {
+                        clipPath(id = "cp", style = Style(clipPath = ClipPathValue.Ref(id = "cp2"))) {
                             rect(x = 0f, y = 0f, width = 64f, height = 64f)
                         }
                     }
                     // image with BOTH clip-path="url(#cp)" AND clip="rect(5,5,5,5)"
                     image(
-                        href = ImageRef.Unresolved("data:x"),
+                        href = ImageRef.Unresolved(href = "data:x"),
                         x = 8f,
                         y = 8f,
                         width = 64f,
                         height = 64f,
-                        style = Style(clipPath = ClipPathValue.Ref("cp"), clip = rectClip),
+                        style = Style(clipPath = ClipPathValue.Ref(id = "cp"), clip = rectClip),
                     )
                 }
             }
         val pg = BasicShapesProjectGeometry()
-        val renderables = pg(doc, null, NoopIssueSink)
-        val root = assertIs<Container>(renderables.single())
-        val imageLike = assertIs<ImageLike>(root.children.single())
-        val clip0 = imageLike.clip.let(::assertNotNull)
+        val renderables = pg(doc = doc, viewport = null, onIssue = NoopIssueSink)
+        val root = assertIs<Container>(value = renderables.single())
+        val imageLike = assertIs<ImageLike>(value = root.children.single())
+        val clip0 = imageLike.clip.let(block = ::assertNotNull)
         val clip1 =
-            clip0.intersect.let(::assertNotNull).also {
+            clip0.intersect.let(block = ::assertNotNull).also {
                 // clip1 = #cp2's definition; must not be dropped
             }
         val clip2 =
-            clip1.intersect.let(::assertNotNull)
+            clip1.intersect.let(block = ::assertNotNull)
         // clip2 = the deprecated rect clip, appended at the tail
-        assertNull(clip2.intersect, "deprecated rect clip must be the tail (no further intersect)")
+        assertNull(actual = clip2.intersect, message = "deprecated rect clip must be the tail (no further intersect)")
         assertEquals(
-            1,
-            clip2.children.size,
-            "the deprecated rect ClipDefinition must have exactly one child",
+            expected = 1,
+            actual = clip2.children.size,
+            message = "the deprecated rect ClipDefinition must have exactly one child",
         )
     }
 
@@ -232,7 +239,7 @@ class ClipPropertyProjectionTest {
      */
     @Test
     fun `clip on a rect shape is ignored`() {
-        val offset = ClipEdge.Offset(Length(5f, LengthUnit.USER))
+        val offset = ClipEdge.Offset(length = Length(value = 5f, unit = LengthUnit.USER))
         val clipValue = ClipValue.Rect(top = offset, right = offset, bottom = offset, left = offset)
         val doc =
             Build.document {
@@ -241,13 +248,14 @@ class ClipPropertyProjectionTest {
                 }
             }
         val pg = BasicShapesProjectGeometry()
-        val renderables = pg(doc, null, NoopIssueSink)
-        val root = assertIs<Container>(renderables.single())
-        val pathLike = assertIs<PathLike>(root.children.single())
+        val renderables = pg(doc = doc, viewport = null, onIssue = NoopIssueSink)
+        val root = assertIs<Container>(value = renderables.single())
+        val pathLike = assertIs<PathLike>(value = root.children.single())
         assertNull(
-            pathLike.clip,
-            "the deprecated clip property must NOT apply to <rect> (PathLike) — currently applies to <image> only; " +
-                "got clip=${pathLike.clip}",
+            actual = pathLike.clip,
+            message =
+                "the deprecated clip property must NOT apply to <rect> (PathLike) — currently applies to <image> only; " +
+                    "got clip=${pathLike.clip}",
         )
     }
 }

@@ -32,7 +32,7 @@ public fun reportUnresolvedFonts(
             is TextLike -> {
                 node.runs.forEach { run ->
                     val style = run.style
-                    declarations += Triple(style.fontFamily, style.fontWeight, style.fontStyle)
+                    declarations += Triple(first = style.fontFamily, second = style.fontWeight, third = style.fontStyle)
                 }
             }
 
@@ -45,13 +45,19 @@ public fun reportUnresolvedFonts(
         val raw = declaration.first
         val weight = declaration.second
         val style = declaration.third
-        val match = matchFontFamily(raw, FontWeight(weight), style.toComposeFontStyle(), fontResolver)
+        val match =
+            matchFontFamily(
+                raw = raw,
+                weight = FontWeight(weight = weight),
+                style = style.toComposeFontStyle(),
+                resolver = fontResolver,
+            )
         if (match.missed.isNotEmpty() && !match.stoppedOnNamed) {
             val family = raw?.issueValue()
             // The names are pieces of [raw]: a data URI in it can be cut across them.
             val tried =
                 when {
-                    !raw.orEmpty().contains(DATA_SCHEME, ignoreCase = true) -> {
+                    !raw.orEmpty().contains(other = DATA_SCHEME, ignoreCase = true) -> {
                         match.missed.joinToString { "\"$it\"" }.issueValue()
                     }
 
@@ -65,10 +71,11 @@ public fun reportUnresolvedFonts(
                 }
             onIssue(
                 SvgIssue(
-                    Severity.Warning,
-                    "font-family \"$family\" (weight $weight, ${style.name.lowercase()}): no named family resolved by " +
-                        "the FontResolver (tried $tried); text uses a generic or the platform default face",
-                    null,
+                    severity = Severity.Warning,
+                    message =
+                        "font-family \"$family\" (weight $weight, ${style.name.lowercase()}): no named family resolved by " +
+                            "the FontResolver (tried $tried); text uses a generic or the platform default face",
+                    source = null,
                 ),
             )
         }

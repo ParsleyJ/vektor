@@ -13,7 +13,7 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.internal.domain.paintsOnly
 import com.parsleyj.vektor.core.style.internal.domain.resolved
 
-private val NO_BOX: Rect = Rect(0f, 0f, 0f, 0f)
+private val NO_BOX: Rect = Rect(x = 0f, y = 0f, width = 0f, height = 0f)
 
 /**
  * Resolves the paints of the runs of one `<text>`, the way shapes resolve theirs.
@@ -29,10 +29,10 @@ internal class TextPaints(
     private val visited: Set<String> = emptySet(),
     private val parentCtm: Affine = Affine.identity(),
     private val mode: ProjectionMode = ProjectionMode.Rendered,
-    internal val viewportMemo: ViewportLookup = ViewportMemo(doc),
+    internal val viewportMemo: ViewportLookup = ViewportMemo(doc = doc),
     boxOfText: (() -> Rect)? = null,
 ) {
-    private val box: Lazy<Rect>? = boxOfText?.let { lazy(LazyThreadSafetyMode.NONE, it) }
+    private val box: Lazy<Rect>? = boxOfText?.let { lazy(mode = LazyThreadSafetyMode.NONE, initializer = it) }
 
     /** By the paints alone: runs that are painted alike share one tile and one warning. */
     private val referring = mutableMapOf<Style, TextLinePaint>()
@@ -41,9 +41,14 @@ internal class TextPaints(
         val resolved = style.resolved()
         return when {
             mode == ProjectionMode.ClipSilhouette -> SILHOUETTE_TEXT_PAINT
-            !isReference(resolved.fill) && !isReference(resolved.stroke) -> project(style, NO_BOX)
-            box == null -> TextLinePaint(ResolvedPaint.None, stroke = null)
-            else -> style.paintsOnly().let { referring.getOrPut(it) { project(it, box.value) } }
+
+            !isReference(
+                paint = resolved.fill,
+            ) && !isReference(paint = resolved.stroke) -> project(style = style, bounds = NO_BOX)
+
+            box == null -> TextLinePaint(fill = ResolvedPaint.None, stroke = null)
+
+            else -> style.paintsOnly().let { referring.getOrPut(key = it) { project(style = it, bounds = box.value) } }
         }
     }
 
@@ -55,9 +60,9 @@ internal class TextPaints(
         val lines = style.textDecoration ?: return ResolvedTextDecoration.NONE
         val painters = lines.painters
         return ResolvedTextDecoration(
-            underline = lineOf(lines.underline, painters?.underline, style),
-            overline = lineOf(lines.overline, painters?.overline, style),
-            lineThrough = lineOf(lines.lineThrough, painters?.lineThrough, style),
+            underline = lineOf(isDrawn = lines.underline, painter = painters?.underline, style = style),
+            overline = lineOf(isDrawn = lines.overline, painter = painters?.overline, style = style),
+            lineThrough = lineOf(isDrawn = lines.lineThrough, painter = painters?.lineThrough, style = style),
         )
     }
 
@@ -68,7 +73,7 @@ internal class TextPaints(
     ): TextLinePaint? =
         if (isDrawn) {
             // vector-effect applies to the text, not to the elements around it.
-            of(painter?.copy(vectorEffect = style.vectorEffect) ?: style)
+            of(style = painter?.copy(vectorEffect = style.vectorEffect) ?: style)
         } else {
             null
         }
@@ -78,12 +83,29 @@ internal class TextPaints(
         bounds: Rect,
     ): TextLinePaint =
         TextLinePaint(
-            fill = PaintProjection.projectFill(style, doc, bounds, onIssue, visited, viewportMemo),
-            stroke = PaintProjection.projectStroke(style, doc, bounds, onIssue, visited, parentCtm, viewportMemo),
+            fill =
+                PaintProjection.projectFill(
+                    style = style,
+                    doc = doc,
+                    bounds = bounds,
+                    onIssue = onIssue,
+                    visited = visited,
+                    viewportMemo = viewportMemo,
+                ),
+            stroke =
+                PaintProjection.projectStroke(
+                    style = style,
+                    doc = doc,
+                    bounds = bounds,
+                    onIssue = onIssue,
+                    visited = visited,
+                    parentCtm = parentCtm,
+                    viewportMemo = viewportMemo,
+                ),
         )
 }
 
-private val SILHOUETTE_TEXT_PAINT = TextLinePaint(SILHOUETTE_FILL, stroke = null)
+private val SILHOUETTE_TEXT_PAINT = TextLinePaint(fill = SILHOUETTE_FILL, stroke = null)
 
 private fun isReference(paint: Paint): Boolean =
     when (paint) {

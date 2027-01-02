@@ -1,8 +1,6 @@
 package com.parsleyj.vektor.render.internal.outbound
 
 import android.graphics.Typeface
-import android.graphics.fonts.Font as AndroidFont
-import android.graphics.fonts.FontFamily as AndroidFontFamily
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.ui.text.font.Font
@@ -12,6 +10,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.parsleyj.vektor.FontData
 import java.io.File
 import java.nio.ByteBuffer
+import android.graphics.fonts.Font as AndroidFont
+import android.graphics.fonts.FontFamily as AndroidFontFamily
 
 private const val TEMP_FONT_PREFIX: String = "vektor-font-"
 private const val TEMP_FONT_SUFFIX: String = ".ttf"
@@ -19,7 +19,7 @@ private const val SAFE_IDENTITY_PATTERN: String = "[^A-Za-z0-9._-]"
 private const val UNSAFE_IDENTITY_REPLACEMENT: String = "_"
 private const val MAX_IDENTITY_LENGTH: Int = 48
 
-private val unsafeIdentity: Regex = Regex(SAFE_IDENTITY_PATTERN)
+private val unsafeIdentity: Regex = Regex(pattern = SAFE_IDENTITY_PATTERN)
 
 /**
  * Build the family with the face's own (upright, normal) weight and slant: Compose compares the
@@ -32,9 +32,9 @@ internal actual fun fontFamilyOf(
 ): FontFamily {
     val bytes = data.toByteArray()
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        FontFamily(typefaceFromBytes(bytes))
+        FontFamily(typeface = typefaceFromBytes(bytes = bytes))
     } else {
-        FontFamily(Font(file = temporaryFontFile(data.identity, bytes)))
+        FontFamily(Font(file = temporaryFontFile(identity = data.identity, bytes = bytes)))
     }
 }
 
@@ -54,9 +54,14 @@ private fun temporaryFontFile(
     identity: String,
     bytes: ByteArray,
 ): File {
-    val safeIdentity = identity.replace(unsafeIdentity, UNSAFE_IDENTITY_REPLACEMENT).take(MAX_IDENTITY_LENGTH)
+    val safeIdentity =
+        identity
+            .replace(
+                regex = unsafeIdentity,
+                replacement = UNSAFE_IDENTITY_REPLACEMENT,
+            ).take(n = MAX_IDENTITY_LENGTH)
     val file: File = File.createTempFile("$TEMP_FONT_PREFIX$safeIdentity-", TEMP_FONT_SUFFIX)
-    file.writeBytes(bytes)
+    file.writeBytes(array = bytes)
     file.deleteOnExit()
     return file
 }

@@ -52,7 +52,7 @@ internal fun initialMiniEditorState(): MiniEditorState {
             transform.shapes[ELLIPSE_INDEX].nodeId to EditorShapeKind.Ellipse,
         )
     val snapshot = EditorSnapshot(content = transform.edited.current, shapes = transform.shapes, kinds = kinds)
-    return MiniEditorState(transform = transform, kinds = kinds, armed = null, history = historyOf(snapshot))
+    return MiniEditorState(transform = transform, kinds = kinds, armed = null, history = historyOf(initial = snapshot))
 }
 
 /**
@@ -67,18 +67,18 @@ internal fun reduceMiniEditor(
 ): MiniEditorState {
     val armed = state.armed
     if (event.kind == SvgPointerKind.Down && armed != null && event.hit == null) {
-        return addShapeAt(state, armed, event.position)
+        return addShapeAt(state = state, kind = armed, centre = event.position)
     }
     val gesture = state.transform.gesture
-    val next = state.copy(transform = reduceTransform(state.transform, event, view))
+    val next = state.copy(transform = reduceTransform(state = state.transform, event = event, view = view))
     if (gesture == null || next.transform.gesture != null) {
         return next
     }
     val changed =
         next.transform.edited.current
-            .get(gesture.nodeId, Attributes.Transform) != gesture.startMatrix
+            .get(id = gesture.nodeId, attr = Attributes.Transform) != gesture.startMatrix
     return if (changed) {
-        commitState(next)
+        commitState(state = next)
     } else {
         next
     }
@@ -93,7 +93,7 @@ internal fun armEditorTool(
 /** Steps back one history entry; the selection is kept when its shape is still in that entry. */
 internal fun undoEditor(state: MiniEditorState): MiniEditorState =
     if (state.history.canUndo) {
-        restoreSnapshot(state, state.history.undo())
+        restoreSnapshot(state = state, history = state.history.undo())
     } else {
         state
     }
@@ -101,13 +101,14 @@ internal fun undoEditor(state: MiniEditorState): MiniEditorState =
 /** Steps forward one history entry; the selection is kept when its shape is still in that entry. */
 internal fun redoEditor(state: MiniEditorState): MiniEditorState =
     if (state.history.canRedo) {
-        restoreSnapshot(state, state.history.redo())
+        restoreSnapshot(state = state, history = state.history.redo())
     } else {
         state
     }
 
 /** Records the current document as a new history entry. */
-internal fun commitState(state: MiniEditorState): MiniEditorState = state.copy(history = state.history.push(snapshotOf(state)))
+internal fun commitState(state: MiniEditorState): MiniEditorState =
+    state.copy(history = state.history.push(snapshot = snapshotOf(state = state)))
 
 /** The current document with the shapes and kinds that go with it. */
 private fun snapshotOf(state: MiniEditorState): EditorSnapshot =
@@ -132,7 +133,7 @@ private fun restoreSnapshot(
         )
     val restored =
         if (snapshot.shapes.any { it.nodeId == selected }) {
-            unselected.select(selected)
+            unselected.select(next = selected)
         } else {
             unselected
         }

@@ -30,7 +30,7 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
     // --- order ---
     // parseConvolveOrder already returns (3, 3, true) on any error path, so
     // order.x/order.y are safe to use as-is in subsequent parsing steps.
-    val order = parseConvolveOrder(ctx.pull.attribute("order"))
+    val order = parseConvolveOrder(raw = ctx.pull.attribute(name = "order"))
     if (order.inError) {
         inError = true
     }
@@ -38,9 +38,9 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
     // --- kernelMatrix ---
     val kernelParse =
         parseConvolveKernel(
-            ctx.pull.attribute("kernelMatrix"),
-            order.x,
-            order.y,
+            raw = ctx.pull.attribute(name = "kernelMatrix"),
+            orderX = order.x,
+            orderY = order.y,
         )
     val kernel = kernelParse.values
     if (kernelParse.inError) {
@@ -48,36 +48,40 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
     }
 
     // --- divisor ---
-    val divisor = resolveConvolveDivisor(ctx.readAttr("divisor", ::parseSvgFloat), kernel) { inError = true }
+    val divisor =
+        resolveConvolveDivisor(authored = ctx.readAttr(name = "divisor", parse = ::parseSvgFloat), kernel = kernel) {
+            inError =
+                true
+        }
 
     // --- bias ---
-    val bias = ctx.readAttr("bias", ::parseSvgFloat) ?: 0f
+    val bias = ctx.readAttr(name = "bias", parse = ::parseSvgFloat) ?: 0f
 
     // --- targetX / targetY ---
-    val targetX = resolveConvolveTarget(ctx.pull.attribute("targetX"), order.x) { inError = true }
-    val targetY = resolveConvolveTarget(ctx.pull.attribute("targetY"), order.y) { inError = true }
+    val targetX = resolveConvolveTarget(raw = ctx.pull.attribute(name = "targetX"), order = order.x) { inError = true }
+    val targetY = resolveConvolveTarget(raw = ctx.pull.attribute(name = "targetY"), order = order.y) { inError = true }
 
     if (inError) {
         ctx.recordIssue(
-            Severity.Warning,
-            "invalid order, kernelMatrix, divisor, targetX or targetY in <feConvolveMatrix>; the filtered element will not render",
+            severity = Severity.Warning,
+            message = "invalid order, kernelMatrix, divisor, targetX or targetY in <feConvolveMatrix>; the filtered element will not render",
             source = ctx.currentLoc(),
         )
     }
 
     // --- edgeMode ---
     val edgeMode =
-        when (ctx.pull.attribute("edgeMode")?.trim()) {
+        when (ctx.pull.attribute(name = "edgeMode")?.trim()) {
             "wrap" -> ConvolveEdgeMode.Wrap
             "none" -> ConvolveEdgeMode.None
             else -> ConvolveEdgeMode.Duplicate
         }
 
     // --- preserveAlpha ---
-    val preserveAlpha = ctx.pull.attribute("preserveAlpha")?.trim() == TRUE_KEYWORD
+    val preserveAlpha = ctx.pull.attribute(name = "preserveAlpha")?.trim() == TRUE_KEYWORD
 
-    val io = filterIoAttrs(ctx)
-    val subregion = filterSubregionAttrs(ctx)
+    val io = filterIoAttrs(ctx = ctx)
+    val subregion = filterSubregionAttrs(ctx = ctx)
     return FilterPrimitive.ConvolveMatrix(
         orderX = order.x,
         orderY = order.y,
@@ -122,7 +126,7 @@ private class ConvolveKernel(
  * (`parseConvolveKernel`, `resolveConvolveTarget`) receive a safe, non-zero order.
  */
 private fun parseConvolveOrder(raw: String?): ConvolveOrder {
-    val tokens = tokenizeValues(raw)
+    val tokens = tokenizeValues(raw = raw)
     if (tokens.isEmpty()) {
         return ConvolveOrder(x = DEFAULT_CONVOLVE_ORDER, y = DEFAULT_CONVOLVE_ORDER, inError = false)
     }
@@ -165,13 +169,13 @@ private fun parseConvolveKernel(
     orderX: Int,
     orderY: Int,
 ): ConvolveKernel {
-    val tokens = tokenizeValues(raw)
+    val tokens = tokenizeValues(raw = raw)
     if (tokens.isEmpty()) {
         return ConvolveKernel(values = emptyList(), inError = true)
     }
     val floats = mutableListOf<Float>()
     for (token in tokens) {
-        val f = parseSvgFloat(token)
+        val f = parseSvgFloat(raw = token)
         if (f == null) {
             return ConvolveKernel(values = floats, inError = true)
         }

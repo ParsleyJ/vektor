@@ -37,16 +37,25 @@ internal fun projectionTestScope(
     visited: Set<String> = emptySet(),
     parentCtm: Affine = Affine.identity(),
     onIssue: IssueSink = NoopIssueSink,
-    lower: NodeLowering = NodeLowering { _, _, _, _, _ -> fail("ProjectionScope.lower must not be invoked in this test") },
+    lower: NodeLowering =
+        NodeLowering {
+            _,
+            _,
+            _,
+            _,
+            _,
+            ->
+            fail(message = "ProjectionScope.lower must not be invoked in this test")
+        },
 ): ProjectionScope {
     val ctx =
         ProjectionContext(
             doc = doc,
             issues = onIssue,
-            defsEpoch = computeDefsEpochForDoc(doc),
-            viewportBucket = ViewportCulling.bucketFor(null),
+            defsEpoch = computeDefsEpochForDoc(doc = doc),
+            viewportBucket = ViewportCulling.bucketFor(viewport = null),
         )
-    return ProjectionScope(ctx, parentCtm, visited, lower)
+    return ProjectionScope(ctx = ctx, parentCtm = parentCtm, visited = visited, lowering = lower)
 }
 
 /**
@@ -65,7 +74,11 @@ internal fun clipSilhouetteLowering(action: (node: SvgNode, visited: Set<String>
     NodeLowering { node, _, _, visited, mode ->
         when (mode) {
             ProjectionMode.ClipSilhouette -> action(node, visited)
-            ProjectionMode.Rendered -> fail("a clip-path child must be lowered in ClipSilhouette mode, not Rendered")
+
+            ProjectionMode.Rendered ->
+                fail(
+                    message = "a clip-path child must be lowered in ClipSilhouette mode, not Rendered",
+                )
         }
     }
 
@@ -85,6 +98,10 @@ internal fun renderedLowering(action: (node: SvgNode, visited: Set<String>) -> R
     NodeLowering { node, _, _, visited, mode ->
         when (mode) {
             ProjectionMode.Rendered -> action(node, visited)
-            ProjectionMode.ClipSilhouette -> fail("this collaborator must be lowered in Rendered mode, not ClipSilhouette")
+
+            ProjectionMode.ClipSilhouette ->
+                fail(
+                    message = "this collaborator must be lowered in Rendered mode, not ClipSilhouette",
+                )
         }
     }

@@ -37,10 +37,10 @@ internal fun Affine.toComposeMatrix(): Matrix =
  */
 internal fun Rect.toComposeRect(): ComposeRect =
     ComposeRect(
-        left = layerEdge(x, farOutside = -MAX_LAYER_EDGE),
-        top = layerEdge(y, farOutside = -MAX_LAYER_EDGE),
-        right = layerEdge(x + width, farOutside = MAX_LAYER_EDGE),
-        bottom = layerEdge(y + height, farOutside = MAX_LAYER_EDGE),
+        left = layerEdge(edge = x, farOutside = -MAX_LAYER_EDGE),
+        top = layerEdge(edge = y, farOutside = -MAX_LAYER_EDGE),
+        right = layerEdge(edge = x + width, farOutside = MAX_LAYER_EDGE),
+        bottom = layerEdge(edge = y + height, farOutside = MAX_LAYER_EDGE),
     )
 
 private fun layerEdge(
@@ -50,5 +50,5 @@ private fun layerEdge(
     if (edge.isNaN()) {
         farOutside
     } else {
-        edge.coerceIn(-MAX_LAYER_EDGE, MAX_LAYER_EDGE)
+        edge.coerceIn(minimumValue = -MAX_LAYER_EDGE, maximumValue = MAX_LAYER_EDGE)
     }

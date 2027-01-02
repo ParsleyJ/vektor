@@ -96,15 +96,21 @@ internal object PaintProjection {
         bounds: Rect,
         onIssue: IssueSink,
         visited: Set<String>,
-        viewportMemo: ViewportLookup = ViewportMemo(doc),
+        viewportMemo: ViewportLookup = ViewportMemo(doc = doc),
     ): ResolvedPaint {
         val resolved = style.resolved()
         return projectPaint(
             paint = resolved.fill,
-            currentColor = projectColorForCurrentColor(resolved),
-            alpha = resolvedFillAlpha(resolved),
+            currentColor = projectColorForCurrentColor(resolved = resolved),
+            alpha = resolvedFillAlpha(resolved = resolved),
             bounds = bounds,
-            references = ReferenceResolution(doc, visited, onIssue, viewportMemo),
+            references =
+                ReferenceResolution(
+                    doc = doc,
+                    visited = visited,
+                    onIssue = onIssue,
+                    viewportMemo = viewportMemo,
+                ),
         )
     }
 
@@ -141,7 +147,7 @@ internal object PaintProjection {
         onIssue: IssueSink,
         visited: Set<String>,
         parentCtm: Affine = Affine.identity(),
-        viewportMemo: ViewportLookup = ViewportMemo(doc),
+        viewportMemo: ViewportLookup = ViewportMemo(doc = doc),
     ): ResolvedStroke? {
         val resolved = style.resolved()
         val strokePaint = resolved.stroke
@@ -162,14 +168,20 @@ internal object PaintProjection {
         if (width <= 0f) {
             return null
         }
-        val alpha = resolvedStrokeAlpha(resolved)
+        val alpha = resolvedStrokeAlpha(resolved = resolved)
         val resolvedPaint =
             projectPaint(
                 paint = strokePaint,
-                currentColor = projectColorForCurrentColor(resolved),
+                currentColor = projectColorForCurrentColor(resolved = resolved),
                 alpha = alpha,
                 bounds = bounds,
-                references = ReferenceResolution(doc, visited, onIssue, viewportMemo),
+                references =
+                    ReferenceResolution(
+                        doc = doc,
+                        visited = visited,
+                        onIssue = onIssue,
+                        viewportMemo = viewportMemo,
+                    ),
             )
         // A stroke whose paint reference resolves to nothing paints
         // nothing — same as Paint.None.
@@ -195,7 +207,8 @@ internal object PaintProjection {
 
                 else -> evenDash
             }
-        val effectiveWidth = nonScalingStrokeWidth(resolved.vectorEffect, width, parentCtm)
+        val effectiveWidth =
+            nonScalingStrokeWidth(vectorEffect = resolved.vectorEffect, width = width, parentCtm = parentCtm)
         return ResolvedStroke(
             paint = resolvedPaint,
             width = effectiveWidth,
@@ -247,7 +260,7 @@ internal object PaintProjection {
                         is Color.Resolved -> c
                         Color.CurrentColor -> currentColor
                     }
-                ResolvedPaint.Solid(base.copy(a = base.a * alpha))
+                ResolvedPaint.Solid(color = base.copy(a = base.a * alpha))
             }
 
             is Paint.Ref -> {
@@ -266,14 +279,14 @@ internal object PaintProjection {
                 // (missing id, non-invertible transform, no stops, …), fall back to
                 // the `<color>`/`none` after `url(...)`.
                 if (server == ResolvedPaint.None && paint.fallback != null) {
-                    resolvePaintFallback(paint.fallback, alpha, currentColor)
+                    resolvePaintFallback(fallback = paint.fallback, alpha = alpha, currentColor = currentColor)
                 } else {
                     server
                 }
             }
 
             Paint.CurrentColor -> {
-                ResolvedPaint.Solid(currentColor.copy(a = currentColor.a * alpha))
+                ResolvedPaint.Solid(color = currentColor.copy(a = currentColor.a * alpha))
             }
 
             Paint.ContextFill,
@@ -296,7 +309,7 @@ internal object PaintProjection {
             else -> {
                 when (paint) {
                     ResolvedPaint.None -> paint
-                    is ResolvedPaint.Solid -> ResolvedPaint.Solid(paint.color.copy(a = paint.color.a * factor))
+                    is ResolvedPaint.Solid -> ResolvedPaint.Solid(color = paint.color.copy(a = paint.color.a * factor))
                     is ResolvedPaint.Linear -> paint.copy(alpha = paint.alpha * factor)
                     is ResolvedPaint.Radial -> paint.copy(alpha = paint.alpha * factor)
                     is ResolvedPaint.Pattern -> paint.copy(alpha = paint.alpha * factor)
@@ -312,7 +325,7 @@ internal object PaintProjection {
         if (factor >= 1f) {
             stroke
         } else {
-            stroke.copy(paint = scaleAlpha(stroke.paint, factor))
+            stroke.copy(paint = scaleAlpha(paint = stroke.paint, factor = factor))
         }
 
     /**
@@ -379,7 +392,7 @@ private fun nonScalingStrokeWidth(
 
         VectorEffect.NonScalingStroke -> {
             val det = parentCtm.a * parentCtm.d - parentCtm.b * parentCtm.c
-            val scale = sqrt(abs(det))
+            val scale = sqrt(x = abs(x = det))
             if (scale <= 0f) {
                 width
             } else {
@@ -453,31 +466,50 @@ private fun resolvePaintServer(
     // nothing. The [visited] set is the recursion bound (finite #ids).
     if (refId in visited) {
         onIssue.report(
-            SvgIssue(Severity.Warning, "cyclic paint reference url(#${refId.issueValue()}); painting nothing", null),
+            issue =
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "cyclic paint reference url(#${refId.issueValue()}); painting nothing",
+                    source = null,
+                ),
         )
         return ResolvedPaint.None
     }
     var interpolation: ColorInterpolation? = null
     var viewport: Size? = null
     val template =
-        when (val target = doc.nodeById(refId)) {
+        when (val target = doc.nodeById(svgId = refId)) {
             // Branch on the SvgGradient marker: both gradient leaves
             // (linear, radial) take the same merge-chain path.
             is SvgGradient -> {
                 interpolation = target.colorInterpolation
-                viewport = viewportMemo.around(target.nodeId)
-                mergeChain(doc, target)
+                viewport = viewportMemo.around(nodeId = target.nodeId)
+                mergeChain(doc = doc, start = target)
             }
 
             // A <pattern> resolves through the pattern path (Step 3), with [refId]
             // added to the cycle guard before the tile is projected.
             is SvgPattern -> {
-                return resolvePattern(doc, target, bounds, alpha, onIssue, visited + refId, viewportMemo)
+                return resolvePattern(
+                    doc = doc,
+                    target = target,
+                    bounds = bounds,
+                    alpha = alpha,
+                    onIssue = onIssue,
+                    visited =
+                        visited + refId,
+                    viewportMemo = viewportMemo,
+                )
             }
 
             null -> {
                 onIssue.report(
-                    SvgIssue(Severity.Warning, "unresolved paint reference url(#${refId.issueValue()}); painting nothing", null),
+                    issue =
+                        SvgIssue(
+                            severity = Severity.Warning,
+                            message = "unresolved paint reference url(#${refId.issueValue()}); painting nothing",
+                            source = null,
+                        ),
                 )
                 return ResolvedPaint.None
             }
@@ -490,7 +522,7 @@ private fun resolvePaintServer(
             // Listing them keeps the `when` breaking at compile time when the
             // sealed set grows, forcing a deliberate triage of the new leaf.
             is SvgContainer -> {
-                return unsupportedPaintTarget(refId, onIssue)
+                return unsupportedPaintTarget(refId = refId, onIssue = onIssue)
             }
 
             // <solidColor> IS a paint server: it resolves to a
@@ -502,8 +534,8 @@ private fun resolvePaintServer(
             // (e.g. from #rrggbbaa / rgba() / hsla()), consistent with the
             // gradient-stop path below which does base.a * stop.stopOpacity.
             is SvgSolidColor -> {
-                val c = resolveColor(target.solidColor, currentColor)
-                return ResolvedPaint.Solid(c.copy(a = c.a * target.solidOpacity * alpha))
+                val c = resolveColor(color = target.solidColor, currentColor = currentColor)
+                return ResolvedPaint.Solid(color = c.copy(a = c.a * target.solidOpacity * alpha))
             }
 
             is SvgFilter,
@@ -522,7 +554,7 @@ private fun resolvePaintServer(
             is SvgDesc,
             is SvgMetadata,
             -> {
-                return unsupportedPaintTarget(refId, onIssue)
+                return unsupportedPaintTarget(refId = refId, onIssue = onIssue)
             }
         }
     val stops = template.stops
@@ -536,10 +568,10 @@ private fun resolvePaintServer(
                     is Color.Resolved -> c
                     Color.CurrentColor -> currentColor
                 }
-            ResolvedStop(stop.offset, base.copy(a = base.a * stop.stopOpacity))
+            ResolvedStop(offset = stop.offset, color = base.copy(a = base.a * stop.stopOpacity))
         }
     if (resolvedStops.size == 1) {
-        return gradientSolid(resolvedStops.single(), alpha)
+        return gradientSolid(stop = resolvedStops.single(), alpha = alpha)
     }
 
     val units = template.units ?: GradientUnits.OBJECT_BOUNDING_BOX
@@ -549,26 +581,27 @@ private fun resolvePaintServer(
             GradientUnits.USER_SPACE_ON_USE -> null
         }
     val unitsCtm =
-        boundingBox?.let { Affine.translate(it.x, it.y) * Affine.scale(it.width, it.height) }
+        boundingBox?.let { Affine.translate(tx = it.x, ty = it.y) * Affine.scale(sx = it.width, sy = it.height) }
             ?: Affine.identity()
     val transform = unitsCtm * (template.gradientTransform ?: Affine.identity())
-    if (!isDrawable(transform)) {
+    if (!isDrawable(map = transform)) {
         onIssue.report(
-            SvgIssue(
-                Severity.Warning,
-                "url(#${refId.issueValue()}) has a gradient transform without a usable inverse; painting nothing",
-                null,
-            ),
+            issue =
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "url(#${refId.issueValue()}) has a gradient transform without a usable inverse; painting nothing",
+                    source = null,
+                ),
         )
         return ResolvedPaint.None
     }
-    val reference = viewport ?: Size(bounds.width, bounds.height)
+    val reference = viewport ?: Size(width = bounds.width, height = bounds.height)
     val ctx =
         GradientResolveContext(
             resolvedStops =
                 when (interpolation ?: SvgInitialValues.COLOR_INTERPOLATION) {
                     ColorInterpolation.SRGB -> resolvedStops
-                    ColorInterpolation.LINEAR_RGB -> linearLightStops(resolvedStops)
+                    ColorInterpolation.LINEAR_RGB -> linearLightStops(stops = resolvedStops)
                 },
             units = units,
             transform = transform,
@@ -577,31 +610,31 @@ private fun resolvePaintServer(
             boundingBox = boundingBox,
             refW = reference.width,
             refH = reference.height,
-            refDiag = sqrt((reference.width * reference.width + reference.height * reference.height) / 2f),
+            refDiag = sqrt(x = (reference.width * reference.width + reference.height * reference.height) / 2f),
             refId = refId,
             onIssue = onIssue,
         )
 
     return when (template) {
-        is GradientTemplate.Linear -> template.resolveLinear(ctx)
-        is GradientTemplate.Radial -> template.resolveRadial(ctx)
+        is GradientTemplate.Linear -> template.resolveLinear(ctx = ctx)
+        is GradientTemplate.Radial -> template.resolveRadial(ctx = ctx)
     }
 }
 
 /** [entry] with the 32 bits that a graphics library gets; a Float on JS has more. */
-private fun asDrawn(entry: Float): Double = Float.fromBits(entry.toRawBits()).toDouble()
+private fun asDrawn(entry: Float): Double = Float.fromBits(bits = entry.toRawBits()).toDouble()
 
 /**
  * Whether a gradient can be drawn through [map]: it has an inverse and both fit in Floats.
  * With a rotation or a skew the determinant must also be above [MIN_ROTATED_DETERMINANT].
  */
 private fun isDrawable(map: Affine): Boolean {
-    val a = asDrawn(map.a)
-    val b = asDrawn(map.b)
-    val c = asDrawn(map.c)
-    val d = asDrawn(map.d)
-    val e = asDrawn(map.e)
-    val f = asDrawn(map.f)
+    val a = asDrawn(entry = map.a)
+    val b = asDrawn(entry = map.b)
+    val c = asDrawn(entry = map.c)
+    val d = asDrawn(entry = map.d)
+    val e = asDrawn(entry = map.e)
+    val f = asDrawn(entry = map.f)
     val determinant = a * d - b * c
     val minimum =
         if (b == 0.0 && c == 0.0) {
@@ -609,7 +642,7 @@ private fun isDrawable(map: Affine): Boolean {
         } else {
             MIN_ROTATED_DETERMINANT
         }
-    return abs(determinant) > minimum &&
+    return abs(x = determinant) > minimum &&
         fitsFloat(
             a,
             b,
@@ -626,7 +659,7 @@ private fun isDrawable(map: Affine): Boolean {
         )
 }
 
-private fun fitsFloat(vararg values: Double): Boolean = values.all { abs(it) <= Float.MAX_VALUE }
+private fun fitsFloat(vararg values: Double): Boolean = values.all { abs(x = it) <= Float.MAX_VALUE }
 
 /**
  * Resolve a [Color] to a [Color.Resolved], substituting [currentColor] for the
@@ -652,11 +685,12 @@ private fun unsupportedPaintTarget(
     onIssue: IssueSink,
 ): ResolvedPaint {
     onIssue.report(
-        SvgIssue(
-            Severity.Warning,
-            "url(#${refId.issueValue()}) does not reference a supported paint server; painting nothing",
-            null,
-        ),
+        issue =
+            SvgIssue(
+                severity = Severity.Warning,
+                message = "url(#${refId.issueValue()}) does not reference a supported paint server; painting nothing",
+                source = null,
+            ),
     )
     return ResolvedPaint.None
 }
@@ -681,11 +715,11 @@ private fun resolvePaintFallback(
                     is Color.Resolved -> c
                     Color.CurrentColor -> currentColor
                 }
-            ResolvedPaint.Solid(base.copy(a = base.a * alpha))
+            ResolvedPaint.Solid(color = base.copy(a = base.a * alpha))
         }
 
         Paint.CurrentColor -> {
-            ResolvedPaint.Solid(currentColor.copy(a = currentColor.a * alpha))
+            ResolvedPaint.Solid(color = currentColor.copy(a = currentColor.a * alpha))
         }
 
         Paint.None,

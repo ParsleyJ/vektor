@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -48,83 +48,141 @@ import kotlin.test.assertTrue
 class TextMeasurementCharacterizationTest {
     @Test
     fun `platform measurers are not process shared`() {
-        val first = platformTextMeasurer().let(::assertNotNull)
-        assertNotSame(first, platformTextMeasurer())
+        val first = platformTextMeasurer().let(block = ::assertNotNull)
+        assertNotSame(illegal = first, actual = platformTextMeasurer())
     }
 
     @Test
     fun `the headless measurer defaults to density 1 and left to right`() {
-        val layout = platformTextMeasurer().let(::assertNotNull).measure("x")
-        assertEquals(1f, layout.layoutInput.density.density)
-        assertEquals(1f, layout.layoutInput.density.fontScale)
-        assertEquals(LayoutDirection.Ltr, layout.layoutInput.layoutDirection)
+        val layout = platformTextMeasurer().let(block = ::assertNotNull).measure(text = "x")
+        assertEquals(expected = 1f, actual = layout.layoutInput.density.density)
+        assertEquals(expected = 1f, actual = layout.layoutInput.density.fontScale)
+        assertEquals(expected = LayoutDirection.Ltr, actual = layout.layoutInput.layoutDirection)
     }
 
     @Test
     fun `prepared svg draw passes the caller's measurer to the renderer`() {
         val recorder = RecordingRenderer()
-        val prepared = PreparedSvg(rasterizerWith(recorder), null, emptyList(), textDocument("serif"))
-        val own = TextMeasurer(createFontFamilyResolver(), Density(1f), LayoutDirection.Ltr)
+        val prepared =
+            PreparedSvg(
+                rasterizer = rasterizerWith(renderer = recorder),
+                viewBox = null,
+                tree = emptyList(),
+                resolved = textDocument(family = "serif"),
+            )
+        val own =
+            TextMeasurer(
+                defaultFontFamilyResolver = createFontFamilyResolver(),
+                defaultDensity = Density(density = 1f),
+                defaultLayoutDirection = LayoutDirection.Ltr,
+            )
 
-        prepared.draw(CanvasDrawScope(), Affine.identity(), textMeasurer = null)
-        prepared.draw(CanvasDrawScope(), Affine.identity(), textMeasurer = own)
+        prepared.draw(scope = CanvasDrawScope(), fit = Affine.identity(), textMeasurer = null)
+        prepared.draw(scope = CanvasDrawScope(), fit = Affine.identity(), textMeasurer = own)
 
-        assertEquals(2, recorder.measurers.size)
-        assertNull(recorder.measurers[0])
-        assertSame(own, recorder.measurers[1])
+        assertEquals(expected = 2, actual = recorder.measurers.size)
+        assertNull(actual = recorder.measurers[0])
+        assertSame(expected = own, actual = recorder.measurers[1])
     }
 
     @Test
     fun `each rasterize draws once with the shared measurer and that call's own font resolver`() {
         val recorder = RecordingRenderer()
-        val rasterizer = rasterizerWith(recorder)
-        val doc = textDocument("serif")
+        val rasterizer = rasterizerWith(renderer = recorder)
+        val doc = textDocument(family = "serif")
         val first = RasterFontResolver { _, _, _ -> null }
         val second = RasterFontResolver { _, _, _ -> null }
 
         runBlocking {
-            rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), fontResolver = first)
-            rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), fontResolver = second)
-            rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height))
+            rasterizer.rasterize(
+                document = doc,
+                size = PixelSize(width = SIZE.width, height = SIZE.height),
+                fontResolver = first,
+            )
+            rasterizer.rasterize(
+                document = doc,
+                size = PixelSize(width = SIZE.width, height = SIZE.height),
+                fontResolver = second,
+            )
+            rasterizer.rasterize(document = doc, size = PixelSize(width = SIZE.width, height = SIZE.height))
         }
 
-        assertEquals(3, recorder.measurers.size)
-        recorder.measurers.forEach { assertSame(recorder.measurers.first(), it) }
-        assertEquals(3, recorder.fontResolvers.size)
-        assertNotNull(recorder.fontResolvers[0])
-        assertNotNull(recorder.fontResolvers[1])
-        assertNull(recorder.fontResolvers[2])
+        assertEquals(expected = 3, actual = recorder.measurers.size)
+        recorder.measurers.forEach { assertSame(expected = recorder.measurers.first(), actual = it) }
+        assertEquals(expected = 3, actual = recorder.fontResolvers.size)
+        assertNotNull(actual = recorder.fontResolvers[0])
+        assertNotNull(actual = recorder.fontResolvers[1])
+        assertNull(actual = recorder.fontResolvers[2])
     }
 
     @Test
     fun `rasterize of text with a measurer reports only the font miss, never the headless warning`() {
         val withoutResolver = mutableListOf<SvgIssue>()
         val withResolver = mutableListOf<SvgIssue>()
-        val doc = textDocument("Missing, monospace")
+        val doc = textDocument(family = "Missing, monospace")
 
         runBlocking {
-            VektorRasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), onIssue = { withoutResolver += it })
-            VektorRasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), fontResolver = { _, _, _ -> null }, onIssue = { withResolver += it })
+            VektorRasterizer.rasterize(
+                document = doc,
+                size =
+                    PixelSize(
+                        width = SIZE.width,
+                        height = SIZE.height,
+                    ),
+                onIssue = {
+                    withoutResolver +=
+                        it
+                },
+            )
+            VektorRasterizer.rasterize(
+                document = doc,
+                size =
+                    PixelSize(
+                        width = SIZE.width,
+                        height = SIZE.height,
+                    ),
+                fontResolver = {
+                    _,
+                    _,
+                    _,
+                    ->
+                    null
+                },
+                onIssue = {
+                    withResolver +=
+                        it
+                },
+            )
         }
 
-        assertTrue(withoutResolver.isEmpty(), withoutResolver.toString())
+        assertTrue(actual = withoutResolver.isEmpty(), message = withoutResolver.toString())
         val miss = withResolver.single()
-        assertTrue(miss.message.startsWith("font-family \"Missing, monospace\""), miss.message)
+        assertTrue(
+            actual = miss.message.startsWith(prefix = "font-family \"Missing, monospace\""),
+            message = miss.message,
+        )
     }
 
     @Test
     fun `text draws nothing without a measurer and ink with the default one`() {
-        val prepared = VektorRasterizer.prepareSvgUnloaded(textDocument("serif"))
+        val prepared = VektorRasterizer.prepareSvgUnloaded(document = textDocument(family = "serif"))
 
-        val skipped = drawIntoBitmap { scope -> prepared.draw(scope, Affine.identity(), textMeasurer = null) }
-        val drawn = drawIntoBitmap { scope -> drawTree(scope, prepared.canvasTree(Affine.identity())) }
+        val skipped =
+            drawIntoBitmap { scope -> prepared.draw(scope = scope, fit = Affine.identity(), textMeasurer = null) }
+        val drawn =
+            drawIntoBitmap { scope ->
+                drawTree(scope = scope, tree = prepared.canvasTree(fit = Affine.identity()))
+            }
 
-        assertEquals(0, skipped.inkIn(0, 0, SIZE.width, SIZE.height))
-        assertTrue(drawn.inkIn(0, 0, SIZE.width, SIZE.height) > 0, "the default measurer draws the text")
+        assertEquals(expected = 0, actual = skipped.inkIn(x0 = 0, y0 = 0, x1 = SIZE.width, y1 = SIZE.height))
+        assertTrue(
+            actual = drawn.inkIn(x0 = 0, y0 = 0, x1 = SIZE.width, y1 = SIZE.height) > 0,
+            message = "the default measurer draws the text",
+        )
     }
 }
 
-private val SIZE: IntSize = IntSize(120, 40)
+private val SIZE: IntSize = IntSize(width = 120, height = 40)
 
 /** Records the text measurer and font resolver of each draw. */
 private class RecordingRenderer : TreeRenderer {
@@ -150,10 +208,10 @@ private class RecordingRenderer : TreeRenderer {
 
 private fun rasterizerWith(renderer: TreeRenderer): VektorRasterizer =
     VektorRasterizer(
-        VektorParser.Default,
-        VektorPipeline.Default,
-        renderer,
-        InMemoryDocumentProjectionCache(),
+        parser = VektorParser.Default,
+        pipeline = VektorPipeline.Default,
+        treeRenderer = renderer,
+        projectionCache = InMemoryDocumentProjectionCache(),
         textHolder = textMeasureCache(),
     )
 
@@ -161,17 +219,32 @@ private fun textDocument(family: String): SvgDocument =
     runBlocking {
         VektorParser
             .parse(
-                """<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">
+                xml = """<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">
                 <text x="4" y="30" font-size="28" font-family="$family">Wg</text></svg>""",
             ).doc
     }
 
 /** Draws [block] onto a white [SIZE] bitmap at density 1 and returns its pixels. */
 private fun drawIntoBitmap(block: (DrawScope) -> Unit): PixelMap {
-    val bitmap = ImageBitmap(SIZE.width, SIZE.height, ImageBitmapConfig.Argb8888)
-    val canvas = Canvas(bitmap)
-    canvas.drawRect(0f, 0f, SIZE.width.toFloat(), SIZE.height.toFloat(), Paint().apply { color = Color.White })
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(SIZE.width.toFloat(), SIZE.height.toFloat())) {
+    val bitmap = ImageBitmap(width = SIZE.width, height = SIZE.height, config = ImageBitmapConfig.Argb8888)
+    val canvas = Canvas(image = bitmap)
+    canvas.drawRect(
+        left = 0f,
+        top = 0f,
+        right = SIZE.width.toFloat(),
+        bottom = SIZE.height.toFloat(),
+        paint =
+            Paint().apply {
+                color =
+                    Color.White
+            },
+    )
+    CanvasDrawScope().draw(
+        density = Density(density = 1f),
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = canvas,
+        size = Size(width = SIZE.width.toFloat(), height = SIZE.height.toFloat()),
+    ) {
         block(this)
     }
     return bitmap.toPixelMap()

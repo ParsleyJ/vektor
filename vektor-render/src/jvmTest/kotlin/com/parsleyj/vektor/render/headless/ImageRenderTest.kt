@@ -31,13 +31,19 @@ class ImageRenderTest {
     fun `a data-uri image decodes and scales into its dst rect`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     image(href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 64f)
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertTrue(px[32, 16].red > 0.9f && px[32, 16].blue < 0.1f, "top half red; got ${px[32, 16]}")
-        assertTrue(px[32, 48].blue > 0.9f && px[32, 48].red < 0.1f, "bottom half blue; got ${px[32, 48]}")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertTrue(
+            actual = px[32, 16].red > 0.9f && px[32, 16].blue < 0.1f,
+            message = "top half red; got ${px[32, 16]}",
+        )
+        assertTrue(
+            actual = px[32, 48].blue > 0.9f && px[32, 48].red < 0.1f,
+            message = "bottom half blue; got ${px[32, 48]}",
+        )
     }
 
     @Test
@@ -52,7 +58,7 @@ class ImageRenderTest {
         // `withGroupAlpha(node.opacity, node.dst)` is output-neutral.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     image(
                         href = pngDataUri,
                         x = 0f,
@@ -63,15 +69,39 @@ class ImageRenderTest {
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val top = px[32, 16]
-        RenderTestSupport.assertChannelClose(1.0f, top.red, message = "top half: red channel stays saturated; got $top")
-        RenderTestSupport.assertChannelClose(0.5f, top.green, message = "top half: green blends halfway to white; got $top")
-        RenderTestSupport.assertChannelClose(0.5f, top.blue, message = "top half: blue blends halfway to white; got $top")
+        RenderTestSupport.assertChannelClose(
+            expected = 1.0f,
+            actual = top.red,
+            message = "top half: red channel stays saturated; got $top",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 0.5f,
+            actual = top.green,
+            message = "top half: green blends halfway to white; got $top",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 0.5f,
+            actual = top.blue,
+            message = "top half: blue blends halfway to white; got $top",
+        )
         val bottom = px[32, 48]
-        RenderTestSupport.assertChannelClose(1.0f, bottom.blue, message = "bottom half: blue channel stays saturated; got $bottom")
-        RenderTestSupport.assertChannelClose(0.5f, bottom.green, message = "bottom half: green blends halfway to white; got $bottom")
-        RenderTestSupport.assertChannelClose(0.5f, bottom.red, message = "bottom half: red blends halfway to white; got $bottom")
+        RenderTestSupport.assertChannelClose(
+            expected = 1.0f,
+            actual = bottom.blue,
+            message = "bottom half: blue channel stays saturated; got $bottom",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 0.5f,
+            actual = bottom.green,
+            message = "bottom half: green blends halfway to white; got $bottom",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 0.5f,
+            actual = bottom.red,
+            message = "bottom half: red blends halfway to white; got $bottom",
+        )
     }
 
     @Test
@@ -83,7 +113,7 @@ class ImageRenderTest {
         // nothing) so the refactor cannot silently leak the image in.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     image(
                         href = pngDataUri,
                         x = 0f,
@@ -94,11 +124,11 @@ class ImageRenderTest {
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val center = px[32, 32]
         assertTrue(
-            center.red > 0.95f && center.green > 0.95f && center.blue > 0.95f,
-            "the dst area stays white background; got $center",
+            actual = center.red > 0.95f && center.green > 0.95f && center.blue > 0.95f,
+            message = "the dst area stays white background; got $center",
         )
     }
 
@@ -109,13 +139,19 @@ class ImageRenderTest {
         // stays background.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     image(href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 32f)
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertTrue(px[4, 8].red > 0.9f && px[4, 8].green > 0.9f, "letterbox strip = background; got ${px[4, 8]}")
-        assertTrue(px[32, 8].red > 0.9f && px[32, 8].green < 0.1f, "centred content top = red; got ${px[32, 8]}")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertTrue(
+            actual = px[4, 8].red > 0.9f && px[4, 8].green > 0.9f,
+            message = "letterbox strip = background; got ${px[4, 8]}",
+        )
+        assertTrue(
+            actual = px[32, 8].red > 0.9f && px[32, 8].green < 0.1f,
+            message = "centred content top = red; got ${px[32, 8]}",
+        )
     }
 
     @Test
@@ -127,40 +163,53 @@ class ImageRenderTest {
         // and nothing paints below dst.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     image(
                         href = pngDataUri,
                         x = 0f,
                         y = 0f,
                         width = 64f,
                         height = 32f,
-                        preserveAspectRatio = PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.SLICE),
+                        preserveAspectRatio =
+                            PreserveAspectRatio(
+                                align = ParAlignment.XMID_YMID,
+                                meetOrSlice = MeetOrSlice.SLICE,
+                            ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertTrue(px[4, 8].red > 0.9f && px[4, 8].green < 0.1f, "slice covers the full width; got ${px[4, 8]}")
-        assertTrue(px[32, 24].blue > 0.9f, "lower band of the visible slice = blue; got ${px[32, 24]}")
-        assertTrue(px[32, 48].red > 0.9f && px[32, 48].green > 0.9f, "below dst stays background; got ${px[32, 48]}")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertTrue(
+            actual = px[4, 8].red > 0.9f && px[4, 8].green < 0.1f,
+            message = "slice covers the full width; got ${px[4, 8]}",
+        )
+        assertTrue(
+            actual = px[32, 24].blue > 0.9f,
+            message = "lower band of the visible slice = blue; got ${px[32, 24]}",
+        )
+        assertTrue(
+            actual = px[32, 48].red > 0.9f && px[32, 48].green > 0.9f,
+            message = "below dst stays background; got ${px[32, 48]}",
+        )
     }
 
     @Test
     fun `a missing image reserves bounds paints nothing and reports`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     image(href = "file:nope.png", x = 0f, y = 0f, width = 64f, height = 64f)
                 }
             }
         val issues = mutableListOf<SvgIssue>()
-        val px = RenderTestSupport.rasterizeToPixels(doc, onIssue = { issues += it })
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc, onIssue = { issues += it })
         assertTrue(
-            px[32, 32].red > 0.95f && px[32, 32].green > 0.95f && px[32, 32].blue > 0.95f,
-            "the dst area stays background; got ${px[32, 32]}",
+            actual = px[32, 32].red > 0.95f && px[32, 32].green > 0.95f && px[32, 32].blue > 0.95f,
+            message = "the dst area stays background; got ${px[32, 32]}",
         )
         assertTrue(
-            issues.any { it.severity == Severity.Warning },
-            "the missing image surfaces a warning; got $issues",
+            actual = issues.any { it.severity == Severity.Warning },
+            message = "the missing image surfaces a warning; got $issues",
         )
     }
 
@@ -187,9 +236,9 @@ class ImageRenderTest {
         // draw-everything `else`).
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     image(
-                        href = ImageRef.Resolved(ForeignKey, width = 8, height = 8),
+                        href = ImageRef.Resolved(key = ForeignKey, width = 8, height = 8),
                         x = 0f,
                         y = 0f,
                         width = 64f,
@@ -197,11 +246,11 @@ class ImageRenderTest {
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val center = px[32, 32]
         assertTrue(
-            center.red > 0.95f && center.green > 0.95f && center.blue > 0.95f,
-            "an unrecognised foreign key paints nothing; dst stays background; got $center",
+            actual = center.red > 0.95f && center.green > 0.95f && center.blue > 0.95f,
+            message = "an unrecognised foreign key paints nothing; dst stays background; got $center",
         )
     }
 
@@ -209,13 +258,13 @@ class ImageRenderTest {
     fun `decoded garbage bytes stay unresolved with a warning`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     image(href = "data:image/png;base64,AAAA", x = 0f, y = 0f, width = 64f, height = 64f)
                 }
             }
         val issues = mutableListOf<SvgIssue>()
-        val px = RenderTestSupport.rasterizeToPixels(doc, onIssue = { issues += it })
-        assertEquals(1f, px[32, 32].red, "nothing painted")
-        assertTrue(issues.isNotEmpty(), "the failed decode surfaces an issue")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc, onIssue = { issues += it })
+        assertEquals(expected = 1f, actual = px[32, 32].red, message = "nothing painted")
+        assertTrue(actual = issues.isNotEmpty(), message = "the failed decode surfaces an issue")
     }
 }

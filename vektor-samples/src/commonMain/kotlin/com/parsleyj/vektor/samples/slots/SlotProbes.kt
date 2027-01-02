@@ -35,7 +35,7 @@ internal fun CountRecompositions(counter: Counter) {
 /** Counts the caller's presence in snapshot state [counter], so readers see changes: +1 on enter, -1 on leave. */
 @Composable
 internal fun CountLive(counter: MutableIntState) {
-    DisposableEffect(counter) {
+    DisposableEffect(key1 = counter) {
         counter.intValue++
         onDispose { counter.intValue-- }
     }
@@ -44,14 +44,14 @@ internal fun CountLive(counter: MutableIntState) {
 /** Frames per second over the last full second, measured with frame timestamps. */
 @Stable
 internal class FrameStats {
-    internal var fps: Int by mutableIntStateOf(0)
+    internal var fps: Int by mutableIntStateOf(value = 0)
 }
 
 /** Starts a frame loop that updates the returned [FrameStats] once per second. */
 @Composable
 internal fun rememberFrameStats(): FrameStats {
     val stats = remember { FrameStats() }
-    LaunchedEffect(stats) {
+    LaunchedEffect(key1 = stats) {
         var windowStart = -1L
         var frames = 0
         while (true) {
@@ -80,7 +80,7 @@ internal fun Hud(extraLines: () -> List<String> = { emptyList() }) {
     val heap = usedHeapBytes()
     val heapText = heap?.let { bytes -> " | heap ${bytes / BYTES_PER_MIB} MB" }.orEmpty()
     Column {
-        Text("fps ${stats.fps}$heapText", style = MaterialTheme.typography.labelLarge)
-        extraLines().forEach { line -> Text(line, style = MaterialTheme.typography.labelMedium) }
+        Text(text = "fps ${stats.fps}$heapText", style = MaterialTheme.typography.labelLarge)
+        extraLines().forEach { line -> Text(text = line, style = MaterialTheme.typography.labelMedium) }
     }
 }

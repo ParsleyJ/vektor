@@ -13,7 +13,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-private val LAYER_BOUNDS = Rect(0f, 0f, 16f, 4f)
+private val LAYER_BOUNDS = Rect(x = 0f, y = 0f, width = 16f, height = 4f)
 
 /**
  * Specification for [planAndroidEffect], which must:
@@ -31,14 +31,18 @@ class AndroidEffectPlanTest {
     fun `T0a morphology radius is at most the layer on each axis`() {
         val plan =
             planAndroidEffect(
-                effect = RenderEffectSpec.Morphology(MorphologyOperator.Dilate, rx = 6f, ry = 1_000_000f),
+                effect = RenderEffectSpec.Morphology(operator = MorphologyOperator.Dilate, rx = 6f, ry = 1_000_000f),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = false,
                 apiLevel = 33,
             )
-        val morphology = assertIs<AndroidEffectPlan.Morphology>(plan)
-        assertEquals(6f, morphology.rx, "a radius inside the layer is kept")
-        assertEquals(LAYER_BOUNDS.height, morphology.ry, "a radius beyond the layer ends at its height")
+        val morphology = assertIs<AndroidEffectPlan.Morphology>(value = plan)
+        assertEquals(expected = 6f, actual = morphology.rx, message = "a radius inside the layer is kept")
+        assertEquals(
+            expected = LAYER_BOUNDS.height,
+            actual = morphology.ry,
+            message = "a radius beyond the layer ends at its height",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -52,48 +56,48 @@ class AndroidEffectPlanTest {
     fun `T1a hardware accelerated and api 31 yields RenderNode`() {
         val plan =
             planAndroidEffect(
-                effect = blurSpec(4f),
+                effect = blurSpec(sigma = 4f),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
-        assertIs<AndroidEffectPlan.RenderNode>(plan)
+        assertIs<AndroidEffectPlan.RenderNode>(value = plan)
     }
 
     @Test
     fun `T1b hardware accelerated and api 30 yields OffscreenFallback`() {
         val plan =
             planAndroidEffect(
-                effect = blurSpec(4f),
+                effect = blurSpec(sigma = 4f),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 30,
             )
-        assertIs<AndroidEffectPlan.OffscreenFallback>(plan)
+        assertIs<AndroidEffectPlan.OffscreenFallback>(value = plan)
     }
 
     @Test
     fun `T1c not hardware accelerated and api 33 yields OffscreenFallback`() {
         val plan =
             planAndroidEffect(
-                effect = blurSpec(4f),
+                effect = blurSpec(sigma = 4f),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = false,
                 apiLevel = 33,
             )
-        assertIs<AndroidEffectPlan.OffscreenFallback>(plan)
+        assertIs<AndroidEffectPlan.OffscreenFallback>(value = plan)
     }
 
     @Test
     fun `T1d not hardware accelerated and api 24 yields OffscreenFallback`() {
         val plan =
             planAndroidEffect(
-                effect = blurSpec(4f),
+                effect = blurSpec(sigma = 4f),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = false,
                 apiLevel = 24,
             )
-        assertIs<AndroidEffectPlan.OffscreenFallback>(plan)
+        assertIs<AndroidEffectPlan.OffscreenFallback>(value = plan)
     }
 
     // -------------------------------------------------------------------------
@@ -106,24 +110,24 @@ class AndroidEffectPlanTest {
     fun `T2a api 30 with hardware acceleration yields OffscreenFallback`() {
         val plan =
             planAndroidEffect(
-                effect = blurSpec(2f),
+                effect = blurSpec(sigma = 2f),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 30,
             )
-        assertIs<AndroidEffectPlan.OffscreenFallback>(plan)
+        assertIs<AndroidEffectPlan.OffscreenFallback>(value = plan)
     }
 
     @Test
     fun `T2b api 31 with hardware acceleration yields RenderNode`() {
         val plan =
             planAndroidEffect(
-                effect = blurSpec(2f),
+                effect = blurSpec(sigma = 2f),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
-        assertIs<AndroidEffectPlan.RenderNode>(plan)
+        assertIs<AndroidEffectPlan.RenderNode>(value = plan)
     }
 
     // -------------------------------------------------------------------------
@@ -138,14 +142,22 @@ class AndroidEffectPlanTest {
         val sigma = 6.5f
         val plan =
             planAndroidEffect(
-                effect = blurSpec(sigma),
+                effect = blurSpec(sigma = sigma),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
-        val node = assertIs<AndroidEffectPlan.RenderNode>(plan)
-        assertEquals(sigma, node.blurRadiusX, "blurRadiusX should equal σ=$sigma on RenderNode path")
-        assertEquals(sigma, node.blurRadiusY, "blurRadiusY should equal σ=$sigma on RenderNode path")
+        val node = assertIs<AndroidEffectPlan.RenderNode>(value = plan)
+        assertEquals(
+            expected = sigma,
+            actual = node.blurRadiusX,
+            message = "blurRadiusX should equal σ=$sigma on RenderNode path",
+        )
+        assertEquals(
+            expected = sigma,
+            actual = node.blurRadiusY,
+            message = "blurRadiusY should equal σ=$sigma on RenderNode path",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -157,14 +169,22 @@ class AndroidEffectPlanTest {
         val sigma = 3.25f
         val plan =
             planAndroidEffect(
-                effect = blurSpec(sigma),
+                effect = blurSpec(sigma = sigma),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = false,
                 apiLevel = 24,
             )
-        val fallback = assertIs<AndroidEffectPlan.OffscreenFallback>(plan)
-        assertEquals(sigma, fallback.blurRadiusX, "blurRadiusX should equal σ=$sigma on OffscreenFallback path")
-        assertEquals(sigma, fallback.blurRadiusY, "blurRadiusY should equal σ=$sigma on OffscreenFallback path")
+        val fallback = assertIs<AndroidEffectPlan.OffscreenFallback>(value = plan)
+        assertEquals(
+            expected = sigma,
+            actual = fallback.blurRadiusX,
+            message = "blurRadiusX should equal σ=$sigma on OffscreenFallback path",
+        )
+        assertEquals(
+            expected = sigma,
+            actual = fallback.blurRadiusY,
+            message = "blurRadiusY should equal σ=$sigma on OffscreenFallback path",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -175,26 +195,26 @@ class AndroidEffectPlanTest {
     fun `T5a Blur on RenderNode path has null shadow`() {
         val plan =
             planAndroidEffect(
-                effect = blurSpec(5f),
+                effect = blurSpec(sigma = 5f),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
-        val node = assertIs<AndroidEffectPlan.RenderNode>(plan)
-        assertNull(node.shadow, "Blur effect must produce null shadow on RenderNode path")
+        val node = assertIs<AndroidEffectPlan.RenderNode>(value = plan)
+        assertNull(actual = node.shadow, message = "Blur effect must produce null shadow on RenderNode path")
     }
 
     @Test
     fun `T5b Blur on OffscreenFallback path has null shadow`() {
         val plan =
             planAndroidEffect(
-                effect = blurSpec(5f),
+                effect = blurSpec(sigma = 5f),
                 bounds = LAYER_BOUNDS,
                 hardwareAccelerated = false,
                 apiLevel = 24,
             )
-        val fallback = assertIs<AndroidEffectPlan.OffscreenFallback>(plan)
-        assertNull(fallback.shadow, "Blur effect must produce null shadow on OffscreenFallback path")
+        val fallback = assertIs<AndroidEffectPlan.OffscreenFallback>(value = plan)
+        assertNull(actual = fallback.shadow, message = "Blur effect must produce null shadow on OffscreenFallback path")
     }
 
     // -------------------------------------------------------------------------
@@ -214,13 +234,29 @@ class AndroidEffectPlanTest {
                 hardwareAccelerated = true,
                 apiLevel = 31,
             )
-        val node = assertIs<AndroidEffectPlan.RenderNode>(plan)
-        val shadow = assertNotNull(node.shadow, "shadow must be non-null for a DropShadow effect on RenderNode path")
-        assertEquals(3f, shadow.dx, "shadow dx must carry through on RenderNode path")
-        assertEquals(4f, shadow.dy, "shadow dy must carry through on RenderNode path")
-        assertEquals(shadowColor, shadow.color, "shadow color must carry through on RenderNode path")
-        assertEquals(2f, node.blurRadiusX, "blurRadiusX should equal σ on RenderNode drop shadow path")
-        assertEquals(2f, node.blurRadiusY, "blurRadiusY should equal σ on RenderNode drop shadow path")
+        val node = assertIs<AndroidEffectPlan.RenderNode>(value = plan)
+        val shadow =
+            assertNotNull(
+                actual = node.shadow,
+                message = "shadow must be non-null for a DropShadow effect on RenderNode path",
+            )
+        assertEquals(expected = 3f, actual = shadow.dx, message = "shadow dx must carry through on RenderNode path")
+        assertEquals(expected = 4f, actual = shadow.dy, message = "shadow dy must carry through on RenderNode path")
+        assertEquals(
+            expected = shadowColor,
+            actual = shadow.color,
+            message = "shadow color must carry through on RenderNode path",
+        )
+        assertEquals(
+            expected = 2f,
+            actual = node.blurRadiusX,
+            message = "blurRadiusX should equal σ on RenderNode drop shadow path",
+        )
+        assertEquals(
+            expected = 2f,
+            actual = node.blurRadiusY,
+            message = "blurRadiusY should equal σ on RenderNode drop shadow path",
+        )
     }
 
     // -------------------------------------------------------------------------
@@ -238,13 +274,37 @@ class AndroidEffectPlanTest {
                 hardwareAccelerated = false,
                 apiLevel = 24,
             )
-        val fallback = assertIs<AndroidEffectPlan.OffscreenFallback>(plan)
-        val shadow = assertNotNull(fallback.shadow, "shadow must be non-null for a DropShadow effect on OffscreenFallback path")
-        assertEquals(-2f, shadow.dx, "shadow dx must carry through on OffscreenFallback path")
-        assertEquals(5f, shadow.dy, "shadow dy must carry through on OffscreenFallback path")
-        assertEquals(shadowColor, shadow.color, "shadow color must carry through on OffscreenFallback path")
-        assertEquals(7f, fallback.blurRadiusX, "blurRadiusX should equal σ on OffscreenFallback drop shadow path")
-        assertEquals(7f, fallback.blurRadiusY, "blurRadiusY should equal σ on OffscreenFallback drop shadow path")
+        val fallback = assertIs<AndroidEffectPlan.OffscreenFallback>(value = plan)
+        val shadow =
+            assertNotNull(
+                actual = fallback.shadow,
+                message = "shadow must be non-null for a DropShadow effect on OffscreenFallback path",
+            )
+        assertEquals(
+            expected = -2f,
+            actual = shadow.dx,
+            message = "shadow dx must carry through on OffscreenFallback path",
+        )
+        assertEquals(
+            expected = 5f,
+            actual = shadow.dy,
+            message = "shadow dy must carry through on OffscreenFallback path",
+        )
+        assertEquals(
+            expected = shadowColor,
+            actual = shadow.color,
+            message = "shadow color must carry through on OffscreenFallback path",
+        )
+        assertEquals(
+            expected = 7f,
+            actual = fallback.blurRadiusX,
+            message = "blurRadiusX should equal σ on OffscreenFallback drop shadow path",
+        )
+        assertEquals(
+            expected = 7f,
+            actual = fallback.blurRadiusY,
+            message = "blurRadiusY should equal σ on OffscreenFallback drop shadow path",
+        )
     }
 }
 

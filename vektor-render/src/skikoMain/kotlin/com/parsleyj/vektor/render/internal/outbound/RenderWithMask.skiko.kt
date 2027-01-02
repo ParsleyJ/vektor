@@ -45,7 +45,7 @@ internal actual fun renderWithMask(
 
     // Outer layer: captures the masked content bounded to [region].
     val hostPaint = SkiaPaint()
-    skCanvas.saveLayer(skiaRegion, hostPaint)
+    skCanvas.saveLayer(bounds = skiaRegion, paint = hostPaint)
     try {
         scope.drawMaskedContent()
 
@@ -69,7 +69,7 @@ internal actual fun renderWithMask(
                 colorFilter = maskColorFilter
                 blendMode = BlendMode.DST_IN
             }
-        skCanvas.saveLayer(skiaRegion, maskLayerPaint)
+        skCanvas.saveLayer(bounds = skiaRegion, paint = maskLayerPaint)
         try {
             scope.drawMaskContent()
         } finally {

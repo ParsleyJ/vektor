@@ -66,14 +66,14 @@ public class PreparedSvg internal constructor(
     ) {
         rasterizer.treeRenderer.draw(
             scope = scope,
-            tree = rasterizer.pipeline.toCanvas(tree, fit),
+            tree = rasterizer.pipeline.toCanvas(tree = tree, fit = fit),
             textMeasurer = textMeasurer,
             fontResolver = fontResolver,
             slotPainter = null,
             initialAmbientScale = 1f,
             effects = effects,
             onIssue = onIssue,
-            canvasToDocument = inverseFit(fit),
+            canvasToDocument = inverseFit(fit = fit),
             timeSeconds = timeSeconds,
         )
     }
@@ -109,7 +109,7 @@ public class PreparedSvg internal constructor(
             initialAmbientScale = initialAmbientScale,
             effects = effects,
             onIssue = onIssue,
-            canvasToDocument = inverseFit(fit),
+            canvasToDocument = inverseFit(fit = fit),
             timeSeconds = timeSeconds,
         )
     }
@@ -119,5 +119,5 @@ public class PreparedSvg internal constructor(
      * input the slot overlay walks to place slots, and the same instance
      * [drawCanvasTree] then draws (one `toCanvas` per fit).
      */
-    public fun canvasTree(fit: Affine): List<Renderable> = rasterizer.pipeline.toCanvas(tree, fit)
+    public fun canvasTree(fit: Affine): List<Renderable> = rasterizer.pipeline.toCanvas(tree = tree, fit = fit)
 }

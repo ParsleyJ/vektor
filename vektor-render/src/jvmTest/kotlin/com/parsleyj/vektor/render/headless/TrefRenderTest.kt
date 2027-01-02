@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -67,7 +67,7 @@ class TrefRenderTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = trefXml,
-                    size = PixelSize(CANVAS.width, CANVAS.height),
+                    size = PixelSize(width = CANVAS.width, height = CANVAS.height),
                     background = ArgbColor.WHITE,
                 )
             }.bitmap.toRasterPixelMap()
@@ -75,8 +75,8 @@ class TrefRenderTest {
         // Primary gate: at least one dark pixel in the probe region.
         val trefInk = px.inkIn(x0 = 18, y0 = 20, x1 = 90, y1 = 42)
         assertTrue(
-            trefInk > 0,
-            "tref must render glyphs; probe [18,20]→[90,42] inkIn=$trefInk (expected > 0)",
+            actual = trefInk > 0,
+            message = "tref must render glyphs; probe [18,20]→[90,42] inkIn=$trefInk (expected > 0)",
         )
     }
 
@@ -117,24 +117,33 @@ class TrefRenderTest {
 
         val inlinePx =
             runBlocking {
-                VektorRasterizer.rasterizeSvg(xml = inlineXml, size = PixelSize(CANVAS.width, CANVAS.height), background = ArgbColor.WHITE)
+                VektorRasterizer.rasterizeSvg(
+                    xml = inlineXml,
+                    size = PixelSize(width = CANVAS.width, height = CANVAS.height),
+                    background = ArgbColor.WHITE,
+                )
             }.bitmap.toRasterPixelMap()
         val trefPx =
             runBlocking {
-                VektorRasterizer.rasterizeSvg(xml = trefXml, size = PixelSize(CANVAS.width, CANVAS.height), background = ArgbColor.WHITE)
+                VektorRasterizer.rasterizeSvg(
+                    xml = trefXml,
+                    size = PixelSize(width = CANVAS.width, height = CANVAS.height),
+                    background = ArgbColor.WHITE,
+                )
             }.bitmap.toRasterPixelMap()
 
         val inlineInk = inlinePx.inkIn(x0 = 18, y0 = 20, x1 = 90, y1 = 42)
         val trefInk = trefPx.inkIn(x0 = 18, y0 = 20, x1 = 90, y1 = 42)
 
         assertTrue(
-            inlineInk > 0,
-            "inline text guard: probe must have ink; got inlineInk=$inlineInk",
+            actual = inlineInk > 0,
+            message = "inline text guard: probe must have ink; got inlineInk=$inlineInk",
         )
         assertTrue(
-            trefInk >= inlineInk / 2,
-            "tref ink must be at least half the inline ink; " +
-                "got trefInk=$trefInk vs inlineInk=$inlineInk",
+            actual = trefInk >= inlineInk / 2,
+            message =
+                "tref ink must be at least half the inline ink; " +
+                    "got trefInk=$trefInk vs inlineInk=$inlineInk",
         )
     }
 }
@@ -144,4 +153,4 @@ class TrefRenderTest {
 // -------------------------------------------------------------------------
 
 /** 200×60 — matches [RenderTestSupport.WIDE_CANVAS]. */
-private val CANVAS = IntSize(200, 60)
+private val CANVAS = IntSize(width = 200, height = 60)

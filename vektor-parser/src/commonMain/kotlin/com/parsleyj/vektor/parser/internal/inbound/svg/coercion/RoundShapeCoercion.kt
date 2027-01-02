@@ -14,9 +14,9 @@ private const val BOTTOM_KEYWORD = "bottom"
 private const val CENTER_PERCENT = 50f
 private const val END_PERCENT = 100f
 
-private val START = Length(0f, LengthUnit.PERCENT)
-private val CENTER = Length(CENTER_PERCENT, LengthUnit.PERCENT)
-private val END = Length(END_PERCENT, LengthUnit.PERCENT)
+private val START = Length(value = 0f, unit = LengthUnit.PERCENT)
+private val CENTER = Length(value = CENTER_PERCENT, unit = LengthUnit.PERCENT)
+private val END = Length(value = END_PERCENT, unit = LengthUnit.PERCENT)
 private val HORIZONTAL_SIDES = mapOf(LEFT_KEYWORD to START, CENTER_KEYWORD to CENTER, RIGHT_KEYWORD to END)
 private val VERTICAL_SIDES = mapOf(TOP_KEYWORD to START, CENTER_KEYWORD to CENTER, BOTTOM_KEYWORD to END)
 
@@ -25,22 +25,30 @@ private val VERTICAL_SIDES = mapOf(TOP_KEYWORD to START, CENTER_KEYWORD to CENTE
  * Radius: length | `%` | `closest-side` | `farthest-side`; defaults to ClosestSide.
  */
 internal fun parseBasicShapeCircle(body: String): BasicShape.Circle? {
-    val round = parseRoundShape(body) ?: return null
+    val round = parseRoundShape(body = body) ?: return null
     val radius =
         when (round.radii.size) {
             0 -> ShapeRadius.ClosestSide
             1 -> round.radii.single()
             else -> return null
         }
-    return BasicShape.Circle(radius, round.cx, round.cy)
+    return BasicShape.Circle(radius = radius, cx = round.cx, cy = round.cy)
 }
 
 /** Parse `ellipse( (<rx> <ry>)? (at <position>)? )`. Both radii default to ClosestSide. */
 internal fun parseBasicShapeEllipse(body: String): BasicShape.Ellipse? {
-    val round = parseRoundShape(body) ?: return null
+    val round = parseRoundShape(body = body) ?: return null
     return when (round.radii.size) {
-        0 -> BasicShape.Ellipse(ShapeRadius.ClosestSide, ShapeRadius.ClosestSide, round.cx, round.cy)
-        2 -> BasicShape.Ellipse(round.radii[0], round.radii[1], round.cx, round.cy)
+        0 ->
+            BasicShape.Ellipse(
+                rx = ShapeRadius.ClosestSide,
+                ry = ShapeRadius.ClosestSide,
+                cx = round.cx,
+                cy = round.cy,
+            )
+
+        2 -> BasicShape.Ellipse(rx = round.radii[0], ry = round.radii[1], cx = round.cx, cy = round.cy)
+
         else -> null
     }
 }
@@ -53,19 +61,19 @@ private class RoundShape(
 )
 
 private fun parseRoundShape(body: String): RoundShape? {
-    val tokens = tokeniseShapeArgs(body).map { it.lowercase() }
-    val at = tokens.indexOf(SHAPE_POSITION_KEYWORD)
+    val tokens = tokeniseShapeArgs(body = body).map { it.lowercase() }
+    val at = tokens.indexOf(element = SHAPE_POSITION_KEYWORD)
     val position: List<String>
     val written: List<String>
     if (at < 0) {
         written = tokens
-        position = listOf(CENTER_KEYWORD)
+        position = listOf(element = CENTER_KEYWORD)
     } else {
-        written = tokens.take(at)
-        position = tokens.drop(at + 1)
+        written = tokens.take(n = at)
+        position = tokens.drop(n = at + 1)
     }
-    val radii = written.map { parseShapeRadius(it) ?: return null }
-    return parsePosition(position) { cx, cy -> RoundShape(radii, cx, cy) }
+    val radii = written.map { parseShapeRadius(token = it) ?: return null }
+    return parsePosition(words = position) { cx, cy -> RoundShape(radii = radii, cx = cx, cy = cy) }
 }
 
 /**
@@ -80,14 +88,14 @@ private fun <T> parsePosition(
         return null
     }
     val first = words.first()
-    val second = words.getOrElse(1) { CENTER_KEYWORD }
+    val second = words.getOrElse(index = 1) { CENTER_KEYWORD }
     val x = HORIZONTAL_SIDES[second]
     val y = VERTICAL_SIDES[first]
     if (x != null && y != null) {
         return create(x, y)
     }
     return create(
-        HORIZONTAL_SIDES[first] ?: parseSvgLength(first) ?: return null,
-        VERTICAL_SIDES[second] ?: parseSvgLength(second) ?: return null,
+        HORIZONTAL_SIDES[first] ?: parseSvgLength(raw = first) ?: return null,
+        VERTICAL_SIDES[second] ?: parseSvgLength(raw = second) ?: return null,
     )
 }

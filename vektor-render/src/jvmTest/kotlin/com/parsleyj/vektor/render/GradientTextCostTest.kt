@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -21,27 +21,30 @@ class GradientTextCostTest {
     @Test
     fun alternatingStylesDoNotTakeALayerOfTheWholeTextEach() =
         runTest {
-            val same = fastest(document(secondWeight = "normal"))
-            val alternating = fastest(document(secondWeight = "bold"))
-            assertTrue(alternating < same * MOST_TIMES, "one style takes $same, alternating styles take $alternating")
+            val same = fastest(doc = document(secondWeight = "normal"))
+            val alternating = fastest(doc = document(secondWeight = "bold"))
+            assertTrue(
+                actual = alternating < same * MOST_TIMES,
+                message = "one style takes $same, alternating styles take $alternating",
+            )
         }
 
     private suspend fun document(secondWeight: String): SvgDocument {
         val words =
-            (0 until LINES * WORDS).joinToString("") { index ->
+            (0 until LINES * WORDS).joinToString(separator = "") { index ->
                 val weight = listOf("normal", secondWeight)[index % 2]
                 """<tspan x="${10 + index % WORDS * 160}" y="${20 + index / WORDS * 24}" font-weight="$weight">word</tspan>"""
             }
         return VektorParser
             .parse(
-                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+                xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
                     <linearGradient id="g"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
                     <text font-size="14" fill="url(#g)">$words</text></svg>""",
             ).doc
     }
 
     private suspend fun fastest(doc: SvgDocument): Duration =
-        List(RUNS) {
-            measureTime { VektorRasterizer.rasterize(doc, PixelSize(1000, 1000)) }
+        List(size = RUNS) {
+            measureTime { VektorRasterizer.rasterize(document = doc, size = PixelSize(width = 1000, height = 1000)) }
         }.min()
 }

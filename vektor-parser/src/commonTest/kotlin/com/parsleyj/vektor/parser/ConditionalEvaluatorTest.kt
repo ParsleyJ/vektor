@@ -33,8 +33,8 @@ class ConditionalEvaluatorTest {
     @Test
     fun `evaluateConditional - null cp always passes`() {
         assertTrue(
-            evaluateConditional(null, listOf("en")),
-            "A null ConditionalProcessing must always pass (no attrs = everything passes).",
+            actual = evaluateConditional(cp = null, systemLanguages = listOf(element = "en")),
+            message = "A null ConditionalProcessing must always pass (no attrs = everything passes).",
         )
     }
 
@@ -51,8 +51,8 @@ class ConditionalEvaluatorTest {
                 systemLanguage = null,
             )
         assertTrue(
-            evaluateConditional(cp, listOf("en")),
-            "All-null fields (all attrs absent) must pass.",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "All-null fields (all attrs absent) must pass.",
         )
     }
 
@@ -69,8 +69,8 @@ class ConditionalEvaluatorTest {
             )
         assertEquals(
             expected = false,
-            evaluateConditional(cp, listOf("en")),
-            "Any non-empty requiredExtensions must fail (unknown extension → always unsupported).",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "Any non-empty requiredExtensions must fail (unknown extension → always unsupported).",
         )
     }
 
@@ -86,8 +86,8 @@ class ConditionalEvaluatorTest {
                 systemLanguage = null,
             )
         assertTrue(
-            evaluateConditional(cp, listOf("en")),
-            "Absent requiredExtensions must pass.",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "Absent requiredExtensions must pass.",
         )
     }
 
@@ -105,8 +105,8 @@ class ConditionalEvaluatorTest {
                 systemLanguage = null,
             )
         assertTrue(
-            evaluateConditional(cp, listOf("en")),
-            "A feature URI in SUPPORTED_SVG_FEATURES must pass: $supported",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "A feature URI in SUPPORTED_SVG_FEATURES must pass: $supported",
         )
     }
 
@@ -124,8 +124,8 @@ class ConditionalEvaluatorTest {
             )
         assertEquals(
             expected = false,
-            evaluateConditional(cp, listOf("en")),
-            "A feature URI not in SUPPORTED_SVG_FEATURES must fail.",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "A feature URI not in SUPPORTED_SVG_FEATURES must fail.",
         )
     }
 
@@ -141,8 +141,8 @@ class ConditionalEvaluatorTest {
                 systemLanguage = null,
             )
         assertTrue(
-            evaluateConditional(cp, listOf("en")),
-            "Absent requiredFeatures must pass.",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "Absent requiredFeatures must pass.",
         )
     }
 
@@ -159,8 +159,8 @@ class ConditionalEvaluatorTest {
             )
         assertEquals(
             expected = false,
-            evaluateConditional(cp, listOf("en")),
-            "Language tag 'is' must not match config 'en'.",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "Language tag 'is' must not match config 'en'.",
         )
     }
 
@@ -176,8 +176,8 @@ class ConditionalEvaluatorTest {
                 systemLanguage = persistentListOf("en"),
             )
         assertTrue(
-            evaluateConditional(cp, listOf("en")),
-            "Language tag 'en' must match config 'en'.",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "Language tag 'en' must match config 'en'.",
         )
     }
 
@@ -197,8 +197,8 @@ class ConditionalEvaluatorTest {
                 systemLanguage = persistentListOf("en-US"),
             )
         assertTrue(
-            evaluateConditional(cp, listOf("en")),
-            "Language tag 'en-US' must match config 'en' via primary-subtag prefix.",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "Language tag 'en-US' must match config 'en' via primary-subtag prefix.",
         )
     }
 
@@ -215,8 +215,8 @@ class ConditionalEvaluatorTest {
                 systemLanguage = persistentListOf("en-GB"),
             )
         assertTrue(
-            evaluateConditional(cp, listOf("en")),
-            "Language tag 'en-GB' must match config 'en'.",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "Language tag 'en-GB' must match config 'en'.",
         )
     }
 
@@ -233,8 +233,8 @@ class ConditionalEvaluatorTest {
                 systemLanguage = persistentListOf("ru", "en"),
             )
         assertTrue(
-            evaluateConditional(cp, listOf("en")),
-            "At least one matching tag ('en') in the list must cause the condition to pass.",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "At least one matching tag ('en') in the list must cause the condition to pass.",
         )
     }
 
@@ -251,8 +251,8 @@ class ConditionalEvaluatorTest {
             )
         assertEquals(
             expected = false,
-            evaluateConditional(cp, listOf("en")),
-            "Language tag 'ru-RU' must not match config 'en'.",
+            actual = evaluateConditional(cp = cp, systemLanguages = listOf(element = "en")),
+            message = "Language tag 'ru-RU' must not match config 'en'.",
         )
     }
 }

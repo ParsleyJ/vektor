@@ -1,12 +1,11 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
@@ -16,6 +15,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -86,23 +86,23 @@ class SymbolOverflowRenderTest {
     fun `default overflow clips the oversized symbol child at the viewport boundary`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     // Symbol: 10×10 viewport, oversized red rect bleeds -5..15 in both axes.
-                    symbol(id = "s", viewBox = Rect(0f, 0f, 10f, 10f)) {
+                    symbol(id = "s", viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f)) {
                         // x=-5, y=-5, w=20, h=20: bleeds 5 units outside the viewport on all sides.
                         rect(
                             x = -5f,
                             y = -5f,
                             width = 20f,
                             height = 20f,
-                            style = Style(fill = Paint.Solid(TestColors.RED)),
+                            style = Style(fill = Paint.Solid(color = TestColors.RED)),
                         )
                     }
                     // Use at (20,20), 10×10 — places the symbol viewport at canvas (20..30, 20..30).
                     use(href = "#s", x = 20f, y = 20f, width = 10f, height = 10f)
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Probe (32, 32): symbol space (12, 12) — outside the 10×10 viewport, inside the red bleed.
         // With clip (default): the clip rect (0..10 in symbol space) excludes (12,12) → WHITE background.
@@ -110,17 +110,18 @@ class SymbolOverflowRenderTest {
         // White == all channels near 1.0; absence of red bleed means red IS high (≈ white), not low.
         val probe = pixels[32, 32]
         assertTrue(
-            probe.red > 0.9f,
-            "default overflow: probe (32,32) must be WHITE (clipped; red bleed doesn't reach this pixel); " +
-                "got red=${probe.red} green=${probe.green} blue=${probe.blue}",
+            actual = probe.red > 0.9f,
+            message =
+                "default overflow: probe (32,32) must be WHITE (clipped; red bleed doesn't reach this pixel); " +
+                    "got red=${probe.red} green=${probe.green} blue=${probe.blue}",
         )
         assertTrue(
-            probe.green > 0.9f,
-            "default overflow: probe (32,32) must be WHITE (all channels high); got green=${probe.green}",
+            actual = probe.green > 0.9f,
+            message = "default overflow: probe (32,32) must be WHITE (all channels high); got green=${probe.green}",
         )
         assertTrue(
-            probe.blue > 0.9f,
-            "default overflow: probe (32,32) must be WHITE (all channels high); got blue=${probe.blue}",
+            actual = probe.blue > 0.9f,
+            message = "default overflow: probe (32,32) must be WHITE (all channels high); got blue=${probe.blue}",
         )
     }
 
@@ -147,10 +148,10 @@ class SymbolOverflowRenderTest {
     fun `directly constructed overflow visible lets the symbol child paint beyond the viewport`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     symbol(
                         id = "s",
-                        viewBox = Rect(0f, 0f, 10f, 10f),
+                        viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
                         style = Style(overflow = Overflow.VISIBLE),
                     ) {
                         rect(
@@ -158,31 +159,34 @@ class SymbolOverflowRenderTest {
                             y = -5f,
                             width = 20f,
                             height = 20f,
-                            style = Style(fill = Paint.Solid(TestColors.RED)),
+                            style = Style(fill = Paint.Solid(color = TestColors.RED)),
                         )
                     }
                     use(href = "#s", x = 20f, y = 20f, width = 10f, height = 10f)
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Probe (32, 32): overflow:visible → no clip → red rect bleeds through → RED.
         // The gate reads Style(overflow=VISIBLE) directly → no clip.
         val probe = pixels[32, 32]
         assertTrue(
-            probe.red > 0.9f,
-            "overflow:visible (direct construction): probe (32,32) must be RED " +
-                "(bleed region is NOT clipped); got red=${probe.red} green=${probe.green} blue=${probe.blue}",
+            actual = probe.red > 0.9f,
+            message =
+                "overflow:visible (direct construction): probe (32,32) must be RED " +
+                    "(bleed region is NOT clipped); got red=${probe.red} green=${probe.green} blue=${probe.blue}",
         )
         assertTrue(
-            probe.green < 0.1f,
-            "overflow:visible (direct construction): probe (32,32) must have LOW green; " +
-                "got green=${probe.green}",
+            actual = probe.green < 0.1f,
+            message =
+                "overflow:visible (direct construction): probe (32,32) must have LOW green; " +
+                    "got green=${probe.green}",
         )
         assertTrue(
-            probe.blue < 0.1f,
-            "overflow:visible (direct construction): probe (32,32) must have LOW blue; " +
-                "got blue=${probe.blue}",
+            actual = probe.blue < 0.1f,
+            message =
+                "overflow:visible (direct construction): probe (32,32) must have LOW blue; " +
+                    "got blue=${probe.blue}",
         )
     }
 
@@ -221,7 +225,7 @@ class SymbolOverflowRenderTest {
                             """</symbol>""" +
                             """<use href="#s" x="20" y="20" width="10" height="10"/>""" +
                             """</svg>""",
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                 )
             }
@@ -236,17 +240,19 @@ class SymbolOverflowRenderTest {
         //   WHITE:     green = 1.0  (> 0.9) → assertion FAILS.
         val probe = pixels[32, 32]
         assertTrue(
-            probe.green < 0.1f,
-            "overflow:visible (parsed): probe (32,32) must be RED (green < 0.1 = red fill; " +
-                "bleed region is NOT clipped when overflow=visible is correctly parsed); " +
-                "got red=${probe.red} green=${probe.green} blue=${probe.blue}. " +
-                "At scaffold parseSvgOverflow returns null → overflow stays null → " +
-                "clip IS synthesized → probe is WHITE (green=1.0 >> 0.1) → test FAILS.",
+            actual = probe.green < 0.1f,
+            message =
+                "overflow:visible (parsed): probe (32,32) must be RED (green < 0.1 = red fill; " +
+                    "bleed region is NOT clipped when overflow=visible is correctly parsed); " +
+                    "got red=${probe.red} green=${probe.green} blue=${probe.blue}. " +
+                    "At scaffold parseSvgOverflow returns null → overflow stays null → " +
+                    "clip IS synthesized → probe is WHITE (green=1.0 >> 0.1) → test FAILS.",
         )
         assertTrue(
-            probe.blue < 0.1f,
-            "overflow:visible (parsed): probe (32,32) must have LOW blue (red fill, not white); " +
-                "got blue=${probe.blue}",
+            actual = probe.blue < 0.1f,
+            message =
+                "overflow:visible (parsed): probe (32,32) must have LOW blue (red fill, not white); " +
+                    "got blue=${probe.blue}",
         )
     }
 }

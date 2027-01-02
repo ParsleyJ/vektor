@@ -28,4 +28,5 @@ internal actual fun Canvas.deviceMatrix(): Affine {
 internal actual fun effectLayersChangeCoordinates(): Boolean = false
 
 /** Row-major 3×3 from the affine `[a c e; b d f; 0 0 1]` ([Affine] stores columns, Matrix33's vararg is row-major). */
-internal fun Affine.toMatrix33(): Matrix33 = Matrix33(a, c, e, b, d, f, 0f, 0f, 1f)
+internal fun Affine.toMatrix33(): Matrix33 =
+    Matrix33(m00 = a, m01 = c, m02 = e, m10 = b, m11 = d, m12 = f, m20 = 0f, m21 = 0f, m22 = 1f)

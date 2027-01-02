@@ -34,17 +34,23 @@ class ContainerStylableParseTest {
     fun `g wires id style transform identically with one child`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><g id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></g></svg>""")
+                VektorParser.parse(
+                    xml = """<svg><g id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></g></svg>""",
+                )
             val g =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals("x", g.id)
-            assertEquals<Paint?>(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), g.style.fill)
-            assertEquals(Affine.translate(10f, 0f), g.transform)
-            assertEquals(1, g.children.size)
-            assertIs<SvgRect>(g.children.single())
+            assertEquals(expected = "x", actual = g.id)
+            assertEquals<Paint?>(
+                expected = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)),
+                actual = g.style.fill,
+            )
+            assertEquals(expected = Affine.translate(tx = 10f, ty = 0f), actual = g.transform)
+            assertEquals(expected = 1, actual = g.children.size)
+            assertIs<SvgRect>(value = g.children.single())
         }
 
     @Test
@@ -52,18 +58,22 @@ class ContainerStylableParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><defs id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></defs></svg>""",
+                    xml = """<svg><defs id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></defs></svg>""",
                 )
             val defs =
                 assertIs<SvgDefs>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals("x", defs.id)
-            assertEquals<Paint?>(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), defs.style.fill)
-            assertEquals(Affine.translate(10f, 0f), defs.transform)
-            assertEquals(1, defs.children.size)
-            assertIs<SvgRect>(defs.children.single())
+            assertEquals(expected = "x", actual = defs.id)
+            assertEquals<Paint?>(
+                expected = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)),
+                actual = defs.style.fill,
+            )
+            assertEquals(expected = Affine.translate(tx = 10f, ty = 0f), actual = defs.transform)
+            assertEquals(expected = 1, actual = defs.children.size)
+            assertIs<SvgRect>(value = defs.children.single())
         }
 
     @Test
@@ -71,18 +81,22 @@ class ContainerStylableParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><symbol id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></symbol></svg>""",
+                    xml = """<svg><symbol id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></symbol></svg>""",
                 )
             val symbol =
                 assertIs<SvgSymbol>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals("x", symbol.id)
-            assertEquals<Paint?>(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), symbol.style.fill)
-            assertEquals(Affine.translate(10f, 0f), symbol.transform)
-            assertEquals(1, symbol.children.size)
-            assertIs<SvgRect>(symbol.children.single())
+            assertEquals(expected = "x", actual = symbol.id)
+            assertEquals<Paint?>(
+                expected = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)),
+                actual = symbol.style.fill,
+            )
+            assertEquals(expected = Affine.translate(tx = 10f, ty = 0f), actual = symbol.transform)
+            assertEquals(expected = 1, actual = symbol.children.size)
+            assertIs<SvgRect>(value = symbol.children.single())
         }
 
     @Test
@@ -90,31 +104,40 @@ class ContainerStylableParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><clipPath id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></clipPath></svg>""",
+                    xml = """<svg><clipPath id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></clipPath></svg>""",
                 )
             val clip =
                 assertIs<SvgClipPath>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals("x", clip.id)
-            assertEquals<Paint?>(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), clip.style.fill)
-            assertEquals(Affine.translate(10f, 0f), clip.transform)
-            assertEquals(1, clip.children.size)
-            assertIs<SvgRect>(clip.children.single())
+            assertEquals(expected = "x", actual = clip.id)
+            assertEquals<Paint?>(
+                expected = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)),
+                actual = clip.style.fill,
+            )
+            assertEquals(expected = Affine.translate(tx = 10f, ty = 0f), actual = clip.transform)
+            assertEquals(expected = 1, actual = clip.children.size)
+            assertIs<SvgRect>(value = clip.children.single())
         }
 
     @Test
     fun `root svg wires id style transform identically with one child`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></svg>""")
+                VektorParser.parse(
+                    xml = """<svg id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></svg>""",
+                )
             val root = result.doc.root
-            assertEquals("x", root.id)
-            assertEquals<Paint?>(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), root.style.fill)
-            assertEquals(Affine.translate(10f, 0f), root.transform)
-            assertEquals(1, root.children.size)
-            assertIs<SvgRect>(root.children.single())
+            assertEquals(expected = "x", actual = root.id)
+            assertEquals<Paint?>(
+                expected = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)),
+                actual = root.style.fill,
+            )
+            assertEquals(expected = Affine.translate(tx = 10f, ty = 0f), actual = root.transform)
+            assertEquals(expected = 1, actual = root.children.size)
+            assertIs<SvgRect>(value = root.children.single())
         }
 
     // --- Pin B: issue ORDERING on a doubly-malformed element is unchanged ---
@@ -124,16 +147,23 @@ class ContainerStylableParseTest {
         runTest {
             // parseSvg reads viewBox BEFORE transform, so the two warn-capable
             // reads must surface in [viewBox, transform] order.
-            val result = VektorParser.parse("""<svg viewBox="bad" transform="oops("><rect width="1" height="1"/></svg>""")
+            val result =
+                VektorParser.parse(
+                    xml = """<svg viewBox="bad" transform="oops("><rect width="1" height="1"/></svg>""",
+                )
             val warnings = result.issues.filter { it.severity == Severity.Warning }
-            assertEquals(2, warnings.size, "expected exactly two warnings; got ${result.issues}")
             assertEquals(
-                """could not parse viewBox="bad"; treating as unset""",
-                warnings[0].message,
+                expected = 2,
+                actual = warnings.size,
+                message = "expected exactly two warnings; got ${result.issues}",
             )
             assertEquals(
-                """could not parse transform="oops("; ignoring the attribute""",
-                warnings[1].message,
+                expected = """could not parse viewBox="bad"; treating as unset""",
+                actual = warnings[0].message,
+            )
+            assertEquals(
+                expected = """could not parse transform="oops("; ignoring the attribute""",
+                actual = warnings[1].message,
             )
         }
 
@@ -145,14 +175,18 @@ class ContainerStylableParseTest {
             // The negative-size messages quote the AUTHORED text (`-1`), not the
             // parsed Float: Float.toString is target-dependent (JVM `-1.0` vs
             // Kotlin/JS `-1`), so echoing the number made this pin JVM-only.
-            val result = VektorParser.parse("""<svg><rect width="-1" height="-1" transform="oops("/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><rect width="-1" height="-1" transform="oops("/></svg>""")
             val warnings = result.issues.filter { it.severity == Severity.Warning }
-            assertEquals(3, warnings.size, "expected exactly three warnings; got ${result.issues}")
-            assertEquals("""negative width="-1"; element will not render""", warnings[0].message)
-            assertEquals("""negative height="-1"; element will not render""", warnings[1].message)
             assertEquals(
-                """could not parse transform="oops("; ignoring the attribute""",
-                warnings[2].message,
+                expected = 3,
+                actual = warnings.size,
+                message = "expected exactly three warnings; got ${result.issues}",
+            )
+            assertEquals(expected = """negative width="-1"; element will not render""", actual = warnings[0].message)
+            assertEquals(expected = """negative height="-1"; element will not render""", actual = warnings[1].message)
+            assertEquals(
+                expected = """could not parse transform="oops("; ignoring the attribute""",
+                actual = warnings[2].message,
             )
         }
 
@@ -163,19 +197,21 @@ class ContainerStylableParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><clipPath id="cp" clipPathUnits="objectBoundingBox" transform="translate(5)">""" +
-                        """<rect width="1" height="1"/></clipPath></svg>""",
+                    xml =
+                        """<svg><clipPath id="cp" clipPathUnits="objectBoundingBox" transform="translate(5)">""" +
+                            """<rect width="1" height="1"/></clipPath></svg>""",
                 )
             val clip =
                 assertIs<SvgClipPath>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals("cp", clip.id)
-            assertEquals(ClipPathUnits.OBJECT_BOUNDING_BOX, clip.clipPathUnits)
-            assertEquals(Affine.translate(5f, 0f), clip.transform)
-            assertEquals(1, clip.children.size)
-            assertIs<SvgRect>(clip.children.single())
+            assertEquals(expected = "cp", actual = clip.id)
+            assertEquals(expected = ClipPathUnits.OBJECT_BOUNDING_BOX, actual = clip.clipPathUnits)
+            assertEquals(expected = Affine.translate(tx = 5f, ty = 0f), actual = clip.transform)
+            assertEquals(expected = 1, actual = clip.children.size)
+            assertIs<SvgRect>(value = clip.children.single())
         }
 
     @Test
@@ -186,22 +222,30 @@ class ContainerStylableParseTest {
             // the warn-capable sequence stays [clipPathUnits, transform] and the
             // id value is still produced. This pin would go RED if the refactor
             // reordered a warn-capable read or dropped the id read.
-            val result = VektorParser.parse("""<svg><clipPath id="cp" clipPathUnits="bogus" transform="oops("/></svg>""")
+            val result =
+                VektorParser.parse(
+                    xml = """<svg><clipPath id="cp" clipPathUnits="bogus" transform="oops("/></svg>""",
+                )
             val clip =
                 assertIs<SvgClipPath>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals("cp", clip.id)
+            assertEquals(expected = "cp", actual = clip.id)
             val warnings = result.issues.filter { it.severity == Severity.Warning }
-            assertEquals(2, warnings.size, "expected exactly two warnings; got ${result.issues}")
             assertEquals(
-                """could not parse clipPathUnits="bogus"; treating as unset""",
-                warnings[0].message,
+                expected = 2,
+                actual = warnings.size,
+                message = "expected exactly two warnings; got ${result.issues}",
             )
             assertEquals(
-                """could not parse transform="oops("; ignoring the attribute""",
-                warnings[1].message,
+                expected = """could not parse clipPathUnits="bogus"; treating as unset""",
+                actual = warnings[0].message,
+            )
+            assertEquals(
+                expected = """could not parse transform="oops("; ignoring the attribute""",
+                actual = warnings[1].message,
             )
         }
 
@@ -213,12 +257,15 @@ class ContainerStylableParseTest {
             // parseContainer owns the selfClose -> emptyList() branch for all five
             // containers after the refactor; GroupParseTest already pins <g>, so
             // this extends the same parity to symbol and clipPath.
-            val result = VektorParser.parse("""<svg><symbol/><symbol></symbol><clipPath/><clipPath></clipPath></svg>""")
+            val result =
+                VektorParser.parse(
+                    xml = """<svg><symbol/><symbol></symbol><clipPath/><clipPath></clipPath></svg>""",
+                )
             val children = result.doc.root.children
-            assertEquals(4, children.size)
-            assertEquals(0, assertIs<SvgSymbol>(children[0]).children.size)
-            assertEquals(0, assertIs<SvgSymbol>(children[1]).children.size)
-            assertEquals(0, assertIs<SvgClipPath>(children[2]).children.size)
-            assertEquals(0, assertIs<SvgClipPath>(children[3]).children.size)
+            assertEquals(expected = 4, actual = children.size)
+            assertEquals(expected = 0, actual = assertIs<SvgSymbol>(value = children[0]).children.size)
+            assertEquals(expected = 0, actual = assertIs<SvgSymbol>(value = children[1]).children.size)
+            assertEquals(expected = 0, actual = assertIs<SvgClipPath>(value = children[2]).children.size)
+            assertEquals(expected = 0, actual = assertIs<SvgClipPath>(value = children[3]).children.size)
         }
 }

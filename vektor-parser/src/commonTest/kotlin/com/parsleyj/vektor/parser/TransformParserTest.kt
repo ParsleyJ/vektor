@@ -24,77 +24,89 @@ class TransformParserTest {
     @Test
     fun `matrix maps positional args onto a b c d e f`() {
         assertEquals(
-            Affine(1f, 2f, 3f, 4f, 5f, 6f),
-            parseSvgTransform("matrix(1,2,3,4,5,6)"),
+            expected = Affine(a = 1f, b = 2f, c = 3f, d = 4f, e = 5f, f = 6f),
+            actual = parseSvgTransform(raw = "matrix(1,2,3,4,5,6)"),
         )
     }
 
     /** @covers SVG11.7.6.04 */
     @Test
     fun `translate with one arg defaults ty to zero`() {
-        assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate(10)"))
+        assertEquals(expected = Affine.translate(tx = 10f, ty = 0f), actual = parseSvgTransform(raw = "translate(10)"))
     }
 
     // ---- single functions -------------------------------------------------
 
     @Test
     fun `translate with two args`() {
-        assertEquals(Affine.translate(10f, 20f), parseSvgTransform("translate(10 20)"))
+        assertEquals(
+            expected = Affine.translate(tx = 10f, ty = 20f),
+            actual = parseSvgTransform(raw = "translate(10 20)"),
+        )
     }
 
     /** @covers SVG11.7.6.05 */
     @Test
     fun `scale with one arg is uniform`() {
-        assertEquals(Affine.scale(2f, 2f), parseSvgTransform("scale(2)"))
+        assertEquals(expected = Affine.scale(sx = 2f, sy = 2f), actual = parseSvgTransform(raw = "scale(2)"))
     }
 
     @Test
     fun `scale with two args`() {
-        assertEquals(Affine.scale(2f, 3f), parseSvgTransform("scale(2, 3)"))
+        assertEquals(expected = Affine.scale(sx = 2f, sy = 3f), actual = parseSvgTransform(raw = "scale(2, 3)"))
     }
 
     /** @covers SVG11.7.6.06 */
     @Test
     fun `rotate takes degrees about the origin`() {
-        assertAffineEquals(Affine.rotate(radians(90f)), parseSvgTransform("rotate(90)"))
+        assertAffineEquals(
+            expected = Affine.rotate(radians = radians(degrees = 90f)),
+            actual = parseSvgTransform(raw = "rotate(90)"),
+        )
     }
 
     /** @covers SVG11.7.6.07 */
     @Test
     fun `rotate with pivot expands to translate rotate untranslate`() {
         assertAffineEquals(
-            Affine.rotate(radians(45f), 10f, 10f),
-            parseSvgTransform("rotate(45, 10, 10)"),
+            expected = Affine.rotate(radians = radians(degrees = 45f), cx = 10f, cy = 10f),
+            actual = parseSvgTransform(raw = "rotate(45, 10, 10)"),
         )
     }
 
     /** @covers SVG11.7.6.08 */
     @Test
     fun `skewX takes degrees`() {
-        assertAffineEquals(Affine.skewX(radians(45f)), parseSvgTransform("skewX(45)"))
+        assertAffineEquals(
+            expected = Affine.skewX(radians = radians(degrees = 45f)),
+            actual = parseSvgTransform(raw = "skewX(45)"),
+        )
     }
 
     /** @covers SVG11.7.6.09 */
     @Test
     fun `skewY takes degrees`() {
-        assertAffineEquals(Affine.skewY(radians(30f)), parseSvgTransform("skewY(30)"))
+        assertAffineEquals(
+            expected = Affine.skewY(radians = radians(degrees = 30f)),
+            actual = parseSvgTransform(raw = "skewY(30)"),
+        )
     }
 
     /** @covers SVG11.7.6.01 */
     @Test
     fun `chained transforms compose with the leftmost outermost`() {
         assertAffineEquals(
-            Affine.translate(10f, 0f) * Affine.rotate(radians(90f)),
-            parseSvgTransform("translate(10) rotate(90)"),
+            expected = Affine.translate(tx = 10f, ty = 0f) * Affine.rotate(radians = radians(degrees = 90f)),
+            actual = parseSvgTransform(raw = "translate(10) rotate(90)"),
         )
     }
 
     @Test
     fun `chain applies right-to-left to points`() {
         // scale first, then translate: (1, 1) -> (2, 2) -> (12, 2).
-        val affine = parseSvgTransform("translate(10, 0) scale(2)").let(::assertNotNull)
-        val p = affine.apply(Point(1f, 1f))
-        assertTrue(abs(p.x - 12f) <= eps && abs(p.y - 2f) <= eps, "expected (12, 2), got $p")
+        val affine = parseSvgTransform(raw = "translate(10, 0) scale(2)").let(block = ::assertNotNull)
+        val p = affine.apply(p = Point(x = 1f, y = 1f))
+        assertTrue(actual = abs(x = p.x - 12f) <= eps && abs(x = p.y - 2f) <= eps, message = "expected (12, 2), got $p")
     }
 
     // ---- composition ------------------------------------------------------
@@ -103,116 +115,142 @@ class TransformParserTest {
     @Test
     fun `three-deep chain composes in order`() {
         assertAffineEquals(
-            Affine.translate(5f, 6f) * Affine.scale(2f, 2f) * Affine.skewX(radians(45f)),
-            parseSvgTransform("translate(5 6) scale(2) skewX(45)"),
+            expected =
+                Affine.translate(tx = 5f, ty = 6f) * Affine.scale(sx = 2f, sy = 2f) *
+                    Affine.skewX(radians = radians(degrees = 45f)),
+            actual = parseSvgTransform(raw = "translate(5 6) scale(2) skewX(45)"),
         )
     }
 
     @Test
     fun `commas and whitespace are interchangeable between args`() {
-        val expected = Affine.translate(10f, 20f)
-        assertEquals(expected, parseSvgTransform("translate(10,20)"))
-        assertEquals(expected, parseSvgTransform("translate(10 , 20)"))
-        assertEquals(expected, parseSvgTransform("translate( 10  20 )"))
+        val expected = Affine.translate(tx = 10f, ty = 20f)
+        assertEquals(expected = expected, actual = parseSvgTransform(raw = "translate(10,20)"))
+        assertEquals(expected = expected, actual = parseSvgTransform(raw = "translate(10 , 20)"))
+        assertEquals(expected = expected, actual = parseSvgTransform(raw = "translate( 10  20 )"))
     }
 
     /** @covers SVG11.7.6.02 */
     @Test
     fun `functions may be separated by comma-wsp`() {
-        val expected = Affine.translate(10f, 0f) * Affine.scale(2f, 2f)
-        assertEquals(expected, parseSvgTransform("translate(10) , scale(2)"))
-        assertEquals(expected, parseSvgTransform("translate(10),scale(2)"))
-        assertEquals(expected, parseSvgTransform("  translate(10)   scale(2)  "))
+        val expected = Affine.translate(tx = 10f, ty = 0f) * Affine.scale(sx = 2f, sy = 2f)
+        assertEquals(expected = expected, actual = parseSvgTransform(raw = "translate(10) , scale(2)"))
+        assertEquals(expected = expected, actual = parseSvgTransform(raw = "translate(10),scale(2)"))
+        assertEquals(expected = expected, actual = parseSvgTransform(raw = "  translate(10)   scale(2)  "))
     }
 
     // ---- separator tolerance ----------------------------------------------
 
     @Test
     fun `whitespace between function name and paren is tolerated`() {
-        assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate (10)"))
+        assertEquals(expected = Affine.translate(tx = 10f, ty = 0f), actual = parseSvgTransform(raw = "translate (10)"))
     }
 
     @Test
     fun `scientific notation signs and bare fractions parse`() {
-        assertEquals(Affine.translate(10f, -0.25f), parseSvgTransform("translate(1e1, -2.5e-1)"))
-        assertEquals(Affine.scale(0.5f, 0.5f), parseSvgTransform("scale(.5)"))
-        assertEquals(Affine.translate(3f, 0f), parseSvgTransform("translate(+3)"))
+        assertEquals(
+            expected = Affine.translate(tx = 10f, ty = -0.25f),
+            actual = parseSvgTransform(raw = "translate(1e1, -2.5e-1)"),
+        )
+        assertEquals(expected = Affine.scale(sx = 0.5f, sy = 0.5f), actual = parseSvgTransform(raw = "scale(.5)"))
+        assertEquals(expected = Affine.translate(tx = 3f, ty = 0f), actual = parseSvgTransform(raw = "translate(+3)"))
     }
 
     @Test
     fun `unknown function invalidates the whole attribute`() {
-        assertNull(parseSvgTransform("translate(10) rote(45)"))
+        assertNull(actual = parseSvgTransform(raw = "translate(10) rote(45)"))
     }
 
     // ---- number forms -----------------------------------------------------
 
     @Test
     fun `valid prefix is not kept on a later error`() {
-        assertNull(parseSvgTransform("scale(2) garbage"))
+        assertNull(actual = parseSvgTransform(raw = "scale(2) garbage"))
     }
 
     // ---- whole-attribute error policy ---------------------------------------
 
     @Test
     fun `wrong arg counts invalidate`() {
-        assertNull(parseSvgTransform("matrix(1,2,3,4,5)"))
-        assertNull(parseSvgTransform("matrix(1,2,3,4,5,6,7)"))
-        assertNull(parseSvgTransform("translate()"))
-        assertNull(parseSvgTransform("translate(1, 2, 3)"))
-        assertNull(parseSvgTransform("scale(1, 2, 3)"))
-        assertNull(parseSvgTransform("rotate(45, 10)"))
-        assertNull(parseSvgTransform("skewX(1, 2)"))
+        assertNull(actual = parseSvgTransform(raw = "matrix(1,2,3,4,5)"))
+        assertNull(actual = parseSvgTransform(raw = "matrix(1,2,3,4,5,6,7)"))
+        assertNull(actual = parseSvgTransform(raw = "translate()"))
+        assertNull(actual = parseSvgTransform(raw = "translate(1, 2, 3)"))
+        assertNull(actual = parseSvgTransform(raw = "scale(1, 2, 3)"))
+        assertNull(actual = parseSvgTransform(raw = "rotate(45, 10)"))
+        assertNull(actual = parseSvgTransform(raw = "skewX(1, 2)"))
     }
 
     @Test
     fun `malformed syntax invalidates`() {
-        assertNull(parseSvgTransform("translate(10"))
-        assertNull(parseSvgTransform("translate 10)"))
-        assertNull(parseSvgTransform("translate(10) 5"))
-        assertNull(parseSvgTransform("translate(oops)"))
-        assertNull(parseSvgTransform("translate(10,,20)"))
-        assertNull(parseSvgTransform("translate(10),scale(2),"))
-        assertNull(parseSvgTransform("translate(10),,scale(2)"))
+        assertNull(actual = parseSvgTransform(raw = "translate(10"))
+        assertNull(actual = parseSvgTransform(raw = "translate 10)"))
+        assertNull(actual = parseSvgTransform(raw = "translate(10) 5"))
+        assertNull(actual = parseSvgTransform(raw = "translate(oops)"))
+        assertNull(actual = parseSvgTransform(raw = "translate(10,,20)"))
+        assertNull(actual = parseSvgTransform(raw = "translate(10),scale(2),"))
+        assertNull(actual = parseSvgTransform(raw = "translate(10),,scale(2)"))
     }
 
     @Test
     fun `empty or blank input invalidates`() {
-        assertNull(parseSvgTransform(""))
-        assertNull(parseSvgTransform("   "))
+        assertNull(actual = parseSvgTransform(raw = ""))
+        assertNull(actual = parseSvgTransform(raw = "   "))
     }
 
     @Test
     fun `function names are case-sensitive`() {
-        assertNull(parseSvgTransform("Translate(10)"))
-        assertNull(parseSvgTransform("skewx(45)"))
+        assertNull(actual = parseSvgTransform(raw = "Translate(10)"))
+        assertNull(actual = parseSvgTransform(raw = "skewx(45)"))
     }
 
     @Test
     fun `leading whitespace before the first function is skipped`() {
         // skipWsp at scan start, isolated from the trailing/inter-function cases.
-        assertEquals(Affine.translate(10f, 0f), parseSvgTransform("   \t\n translate(10)"))
+        assertEquals(
+            expected = Affine.translate(tx = 10f, ty = 0f),
+            actual = parseSvgTransform(raw = "   \t\n translate(10)"),
+        )
     }
 
     @Test
     fun `trailing whitespace after the last function stays valid`() {
         // skipWsp -> atEnd after the final call must accept, not treat the wsp
         // as a missing trailing call.
-        assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate(10)   \t\n "))
+        assertEquals(
+            expected = Affine.translate(tx = 10f, ty = 0f),
+            actual = parseSvgTransform(raw = "translate(10)   \t\n "),
+        )
     }
 
     // ---- packed arguments ---------------------------------------------------
 
     @Test
     fun `packed signs start arguments except inside exponents`() {
-        assertEquals(Affine.translate(10f, -20f), parseSvgTransform("translate(10-20)"))
-        assertEquals(Affine.translate(0.1f, 20f), parseSvgTransform("translate(1e-1+2E+1)"))
-        assertAffineEquals(Affine.rotate(radians(45f), -10f, -10f), parseSvgTransform("rotate(45-10-10)"))
+        assertEquals(
+            expected = Affine.translate(tx = 10f, ty = -20f),
+            actual = parseSvgTransform(raw = "translate(10-20)"),
+        )
+        assertEquals(
+            expected = Affine.translate(tx = 0.1f, ty = 20f),
+            actual = parseSvgTransform(raw = "translate(1e-1+2E+1)"),
+        )
+        assertAffineEquals(
+            expected = Affine.rotate(radians = radians(degrees = 45f), cx = -10f, cy = -10f),
+            actual = parseSvgTransform(raw = "rotate(45-10-10)"),
+        )
     }
 
     @Test
     fun `packed decimals split at the second dot`() {
-        assertEquals(Affine.translate(1.5f, 0.5f), parseSvgTransform("translate(1.5.5)"))
-        assertEquals(Affine.translate(0.5f, 0.5f), parseSvgTransform("matrix(1 0 0 1 .5.5)"))
+        assertEquals(
+            expected = Affine.translate(tx = 1.5f, ty = 0.5f),
+            actual = parseSvgTransform(raw = "translate(1.5.5)"),
+        )
+        assertEquals(
+            expected = Affine.translate(tx = 0.5f, ty = 0.5f),
+            actual = parseSvgTransform(raw = "matrix(1 0 0 1 .5.5)"),
+        )
     }
 
     // ---- units --------------------------------------------------------------
@@ -237,8 +275,8 @@ class TransformParserTest {
                 "translate(40px,10px) rotate(10deg)" to "translate(40,10) rotate(10)",
             )
         for (form in accepted) {
-            val expected = parseSvgTransform(form.value).let(::assertNotNull)
-            assertEquals(expected, parseSvgTransform(form.key), form.key)
+            val expected = parseSvgTransform(raw = form.value).let(block = ::assertNotNull)
+            assertEquals(expected = expected, actual = parseSvgTransform(raw = form.key), message = form.key)
         }
     }
 
@@ -261,32 +299,33 @@ class TransformParserTest {
                 "translate(10px,20) rotate(0.5turn)" to "translate(10,20) rotate(180)",
             )
         for (form in accepted) {
-            val expected = parseSvgTransform(form.value).let(::assertNotNull)
-            assertAffineEquals(expected, parseSvgTransform(form.key))
+            val expected = parseSvgTransform(raw = form.value).let(block = ::assertNotNull)
+            assertAffineEquals(expected = expected, actual = parseSvgTransform(raw = form.key))
         }
     }
 
     @Test
     fun `an angle too large to hold in degrees invalidates`() {
-        assertNotNull(parseSvgTransform("rotate(1e35turn)"))
-        assertNull(parseSvgTransform("rotate(1e38turn)"))
-        assertNull(parseSvgTransform("rotate(-1e38turn, 10, 20)"))
-        assertNull(parseSvgTransform("skewX(1e38rad)"))
+        assertNotNull(actual = parseSvgTransform(raw = "rotate(1e35turn)"))
+        assertNull(actual = parseSvgTransform(raw = "rotate(1e38turn)"))
+        assertNull(actual = parseSvgTransform(raw = "rotate(-1e38turn, 10, 20)"))
+        assertNull(actual = parseSvgTransform(raw = "skewX(1e38rad)"))
     }
 
     private fun assertAffineEquals(
         expected: Affine,
         actual: Affine?,
     ) {
-        val got = assertNotNull(actual, "expected $expected, got null")
+        val got = assertNotNull(actual = actual, message = "expected $expected, got null")
         assertTrue(
-            abs(expected.a - got.a) <= eps &&
-                abs(expected.b - got.b) <= eps &&
-                abs(expected.c - got.c) <= eps &&
-                abs(expected.d - got.d) <= eps &&
-                abs(expected.e - got.e) <= eps &&
-                abs(expected.f - got.f) <= eps,
-            "expected $expected, got $got",
+            actual =
+                abs(x = expected.a - got.a) <= eps &&
+                    abs(x = expected.b - got.b) <= eps &&
+                    abs(x = expected.c - got.c) <= eps &&
+                    abs(x = expected.d - got.d) <= eps &&
+                    abs(x = expected.e - got.e) <= eps &&
+                    abs(x = expected.f - got.f) <= eps,
+            message = "expected $expected, got $got",
         )
     }
 

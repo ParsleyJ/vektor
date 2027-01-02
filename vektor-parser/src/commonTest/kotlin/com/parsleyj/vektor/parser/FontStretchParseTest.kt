@@ -25,46 +25,46 @@ class FontStretchParseTest {
 
     @Test
     fun `normal keyword maps to Normal`() {
-        val result = parseSvgFontStretch("normal")
+        val result = parseSvgFontStretch(raw = "normal")
         assertIs<FontStretch.Normal>(
-            result,
-            "\"normal\" must coerce to FontStretch.Normal; got $result",
+            value = result,
+            message = "\"normal\" must coerce to FontStretch.Normal; got $result",
         )
     }
 
     @Test
     fun `extra-condensed keyword maps to ExtraCondensed`() {
-        val result = parseSvgFontStretch("extra-condensed")
+        val result = parseSvgFontStretch(raw = "extra-condensed")
         assertIs<FontStretch.ExtraCondensed>(
-            result,
-            "\"extra-condensed\" must coerce to FontStretch.ExtraCondensed; got $result",
+            value = result,
+            message = "\"extra-condensed\" must coerce to FontStretch.ExtraCondensed; got $result",
         )
     }
 
     @Test
     fun `condensed keyword maps to Condensed`() {
-        val result = parseSvgFontStretch("condensed")
+        val result = parseSvgFontStretch(raw = "condensed")
         assertIs<FontStretch.Condensed>(
-            result,
-            "\"condensed\" must coerce to FontStretch.Condensed; got $result",
+            value = result,
+            message = "\"condensed\" must coerce to FontStretch.Condensed; got $result",
         )
     }
 
     @Test
     fun `ultra-expanded keyword maps to UltraExpanded`() {
-        val result = parseSvgFontStretch("ultra-expanded")
+        val result = parseSvgFontStretch(raw = "ultra-expanded")
         assertIs<FontStretch.UltraExpanded>(
-            result,
-            "\"ultra-expanded\" must coerce to FontStretch.UltraExpanded; got $result",
+            value = result,
+            message = "\"ultra-expanded\" must coerce to FontStretch.UltraExpanded; got $result",
         )
     }
 
     @Test
     fun `ultra-condensed keyword maps to UltraCondensed`() {
-        val result = parseSvgFontStretch("ultra-condensed")
+        val result = parseSvgFontStretch(raw = "ultra-condensed")
         assertIs<FontStretch.UltraCondensed>(
-            result,
-            "\"ultra-condensed\" must coerce to FontStretch.UltraCondensed; got $result",
+            value = result,
+            message = "\"ultra-condensed\" must coerce to FontStretch.UltraCondensed; got $result",
         )
     }
 
@@ -74,14 +74,14 @@ class FontStretchParseTest {
 
     @Test
     fun `50 percent maps to Percentage with fraction 0 point 5`() {
-        val result = parseSvgFontStretch("50%")
+        val result = parseSvgFontStretch(raw = "50%")
         assertIs<FontStretch.Percentage>(
-            result,
-            "\"50%\" must coerce to FontStretch.Percentage; got $result",
+            value = result,
+            message = "\"50%\" must coerce to FontStretch.Percentage; got $result",
         )
         assertEquals(
-            0.5f,
-            result.fraction,
+            expected = 0.5f,
+            actual = result.fraction,
             absoluteTolerance = 0.001f,
             message = "\"50%\" must yield Percentage(fraction=0.5f); got ${result.fraction}",
         )
@@ -89,10 +89,10 @@ class FontStretchParseTest {
 
     @Test
     fun `negative percentage returns null - invalid per CSS`() {
-        val result = parseSvgFontStretch("-10%")
+        val result = parseSvgFontStretch(raw = "-10%")
         assertNull(
-            result,
-            "\"-10%\" is a negative percentage and invalid per CSS; must return null; got $result",
+            actual = result,
+            message = "\"-10%\" is a negative percentage and invalid per CSS; must return null; got $result",
         )
     }
 
@@ -102,23 +102,23 @@ class FontStretchParseTest {
 
     @Test
     fun `narrower keyword returns null - not a valid CSS Fonts value`() {
-        val result = parseSvgFontStretch("narrower")
+        val result = parseSvgFontStretch(raw = "narrower")
         assertNull(
-            result,
-            "\"narrower\" is not a valid CSS Fonts Level 4 keyword; must return null; got $result",
+            actual = result,
+            message = "\"narrower\" is not a valid CSS Fonts Level 4 keyword; must return null; got $result",
         )
     }
 
     @Test
     fun `blank input returns null`() {
-        val result = parseSvgFontStretch("")
-        assertNull(result, "empty string must return null (unset); got $result")
+        val result = parseSvgFontStretch(raw = "")
+        assertNull(actual = result, message = "empty string must return null (unset); got $result")
     }
 
     @Test
     fun `inherit returns null`() {
-        val result = parseSvgFontStretch("inherit")
-        assertNull(result, "\"inherit\" must return null (handled by cascade plumbing); got $result")
+        val result = parseSvgFontStretch(raw = "inherit")
+        assertNull(actual = result, message = "\"inherit\" must return null (handled by cascade plumbing); got $result")
     }
 
     // =========================================================================
@@ -130,18 +130,19 @@ class FontStretchParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" font-stretch="extra-condensed">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" font-stretch="extra-condensed">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertIs<FontStretch.ExtraCondensed>(
-                style.fontStretch,
-                "presentation attribute font-stretch=\"extra-condensed\" must parse to " +
-                    "FontStretch.ExtraCondensed; got ${style.fontStretch}",
+                value = style.fontStretch,
+                message =
+                    "presentation attribute font-stretch=\"extra-condensed\" must parse to " +
+                        "FontStretch.ExtraCondensed; got ${style.fontStretch}",
             )
         }
 
@@ -154,18 +155,19 @@ class FontStretchParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" style="font-stretch:condensed">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" style="font-stretch:condensed">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertIs<FontStretch.Condensed>(
-                style.fontStretch,
-                "style=\"font-stretch:condensed\" must parse to FontStretch.Condensed; " +
-                    "got ${style.fontStretch}",
+                value = style.fontStretch,
+                message =
+                    "style=\"font-stretch:condensed\" must parse to FontStretch.Condensed; " +
+                        "got ${style.fontStretch}",
             )
         }
 }

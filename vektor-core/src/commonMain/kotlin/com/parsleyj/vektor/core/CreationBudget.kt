@@ -32,7 +32,7 @@ public class CreationBudget(
         internal set
 
     init {
-        require(maxCreatedElements >= 0) { "maxCreatedElements must not be negative, was $maxCreatedElements" }
+        require(value = maxCreatedElements >= 0) { "maxCreatedElements must not be negative, was $maxCreatedElements" }
     }
 
     /**
@@ -44,15 +44,16 @@ public class CreationBudget(
         parts: Long,
         issues: IssueSink,
     ): Boolean {
-        if (!isExhausted && isExceededBy(elements, parts)) {
+        if (!isExhausted && isExceededBy(elements = elements, parts = parts)) {
             isExhausted = true
             hasLeftOut = true
             issues.report(
-                SvgIssue(
-                    Severity.Error,
-                    "references create more than $maxCreatedElements elements (maxCreatedElements); those that would add more are not drawn",
-                    source = null,
-                ),
+                issue =
+                    SvgIssue(
+                        severity = Severity.Error,
+                        message = "references create more than $maxCreatedElements elements (maxCreatedElements); those that would add more are not drawn",
+                        source = null,
+                    ),
             )
         }
         createdElements += elements

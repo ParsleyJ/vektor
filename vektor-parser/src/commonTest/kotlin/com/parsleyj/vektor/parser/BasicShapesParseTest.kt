@@ -35,17 +35,20 @@ class BasicShapesParseTest {
         runTest {
             val rect =
                 assertIs<SvgRect>(
-                    parseSingleChild("""<rect x="20" y="30" width="160" height="100" fill="#080"/>"""),
+                    value =
+                        parseSingleChild(
+                            svgBody = """<rect x="20" y="30" width="160" height="100" fill="#080"/>""",
+                        ),
                 )
-            assertEquals(20f, rect.x)
-            assertEquals(30f, rect.y)
-            assertEquals(160f, rect.width)
-            assertEquals(100f, rect.height)
-            assertNull(rect.rx)
-            assertNull(rect.ry)
+            assertEquals(expected = 20f, actual = rect.x)
+            assertEquals(expected = 30f, actual = rect.y)
+            assertEquals(expected = 160f, actual = rect.width)
+            assertEquals(expected = 100f, actual = rect.height)
+            assertNull(actual = rect.rx)
+            assertNull(actual = rect.ry)
             assertEquals<Paint?>(
-                Paint.Solid(Color.Resolved(0f, 136f / 255f, 0f, 1f)),
-                rect.style.fill,
+                expected = Paint.Solid(color = Color.Resolved(r = 0f, g = 136f / 255f, b = 0f, a = 1f)),
+                actual = rect.style.fill,
             )
         }
 
@@ -56,26 +59,26 @@ class BasicShapesParseTest {
         runTest {
             val rect =
                 assertIs<SvgRect>(
-                    parseSingleChild("""<rect width="10" height="10" rx="3"/>"""),
+                    value = parseSingleChild(svgBody = """<rect width="10" height="10" rx="3"/>"""),
                 )
-            assertEquals(0f, rect.x)
-            assertEquals(0f, rect.y)
-            assertEquals(3f, rect.rx)
-            assertNull(rect.ry)
+            assertEquals(expected = 0f, actual = rect.x)
+            assertEquals(expected = 0f, actual = rect.y)
+            assertEquals(expected = 3f, actual = rect.rx)
+            assertNull(actual = rect.ry)
         }
 
     // Pin set A: malformed float attr falls back to its default and warns once.
     @Test
     fun `malformed circle cx falls back to zero and records exactly one warning naming cx`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle cx="abc" r="1"/></svg>""")
-            val circle = assertIs<SvgCircle>(result.doc.root.children[0])
-            assertEquals(0f, circle.cx, "a malformed cx must fall back to the 0f default")
-            assertEquals(1f, circle.r, "the sibling valid attribute must still parse")
+            val result = VektorParser.parse(xml = """<svg><circle cx="abc" r="1"/></svg>""")
+            val circle = assertIs<SvgCircle>(value = result.doc.root.children[0])
+            assertEquals(expected = 0f, actual = circle.cx, message = "a malformed cx must fall back to the 0f default")
+            assertEquals(expected = 1f, actual = circle.r, message = "the sibling valid attribute must still parse")
             assertEquals(
-                1,
-                result.issues.count { it.severity == Severity.Warning && "cx" in it.message },
-                "exactly one cx warning expected; got ${result.issues}",
+                expected = 1,
+                actual = result.issues.count { it.severity == Severity.Warning && "cx" in it.message },
+                message = "exactly one cx warning expected; got ${result.issues}",
             )
         }
 
@@ -87,13 +90,13 @@ class BasicShapesParseTest {
     @Test
     fun `malformed rect x falls back to zero and records exactly one warning naming x`() =
         runTest {
-            val result = VektorParser.parse("""<svg><rect x="abc" width="10" height="10"/></svg>""")
-            val rect = assertIs<SvgRect>(result.doc.root.children[0])
-            assertEquals(0f, rect.x, "a malformed x must fall back to the 0f default")
+            val result = VektorParser.parse(xml = """<svg><rect x="abc" width="10" height="10"/></svg>""")
+            val rect = assertIs<SvgRect>(value = result.doc.root.children[0])
+            assertEquals(expected = 0f, actual = rect.x, message = "a malformed x must fall back to the 0f default")
             assertEquals(
-                1,
-                result.issues.count { it.severity == Severity.Warning && "x" in it.message },
-                "exactly one x warning expected; got ${result.issues}",
+                expected = 1,
+                actual = result.issues.count { it.severity == Severity.Warning && "x" in it.message },
+                message = "exactly one x warning expected; got ${result.issues}",
             )
         }
 
@@ -101,13 +104,14 @@ class BasicShapesParseTest {
     @Test
     fun `malformed float attr warning uses the canonical treating-as-unset phrasing`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle cx="abc" r="1"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><circle cx="abc" r="1"/></svg>""")
             assertTrue(
-                result.issues.any {
-                    it.severity == Severity.Warning &&
-                        it.message == """could not parse cx="abc"; treating as unset"""
-                },
-                "expected the canonical readAttr phrasing for cx; got ${result.issues}",
+                actual =
+                    result.issues.any {
+                        it.severity == Severity.Warning &&
+                            it.message == """could not parse cx="abc"; treating as unset"""
+                    },
+                message = "expected the canonical readAttr phrasing for cx; got ${result.issues}",
             )
         }
 
@@ -116,24 +120,28 @@ class BasicShapesParseTest {
     @Test
     fun `circle cx inherit falls back to zero without warning`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle cx="inherit" r="1"/></svg>""")
-            val circle = assertIs<SvgCircle>(result.doc.root.children[0])
-            assertEquals(0f, circle.cx, "inherit unsets the read, so the caller-side 0f default applies")
+            val result = VektorParser.parse(xml = """<svg><circle cx="inherit" r="1"/></svg>""")
+            val circle = assertIs<SvgCircle>(value = result.doc.root.children[0])
+            assertEquals(
+                expected = 0f,
+                actual = circle.cx,
+                message = "inherit unsets the read, so the caller-side 0f default applies",
+            )
             assertTrue(
-                result.issues.none { it.severity == Severity.Warning },
-                "inherit is legal and must not warn; got ${result.issues}",
+                actual = result.issues.none { it.severity == Severity.Warning },
+                message = "inherit is legal and must not warn; got ${result.issues}",
             )
         }
 
     @Test
     fun `rect with negative width parses as-is and records a warning`() =
         runTest {
-            val result = VektorParser.parse("""<svg><rect width="-5" height="10"/></svg>""")
-            val rect = assertIs<SvgRect>(result.doc.root.children[0])
-            assertEquals(-5f, rect.width)
+            val result = VektorParser.parse(xml = """<svg><rect width="-5" height="10"/></svg>""")
+            val rect = assertIs<SvgRect>(value = result.doc.root.children[0])
+            assertEquals(expected = -5f, actual = rect.width)
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning },
-                "expected a warning for negative width; issues: ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Warning },
+                message = "expected a warning for negative width; issues: ${result.issues}",
             )
         }
 
@@ -147,10 +155,17 @@ class BasicShapesParseTest {
     @Test
     fun `negative percentage size warns with the authored text not the resolved number`() =
         runTest {
-            val result = VektorParser.parse("""<svg width="100" height="100"><rect width="-50%" height="10"/></svg>""")
+            val result =
+                VektorParser.parse(
+                    xml = """<svg width="100" height="100"><rect width="-50%" height="10"/></svg>""",
+                )
             val warnings = result.issues.filter { it.severity == Severity.Warning }
-            assertEquals(1, warnings.size, "expected exactly one warning; got ${result.issues}")
-            assertEquals("""negative width="-50%"; element will not render""", warnings[0].message)
+            assertEquals(
+                expected = 1,
+                actual = warnings.size,
+                message = "expected exactly one warning; got ${result.issues}",
+            )
+            assertEquals(expected = """negative width="-50%"; element will not render""", actual = warnings[0].message)
         }
 
     @Test
@@ -158,12 +173,12 @@ class BasicShapesParseTest {
         runTest {
             val ellipse =
                 assertIs<SvgEllipse>(
-                    parseSingleChild("""<ellipse cx="50" cy="40" rx="20" ry="10"/>"""),
+                    value = parseSingleChild(svgBody = """<ellipse cx="50" cy="40" rx="20" ry="10"/>"""),
                 )
-            assertEquals(50f, ellipse.cx)
-            assertEquals(40f, ellipse.cy)
-            assertEquals(20f, ellipse.rx)
-            assertEquals(10f, ellipse.ry)
+            assertEquals(expected = 50f, actual = ellipse.cx)
+            assertEquals(expected = 40f, actual = ellipse.cy)
+            assertEquals(expected = 20f, actual = ellipse.rx)
+            assertEquals(expected = 10f, actual = ellipse.ry)
         }
 
     // ---- ellipse / line ---------------------------------------------------
@@ -173,12 +188,12 @@ class BasicShapesParseTest {
         runTest {
             val line =
                 assertIs<SvgLine>(
-                    parseSingleChild("""<line x1="1" y1="2" x2="3" y2="4"/>"""),
+                    value = parseSingleChild(svgBody = """<line x1="1" y1="2" x2="3" y2="4"/>"""),
                 )
-            assertEquals(1f, line.x1)
-            assertEquals(2f, line.y1)
-            assertEquals(3f, line.x2)
-            assertEquals(4f, line.y2)
+            assertEquals(expected = 1f, actual = line.x1)
+            assertEquals(expected = 2f, actual = line.y1)
+            assertEquals(expected = 3f, actual = line.x2)
+            assertEquals(expected = 4f, actual = line.y2)
         }
 
     @Test
@@ -186,11 +201,11 @@ class BasicShapesParseTest {
         runTest {
             val polygon =
                 assertIs<SvgPolygon>(
-                    parseSingleChild("""<polygon points="0,0 10 0, 5,8"/>"""),
+                    value = parseSingleChild(svgBody = """<polygon points="0,0 10 0, 5,8"/>"""),
                 )
             assertEquals(
-                persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f)),
-                polygon.points,
+                expected = persistentListOf(Point(x = 0f, y = 0f), Point(x = 10f, y = 0f), Point(x = 5f, y = 8f)),
+                actual = polygon.points,
             )
         }
 
@@ -201,18 +216,28 @@ class BasicShapesParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>
+                    xml = """<svg>
                         <polygon points="0 0 60 0 60 60 40-0 0 60"/>
                         <polyline points=".5.5 1e-2-3"/>
                     </svg>""",
                 )
             val children = result.doc.root.children
             assertEquals(
-                listOf(Point(0f, 0f), Point(60f, 0f), Point(60f, 60f), Point(40f, -0f), Point(0f, 60f)),
-                assertIs<SvgPolygon>(children[0]).points,
+                expected =
+                    listOf(
+                        Point(x = 0f, y = 0f),
+                        Point(x = 60f, y = 0f),
+                        Point(x = 60f, y = 60f),
+                        Point(x = 40f, y = -0f),
+                        Point(x = 0f, y = 60f),
+                    ),
+                actual = assertIs<SvgPolygon>(value = children[0]).points,
             )
-            assertEquals(listOf(Point(0.5f, 0.5f), Point(0.01f, -3f)), assertIs<SvgPolyline>(children[1]).points)
-            assertTrue(result.issues.isEmpty(), result.issues.toString())
+            assertEquals(
+                expected = listOf(Point(x = 0.5f, y = 0.5f), Point(x = 0.01f, y = -3f)),
+                actual = assertIs<SvgPolyline>(value = children[1]).points,
+            )
+            assertTrue(actual = result.issues.isEmpty(), message = result.issues.toString())
         }
 
     /** @covers SVG11.9.6.01 */
@@ -220,22 +245,26 @@ class BasicShapesParseTest {
     fun `broken or odd packed points keep complete pairs and warn once`() =
         runTest {
             for (tail in listOf("3", "3-", "3 4px", "3 4e+", "3 1.2x5 6")) {
-                val result = VektorParser.parse("""<svg><polyline points="1-2 $tail"/></svg>""")
-                val polyline = assertIs<SvgPolyline>(result.doc.root.children[0])
-                assertEquals(listOf(Point(1f, -2f)), polyline.points, tail)
+                val result = VektorParser.parse(xml = """<svg><polyline points="1-2 $tail"/></svg>""")
+                val polyline = assertIs<SvgPolyline>(value = result.doc.root.children[0])
+                assertEquals(
+                    expected = listOf(element = Point(x = 1f, y = -2f)),
+                    actual = polyline.points,
+                    message = tail,
+                )
                 val issue = result.issues.single()
-                assertEquals(Severity.Warning, issue.severity)
-                assertEquals("malformed points list; rendering the first 1 point(s)", issue.message)
+                assertEquals(expected = Severity.Warning, actual = issue.severity)
+                assertEquals(expected = "malformed points list; rendering the first 1 point(s)", actual = issue.message)
             }
         }
 
     @Test
     fun `extra commas between points are skipped`() =
         runTest {
-            val result = VektorParser.parse("""<svg><polyline points=",1-2,,3 , 4,"/></svg>""")
-            val polyline = assertIs<SvgPolyline>(result.doc.root.children[0])
-            assertEquals(listOf(Point(1f, -2f), Point(3f, 4f)), polyline.points)
-            assertTrue(result.issues.isEmpty(), result.issues.toString())
+            val result = VektorParser.parse(xml = """<svg><polyline points=",1-2,,3 , 4,"/></svg>""")
+            val polyline = assertIs<SvgPolyline>(value = result.doc.root.children[0])
+            assertEquals(expected = listOf(Point(x = 1f, y = -2f), Point(x = 3f, y = 4f)), actual = polyline.points)
+            assertTrue(actual = result.issues.isEmpty(), message = result.issues.toString())
         }
 
     @Test
@@ -243,45 +272,57 @@ class BasicShapesParseTest {
         runTest {
             val polyline =
                 assertIs<SvgPolyline>(
-                    parseSingleChild("""<polyline points="1,1 2,2"/>"""),
+                    value = parseSingleChild(svgBody = """<polyline points="1,1 2,2"/>"""),
                 )
-            assertEquals(persistentListOf(Point(1f, 1f), Point(2f, 2f)), polyline.points)
+            assertEquals(
+                expected = persistentListOf(Point(x = 1f, y = 1f), Point(x = 2f, y = 2f)),
+                actual = polyline.points,
+            )
         }
 
     /** @covers SVG11.9.7.01 */
     @Test
     fun `odd trailing coordinate is dropped with a warning`() =
         runTest {
-            val result = VektorParser.parse("""<svg><polygon points="0,0 10,0 5"/></svg>""")
-            val polygon = assertIs<SvgPolygon>(result.doc.root.children[0])
-            assertEquals(persistentListOf(Point(0f, 0f), Point(10f, 0f)), polygon.points)
-            assertTrue(result.issues.any { it.severity == Severity.Warning })
+            val result = VektorParser.parse(xml = """<svg><polygon points="0,0 10,0 5"/></svg>""")
+            val polygon = assertIs<SvgPolygon>(value = result.doc.root.children[0])
+            assertEquals(
+                expected = persistentListOf(Point(x = 0f, y = 0f), Point(x = 10f, y = 0f)),
+                actual = polygon.points,
+            )
+            assertTrue(actual = result.issues.any { it.severity == Severity.Warning })
         }
 
     /** @covers SVG11.9.6.01 */
     @Test
     fun `polyline with an odd coordinate count drops the trailing coordinate`() =
         runTest {
-            val result = VektorParser.parse("""<svg><polyline points="0,0 10,0 5"/></svg>""")
-            val polyline = assertIs<SvgPolyline>(result.doc.root.children[0])
-            assertEquals(persistentListOf(Point(0f, 0f), Point(10f, 0f)), polyline.points)
-            assertTrue(result.issues.any { it.severity == Severity.Warning })
+            val result = VektorParser.parse(xml = """<svg><polyline points="0,0 10,0 5"/></svg>""")
+            val polyline = assertIs<SvgPolyline>(value = result.doc.root.children[0])
+            assertEquals(
+                expected = persistentListOf(Point(x = 0f, y = 0f), Point(x = 10f, y = 0f)),
+                actual = polyline.points,
+            )
+            assertTrue(actual = result.issues.any { it.severity == Severity.Warning })
         }
 
     @Test
     fun `non-numeric token stops the points list at the last valid pair`() =
         runTest {
-            val result = VektorParser.parse("""<svg><polyline points="0,0 10,0 oops,3 7,7"/></svg>""")
-            val polyline = assertIs<SvgPolyline>(result.doc.root.children[0])
-            assertEquals(persistentListOf(Point(0f, 0f), Point(10f, 0f)), polyline.points)
-            assertTrue(result.issues.any { it.severity == Severity.Warning })
+            val result = VektorParser.parse(xml = """<svg><polyline points="0,0 10,0 oops,3 7,7"/></svg>""")
+            val polyline = assertIs<SvgPolyline>(value = result.doc.root.children[0])
+            assertEquals(
+                expected = persistentListOf(Point(x = 0f, y = 0f), Point(x = 10f, y = 0f)),
+                actual = polyline.points,
+            )
+            assertTrue(actual = result.issues.any { it.severity == Severity.Warning })
         }
 
     @Test
     fun `missing points attribute parses as an empty list`() =
         runTest {
-            val polygon = assertIs<SvgPolygon>(parseSingleChild("""<polygon/>"""))
-            assertEquals(0, polygon.points.size)
+            val polygon = assertIs<SvgPolygon>(value = parseSingleChild(svgBody = """<polygon/>"""))
+            assertEquals(expected = 0, actual = polygon.points.size)
         }
 
     @Test
@@ -289,9 +330,9 @@ class BasicShapesParseTest {
         runTest {
             val rect =
                 assertIs<SvgRect>(
-                    parseSingleChild("""<rect width="1" height="1" fill="none"/>"""),
+                    value = parseSingleChild(svgBody = """<rect width="1" height="1" fill="none"/>"""),
                 )
-            assertEquals<Paint?>(Paint.None, rect.style.fill)
+            assertEquals<Paint?>(expected = Paint.None, actual = rect.style.fill)
         }
 
     // ---- paint forms ---------------------------------------------------------
@@ -301,9 +342,9 @@ class BasicShapesParseTest {
         runTest {
             val circle =
                 assertIs<SvgCircle>(
-                    parseSingleChild("""<circle r="1" fill="currentColor"/>"""),
+                    value = parseSingleChild(svgBody = """<circle r="1" fill="currentColor"/>"""),
                 )
-            assertEquals<Paint?>(Paint.CurrentColor, circle.style.fill)
+            assertEquals<Paint?>(expected = Paint.CurrentColor, actual = circle.style.fill)
         }
 
     @Test
@@ -312,20 +353,20 @@ class BasicShapesParseTest {
             // SEMANTIC MIGRATION: url(#id) now parses to Paint.Ref
             // (the 06-era behavior was warn + unset). The ref stays unresolved
             // until gradients land; rendering skips it per spec.
-            val result = VektorParser.parse("""<svg><rect width="1" height="1" fill="url(#g)"/></svg>""")
-            val rect = assertIs<SvgRect>(result.doc.root.children[0])
-            assertEquals(Paint.Ref("g"), rect.style.fill)
+            val result = VektorParser.parse(xml = """<svg><rect width="1" height="1" fill="url(#g)"/></svg>""")
+            val rect = assertIs<SvgRect>(value = result.doc.root.children[0])
+            assertEquals(expected = Paint.Ref(id = "g"), actual = rect.style.fill)
             assertTrue(
-                result.issues.none { it.severity == Severity.Warning },
-                "a plain url(#id) paint must not warn; got ${result.issues}",
+                actual = result.issues.none { it.severity == Severity.Warning },
+                message = "a plain url(#id) paint must not warn; got ${result.issues}",
             )
         }
 
     @Test
     fun `parses title text content`() =
         runTest {
-            val title = assertIs<SvgTitle>(parseSingleChild("""<title>Simple case</title>"""))
-            assertEquals("Simple case", title.text)
+            val title = assertIs<SvgTitle>(value = parseSingleChild(svgBody = """<title>Simple case</title>"""))
+            assertEquals(expected = "Simple case", actual = title.text)
         }
 
     // ---- a11y elements ----------------------------------------------------------
@@ -335,13 +376,14 @@ class BasicShapesParseTest {
         runTest {
             val desc =
                 assertIs<SvgDesc>(
-                    parseSingleChild(
-                        """<desc>
+                    value =
+                        parseSingleChild(
+                            svgBody = """<desc>
                     multi-line description
                 </desc>""",
-                    ),
+                        ),
                 )
-            assertEquals("multi-line description", desc.text)
+            assertEquals(expected = "multi-line description", actual = desc.text)
         }
 
     @Test
@@ -349,18 +391,18 @@ class BasicShapesParseTest {
         runTest {
             val metadata =
                 assertIs<SvgMetadata>(
-                    parseSingleChild("""<metadata><rdf:RDF about="x"><y/></rdf:RDF></metadata>"""),
+                    value = parseSingleChild(svgBody = """<metadata><rdf:RDF about="x"><y/></rdf:RDF></metadata>"""),
                 )
-            assertEquals("""<rdf:RDF about="x"><y/></rdf:RDF>""", metadata.rawXml)
+            assertEquals(expected = """<rdf:RDF about="x"><y/></rdf:RDF>""", actual = metadata.rawXml)
         }
 
     @Test
     fun `empty a11y elements parse with empty content`() =
         runTest {
-            val title = assertIs<SvgTitle>(parseSingleChild("""<title/>"""))
-            assertEquals("", title.text)
-            val metadata = assertIs<SvgMetadata>(parseSingleChild("""<metadata></metadata>"""))
-            assertEquals("", metadata.rawXml)
+            val title = assertIs<SvgTitle>(value = parseSingleChild(svgBody = """<title/>"""))
+            assertEquals(expected = "", actual = title.text)
+            val metadata = assertIs<SvgMetadata>(value = parseSingleChild(svgBody = """<metadata></metadata>"""))
+            assertEquals(expected = "", actual = metadata.rawXml)
         }
 
     @Test
@@ -368,9 +410,9 @@ class BasicShapesParseTest {
         runTest {
             // Shapes are not containers in the model; their <title> children
             // stay out of the tree until/unless that changes.
-            val result = VektorParser.parse("""<svg><circle r="5"><title>inner</title></circle></svg>""")
-            assertEquals(1, result.doc.root.children.size)
-            assertIs<SvgCircle>(result.doc.root.children[0])
+            val result = VektorParser.parse(xml = """<svg><circle r="5"><title>inner</title></circle></svg>""")
+            assertEquals(expected = 1, actual = result.doc.root.children.size)
+            assertIs<SvgCircle>(value = result.doc.root.children[0])
         }
 
     @Test
@@ -378,7 +420,7 @@ class BasicShapesParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>
+                    xml = """<svg>
                 <rect width="1" height="1"/>
                 <ellipse cx="0" cy="0" rx="1" ry="1"/>
                 <line x1="0" y1="0" x2="1" y2="1"/>
@@ -391,17 +433,17 @@ class BasicShapesParseTest {
                 result.doc.root.children
                     .map { it::class.simpleName }
             assertEquals(
-                listOf("SvgRect", "SvgEllipse", "SvgLine", "SvgPolygon", "SvgPolyline", "SvgCircle"),
-                kinds,
+                expected = listOf("SvgRect", "SvgEllipse", "SvgLine", "SvgPolygon", "SvgPolyline", "SvgCircle"),
+                actual = kinds,
             )
         }
 
     private suspend fun parseSingleChild(svgBody: String): SvgNode {
-        val result = VektorParser.parse("<svg>$svgBody</svg>")
+        val result = VektorParser.parse(xml = "<svg>$svgBody</svg>")
         assertEquals(
-            1,
-            result.doc.root.children.size,
-            "expected one parsed child; issues: ${result.issues}",
+            expected = 1,
+            actual = result.doc.root.children.size,
+            message = "expected one parsed child; issues: ${result.issues}",
         )
         return result.doc.root.children[0]
     }

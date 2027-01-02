@@ -37,22 +37,23 @@ class StrokeBoundsTest {
     /** 90° chevron path: (0,10) → apex(10,0) → (20,10). */
     private val chevronPath: PathData =
         PathData(
-            persistentListOf(
-                PathCommand.MoveTo(0f, 10f),
-                PathCommand.LineTo(10f, 0f),
-                PathCommand.LineTo(20f, 10f),
-            ),
+            commands =
+                persistentListOf(
+                    PathCommand.MoveTo(x = 0f, y = 10f),
+                    PathCommand.LineTo(x = 10f, y = 0f),
+                    PathCommand.LineTo(x = 20f, y = 10f),
+                ),
         )
 
     /**
      * The tight geometry bounding box for the chevron (before stroke outset).
      * x ∈ [0, 20], y ∈ [0, 10]  ⟹  Rect(0, 0, 20, 10).
      */
-    private val chevronGeomBounds = Rect(0f, 0f, 20f, 10f)
+    private val chevronGeomBounds = Rect(x = 0f, y = 0f, width = 20f, height = 10f)
 
     private val strokeWidth = 2f
     private val hw = strokeWidth / 2f // = 1f
-    private val miterRatio = sqrt(2f) // = 1/sin(45°) ≈ 1.41421
+    private val miterRatio = sqrt(x = 2f) // = 1/sin(45°) ≈ 1.41421
 
     // ---- miterLimit 4 — miter is kept, tip at √2·hw above apex ------------------
 
@@ -76,8 +77,8 @@ class StrokeBoundsTest {
 
         // Top edge must reach the miter tip, not just the naive hw outset
         assertCloseTo(
-            -miterRatio, // ≈ −1.41421
-            bounds.y,
+            expected = -miterRatio, // ≈ −1.41421
+            actual = bounds.y,
             epsilon = 1e-4f,
             message = "top edge must be at miter tip y = −√2 (hw·miterRatio)",
         )
@@ -100,20 +101,20 @@ class StrokeBoundsTest {
             )
 
         assertCloseTo(
-            chevronGeomBounds.bottom + hw, // = 11.0
-            bounds.bottom,
+            expected = chevronGeomBounds.bottom + hw, // = 11.0
+            actual = bounds.bottom,
             epsilon = 1e-4f,
             message = "bottom edge at hw envelope",
         )
         assertCloseTo(
-            chevronGeomBounds.x - hw, // = −1.0
-            bounds.x,
+            expected = chevronGeomBounds.x - hw, // = −1.0
+            actual = bounds.x,
             epsilon = 1e-4f,
             message = "left edge at hw envelope",
         )
         assertCloseTo(
-            chevronGeomBounds.right + hw, // = 21.0
-            bounds.right,
+            expected = chevronGeomBounds.right + hw, // = 21.0
+            actual = bounds.right,
             epsilon = 1e-4f,
             message = "right edge at hw envelope",
         )
@@ -138,8 +139,8 @@ class StrokeBoundsTest {
             )
 
         assertCloseTo(
-            -hw, // = −1.0
-            bounds.y,
+            expected = -hw, // = −1.0
+            actual = bounds.y,
             epsilon = 1e-4f,
             message = "miter exceeds limit → bevel fallback → top y = −hw = −1",
         )
@@ -163,8 +164,8 @@ class StrokeBoundsTest {
             )
 
         assertCloseTo(
-            -hw,
-            bounds.y,
+            expected = -hw,
+            actual = bounds.y,
             epsilon = 1e-4f,
             message = "round join → top y = −hw = −1",
         )
@@ -187,8 +188,8 @@ class StrokeBoundsTest {
             )
 
         assertCloseTo(
-            -hw,
-            bounds.y,
+            expected = -hw,
+            actual = bounds.y,
             epsilon = 1e-4f,
             message = "bevel join → top y = −hw = −1",
         )

@@ -1,13 +1,12 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.filter
 import com.parsleyj.vektor.build.rect
@@ -18,6 +17,7 @@ import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.runBlocking
@@ -32,74 +32,136 @@ class FilterColorSpaceRenderTest {
         val filter = filterWith()
         val cases =
             listOf(
-                ColorSpaceCase("default", filter, LINEAR_HALF),
-                ColorSpaceCase("filter attribute", filterWith("""color-interpolation-filters="sRGB""""), SRGB_HALF),
-                ColorSpaceCase("filter style", filterWith("""style="color-interpolation-filters:sRGB""""), SRGB_HALF),
-                ColorSpaceCase("primitive attribute", filterWith(primitive = """color-interpolation-filters="sRGB""""), SRGB_HALF),
-                ColorSpaceCase("primitive style", filterWith(primitive = """style="color-interpolation-filters:sRgB""""), SRGB_HALF),
-                ColorSpaceCase("late filter element rule", "$filter<style>filter{color-interpolation-filters:sRGB}</style>", SRGB_HALF),
+                ColorSpaceCase(name = "default", definitions = filter, expected = LINEAR_HALF),
                 ColorSpaceCase(
-                    "primitive class rule",
-                    """<style>.transfer{color-interpolation-filters:sRGB}</style>${filterWith(primitive = """class="transfer"""")}""",
-                    SRGB_HALF,
+                    name = "filter attribute",
+                    definitions = filterWith(filter = """color-interpolation-filters="sRGB""""),
+                    expected = SRGB_HALF,
                 ),
                 ColorSpaceCase(
-                    "important rule over inline style",
-                    """<style>feComponentTransfer{color-interpolation-filters:sRGB!important}</style>""" +
-                        filterWith(primitive = """style="color-interpolation-filters:linearRGB""""),
-                    SRGB_HALF,
-                ),
-                ColorSpaceCase("group parent", """<g color-interpolation-filters="sRGB">$filter</g>""", SRGB_HALF),
-                ColorSpaceCase("defs parent", """<defs style="color-interpolation-filters:sRGB">$filter</defs>""", SRGB_HALF),
-                ColorSpaceCase("root parent", filter, SRGB_HALF, root = """color-interpolation-filters="sRGB""""),
-                ColorSpaceCase("shape parent", filter, LINEAR_HALF, subject = """<g color-interpolation-filters="sRGB">$SUBJECT</g>"""),
-                ColorSpaceCase(
-                    "inherit",
-                    """<g color-interpolation-filters="sRGB">""" +
-                        filterWith("""color-interpolation-filters="inherit"""", """style="color-interpolation-filters:inherit"""") + "</g>",
-                    SRGB_HALF,
+                    name = "filter style",
+                    definitions = filterWith(filter = """style="color-interpolation-filters:sRGB""""),
+                    expected = SRGB_HALF,
                 ),
                 ColorSpaceCase(
-                    "auto overrides inherited sRGB",
-                    """<g color-interpolation-filters="sRGB">${filterWith("""color-interpolation-filters="auto"""")}</g>""",
-                    LINEAR_HALF,
+                    name = "primitive attribute",
+                    definitions = filterWith(primitive = """color-interpolation-filters="sRGB""""),
+                    expected = SRGB_HALF,
                 ),
                 ColorSpaceCase(
-                    "invalid declaration falls back to presentation attribute",
-                    filterWith("""color-interpolation-filters="sRGB" style="color-interpolation-filters:wrong""""),
-                    SRGB_HALF,
+                    name = "primitive style",
+                    definitions = filterWith(primitive = """style="color-interpolation-filters:sRgB""""),
+                    expected = SRGB_HALF,
                 ),
                 ColorSpaceCase(
-                    "inline declarations preserve the last valid value",
-                    filterWith(primitive = """style="color-interpolation-filters:sRGB;color-interpolation-filters:wrong""""),
-                    SRGB_HALF,
+                    name = "late filter element rule",
+                    definitions = "$filter<style>filter{color-interpolation-filters:sRGB}</style>",
+                    expected = SRGB_HALF,
+                ),
+                ColorSpaceCase(
+                    name = "primitive class rule",
+                    definitions = """<style>.transfer{color-interpolation-filters:sRGB}</style>${filterWith(
+                        primitive = """class="transfer"""",
+                    )}""",
+                    expected = SRGB_HALF,
+                ),
+                ColorSpaceCase(
+                    name = "important rule over inline style",
+                    definitions =
+                        """<style>feComponentTransfer{color-interpolation-filters:sRGB!important}</style>""" +
+                            filterWith(primitive = """style="color-interpolation-filters:linearRGB""""),
+                    expected = SRGB_HALF,
+                ),
+                ColorSpaceCase(
+                    name = "group parent",
+                    definitions = """<g color-interpolation-filters="sRGB">$filter</g>""",
+                    expected = SRGB_HALF,
+                ),
+                ColorSpaceCase(
+                    name = "defs parent",
+                    definitions = """<defs style="color-interpolation-filters:sRGB">$filter</defs>""",
+                    expected = SRGB_HALF,
+                ),
+                ColorSpaceCase(
+                    name = "root parent",
+                    definitions = filter,
+                    expected = SRGB_HALF,
+                    root = """color-interpolation-filters="sRGB"""",
+                ),
+                ColorSpaceCase(
+                    name = "shape parent",
+                    definitions = filter,
+                    expected = LINEAR_HALF,
+                    subject = """<g color-interpolation-filters="sRGB">$SUBJECT</g>""",
+                ),
+                ColorSpaceCase(
+                    name = "inherit",
+                    definitions =
+                        """<g color-interpolation-filters="sRGB">""" +
+                            filterWith(
+                                filter = """color-interpolation-filters="inherit"""",
+                                primitive = """style="color-interpolation-filters:inherit"""",
+                            ) +
+                            "</g>",
+                    expected = SRGB_HALF,
+                ),
+                ColorSpaceCase(
+                    name = "auto overrides inherited sRGB",
+                    definitions = """<g color-interpolation-filters="sRGB">${filterWith(
+                        filter = """color-interpolation-filters="auto"""",
+                    )}</g>""",
+                    expected = LINEAR_HALF,
+                ),
+                ColorSpaceCase(
+                    name = "invalid declaration falls back to presentation attribute",
+                    definitions =
+                        filterWith(
+                            filter = """color-interpolation-filters="sRGB" style="color-interpolation-filters:wrong"""",
+                        ),
+                    expected = SRGB_HALF,
+                ),
+                ColorSpaceCase(
+                    name = "inline declarations preserve the last valid value",
+                    definitions =
+                        filterWith(
+                            primitive = """style="color-interpolation-filters:sRGB;color-interpolation-filters:wrong"""",
+                        ),
+                    expected = SRGB_HALF,
                 ),
             )
         val mismatches =
             cases.mapNotNull { case ->
-                val actual = colourAtCentre(case.definitions, case.subject, case.root)
+                val actual = colourAtCentre(definitions = case.definitions, subject = case.subject, root = case.root)
                 if (case.expected == actual) {
                     null
                 } else {
-                    "${case.name}: expected ${case.expected.toUInt().toString(16)}, got ${actual.toUInt().toString(16)}"
+                    "${case.name}: expected ${case.expected.toUInt().toString(
+                        radix = 16,
+                    )}, got ${actual.toUInt().toString(radix = 16)}"
                 }
             }
-        assertEquals(emptyList(), mismatches)
+        assertEquals(expected = emptyList(), actual = mismatches)
     }
 
     @Test
     fun `invalid filter space is reported and inherits`() {
         val filter = filterWith(primitive = """color-interpolation-filters="wrong"""")
-        val result = draw("""<g color-interpolation-filters="sRGB">$filter</g>""")
-        assertTrue(result.issues.any { it.message.contains("color-interpolation-filters") && it.message.contains("wrong") })
-        assertEquals(SRGB_HALF, result.bitmap.toRasterPixelMap()[32, 32].toArgb())
+        val result = draw(definitions = """<g color-interpolation-filters="sRGB">$filter</g>""")
+        assertTrue(
+            actual =
+                result.issues.any {
+                    it.message.contains(other = "color-interpolation-filters") &&
+                        it.message.contains(other = "wrong")
+                },
+        )
+        assertEquals(expected = SRGB_HALF, actual = result.bitmap.toRasterPixelMap()[32, 32].toArgb())
     }
 
     @Test
     fun `CSS filter functions are sRGB under an SVG linearRGB declaration`() {
         val subject =
             """<rect width="64" height="64" fill="white" style="color-interpolation-filters:linearRGB;filter:brightness(.5)"/>"""
-        assertEquals(SRGB_HALF, colourAtCentre(definitions = "", subject = subject))
+        assertEquals(expected = SRGB_HALF, actual = colourAtCentre(definitions = "", subject = subject))
     }
 
     @Test
@@ -107,7 +169,7 @@ class FilterColorSpaceRenderTest {
         val half = TransferFunction.Linear(slope = 0.5f, intercept = 0f)
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "mixed",
                         colorInterpolationLinear = true,
@@ -127,11 +189,15 @@ class FilterColorSpaceRenderTest {
                         y = 0f,
                         width = 64f,
                         height = 64f,
-                        style = Style(fill = Paint.Solid(TestColors.WHITE), filter = FilterValue.Ref("mixed")),
+                        style =
+                            Style(
+                                fill = Paint.Solid(color = TestColors.WHITE),
+                                filter = FilterValue.Ref(id = "mixed"),
+                            ),
                     )
                 }
             }
-        assertEquals(SRGB_HALF, RenderTestSupport.rasterizeToPixels(doc)[32, 32].toArgb())
+        assertEquals(expected = SRGB_HALF, actual = RenderTestSupport.rasterizeToPixels(doc = doc)[32, 32].toArgb())
     }
 
     @Test
@@ -143,11 +209,19 @@ class FilterColorSpaceRenderTest {
                      color-interpolation-filters="sRGB" result="white"/>
             <feBlend in="white" in2="black" color-interpolation-filters="sRGB"/>
             """.trimIndent()
-        val linear = mixedPixels(primitives + """<feGaussianBlur stdDeviation="2" color-interpolation-filters="linearRGB"/>""")
-        val srgb = mixedPixels(primitives + """<feGaussianBlur stdDeviation="2" color-interpolation-filters="sRGB"/>""")
-        assertEquals(SRGB_HALF, linear[16, 32].toArgb())
-        assertGrey(83, linear[32, 32], tolerance = 8)
-        assertTrue(linear[32, 32].red > srgb[32, 32].red + 0.08f)
+        val linear =
+            mixedPixels(
+                primitives =
+                    primitives + """<feGaussianBlur stdDeviation="2" color-interpolation-filters="linearRGB"/>""",
+            )
+        val srgb =
+            mixedPixels(
+                primitives =
+                    primitives + """<feGaussianBlur stdDeviation="2" color-interpolation-filters="sRGB"/>""",
+            )
+        assertEquals(expected = SRGB_HALF, actual = linear[16, 32].toArgb())
+        assertGrey(expected = 83, actual = linear[32, 32], tolerance = 8)
+        assertTrue(actual = linear[32, 32].red > srgb[32, 32].red + 0.08f)
     }
 
     /** @covers SVG11.15.7.02.02 */
@@ -155,88 +229,103 @@ class FilterColorSpaceRenderTest {
     fun `linear merge combines outputs produced in both spaces`() {
         val pixels =
             mixedPixels(
-                """
-                <feComponentTransfer in="SourceGraphic" color-interpolation-filters="sRGB" result="srgb">$HALF</feComponentTransfer>
-                <feComponentTransfer in="SourceGraphic" color-interpolation-filters="linearRGB" result="linear">
-                    $HALF<feFuncA type="linear" slope=".5"/>
-                </feComponentTransfer>
-                <feMerge color-interpolation-filters="linearRGB"><feMergeNode in="srgb"/><feMergeNode in="linear"/></feMerge>
-                """.trimIndent(),
+                primitives =
+                    """
+                    <feComponentTransfer in="SourceGraphic" color-interpolation-filters="sRGB" result="srgb">$HALF</feComponentTransfer>
+                    <feComponentTransfer in="SourceGraphic" color-interpolation-filters="linearRGB" result="linear">
+                        $HALF<feFuncA type="linear" slope=".5"/>
+                    </feComponentTransfer>
+                    <feMerge color-interpolation-filters="linearRGB"><feMergeNode in="srgb"/><feMergeNode in="linear"/></feMerge>
+                    """.trimIndent(),
                 filter = """color-interpolation-filters="sRGB"""",
             )
-        assertGrey(160, pixels[32, 32])
+        assertGrey(expected = 160, actual = pixels[32, 32])
     }
 
     @Test
     fun `image content reaches the next primitive in sRGB`() {
         val pixels =
             mixedPixels(
-                """<feImage href="data:image/png;base64,$WHITE_PIXEL_PNG" color-interpolation-filters="linearRGB"/>""" +
-                    """<feComponentTransfer color-interpolation-filters="sRGB">$HALF</feComponentTransfer>""",
+                primitives =
+                    """<feImage href="data:image/png;base64,$WHITE_PIXEL_PNG" color-interpolation-filters="linearRGB"/>""" +
+                        """<feComponentTransfer color-interpolation-filters="sRGB">$HALF</feComponentTransfer>""",
             )
-        assertGrey(127, pixels[32, 32])
+        assertGrey(expected = 127, actual = pixels[32, 32])
     }
 
     @Test
     fun `sRGB generators feed linear consumers`() {
         val turbulence =
             mixedPixels(
-                """
-                <feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="5" color-interpolation-filters="sRGB"/>
-                <feColorMatrix type="saturate" values="0" color-interpolation-filters="linearRGB"/>
-                """.trimIndent(),
+                primitives =
+                    """
+                    <feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="5" color-interpolation-filters="sRGB"/>
+                    <feColorMatrix type="saturate" values="0" color-interpolation-filters="linearRGB"/>
+                    """.trimIndent(),
             )
         val lighting =
             mixedPixels(
-                """
-                <feDiffuseLighting in="SourceAlpha" lighting-color="#808080" diffuseConstant=".5" color-interpolation-filters="sRGB">
-                    <feDistantLight elevation="90"/>
-                </feDiffuseLighting>
-                <feComponentTransfer color-interpolation-filters="linearRGB">$HALF</feComponentTransfer>
-                """.trimIndent(),
+                primitives =
+                    """
+                    <feDiffuseLighting in="SourceAlpha" lighting-color="#808080" diffuseConstant=".5" color-interpolation-filters="sRGB">
+                        <feDistantLight elevation="90"/>
+                    </feDiffuseLighting>
+                    <feComponentTransfer color-interpolation-filters="linearRGB">$HALF</feComponentTransfer>
+                    """.trimIndent(),
             )
-        assertGrey(118, turbulence[32, 32])
-        assertEquals(127, turbulence[32, 32].toArgb() ushr 24)
-        assertGrey(42, lighting[32, 32], tolerance = 4)
+        assertGrey(expected = 118, actual = turbulence[32, 32])
+        assertEquals(expected = 127, actual = turbulence[32, 32].toArgb() ushr 24)
+        assertGrey(expected = 42, actual = lighting[32, 32], tolerance = 4)
     }
 
     @Test
     fun `sRGB shadow feeds a linear transfer`() {
         val pixels =
             mixedPixels(
-                """
-                <feDropShadow dx="12" dy="12" stdDeviation="1" flood-color="#808080" color-interpolation-filters="sRGB"/>
-                <feComponentTransfer color-interpolation-filters="linearRGB">$HALF</feComponentTransfer>
-                """.trimIndent(),
+                primitives =
+                    """
+                    <feDropShadow dx="12" dy="12" stdDeviation="1" flood-color="#808080" color-interpolation-filters="sRGB"/>
+                    <feComponentTransfer color-interpolation-filters="linearRGB">$HALF</feComponentTransfer>
+                    """.trimIndent(),
             )
-        assertGrey(187, pixels[32, 32])
-        assertGrey(92, pixels[47, 47])
+        assertGrey(expected = 187, actual = pixels[32, 32])
+        assertGrey(expected = 92, actual = pixels[47, 47])
     }
 
     @Test
     fun `shadows and lights keep their colour in linearRGB`() {
         val light = """<feDistantLight elevation="90"/>"""
-        val shadow = mixedPixels("""<feDropShadow dx="24" dy="0" stdDeviation="0" flood-color="#808080"/>""")
-        val diffuse = mixedPixels("""<feDiffuseLighting diffuseConstant="1" lighting-color="#808080">$light</feDiffuseLighting>""")
-        val specular = mixedPixels("""<feSpecularLighting lighting-color="#808080">$light</feSpecularLighting>""")
+        val shadow =
+            mixedPixels(primitives = """<feDropShadow dx="24" dy="0" stdDeviation="0" flood-color="#808080"/>""")
+        val diffuse =
+            mixedPixels(
+                primitives = """<feDiffuseLighting diffuseConstant="1" lighting-color="#808080">$light</feDiffuseLighting>""",
+            )
+        val specular =
+            mixedPixels(primitives = """<feSpecularLighting lighting-color="#808080">$light</feSpecularLighting>""")
 
-        assertGrey(128, shadow[52, 28])
-        assertGrey(128, diffuse[28, 28])
+        assertGrey(expected = 128, actual = shadow[52, 28])
+        assertGrey(expected = 128, actual = diffuse[28, 28])
         // The alpha is the strongest channel, a value of the working space: 0.216 for the grey #808080.
-        assertEquals(55, specular[28, 28].toArgb() ushr 24)
+        assertEquals(expected = 55, actual = specular[28, 28].toArgb() ushr 24)
     }
 
     @Test
     fun `disabled primitives in both spaces draw the source unfiltered`() {
-        val subject = INSET_SUBJECT.replace("white", "#253546")
+        val subject = INSET_SUBJECT.replace(oldValue = "white", newValue = "#253546")
         val pixels =
             mixedPixels(
-                """<feGaussianBlur stdDeviation="0" color-interpolation-filters="linearRGB"/>""" +
-                    """<feMorphology radius="0" color-interpolation-filters="sRGB"/>""",
+                primitives =
+                    """<feGaussianBlur stdDeviation="0" color-interpolation-filters="linearRGB"/>""" +
+                        """<feMorphology radius="0" color-interpolation-filters="sRGB"/>""",
                 subject = subject,
             )
-        val unfiltered = draw(definitions = "", subject = subject.replace("""filter="url(#f)"""", "")).bitmap.toRasterPixelMap()
-        assertTrue(pixels.buffer.contentEquals(unfiltered.buffer))
+        val unfiltered =
+            draw(
+                definitions = "",
+                subject = subject.replace(oldValue = """filter="url(#f)"""", newValue = ""),
+            ).bitmap.toRasterPixelMap()
+        assertTrue(actual = pixels.buffer.contentEquals(other = unfiltered.buffer))
     }
 }
 
@@ -266,8 +355,8 @@ private fun mixedPixels(
     subject: String = INSET_SUBJECT,
     filter: String = "",
 ) = draw(
-    """<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" $filter>$primitives</filter>""",
-    subject,
+    definitions = """<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" $filter>$primitives</filter>""",
+    subject = subject,
 ).bitmap.toRasterPixelMap()
 
 /** Chrome quantizes differently; allow a few channel levels without accepting the other working space. */
@@ -279,7 +368,10 @@ private fun assertGrey(
     val argb = actual.toArgb()
     for (shift in listOf(16, 8, 0)) {
         val channel = (argb shr shift) and 255
-        assertTrue(channel in (expected - tolerance)..(expected + tolerance), "expected grey $expected, got $actual")
+        assertTrue(
+            actual = channel in (expected - tolerance)..(expected + tolerance),
+            message = "expected grey $expected, got $actual",
+        )
     }
 }
 
@@ -287,7 +379,7 @@ private fun colourAtCentre(
     definitions: String,
     subject: String = SUBJECT,
     root: String = "",
-): Int = draw(definitions, subject, root).bitmap.toRasterPixelMap()[32, 32].toArgb()
+): Int = draw(definitions = definitions, subject = subject, root = root).bitmap.toRasterPixelMap()[32, 32].toArgb()
 
 private fun draw(
     definitions: String,
@@ -296,7 +388,7 @@ private fun draw(
 ) = runBlocking {
     VektorRasterizer.rasterizeSvg(
         xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" $root>$definitions$subject</svg>""",
-        size = PixelSize(64, 64),
+        size = PixelSize(width = 64, height = 64),
         background = ArgbColor.TRANSPARENT,
     )
 }

@@ -35,35 +35,44 @@ import kotlin.test.assertTrue
 class SmokeSuiteTest {
     @Test
     fun `harness exercises smoke fixtures end-to-end`() {
-        val result = runSuite(SMOKE_ROOT, SMOKE_MANIFEST)
+        val result = runSuite(suiteRoot = SMOKE_ROOT, manifest = SMOKE_MANIFEST)
 
-        assertEquals(10, result.walked, "expected 10 smoke fixtures, found ${result.walked}")
-        assertEquals(10, result.asserted, "expected 10 assertions, ran ${result.asserted}")
-        assertTrue(result.passed, "smoke suite failed: ${result.failures}")
+        assertEquals(
+            expected = 10,
+            actual = result.walked,
+            message = "expected 10 smoke fixtures, found ${result.walked}",
+        )
+        assertEquals(
+            expected = 10,
+            actual = result.asserted,
+            message = "expected 10 assertions, ran ${result.asserted}",
+        )
+        assertTrue(actual = result.passed, message = "smoke suite failed: ${result.failures}")
     }
 
     companion object {
         private val SMOKE_ROOT: Path =
             Path.of("test-resources/smoke").also { root ->
-                require(root.exists()) {
+                require(value = root.exists()) {
                     "smoke fixtures missing at $root (working dir = ${Path.of("").toAbsolutePath()})"
                 }
             }
 
         private val SMOKE_MANIFEST =
             Manifest(
-                mapOf(
-                    "solid-transparent-32x32.svg" to EntryPolicy.Pass(score = 90f),
-                    "circle-green-64x64.svg" to EntryPolicy.Pass(score = 85f),
-                    "solid-red-32x32.svg" to EntryPolicy.Pass(score = 90f),
-                    "ellipse-blue-64x64.svg" to EntryPolicy.Pass(score = 85f),
-                    "polygon-orange-64x64.svg" to EntryPolicy.Pass(score = 85f),
-                    "rounded-rect-purple-64x64.svg" to EntryPolicy.Pass(score = 85f),
-                    "circle-green-2x-scale.svg" to EntryPolicy.Pass(score = 85f),
-                    "dashed-line-64x64.svg" to EntryPolicy.Pass(score = 90f),
-                    "currentcolor-inherit-64x64.svg" to EntryPolicy.Pass(score = 90f),
-                    "gradient-16x16.svg" to EntryPolicy.Pass(score = 98f),
-                ),
+                entries =
+                    mapOf(
+                        "solid-transparent-32x32.svg" to EntryPolicy.Pass(score = 90f),
+                        "circle-green-64x64.svg" to EntryPolicy.Pass(score = 85f),
+                        "solid-red-32x32.svg" to EntryPolicy.Pass(score = 90f),
+                        "ellipse-blue-64x64.svg" to EntryPolicy.Pass(score = 85f),
+                        "polygon-orange-64x64.svg" to EntryPolicy.Pass(score = 85f),
+                        "rounded-rect-purple-64x64.svg" to EntryPolicy.Pass(score = 85f),
+                        "circle-green-2x-scale.svg" to EntryPolicy.Pass(score = 85f),
+                        "dashed-line-64x64.svg" to EntryPolicy.Pass(score = 90f),
+                        "currentcolor-inherit-64x64.svg" to EntryPolicy.Pass(score = 90f),
+                        "gradient-16x16.svg" to EntryPolicy.Pass(score = 98f),
+                    ),
             )
     }
 }

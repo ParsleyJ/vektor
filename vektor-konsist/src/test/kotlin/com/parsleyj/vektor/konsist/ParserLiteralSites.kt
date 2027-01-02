@@ -53,7 +53,16 @@ private val attributeFiles: Set<String> =
         "handlers/ViewportAttrs",
     )
 private val styleRows: Set<String> =
-    setOf("styleProp", "fontRelativeProp", "paintProp", "markerShorthandProp", "urlRefProp", "clipPathProp", "maskProp", "filterProp")
+    setOf(
+        "styleProp",
+        "fontRelativeProp",
+        "paintProp",
+        "markerShorthandProp",
+        "urlRefProp",
+        "clipPathProp",
+        "maskProp",
+        "filterProp",
+    )
 
 private val decodingFiles: Set<String> =
     setOf(
@@ -82,20 +91,21 @@ private val branchSpellings: Map<String, Set<String>> =
     mapOf(
         "coercion/BasicShapeCoercion/parseSvgBasicShapeClip" to setOf("circle", "ellipse", "inset", "polygon", "path"),
         "coercion/BasicShapeCoercion/parseShapeRadius" to setOf("closest-side", "farthest-side"),
-        "css/CssCascade/matchesPseudoClass" to setOf("first-child"),
+        "css/CssCascade/matchesPseudoClass" to setOf(element = "first-child"),
         "css/CssFilterFunctions/desugarFilterFunction" to
             setOf("blur", "hue-rotate", "drop-shadow"),
         "css/CssNodeLevelProperties/coerceGeometryUpdate" to setOf("rx", "ry"),
-        "handlers/FilterColorHandlers/parseFeColorMatrix" to setOf("matrix"),
+        "handlers/FilterColorHandlers/parseFeColorMatrix" to setOf(element = "matrix"),
         "handlers/FilterColorHandlers/parseFeComponentTransfer" to setOf("feFuncR", "feFuncG", "feFuncB", "feFuncA"),
-        "handlers/FilterColorHandlers/parseTransferFunction" to setOf("identity", "table", "discrete", "linear", "gamma"),
+        "handlers/FilterColorHandlers/parseTransferFunction" to
+            setOf("identity", "table", "discrete", "linear", "gamma"),
         "handlers/FilterLightingHandlers/parseLightSource" to setOf("feDistantLight", "fePointLight", "feSpotLight"),
         "coercion/FontCoercion/parseSvgFontSize" to
             setOf("xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "larger", "smaller"),
         "coercion/FontCoercion/parseSvgFontWeight" to setOf("normal", "bold", "bolder", "lighter"),
-        "coercion/FontCoercion/parseSvgFontStyle" to setOf("oblique"),
+        "coercion/FontCoercion/parseSvgFontStyle" to setOf(element = "oblique"),
         "coercion/MaskMarkerCoercion/parseSvgOrient" to setOf("auto", "auto-start-reverse"),
-        "coercion/RenderingCoercion/parseSvgVisibility" to setOf("collapse"),
+        "coercion/RenderingCoercion/parseSvgVisibility" to setOf(element = "collapse"),
         "coercion/RenderingCoercion/parseSvgImageRendering" to
             setOf("auto", "optimizequality", "high-quality", "optimizespeed", "crisp-edges"),
         "coercion/RenderingCoercion/parseSvgShapeRendering" to setOf("auto", "optimizespeed"),
@@ -105,7 +115,8 @@ private val branchSpellings: Map<String, Set<String>> =
         "coercion/TextCoercion/parseSvgAlignmentBaseline" to setOf("text-top", "text-bottom"),
         "coercion/TransformOriginParser/classifyToken" to setOf("left", "right", "top", "bottom", "center"),
         "coercion/TransformParser/argumentValue" to setOf("translate", "rotate", "skewX", "skewY"),
-        "coercion/TransformParser/transformFunction" to setOf("matrix", "translate", "scale", "rotate", "skewX", "skewY"),
+        "coercion/TransformParser/transformFunction" to
+            setOf("matrix", "translate", "scale", "rotate", "skewX", "skewY"),
     )
 
 internal fun isParserInlineSpelling(
@@ -115,31 +126,39 @@ internal fun isParserInlineSpelling(
     val file = source.parserFile() ?: return false
     val plain = literal.entries.singleOrNull() as? KtLiteralStringTemplateEntry
     val spelling = plain?.text
-    if (spelling != null && markupName.matches(spelling) && isParserNameArgument(file, literal)) {
+    if (spelling != null && markupName.matches(input = spelling) &&
+        isParserNameArgument(file = file, literal = literal)
+    ) {
         return true
     }
     val condition = literal.parent as? KtWhenConditionWithExpression
     val entry = condition?.parent as? KtWhenEntry
     if (entry != null && spelling != null) {
         val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
-        val expression = entry.expression?.text
+        val expression = entry.expression?.text?.replace(regex = Regex(pattern = "\\s+"), replacement = " ")
         val modelName =
-            if (expression != null && expression.matches(modelMapping)) {
-                expression.substringAfter('.').substringBefore('(')
+            if (expression != null && expression.matches(regex = modelMapping)) {
+                expression.substringAfter(delimiter = '.').substringBefore(delimiter = '(')
             } else {
                 null
             }
-        if (file in decodingFiles && modelName != null && spelling.replace("-", "").equals(modelName.replace("_", ""), ignoreCase = true)) {
+        if (file in decodingFiles && modelName != null &&
+            spelling
+                .replace(
+                    oldValue = "-",
+                    newValue = "",
+                ).equals(other = modelName.replace(oldValue = "_", newValue = ""), ignoreCase = true)
+        ) {
             return true
         }
-        if (branchSpellings["$file/$function"]?.contains(spelling) == true) {
+        if (branchSpellings["$file/$function"]?.contains(element = spelling) == true) {
             return true
         }
     }
-    return isParserDataRow(file, literal)
+    return isParserDataRow(file = file, literal = literal)
 }
 
-private val modelMapping: Regex = Regex("[A-Z][A-Za-z0-9]*\\.[A-Z][A-Za-z0-9_]*(?:\\([^\n]*\\))?")
+private val modelMapping: Regex = Regex(pattern = "[A-Z][A-Za-z0-9]*\\.[A-Z][A-Za-z0-9_]*(?:\\([^\n]*\\))?")
 
 private fun isParserNameArgument(
     file: String,
@@ -185,20 +204,27 @@ private fun isParserNameArgument(
         } else {
             0
         }
-    if (elementNameParameter != null && argument.isArgument(call, elementNameParameter, elementNameIndex)) {
+    if (elementNameParameter != null &&
+        (
+            argument.isArgument(call = call, name = elementNameParameter, index = elementNameIndex) ||
+                (callee == "parseContainer" && argument.isArgument(call = call, name = "name", index = 0))
+        )
+    ) {
         return true
     }
     if (file in attributeFiles) {
-        if (receiver == "ctx" && callee in attributeReaders && argument.isArgument(call, "name", 0)) {
+        if (receiver == "ctx" && callee in attributeReaders &&
+            argument.isArgument(call = call, name = "name", index = 0)
+        ) {
             return true
         }
-        if (callee == "attribute" && argument.isArgument(call, "name", 0) &&
+        if (callee == "attribute" && argument.isArgument(call = call, name = "name", index = 0) &&
             (receiver in setOf("ctx.pull", "pull") || (file == "css/StyleAttributeReader" && receiver == null))
         ) {
             return true
         }
         if (file == "handlers/FilterHandlers" && receiver == null && callee == "nonBlankAttribute" &&
-            argument.isArgument(call, "name", 1)
+            argument.isArgument(call = call, name = "name", index = 1)
         ) {
             return true
         }
@@ -213,13 +239,14 @@ private fun isParserNameArgument(
         return false
     }
     return argument.isArgument(
-        call,
-        if (file == "css/StyleHandlerTable") {
-            "cssName"
-        } else {
-            "name"
-        },
-        0,
+        call = call,
+        name =
+            if (file == "css/StyleHandlerTable") {
+                "cssName"
+            } else {
+                "name"
+            },
+        index = 0,
     ) &&
         when (file) {
             "handlers/ElementHandlers" -> {
@@ -262,7 +289,8 @@ private fun isParserDataRow(
     return when ("$file/${property.name}") {
         "coercion/BasicShapeCoercion/BASIC_SHAPE_CLIP_FUNCTIONS" -> {
             pair == null && table.calleeExpression?.text == "listOf" &&
-                branchSpellings["coercion/BasicShapeCoercion/parseSvgBasicShapeClip"]?.contains(spelling) == true
+                branchSpellings["coercion/BasicShapeCoercion/parseSvgBasicShapeClip"]?.contains(element = spelling) ==
+                true
         }
 
         "xml/XmlPull/NAMED_ENTITIES" -> {
@@ -271,7 +299,8 @@ private fun isParserDataRow(
 
         "css/CssNodeLevelProperties/NUMERIC_GEOMETRY_UPDATES" -> {
             table.calleeExpression?.text == "mapOf" &&
-                pair?.left == literal && pair.operationReference.text == "to" && pair.right?.text?.startsWith("NumericGeometry(") == true
+                pair?.left == literal && pair.operationReference.text == "to" &&
+                pair.right?.text?.startsWith(prefix = "NumericGeometry(") == true
         }
 
         "css/CssNodeLevelProperties/NODE_LEVEL_CSS_PROPERTIES" -> {
@@ -281,12 +310,12 @@ private fun isParserDataRow(
 
         "coercion/NumberCoercion/LENGTH_UNITS" -> {
             table.calleeExpression?.text == "mapOf" && pair?.left == literal &&
-                pair.operationReference.text == "to" && pair.right?.text?.startsWith("LengthUnit.") == true
+                pair.operationReference.text == "to" && pair.right?.text?.startsWith(prefix = "LengthUnit.") == true
         }
 
         "domain/ConditionalProcessing/SUPPORTED_SVG_FEATURES" -> {
             pair == null && table.calleeExpression?.text == "setOf" &&
-                spelling?.let(svgFeatureName::matches) == true
+                spelling?.let(block = svgFeatureName::matches) == true
         }
 
         else -> {
@@ -295,14 +324,15 @@ private fun isParserDataRow(
     }
 }
 
-private val svgFeatureName: Regex = Regex("http://www\\.w3\\.org/TR/SVG(?:11)?/feature#[\\w-]+|org\\.w3c\\.(?:dom\\.)?svg(?:\\.static)?")
+private val svgFeatureName: Regex =
+    Regex(pattern = "http://www\\.w3\\.org/TR/SVG(?:11)?/feature#[\\w-]+|org\\.w3c\\.(?:dom\\.)?svg(?:\\.static)?")
 
 internal fun isCssFilterMatrixCoefficient(
     source: Source,
     literal: KtConstantExpression,
 ): Boolean {
     // The returned rows reproduce the spec formula; other numeric arguments and thresholds are checked.
-    if (source.parserFile() != "css/CssFilterFunctions" || !literal.text.endsWith('f')) {
+    if (source.parserFile() != "css/CssFilterFunctions" || !literal.text.endsWith(char = 'f')) {
         return false
     }
     val call = literal.getStrictParentOfType<KtCallExpression>() ?: return false
@@ -321,9 +351,12 @@ internal fun isParserInlineDiagnostic(
     val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
     if (file == "handlers/ParseContext" && function == "describeCurrent") {
         val entry = literal.parent as? KtWhenEntry
-        return entry?.expression == literal && entry.conditions.singleOrNull()?.text in setOf("XmlEvent.TEXT", "XmlEvent.EOF")
+        return entry?.expression == literal &&
+            entry.conditions.singleOrNull()?.text in setOf("XmlEvent.TEXT", "XmlEvent.EOF")
     }
-    if (file == "SvgParser" && function == "finalize" && literal.text == "\" (line \${it.line}, column \${it.column})\"") {
+    if (file == "SvgParser" && function == "finalize" &&
+        literal.text == "\" (line \${it.line}, column \${it.column})\""
+    ) {
         return literal.getStrictParentOfType<KtCallExpression>()?.calleeExpression?.text == "let"
     }
     if (argument == null || call == null) {
@@ -335,7 +368,7 @@ internal fun isParserInlineDiagnostic(
             (
                 (receiver == "ctx" && (file in attributeFiles || file == "SvgParser")) ||
                     (receiver == null && file == "handlers/ParseContext")
-            ) && argument.isArgument(call, "message", 1)
+            ) && argument.isArgument(call = call, name = "message", index = 1)
         }
 
         "warn" -> {
@@ -346,11 +379,11 @@ internal fun isParserInlineDiagnostic(
                     "css/MediaConditions",
                     "css/StyleAttributeReader",
                 ) &&
-                argument.isArgument(call, "message", 0)
+                argument.isArgument(call = call, name = "message", index = 0)
         }
 
         "onError" -> {
-            receiver == null && file == "xml/XmlPull" && argument.isArgument(call, "message", 0)
+            receiver == null && file == "xml/XmlPull" && argument.isArgument(call = call, name = "message", index = 0)
         }
 
         else -> {
@@ -365,20 +398,26 @@ internal fun isParserInlineDiagnostic(
  * files share a key.
  */
 private fun Source.parserFile(): String? {
-    if (!path.endsWith(".kt")) {
+    if (!path.endsWith(suffix = ".kt")) {
         return null
     }
     return when {
-        path.startsWith("$PARSER_INTERNAL_PATH/") -> path.removePrefix("$PARSER_INTERNAL_PATH/").removeSuffix(".kt")
-        path.startsWith("$PARSER_DOMAIN_PATH/") -> DOMAIN_KEY_PREFIX + path.removePrefix("$PARSER_DOMAIN_PATH/").removeSuffix(".kt")
+        path.startsWith(
+            prefix = "$PARSER_INTERNAL_PATH/",
+        ) -> path.removePrefix(prefix = "$PARSER_INTERNAL_PATH/").removeSuffix(suffix = ".kt")
+
+        path.startsWith(prefix = "$PARSER_DOMAIN_PATH/") ->
+            DOMAIN_KEY_PREFIX +
+                path.removePrefix(prefix = "$PARSER_DOMAIN_PATH/").removeSuffix(suffix = ".kt")
+
         else -> null
     }
 }
 
 /** The source path a row key's file part names: the inverse of [parserFile], with `.kt`. */
 internal fun parserKeyPath(fileKey: String): String =
-    if (fileKey.startsWith(DOMAIN_KEY_PREFIX)) {
-        "$PARSER_DOMAIN_PATH/${fileKey.removePrefix(DOMAIN_KEY_PREFIX)}.kt"
+    if (fileKey.startsWith(prefix = DOMAIN_KEY_PREFIX)) {
+        "$PARSER_DOMAIN_PATH/${fileKey.removePrefix(prefix = DOMAIN_KEY_PREFIX)}.kt"
     } else {
         "$PARSER_INTERNAL_PATH/$fileKey.kt"
     }
@@ -391,8 +430,8 @@ internal fun parserKeyPath(fileKey: String): String =
 internal fun parserRowKeys(rows: KtFile): List<String> =
     rows
         .collectDescendantsOfType<KtStringTemplateExpression> { literal ->
-            !literal.hasInterpolation() && isParserRowKey(literal)
-        }.map { it.entries.joinToString("") { entry -> entry.text } }
+            !literal.hasInterpolation() && isParserRowKey(literal = literal)
+        }.map { it.entries.joinToString(separator = "") { entry -> entry.text } }
 
 private val rowKeySets: Set<String> = setOf("attributeFiles", "decodingFiles")
 private val parserFileExpressions: Set<String> = setOf("file", "source.parserFile()")
@@ -417,7 +456,13 @@ private fun isParserRowKey(literal: KtStringTemplateExpression): Boolean {
     return (property?.name in rowKeySets && property?.isTopLevel == true) ||
         (property?.name == "branchSpellings" && pair?.left == literal && pair.operationReference.text == "to") ||
         index?.arrayExpression?.text == "branchSpellings" ||
-        (comparison != null && setOf(comparison.left?.text, comparison.right?.text).any { it in parserFileExpressions }) ||
-        (whenSubject != null && whenSubject.contains("file")) ||
+        (
+            comparison != null &&
+                setOf(
+                    comparison.left?.text,
+                    comparison.right?.text,
+                ).any { it in parserFileExpressions }
+        ) ||
+        (whenSubject != null && whenSubject.contains(other = "file")) ||
         (membership?.operationReference?.text == "in" && membership.left?.text == "file")
 }

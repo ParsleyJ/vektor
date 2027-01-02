@@ -31,29 +31,29 @@ class GradientRenderTest {
     fun `linear gradient interpolates between endpoint colors`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     defs {
                         linearGradient(id = "g") {
-                            stop(0f, TestColors.RED)
-                            stop(1f, TestColors.BLUE)
+                            stop(offset = 0f, color = TestColors.RED)
+                            stop(offset = 1f, color = TestColors.BLUE)
                         }
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref(id = "g")))
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         assertTrue(
-            px[3, 32].red > 0.85f && px[3, 32].red - px[3, 32].blue > 0.6f,
-            "left edge ≈ red; got ${px[3, 32]}",
+            actual = px[3, 32].red > 0.85f && px[3, 32].red - px[3, 32].blue > 0.6f,
+            message = "left edge ≈ red; got ${px[3, 32]}",
         )
         assertTrue(
-            px[60, 32].blue > 0.85f && px[60, 32].blue - px[60, 32].red > 0.6f,
-            "right edge ≈ blue; got ${px[60, 32]}",
+            actual = px[60, 32].blue > 0.85f && px[60, 32].blue - px[60, 32].red > 0.6f,
+            message = "right edge ≈ blue; got ${px[60, 32]}",
         )
         val mid = px[32, 32]
         assertTrue(
-            mid.red in 0.2f..0.8f && mid.blue in 0.2f..0.8f,
-            "midpoint blends both channels; got $mid",
+            actual = mid.red in 0.2f..0.8f && mid.blue in 0.2f..0.8f,
+            message = "midpoint blends both channels; got $mid",
         )
     }
 
@@ -72,11 +72,11 @@ class GradientRenderTest {
         // stays dominant on the left and blue on the right.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     defs {
                         linearGradient(id = "g") {
-                            stop(0f, TestColors.RED)
-                            stop(1f, TestColors.BLUE)
+                            stop(offset = 0f, color = TestColors.RED)
+                            stop(offset = 1f, color = TestColors.BLUE)
                         }
                     }
                     rect(
@@ -84,28 +84,28 @@ class GradientRenderTest {
                         y = 0f,
                         width = 64f,
                         height = 64f,
-                        style = Style(fill = Paint.Ref("g"), fillOpacity = 0.5f),
+                        style = Style(fill = Paint.Ref(id = "g"), fillOpacity = 0.5f),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         val left = px[3, 32]
         assertTrue(
-            left.green in 0.4f..0.6f,
-            "left edge: green is the half-strength white bleed ≈0.5; got $left",
+            actual = left.green in 0.4f..0.6f,
+            message = "left edge: green is the half-strength white bleed ≈0.5; got $left",
         )
         assertTrue(
-            left.red > 0.85f && left.red - left.blue > 0.25f,
-            "left edge: red dominant after half-alpha blend; got $left",
+            actual = left.red > 0.85f && left.red - left.blue > 0.25f,
+            message = "left edge: red dominant after half-alpha blend; got $left",
         )
         val right = px[60, 32]
         assertTrue(
-            right.green in 0.4f..0.6f,
-            "right edge: green is the half-strength white bleed ≈0.5; got $right",
+            actual = right.green in 0.4f..0.6f,
+            message = "right edge: green is the half-strength white bleed ≈0.5; got $right",
         )
         assertTrue(
-            right.blue > 0.85f && right.blue - right.red > 0.25f,
-            "right edge: blue dominant after half-alpha blend; got $right",
+            actual = right.blue > 0.85f && right.blue - right.red > 0.25f,
+            message = "right edge: blue dominant after half-alpha blend; got $right",
         )
     }
 
@@ -113,32 +113,35 @@ class GradientRenderTest {
     fun `radial gradient is white at center and black at the rim`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     defs {
                         radialGradient(id = "g") {
-                            stop(0f, TestColors.WHITE)
-                            stop(1f, TestColors.BLACK)
+                            stop(offset = 0f, color = TestColors.WHITE)
+                            stop(offset = 1f, color = TestColors.BLACK)
                         }
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref(id = "g")))
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertTrue(px[32, 32].red > 0.9f, "center ≈ white; got ${px[32, 32]}")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertTrue(actual = px[32, 32].red > 0.9f, message = "center ≈ white; got ${px[32, 32]}")
         assertTrue(
-            px[32, 4].red < 0.2f,
-            "top rim falls off toward black; got ${px[32, 4]}",
+            actual = px[32, 4].red < 0.2f,
+            message = "top rim falls off toward black; got ${px[32, 4]}",
         )
     }
 
     @Test
     fun `pad and repeat spreads diverge beyond the gradient vector`() {
-        val pad = RenderTestSupport.rasterizeToPixels(spreadDoc(SpreadMethod.PAD))
-        assertTrue(pad[60, 32].blue > 0.85f, "PAD clamps to the last stop; got ${pad[60, 32]}")
-        assertTrue(pad[4, 32].red > 0.85f, "PAD clamps to the first stop; got ${pad[4, 32]}")
-        val repeat = RenderTestSupport.rasterizeToPixels(spreadDoc(SpreadMethod.REPEAT))
+        val pad = RenderTestSupport.rasterizeToPixels(doc = spreadDoc(spread = SpreadMethod.PAD))
+        assertTrue(actual = pad[60, 32].blue > 0.85f, message = "PAD clamps to the last stop; got ${pad[60, 32]}")
+        assertTrue(actual = pad[4, 32].red > 0.85f, message = "PAD clamps to the first stop; got ${pad[4, 32]}")
+        val repeat = RenderTestSupport.rasterizeToPixels(doc = spreadDoc(spread = SpreadMethod.REPEAT))
         // One vector-length past x2 the cycle restarts: x=41..56 maps red→blue again.
-        assertTrue(repeat[42, 32].red > 0.7f, "REPEAT restarts at red past x2; got ${repeat[42, 32]}")
+        assertTrue(
+            actual = repeat[42, 32].red > 0.7f,
+            message = "REPEAT restarts at red past x2; got ${repeat[42, 32]}",
+        )
     }
 
     @Test
@@ -146,55 +149,55 @@ class GradientRenderTest {
         // Unit-x OBB gradient rotated 90°: the blend runs top→bottom.
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     defs {
                         linearGradient(
                             id = "g",
                             gradientTransform =
                                 com.parsleyj.vektor.core.geometry.Affine
-                                    .rotate((kotlin.math.PI / 2).toFloat()),
+                                    .rotate(radians = (kotlin.math.PI / 2).toFloat()),
                         ) {
-                            stop(0f, TestColors.RED)
-                            stop(1f, TestColors.BLUE)
+                            stop(offset = 0f, color = TestColors.RED)
+                            stop(offset = 1f, color = TestColors.BLUE)
                         }
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref(id = "g")))
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertTrue(px[32, 3].red > 0.8f, "top ≈ red; got ${px[32, 3]}")
-        assertTrue(px[32, 60].blue > 0.8f, "bottom ≈ blue; got ${px[32, 60]}")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertTrue(actual = px[32, 3].red > 0.8f, message = "top ≈ red; got ${px[32, 3]}")
+        assertTrue(actual = px[32, 60].blue > 0.8f, message = "bottom ≈ blue; got ${px[32, 60]}")
     }
 
     @Test
     fun `focal radial concentrates the first stop at the focal point`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     defs {
                         radialGradient(
                             id = "g",
-                            cx = user(32f),
-                            cy = user(32f),
-                            r = user(28f),
-                            fx = user(12f),
-                            fy = user(32f),
+                            cx = user(value = 32f),
+                            cy = user(value = 32f),
+                            r = user(value = 28f),
+                            fx = user(value = 12f),
+                            fy = user(value = 32f),
                             gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                         ) {
-                            stop(0f, TestColors.WHITE)
-                            stop(1f, TestColors.BLACK)
+                            stop(offset = 0f, color = TestColors.WHITE)
+                            stop(offset = 1f, color = TestColors.BLACK)
                         }
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref(id = "g")))
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
         // Exact two-point conical on Skiko: the focal point is the
         // brightest spot, far from the geometric center.
-        assertTrue(px[12, 32].red > 0.9f, "focal point ≈ white; got ${px[12, 32]}")
+        assertTrue(actual = px[12, 32].red > 0.9f, message = "focal point ≈ white; got ${px[12, 32]}")
         assertTrue(
-            px[12, 32].red > px[52, 32].red + 0.3f,
-            "focal side much brighter than the far side; got ${px[12, 32]} vs ${px[52, 32]}",
+            actual = px[12, 32].red > px[52, 32].red + 0.3f,
+            message = "focal side much brighter than the far side; got ${px[12, 32]} vs ${px[52, 32]}",
         )
     }
 
@@ -202,11 +205,11 @@ class GradientRenderTest {
     fun `strokes paint with gradients too`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     defs {
                         linearGradient(id = "g") {
-                            stop(0f, TestColors.RED)
-                            stop(1f, TestColors.BLUE)
+                            stop(offset = 0f, color = TestColors.RED)
+                            stop(offset = 1f, color = TestColors.BLUE)
                         }
                     }
                     rect(
@@ -217,38 +220,41 @@ class GradientRenderTest {
                         style =
                             Style(
                                 fill = Paint.None,
-                                stroke = Paint.Ref("g"),
+                                stroke = Paint.Ref(id = "g"),
                                 strokeWidth = 8f,
                             ),
                     )
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc)
-        assertTrue(px[8, 32].red > 0.7f, "left border stroke ≈ red end; got ${px[8, 32]}")
-        assertTrue(px[56, 32].blue > 0.7f, "right border stroke ≈ blue end; got ${px[56, 32]}")
-        assertTrue(px[32, 32].red > 0.95f && px[32, 32].green > 0.95f, "center unfilled; got ${px[32, 32]}")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
+        assertTrue(actual = px[8, 32].red > 0.7f, message = "left border stroke ≈ red end; got ${px[8, 32]}")
+        assertTrue(actual = px[56, 32].blue > 0.7f, message = "right border stroke ≈ blue end; got ${px[56, 32]}")
+        assertTrue(
+            actual = px[32, 32].red > 0.95f && px[32, 32].green > 0.95f,
+            message = "center unfilled; got ${px[32, 32]}",
+        )
     }
 
-    private fun user(value: Float) = Length(value, LengthUnit.USER)
+    private fun user(value: Float) = Length(value = value, unit = LengthUnit.USER)
 
     private fun spreadDoc(spread: SpreadMethod): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                 defs {
                     linearGradient(
                         id = "g",
-                        x1 = user(24f),
-                        y1 = user(0f),
-                        x2 = user(40f),
-                        y2 = user(0f),
+                        x1 = user(value = 24f),
+                        y1 = user(value = 0f),
+                        x2 = user(value = 40f),
+                        y2 = user(value = 0f),
                         gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                         spreadMethod = spread,
                     ) {
-                        stop(0f, TestColors.RED)
-                        stop(1f, TestColors.BLUE)
+                        stop(offset = 0f, color = TestColors.RED)
+                        stop(offset = 1f, color = TestColors.BLUE)
                     }
                 }
-                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref(id = "g")))
             }
         }
 }

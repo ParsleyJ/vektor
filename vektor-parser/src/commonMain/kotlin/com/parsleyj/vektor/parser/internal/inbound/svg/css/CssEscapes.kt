@@ -11,7 +11,7 @@ private const val REPLACEMENT_CHARACTER = '\uFFFD'
 
 /** [text] with every escape replaced by the character it stands for. */
 internal fun decodeCssEscapes(text: String): String {
-    val firstEscape = text.indexOf('\\')
+    val firstEscape = text.indexOf(char = '\\')
     if (firstEscape < 0) {
         return text
     }
@@ -20,7 +20,7 @@ internal fun decodeCssEscapes(text: String): String {
         var pos = firstEscape
         while (pos < text.length) {
             if (text[pos] == '\\') {
-                pos = consumeCssEscape(text, pos, this)
+                pos = consumeCssEscape(text = text, start = pos, out = this)
             } else {
                 append(text[pos++])
             }
@@ -35,12 +35,12 @@ internal fun consumeCssEscape(
     out: StringBuilder? = null,
 ): Int {
     val first = start + 1
-    val escaped = text.getOrNull(first)
+    val escaped = text.getOrNull(index = first)
     if (escaped == null) {
         out?.append(REPLACEMENT_CHARACTER)
         return first
     }
-    val newline = cssNewlineLength(text, first)
+    val newline = cssNewlineLength(text = text, pos = first)
     if (newline > 0) {
         return first + newline
     }
@@ -61,10 +61,10 @@ internal fun consumeCssEscape(
         out?.append(escaped)
         return first + 1
     }
-    out?.appendCssCodePoint(code)
-    return when (text.getOrNull(end)) {
+    out?.appendCssCodePoint(code = code)
+    return when (text.getOrNull(index = end)) {
         ' ', '\t' -> end + 1
-        else -> end + cssNewlineLength(text, end)
+        else -> end + cssNewlineLength(text = text, pos = end)
     }
 }
 
@@ -84,7 +84,7 @@ internal fun endOfUnescaped(
             }
 
             '\\' -> {
-                pos = consumeCssEscape(text, pos)
+                pos = consumeCssEscape(text = text, start = pos)
             }
 
             else -> {
@@ -101,8 +101,11 @@ internal fun cssNewlineLength(
     pos: Int,
 ): Int =
     when {
-        text.startsWith(CR_LF, pos) -> CR_LF.length
-        text.getOrNull(pos) == '\n' || text.getOrNull(pos) == '\r' || text.getOrNull(pos) == '\u000C' -> 1
+        text.startsWith(prefix = CR_LF, startIndex = pos) -> CR_LF.length
+
+        text.getOrNull(index = pos) == '\n' || text.getOrNull(index = pos) == '\r' ||
+            text.getOrNull(index = pos) == '\u000C' -> 1
+
         else -> 0
     }
 

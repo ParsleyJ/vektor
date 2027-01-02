@@ -30,8 +30,8 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
     // (parseContainer) to keep the [clipPathUnits, transform] warn ordering;
     // the now-later (warn-free) id read is unobservable.
     val units =
-        ctx.readAttr("clipPathUnits", ::parseSvgClipPathUnits) ?: ClipPathUnits.USER_SPACE_ON_USE
-    return ctx.parseContainer("clipPath") { children, common ->
+        ctx.readAttr(name = "clipPathUnits", parse = ::parseSvgClipPathUnits) ?: ClipPathUnits.USER_SPACE_ON_USE
+    return ctx.parseContainer(name = "clipPath") { children, common ->
         Build.clipPath(
             children = children,
             id = common.id,
@@ -65,16 +65,17 @@ internal fun parseMask(ctx: ParseContext): SvgMask {
     // common triple (parseContainer) to keep the warn ordering with transform;
     // the now-later (warn-free) id read is unobservable.
     val maskUnits =
-        ctx.readAttr("maskUnits", ::parseSvgMaskUnits) ?: MaskUnits.OBJECT_BOUNDING_BOX
+        ctx.readAttr(name = "maskUnits", parse = ::parseSvgMaskUnits) ?: MaskUnits.OBJECT_BOUNDING_BOX
     val maskContentUnits =
-        ctx.readAttr("maskContentUnits", ::parseSvgMaskContentUnits) ?: MaskContentUnits.USER_SPACE_ON_USE
+        ctx.readAttr(name = "maskContentUnits", parse = ::parseSvgMaskContentUnits)
+            ?: MaskContentUnits.USER_SPACE_ON_USE
     // Region attrs are warn-free — read here before parseContainer while the
     // START event is still current. null means "use the SVG default outset".
-    val x = ctx.readLengthAttr("x")
-    val y = ctx.readLengthAttr("y")
-    val width = ctx.readLengthAttr("width")
-    val height = ctx.readLengthAttr("height")
-    return ctx.parseContainer("mask") { children, common ->
+    val x = ctx.readLengthAttr(name = "x")
+    val y = ctx.readLengthAttr(name = "y")
+    val width = ctx.readLengthAttr(name = "width")
+    val height = ctx.readLengthAttr(name = "height")
+    return ctx.parseContainer(name = "mask") { children, common ->
         Build.mask(
             children = children,
             id = common.id,
@@ -111,17 +112,19 @@ internal fun parseMask(ctx: ParseContext): SvgMask {
 internal fun parseMarker(ctx: ParseContext): SvgMarker {
     // warn-capable reads first, mirroring parseMask's warn-ordering discipline
     val markerUnits =
-        ctx.readAttr("markerUnits", ::parseSvgMarkerUnits) ?: MarkerUnits.STROKE_WIDTH
+        ctx.readAttr(name = "markerUnits", parse = ::parseSvgMarkerUnits) ?: MarkerUnits.STROKE_WIDTH
     val orient =
-        ctx.readAttr("orient", ::parseSvgOrient) ?: MarkerOrient.Angle(0f)
+        ctx.readAttr(name = "orient", parse = ::parseSvgOrient) ?: MarkerOrient.Angle(degrees = 0f)
     // warn-free length/viewport reads — must complete before parseContainer advances
-    val refX = ctx.readLengthAttr("refX") ?: Length(0f, LengthUnit.USER)
-    val refY = ctx.readLengthAttr("refY") ?: Length(0f, LengthUnit.USER)
-    val markerWidth = ctx.readLengthAttr("markerWidth") ?: Length(DEFAULT_MARKER_SIZE, LengthUnit.USER)
-    val markerHeight = ctx.readLengthAttr("markerHeight") ?: Length(DEFAULT_MARKER_SIZE, LengthUnit.USER)
-    val viewBox = readViewBoxAttr(ctx)
-    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
-    return ctx.parseContainer("marker") { children, common ->
+    val refX = ctx.readLengthAttr(name = "refX") ?: Length(value = 0f, unit = LengthUnit.USER)
+    val refY = ctx.readLengthAttr(name = "refY") ?: Length(value = 0f, unit = LengthUnit.USER)
+    val markerWidth =
+        ctx.readLengthAttr(name = "markerWidth") ?: Length(value = DEFAULT_MARKER_SIZE, unit = LengthUnit.USER)
+    val markerHeight =
+        ctx.readLengthAttr(name = "markerHeight") ?: Length(value = DEFAULT_MARKER_SIZE, unit = LengthUnit.USER)
+    val viewBox = readViewBoxAttr(ctx = ctx)
+    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx = ctx)
+    return ctx.parseContainer(name = "marker") { children, common ->
         Build.marker(
             children = children,
             id = common.id,
@@ -158,10 +161,10 @@ internal fun parseView(
     name: String,
 ): SvgView {
     val id = ctx.readIdAttr()
-    val viewBox = readViewBoxAttr(ctx)
-    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
+    val viewBox = readViewBoxAttr(ctx = ctx)
+    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx = ctx)
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     return Build.view(id = id, viewBox = viewBox, preserveAspectRatio = preserveAspectRatio)
 }

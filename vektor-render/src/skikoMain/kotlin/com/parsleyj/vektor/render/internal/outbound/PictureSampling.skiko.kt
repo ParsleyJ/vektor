@@ -22,7 +22,7 @@ import org.jetbrains.skia.impl.use
 import kotlin.math.ceil
 import kotlin.math.floor
 
-private val mipmapSampling = FilterMipmap(FilterMode.LINEAR, MipmapMode.NEAREST)
+private val mipmapSampling = FilterMipmap(filterMode = FilterMode.LINEAR, mipmapMode = MipmapMode.NEAREST)
 
 /**
  * How much more a picture may be reduced along one side than along the other to be drawn from a smaller copy.
@@ -37,18 +37,18 @@ internal actual class PictureSampling actual constructor(
     private val bitmap: ImageBitmap,
 ) {
     // Keep a stable Skia image identity so Skia can reuse the levels it builds lazily.
-    private val image: Image by lazy { Image.makeFromBitmap(bitmap.asSkiaBitmap()) }
-    private val shader: Shader by lazy { makeMipmapShader(FilterTileMode.CLAMP) }
+    private val image: Image by lazy { Image.makeFromBitmap(bitmap = bitmap.asSkiaBitmap()) }
+    private val shader: Shader by lazy { makeMipmapShader(tileMode = FilterTileMode.CLAMP) }
 
     internal actual fun draw(scope: DrawScope) {
         val canvas = scope.drawContext.canvas.skiaCanvas
-        if (usesPictureMipmaps(canvas.localToDeviceAsMatrix33)) {
+        if (usesPictureMipmaps(localToDevice = canvas.localToDeviceAsMatrix33)) {
             Paint().use { paint ->
                 paint.shader = shader
-                canvas.drawRect(Rect.makeWH(bitmap.width.toFloat(), bitmap.height.toFloat()), paint)
+                canvas.drawRect(r = Rect.makeWH(w = bitmap.width.toFloat(), h = bitmap.height.toFloat()), paint = paint)
             }
         } else {
-            scope.drawImage(bitmap, filterQuality = FilterQuality.Low)
+            scope.drawImage(image = bitmap, filterQuality = FilterQuality.Low)
         }
     }
 
@@ -58,18 +58,24 @@ internal actual class PictureSampling actual constructor(
     ): ImageFilter {
         val scaleX = dst.width / bitmap.width
         val scaleY = dst.height / bitmap.height
-        if (usesPictureMipmaps(localToDevice, scaleX, scaleY)) {
+        if (usesPictureMipmaps(localToDevice = localToDevice, scaleX = scaleX, scaleY = scaleY)) {
             // makeImage's filter pipeline does not preserve mipmap sampling.
             // DECAL keeps the area outside the fitted picture transparent.
-            val placement = Matrix33.makeTranslate(dst.left, dst.top).makePreScale(scaleX, scaleY)
-            val crop = IRect.makeLTRB(floor(dst.left).toInt(), floor(dst.top).toInt(), ceil(dst.right).toInt(), ceil(dst.bottom).toInt())
-            return makeMipmapShader(FilterTileMode.DECAL, placement).use { shader ->
-                ImageFilter.makeShader(shader, crop = crop)
+            val placement = Matrix33.makeTranslate(dx = dst.left, dy = dst.top).makePreScale(sx = scaleX, sy = scaleY)
+            val crop =
+                IRect.makeLTRB(
+                    l = floor(x = dst.left).toInt(),
+                    t = floor(x = dst.top).toInt(),
+                    r = ceil(x = dst.right).toInt(),
+                    b = ceil(x = dst.bottom).toInt(),
+                )
+            return makeMipmapShader(tileMode = FilterTileMode.DECAL, placement = placement).use { shader ->
+                ImageFilter.makeShader(shader = shader, crop = crop)
             }
         }
         return ImageFilter.makeImage(
             image = image,
-            src = Rect.makeWH(bitmap.width.toFloat(), bitmap.height.toFloat()),
+            src = Rect.makeWH(w = bitmap.width.toFloat(), h = bitmap.height.toFloat()),
             dst = dst,
             mode = SamplingMode.LINEAR,
         )
@@ -78,7 +84,7 @@ internal actual class PictureSampling actual constructor(
     private fun makeMipmapShader(
         tileMode: FilterTileMode,
         placement: Matrix33 = Matrix33.IDENTITY,
-    ): Shader = image.makeShader(tileMode, tileMode, mipmapSampling, placement)
+    ): Shader = image.makeShader(tmx = tileMode, tmy = tileMode, sampling = mipmapSampling, localMatrix = placement)
 }
 
 /** Use the transformed lengths of both pixel axes, including any placement before the canvas transform. */
@@ -88,8 +94,8 @@ private fun usesPictureMipmaps(
     scaleY: Float = 1f,
 ): Boolean {
     val matrix = localToDevice.mat
-    val deviceX = canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX]) * scaleX
-    val deviceY = canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX]) * scaleY
-    val larger = maxOf(deviceX, deviceY)
-    return larger <= MIPMAP_SCALE_LIMIT && larger <= MIPMAP_STRETCH_LIMIT * minOf(deviceX, deviceY)
+    val deviceX = canvasAxisScale(a = matrix[0], b = matrix[SKEW_Y_INDEX]) * scaleX
+    val deviceY = canvasAxisScale(a = matrix[1], b = matrix[SCALE_Y_INDEX]) * scaleY
+    val larger = maxOf(a = deviceX, b = deviceY)
+    return larger <= MIPMAP_SCALE_LIMIT && larger <= MIPMAP_STRETCH_LIMIT * minOf(a = deviceX, b = deviceY)
 }

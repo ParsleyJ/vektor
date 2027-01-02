@@ -25,14 +25,20 @@ private const val SQUARE_CAP_REACH = 1.4142135f
 internal fun outlineReach(style: DrawStyle): Float =
     when (style) {
         Fill -> 0f
-        is Stroke -> style.width / 2 * max(style.miter, SQUARE_CAP_REACH)
+        is Stroke -> style.width / 2 * max(a = style.miter, b = SQUARE_CAP_REACH)
     }
 
 /** What [style] paints of this path at most. */
 internal fun Path.paintedBounds(style: DrawStyle): Rect {
-    val reach = outlineReach(style)
+    val reach = outlineReach(style = style)
     val bounds = getBounds()
-    return Rect(bounds.left - reach, bounds.top - reach, bounds.width + 2 * reach, bounds.height + 2 * reach)
+    return Rect(
+        x = bounds.left - reach,
+        y = bounds.top - reach,
+        width = bounds.width + 2 * reach,
+        height =
+            bounds.height + 2 * reach,
+    )
 }
 
 /**
@@ -48,13 +54,13 @@ internal fun DrawScope.drawPatternCells(
     drawTile: DrawScope.() -> Unit,
 ) {
     // Under a flat matrix there is nothing to see.
-    val pixel = pixelIn(drawContext.canvas.deviceMatrix() * cells.contentMatrix) ?: return
-    drawInLayer(cells.bounds, paint) {
-        drawPath(path, Color.Black, style = style)
-        drawInLayer(cells.bounds, Paint().apply { blendMode = BlendMode.SrcIn }) {
+    val pixel = pixelIn(contentToDevice = drawContext.canvas.deviceMatrix() * cells.contentMatrix) ?: return
+    drawInLayer(bounds = cells.bounds, paint = paint) {
+        drawPath(path = path, color = Color.Black, style = style)
+        drawInLayer(bounds = cells.bounds, paint = Paint().apply { blendMode = BlendMode.SrcIn }) {
             for (row in cells.rows) {
                 for (column in cells.columns) {
-                    drawCell(cells, pixel, column, row, drawTile)
+                    drawCell(cells = cells, pixel = pixel, column = column, row = row, drawTile = drawTile)
                 }
             }
         }
@@ -69,7 +75,7 @@ internal fun DrawScope.drawPatternCells(
 private fun pixelIn(contentToDevice: Affine): Size? =
     try {
         val toContent = contentToDevice.inverse()
-        Size(abs(toContent.a) + abs(toContent.c), abs(toContent.b) + abs(toContent.d))
+        Size(width = abs(x = toContent.a) + abs(x = toContent.c), height = abs(x = toContent.b) + abs(x = toContent.d))
     } catch (_: ArithmeticException) {
         null
     }
@@ -87,21 +93,38 @@ private fun DrawScope.drawCell(
 ) {
     val width = cells.tileWidth
     val height = cells.tileHeight
-    val left = overlap(pixel.width, hasNeighbour = column != cells.columns.first)
-    val top = overlap(pixel.height, hasNeighbour = row != cells.rows.first)
-    val right = overlap(pixel.width, hasNeighbour = column != cells.columns.last)
-    val bottom = overlap(pixel.height, hasNeighbour = row != cells.rows.last)
-    withTransform({
-        transform(cells.contentMatrix.toComposeMatrix())
-        translate(column * width, row * height)
+    val left = overlap(pixel = pixel.width, hasNeighbour = column != cells.columns.first)
+    val top = overlap(pixel = pixel.height, hasNeighbour = row != cells.rows.first)
+    val right = overlap(pixel = pixel.width, hasNeighbour = column != cells.columns.last)
+    val bottom = overlap(pixel = pixel.height, hasNeighbour = row != cells.rows.last)
+    withTransform(transformBlock = {
+        transform(matrix = cells.contentMatrix.toComposeMatrix())
+        translate(left = column * width, top = row * height)
     }) {
         // Towards a neighbour the cell ends at its edge; on the outside a pixel is left for the shape's edge.
-        clipRect(left - pixel.width, top - pixel.height, width + pixel.width - right, height + pixel.height - bottom) {
-            val cell = Rect(-pixel.width, -pixel.height, width + 2 * pixel.width, height + 2 * pixel.height)
-            drawInLayer(cell, Paint().apply { blendMode = BlendMode.Plus }) {
-                withTransform({
-                    translate(-left, -top)
-                    scale((width + left + right) / width, (height + top + bottom) / height, Offset.Zero)
+        clipRect(
+            left = left - pixel.width,
+            top = top - pixel.height,
+            right = width + pixel.width - right,
+            bottom =
+                height + pixel.height - bottom,
+        ) {
+            val cell =
+                Rect(
+                    x = -pixel.width,
+                    y = -pixel.height,
+                    width = width + 2 * pixel.width,
+                    height =
+                        height + 2 * pixel.height,
+                )
+            drawInLayer(bounds = cell, paint = Paint().apply { blendMode = BlendMode.Plus }) {
+                withTransform(transformBlock = {
+                    translate(left = -left, top = -top)
+                    scale(
+                        scaleX = (width + left + right) / width,
+                        scaleY = (height + top + bottom) / height,
+                        pivot = Offset.Zero,
+                    )
                 }) {
                     drawTile()
                 }
@@ -126,7 +149,7 @@ private inline fun DrawScope.drawInLayer(
     paint: Paint,
     draw: DrawScope.() -> Unit,
 ) {
-    drawContext.canvas.saveLayer(bounds.toComposeRect(), paint)
+    drawContext.canvas.saveLayer(bounds = bounds.toComposeRect(), paint = paint)
     try {
         draw()
     } finally {

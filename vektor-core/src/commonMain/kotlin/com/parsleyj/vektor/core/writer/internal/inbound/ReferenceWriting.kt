@@ -32,8 +32,8 @@ internal fun clipPath(
     report: (String) -> Unit,
 ): String? =
     when (c) {
-        is ClipPathValue.Ref -> url(c.id, clipPathProp.cssName, report)
-        is ClipPathValue.Shape -> shapeClip(c)
+        is ClipPathValue.Ref -> url(id = c.id, property = clipPathProp.cssName, report = report)
+        is ClipPathValue.Shape -> shapeClip(clip = c)
     }
 
 internal fun filter(
@@ -42,11 +42,11 @@ internal fun filter(
 ): String? =
     when (f) {
         is FilterValue.Ref -> {
-            url(f.id, filterProp.cssName, report)
+            url(id = f.id, property = filterProp.cssName, report = report)
         }
 
         is FilterValue.Inline -> {
-            val functions = filterFunctions(f.primitives)
+            val functions = filterFunctions(primitives = f.primitives)
             if (functions == null) {
                 report("drops unsupported property 'filter' (a primitive that is not a filter function)")
             }
@@ -59,6 +59,6 @@ internal fun mask(
     report: (String) -> Unit,
 ): String? =
     when (m) {
-        is MaskValue.Ref -> url(m.id, maskProp.cssName, report)
+        is MaskValue.Ref -> url(id = m.id, property = maskProp.cssName, report = report)
         is MaskValue.None -> NONE_KEYWORD
     }

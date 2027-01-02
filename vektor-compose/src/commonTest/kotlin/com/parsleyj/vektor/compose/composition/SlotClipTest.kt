@@ -35,15 +35,54 @@ class SlotClipTest {
                 </defs>
                 """
             mountParity(
-                slotted = svg("$defs<g clip-path=\"url(#band)\" mask=\"url(#left)\">${tile("clip-path=\"url(#own)\"")}</g>"),
-                reference = svg("$defs<g clip-path=\"url(#band)\" mask=\"url(#left)\">${tile("clip-path=\"url(#own)\"", SLOT_HEX)}</g>"),
+                slotted =
+                    svg(
+                        body = "$defs<g clip-path=\"url(#band)\" mask=\"url(#left)\">${tile(
+                            attributes = "clip-path=\"url(#own)\"",
+                        )}</g>",
+                    ),
+                reference =
+                    svg(
+                        body = "$defs<g clip-path=\"url(#band)\" mask=\"url(#left)\">${tile(
+                            attributes = "clip-path=\"url(#own)\"",
+                            fill = SLOT_HEX,
+                        )}</g>",
+                    ),
             )
-            val slotted = pixels("slotted")
-            assertParity(slotted, pixels("reference"), "element clip, ancestor clip and mask")
-            slotted.assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "inside every clip")
-            slotted.assertColorAt(50f, 20f, Color.White, TOLERANCE, "outside the ancestor clip")
-            slotted.assertColorAt(80f, 50f, Color.White, TOLERANCE, "outside the ancestor mask")
-            slotted.assertColorAt(18f, 30f, Color.White, TOLERANCE, "outside the element clip")
+            val slotted = pixels(tag = "slotted")
+            assertParity(
+                slotted = slotted,
+                reference = pixels(tag = "reference"),
+                what = "element clip, ancestor clip and mask",
+            )
+            slotted.assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "inside every clip",
+            )
+            slotted.assertColorAt(
+                x = 50f,
+                y = 20f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "outside the ancestor clip",
+            )
+            slotted.assertColorAt(
+                x = 80f,
+                y = 50f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "outside the ancestor mask",
+            )
+            slotted.assertColorAt(
+                x = 18f,
+                y = 30f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "outside the element clip",
+            )
         }
 
     /** Along a diagonal clip edge the slot's anti-aliasing matches a template shape under the same clip. */
@@ -52,22 +91,44 @@ class SlotClipTest {
         runComposeUiTest {
             val defs = """<defs><clipPath id="diag"><path d="M10 10 L90 10 L10 90 Z"/></clipPath></defs>"""
             mountParity(
-                slotted = svg("$defs${tile("clip-path=\"url(#diag)\"")}"),
-                reference = svg("$defs${tile("clip-path=\"url(#diag)\"", SLOT_HEX)}"),
+                slotted = svg(body = "$defs${tile(attributes = "clip-path=\"url(#diag)\"")}"),
+                reference = svg(body = "$defs${tile(attributes = "clip-path=\"url(#diag)\"", fill = SLOT_HEX)}"),
             )
-            assertParity(pixels("slotted"), pixels("reference"), "diagonal clip edge")
+            assertParity(
+                slotted = pixels(tag = "slotted"),
+                reference = pixels(tag = "reference"),
+                what = "diagonal clip edge",
+            )
         }
 
     /** With only a rectangular clip the box corner is fully slot-coloured; no rounding of its own. */
     @Test
     fun no_own_rounding() =
         runComposeUiTest {
-            setContent { SlottedCanvas(svg(tile()), "c") }
+            setContent { SlottedCanvas(svg = svg(body = tile()), tag = "c") }
             waitForIdle()
-            val px = pixels("c")
-            px.assertColorAt(10.5f, 10.5f, SlotBlue, TOLERANCE, "top-left box corner")
-            px.assertColorAt(89.5f, 89.5f, SlotBlue, TOLERANCE, "bottom-right box corner")
-            px.assertColorAt(9.5f, 9.5f, Color.White, TOLERANCE, "just outside the corner")
+            val px = pixels(tag = "c")
+            px.assertColorAt(
+                x = 10.5f,
+                y = 10.5f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "top-left box corner",
+            )
+            px.assertColorAt(
+                x = 89.5f,
+                y = 89.5f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "bottom-right box corner",
+            )
+            px.assertColorAt(
+                x = 9.5f,
+                y = 9.5f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "just outside the corner",
+            )
         }
 
     /** A clip with one rounded corner, one notch and two square corners shapes the slot exactly like a template shape. */
@@ -81,14 +142,26 @@ class SlotClipTest {
                 </clipPath></defs>
                 """
             mountParity(
-                slotted = svg("$defs${tile("clip-path=\"url(#irregular)\"")}"),
-                reference = svg("$defs${tile("clip-path=\"url(#irregular)\"", SLOT_HEX)}"),
+                slotted = svg(body = "$defs${tile(attributes = "clip-path=\"url(#irregular)\"")}"),
+                reference = svg(body = "$defs${tile(attributes = "clip-path=\"url(#irregular)\"", fill = SLOT_HEX)}"),
             )
-            val slotted = pixels("slotted")
-            assertParity(slotted, pixels("reference"), "irregular corners")
-            slotted.assertColorAt(80f, 80f, Color.White, TOLERANCE, "inside the notch")
-            slotted.assertColorAt(12f, 12f, Color.White, TOLERANCE, "outside the rounded corner")
-            slotted.assertColorAt(88f, 12f, SlotBlue, TOLERANCE, "square corner")
+            val slotted = pixels(tag = "slotted")
+            assertParity(slotted = slotted, reference = pixels(tag = "reference"), what = "irregular corners")
+            slotted.assertColorAt(
+                x = 80f,
+                y = 80f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "inside the notch",
+            )
+            slotted.assertColorAt(
+                x = 12f,
+                y = 12f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "outside the rounded corner",
+            )
+            slotted.assertColorAt(x = 88f, y = 12f, expected = SlotBlue, tolerance = TOLERANCE, what = "square corner")
         }
 
     /** Content larger than the box is clipped to the box. */
@@ -97,15 +170,27 @@ class SlotClipTest {
         runComposeUiTest {
             setContent {
                 SlottedCanvas(
-                    svg("""<rect id="tile" x="40" y="40" width="20" height="20" fill="#ff0000"/>"""),
-                    "c",
-                    content = { Box(Modifier.requiredSize(1000.dp).background(SlotBlue)) },
+                    svg = svg(body = """<rect id="tile" x="40" y="40" width="20" height="20" fill="#ff0000"/>"""),
+                    tag = "c",
+                    content = { Box(modifier = Modifier.requiredSize(size = 1000.dp).background(color = SlotBlue)) },
                 )
             }
             waitForIdle()
-            val px = pixels("c")
-            px.assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "content inside the box")
-            px.assertColorAt(5f, 5f, Color.White, TOLERANCE, "oversized content outside the box")
+            val px = pixels(tag = "c")
+            px.assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "content inside the box",
+            )
+            px.assertColorAt(
+                x = 5f,
+                y = 5f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "oversized content outside the box",
+            )
         }
 
     /** With `None` the element's clip is lifted and the box clip is gone, so the slot shows past both. */
@@ -115,16 +200,28 @@ class SlotClipTest {
             val defs = """<defs><clipPath id="own"><circle cx="50" cy="50" r="35"/></clipPath></defs>"""
             setContent {
                 SlottedCanvas(
-                    svg("$defs${tile("clip-path=\"url(#own)\"")}"),
-                    "none",
+                    svg = svg(body = "$defs${tile(attributes = "clip-path=\"url(#own)\"")}"),
+                    tag = "none",
                     clipping = SlotClipping.None,
-                    content = { Box(Modifier.requiredSize(1000.dp).background(SlotBlue)) },
+                    content = { Box(modifier = Modifier.requiredSize(size = 1000.dp).background(color = SlotBlue)) },
                 )
             }
             waitForIdle()
-            val none = pixels("none")
-            none.assertColorAt(12f, 12f, SlotBlue, TOLERANCE, "None lifts the element clip")
-            none.assertColorAt(5f, 5f, SlotBlue, TOLERANCE, "None has no box clip")
+            val none = pixels(tag = "none")
+            none.assertColorAt(
+                x = 12f,
+                y = 12f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "None lifts the element clip",
+            )
+            none.assertColorAt(
+                x = 5f,
+                y = 5f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "None has no box clip",
+            )
         }
 
     /**
@@ -137,27 +234,55 @@ class SlotClipTest {
     fun clipping_none_overflow_stays_inside_a_clipped_host() =
         runComposeUiTest {
             val defs = """<defs><clipPath id="own"><circle cx="50" cy="50" r="35"/></clipPath></defs>"""
-            val document = svg("$defs${tile("clip-path=\"url(#own)\"")}")
+            val document = svg(body = "$defs${tile(attributes = "clip-path=\"url(#own)\"")}")
             setContent {
                 Row {
-                    SlottedCanvas(document, "template")
-                    Box(Modifier.clipToBounds()) {
+                    SlottedCanvas(svg = document, tag = "template")
+                    Box(modifier = Modifier.clipToBounds()) {
                         SlottedCanvas(
-                            document,
-                            "none",
+                            svg = document,
+                            tag = "none",
                             clipping = SlotClipping.None,
-                            content = { Box(Modifier.requiredSize(1000.dp).background(SlotBlue)) },
+                            content = {
+                                Box(
+                                    modifier = Modifier.requiredSize(size = 1000.dp).background(color = SlotBlue),
+                                )
+                            },
                         )
                     }
                 }
             }
             waitForIdle()
-            val template = pixels("template")
-            template.assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "Template slot inside its clip")
-            template.assertColorAt(12f, 12f, Color.White, TOLERANCE, "Template slot outside its clip")
-            val none = pixels("none")
-            none.assertColorAt(12f, 12f, SlotBlue, TOLERANCE, "None lifts the element clip")
-            none.assertColorAt(5f, 5f, SlotBlue, TOLERANCE, "None has no box clip")
+            val template = pixels(tag = "template")
+            template.assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "Template slot inside its clip",
+            )
+            template.assertColorAt(
+                x = 12f,
+                y = 12f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "Template slot outside its clip",
+            )
+            val none = pixels(tag = "none")
+            none.assertColorAt(
+                x = 12f,
+                y = 12f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "None lifts the element clip",
+            )
+            none.assertColorAt(
+                x = 5f,
+                y = 5f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "None has no box clip",
+            )
         }
 
     /** Lifting an ancestor clip frees the slot and keeps clipping its siblings. */
@@ -168,16 +293,22 @@ class SlotClipTest {
             val sibling = """<rect x="0" y="0" width="100" height="100" fill="#00ff00"/>"""
             setContent {
                 SlottedCanvas(
-                    svg("$defs<g clip-path=\"url(#band)\">$sibling${tile()}</g>"),
-                    "c",
+                    svg = svg(body = "$defs<g clip-path=\"url(#band)\">$sibling${tile()}</g>"),
+                    tag = "c",
                     clipping = SlotClipping.None,
-                    content = { Box(Modifier.requiredSize(1000.dp).background(SlotBlue)) },
+                    content = { Box(modifier = Modifier.requiredSize(size = 1000.dp).background(color = SlotBlue)) },
                 )
             }
             waitForIdle()
-            val px = pixels("c")
-            px.assertColorAt(5f, 5f, SlotBlue, TOLERANCE, "slot escapes the band")
-            px.assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "slot over the sibling")
+            val px = pixels(tag = "c")
+            px.assertColorAt(x = 5f, y = 5f, expected = SlotBlue, tolerance = TOLERANCE, what = "slot escapes the band")
+            px.assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "slot over the sibling",
+            )
         }
 
     /** A filter around the clip makes it unliftable; one warning, and the clip stays. */
@@ -194,21 +325,28 @@ class SlotClipTest {
             val sibling = """<rect x="0" y="0" width="100" height="100" fill="#00ff00"/>"""
             val issues = mutableListOf<SvgIssue>()
             setContent {
-                Box(Modifier.requiredSize(100.dp)) {
+                Box(modifier = Modifier.requiredSize(size = 100.dp)) {
                     Vektor(
-                        svg = svg("$defs<g clip-path=\"url(#band)\" filter=\"url(#blur)\">$sibling${tile()}</g>"),
+                        svg =
+                            svg(
+                                body = "$defs<g clip-path=\"url(#band)\" filter=\"url(#blur)\">$sibling${tile()}</g>",
+                            ),
                         modifier = Modifier.fillMaxSize(),
                         onIssue = { issues += it },
                     ) {
-                        Slot(key = "tile", placement = SlotPlacement.Element("tile"), clipping = SlotClipping.None) {
-                            Box(Modifier.fillMaxSize().background(SlotBlue))
+                        Slot(
+                            key = "tile",
+                            placement = SlotPlacement.Element(id = "tile"),
+                            clipping = SlotClipping.None,
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize().background(color = SlotBlue))
                         }
                     }
                 }
             }
             waitForIdle()
             val warnings = issues.filter { it.severity == Severity.Warning && "filter encloses" in it.message }
-            assertEquals(1, warnings.size, "one unliftable-clip warning; got $issues")
+            assertEquals(expected = 1, actual = warnings.size, message = "one unliftable-clip warning; got $issues")
         }
 }
 

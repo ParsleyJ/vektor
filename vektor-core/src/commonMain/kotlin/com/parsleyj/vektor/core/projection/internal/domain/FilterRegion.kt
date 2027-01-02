@@ -56,26 +56,34 @@ internal fun resolveFilterRegion(
     when (filter.filterUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
             drawableRegion(
-                x = bbox.x + obbFraction(filter.x, -DEFAULT_REGION_OUTSET) * bbox.width,
-                y = bbox.y + obbFraction(filter.y, -DEFAULT_REGION_OUTSET) * bbox.height,
-                width = obbFraction(filter.width, DEFAULT_REGION_SIZE) * bbox.width,
-                height = obbFraction(filter.height, DEFAULT_REGION_SIZE) * bbox.height,
+                x = bbox.x + obbFraction(length = filter.x, default = -DEFAULT_REGION_OUTSET) * bbox.width,
+                y = bbox.y + obbFraction(length = filter.y, default = -DEFAULT_REGION_OUTSET) * bbox.height,
+                width = obbFraction(length = filter.width, default = DEFAULT_REGION_SIZE) * bbox.width,
+                height = obbFraction(length = filter.height, default = DEFAULT_REGION_SIZE) * bbox.height,
             )
         }
 
         FilterUnits.USER_SPACE_ON_USE -> {
             drawableRegion(
                 x =
-                    filter.x?.resolve(LengthContext(viewportRefLength = viewport.width, fontSize = DEFAULT_FONT_SIZE))
+                    filter.x?.resolve(
+                        ctx = LengthContext(viewportRefLength = viewport.width, fontSize = DEFAULT_FONT_SIZE),
+                    )
                         ?: (viewport.x - DEFAULT_REGION_OUTSET * viewport.width),
                 y =
-                    filter.y?.resolve(LengthContext(viewportRefLength = viewport.height, fontSize = DEFAULT_FONT_SIZE))
+                    filter.y?.resolve(
+                        ctx = LengthContext(viewportRefLength = viewport.height, fontSize = DEFAULT_FONT_SIZE),
+                    )
                         ?: (viewport.y - DEFAULT_REGION_OUTSET * viewport.height),
                 width =
-                    filter.width?.resolve(LengthContext(viewportRefLength = viewport.width, fontSize = DEFAULT_FONT_SIZE))
+                    filter.width?.resolve(
+                        ctx = LengthContext(viewportRefLength = viewport.width, fontSize = DEFAULT_FONT_SIZE),
+                    )
                         ?: (DEFAULT_REGION_SIZE * viewport.width),
                 height =
-                    filter.height?.resolve(LengthContext(viewportRefLength = viewport.height, fontSize = DEFAULT_FONT_SIZE))
+                    filter.height?.resolve(
+                        ctx = LengthContext(viewportRefLength = viewport.height, fontSize = DEFAULT_FONT_SIZE),
+                    )
                         ?: (DEFAULT_REGION_SIZE * viewport.height),
             )
         }
@@ -93,12 +101,14 @@ internal fun reportEmptyRegion(
 ) {
     if (region.isEmpty && (bbox.width > 0f || bbox.height > 0f)) {
         onIssue.report(
-            SvgIssue(
-                Severity.Warning,
-                "the region of url(#${id.issueValue()}) has no area, so the element is not drawn; " +
-                    "the element's bounding box is ${bbox.width} by ${bbox.height}",
-                source = null,
-            ),
+            issue =
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message =
+                        "the region of url(#${id.issueValue()}) has no area, so the element is not drawn; " +
+                            "the element's bounding box is ${bbox.width} by ${bbox.height}",
+                    source = null,
+                ),
         )
     }
 }
@@ -150,18 +160,24 @@ internal fun resolveSubregion(
         inheritedDefault
             ?: ctx.region
             ?: Rect(
-                ctx.bbox.x - DEFAULT_REGION_OUTSET * ctx.bbox.width,
-                ctx.bbox.y - DEFAULT_REGION_OUTSET * ctx.bbox.height,
-                DEFAULT_REGION_SIZE * ctx.bbox.width,
-                DEFAULT_REGION_SIZE * ctx.bbox.height,
+                x = ctx.bbox.x - DEFAULT_REGION_OUTSET * ctx.bbox.width,
+                y = ctx.bbox.y - DEFAULT_REGION_OUTSET * ctx.bbox.height,
+                width = DEFAULT_REGION_SIZE * ctx.bbox.width,
+                height = DEFAULT_REGION_SIZE * ctx.bbox.height,
             )
     return when (ctx.primitiveUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
             drawableRegion(
-                x = sub.x?.let { ctx.bbox.x + obbFraction(it, 0f) * ctx.bbox.width } ?: fallback.x,
-                y = sub.y?.let { ctx.bbox.y + obbFraction(it, 0f) * ctx.bbox.height } ?: fallback.y,
-                width = sub.width?.let { obbFraction(it, 1f) * ctx.bbox.width } ?: fallback.width,
-                height = sub.height?.let { obbFraction(it, 1f) * ctx.bbox.height } ?: fallback.height,
+                x = sub.x?.let { ctx.bbox.x + obbFraction(length = it, default = 0f) * ctx.bbox.width } ?: fallback.x,
+                y = sub.y?.let { ctx.bbox.y + obbFraction(length = it, default = 0f) * ctx.bbox.height } ?: fallback.y,
+                width = sub.width?.let { obbFraction(length = it, default = 1f) * ctx.bbox.width } ?: fallback.width,
+                height =
+                    sub.height?.let {
+                        obbFraction(
+                            length = it,
+                            default = 1f,
+                        ) * ctx.bbox.height
+                    } ?: fallback.height,
             )
         }
 
@@ -169,10 +185,18 @@ internal fun resolveSubregion(
             val vpW = ctx.viewport.width
             val vpH = ctx.viewport.height
             drawableRegion(
-                x = sub.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.x,
-                y = sub.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.y,
-                width = sub.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.width,
-                height = sub.height?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.height,
+                x =
+                    sub.x?.resolve(ctx = LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE))
+                        ?: fallback.x,
+                y =
+                    sub.y?.resolve(ctx = LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE))
+                        ?: fallback.y,
+                width =
+                    sub.width?.resolve(ctx = LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE))
+                        ?: fallback.width,
+                height =
+                    sub.height?.resolve(ctx = LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE))
+                        ?: fallback.height,
             )
         }
     }
@@ -203,7 +227,7 @@ internal fun subComponent(
                 } else {
                     ctx.bbox.y
                 }
-            origin + obbFraction(length, 0f) * extent
+            origin + obbFraction(length = length, default = 0f) * extent
         }
 
         FilterUnits.USER_SPACE_ON_USE -> {
@@ -213,7 +237,7 @@ internal fun subComponent(
                 } else {
                     ctx.viewport.height
                 }
-            length.resolve(LengthContext(viewportRefLength = vp, fontSize = DEFAULT_FONT_SIZE))
+            length.resolve(ctx = LengthContext(viewportRefLength = vp, fontSize = DEFAULT_FONT_SIZE))
         }
     }
 }

@@ -48,12 +48,14 @@ class TextDrawSessionTest {
             awaitSkiaRuntime()
             val counts = LinkedHashMap<String, Int>()
             for (fixture in FIXTURES) {
-                val canvasTree = tree(fixture.value)
+                val canvasTree = tree(content = fixture.value)
                 val resolver = CountingResolver()
-                drawIntoBitmap { scope -> drawTree(scope, canvasTree, textMeasurer = measurer, fontResolver = resolver) }
+                drawIntoBitmap { scope ->
+                    drawTree(scope = scope, tree = canvasTree, textMeasurer = measurer, fontResolver = resolver)
+                }
                 counts[fixture.key] = resolver.calls
             }
-            assertEquals(FROZEN_LOOKUPS, counts)
+            assertEquals(expected = FROZEN_LOOKUPS, actual = counts)
         }
 
     @Test
@@ -62,17 +64,27 @@ class TextDrawSessionTest {
             awaitSkiaRuntime()
             for (fixture in FIXTURES) {
                 val name = fixture.key
-                val canvasTree = tree(fixture.value)
+                val canvasTree = tree(content = fixture.value)
                 val first =
                     drawIntoBitmap { scope ->
-                        drawTree(scope, canvasTree, textMeasurer = measurer, fontResolver = CountingResolver())
+                        drawTree(
+                            scope = scope,
+                            tree = canvasTree,
+                            textMeasurer = measurer,
+                            fontResolver = CountingResolver(),
+                        )
                     }
                 val second =
                     drawIntoBitmap { scope ->
-                        drawTree(scope, canvasTree, textMeasurer = measurer, fontResolver = CountingResolver())
+                        drawTree(
+                            scope = scope,
+                            tree = canvasTree,
+                            textMeasurer = measurer,
+                            fontResolver = CountingResolver(),
+                        )
                     }
-                assertTrue(inkOf(first) > 0, "$name draws ink")
-                assertSamePixels(first, second, name)
+                assertTrue(actual = inkOf(pixels = first) > 0, message = "$name draws ink")
+                assertSamePixels(expected = first, actual = second, what = name)
             }
         }
 
@@ -80,23 +92,31 @@ class TextDrawSessionTest {
     fun aDrawNestedInASlotPainterKeepsItsOwnMeasurerAndResolver() =
         runTest {
             awaitSkiaRuntime()
-            val before = tree(FIXTURES.getValue("horizontal"))
-            val nested = tree(FIXTURES.getValue("path"))
-            val after = tree(FIXTURES.getValue("vertical"))
+            val before = tree(content = FIXTURES.getValue(key = "horizontal"))
+            val nested = tree(content = FIXTURES.getValue(key = "path"))
+            val after = tree(content = FIXTURES.getValue(key = "vertical"))
             // The contrast the nested pass must keep: with an explicit null measurer it draws no
             // text, so a nested pass that picked up the outer measurer would draw ink.
             assertTrue(
-                inkOf(
-                    drawIntoBitmap { scope ->
-                        drawTree(scope, nested, textMeasurer = measurer)
-                    },
-                ) > 0,
-                "nested text has ink",
+                actual =
+                    inkOf(
+                        pixels =
+                            drawIntoBitmap { scope ->
+                                drawTree(scope = scope, tree = nested, textMeasurer = measurer)
+                            },
+                    ) > 0,
+                message = "nested text has ink",
             )
             assertEquals(
-                0,
-                inkOf(drawIntoBitmap { scope -> drawTree(scope, nested, textMeasurer = null) }),
-                "nested text without a measurer",
+                expected = 0,
+                actual =
+                    inkOf(
+                        pixels =
+                            drawIntoBitmap { scope ->
+                                drawTree(scope = scope, tree = nested, textMeasurer = null)
+                            },
+                    ),
+                message = "nested text without a measurer",
             )
 
             val outerResolver = CountingResolver()
@@ -105,13 +125,13 @@ class TextDrawSessionTest {
             val painter =
                 SlotPainter { scope, _ ->
                     paints++
-                    drawTree(scope, nested, textMeasurer = null, fontResolver = nestedResolver)
+                    drawTree(scope = scope, tree = nested, textMeasurer = null, fontResolver = nestedResolver)
                 }
             val combined =
                 drawIntoBitmap { scope ->
                     drawTree(
-                        scope,
-                        before + marker() + after,
+                        scope = scope,
+                        tree = before + marker() + after,
                         textMeasurer = measurer,
                         fontResolver = outerResolver,
                         slotPainter = painter,
@@ -122,24 +142,24 @@ class TextDrawSessionTest {
             val nestedAlone = CountingResolver()
             val sequential =
                 drawIntoBitmap { scope ->
-                    drawTree(scope, before, textMeasurer = measurer, fontResolver = outerAlone)
-                    drawTree(scope, nested, textMeasurer = null, fontResolver = nestedAlone)
-                    drawTree(scope, after, textMeasurer = measurer, fontResolver = outerAlone)
+                    drawTree(scope = scope, tree = before, textMeasurer = measurer, fontResolver = outerAlone)
+                    drawTree(scope = scope, tree = nested, textMeasurer = null, fontResolver = nestedAlone)
+                    drawTree(scope = scope, tree = after, textMeasurer = measurer, fontResolver = outerAlone)
                 }
 
-            assertEquals(1, paints)
-            assertEquals(outerAlone.calls, outerResolver.calls, "outer lookups")
-            assertEquals(nestedAlone.calls, nestedResolver.calls, "nested lookups")
-            assertSamePixels(sequential, combined, "nested draw")
+            assertEquals(expected = 1, actual = paints)
+            assertEquals(expected = outerAlone.calls, actual = outerResolver.calls, message = "outer lookups")
+            assertEquals(expected = nestedAlone.calls, actual = nestedResolver.calls, message = "nested lookups")
+            assertSamePixels(expected = sequential, actual = combined, what = "nested draw")
         }
 
     @Test
     fun aMeasuredDrawNestedInASlotPainterResolvesThroughItsOwnResolver() =
         runTest {
             awaitSkiaRuntime()
-            val before = tree(FIXTURES.getValue("horizontal"))
-            val nested = tree(FIXTURES.getValue("path"))
-            val after = tree(FIXTURES.getValue("vertical"))
+            val before = tree(content = FIXTURES.getValue(key = "horizontal"))
+            val nested = tree(content = FIXTURES.getValue(key = "path"))
+            val after = tree(content = FIXTURES.getValue(key = "vertical"))
 
             val outerResolver = CountingResolver()
             val nestedResolver = CountingResolver()
@@ -148,13 +168,13 @@ class TextDrawSessionTest {
                     scope,
                     _,
                     ->
-                    drawTree(scope, nested, textMeasurer = measurer, fontResolver = nestedResolver)
+                    drawTree(scope = scope, tree = nested, textMeasurer = measurer, fontResolver = nestedResolver)
                 }
             val combined =
                 drawIntoBitmap { scope ->
                     drawTree(
-                        scope,
-                        before + marker() + after,
+                        scope = scope,
+                        tree = before + marker() + after,
                         textMeasurer = measurer,
                         fontResolver = outerResolver,
                         slotPainter = painter,
@@ -165,20 +185,32 @@ class TextDrawSessionTest {
             val nestedAlone = CountingResolver()
             val sequential =
                 drawIntoBitmap { scope ->
-                    drawTree(scope, before, textMeasurer = measurer, fontResolver = outerAlone)
-                    drawTree(scope, nested, textMeasurer = measurer, fontResolver = nestedAlone)
-                    drawTree(scope, after, textMeasurer = measurer, fontResolver = outerAlone)
+                    drawTree(scope = scope, tree = before, textMeasurer = measurer, fontResolver = outerAlone)
+                    drawTree(scope = scope, tree = nested, textMeasurer = measurer, fontResolver = nestedAlone)
+                    drawTree(scope = scope, tree = after, textMeasurer = measurer, fontResolver = outerAlone)
                 }
 
-            assertEquals(FROZEN_LOOKUPS.getValue("path"), nestedResolver.calls, "nested lookups reach the nested resolver")
-            assertEquals(nestedAlone.calls, nestedResolver.calls, "nested lookups match the nested draw alone")
             assertEquals(
-                FROZEN_LOOKUPS.getValue("horizontal") + FROZEN_LOOKUPS.getValue("vertical"),
-                outerResolver.calls,
-                "outer lookups exclude the nested pass",
+                expected = FROZEN_LOOKUPS.getValue(key = "path"),
+                actual = nestedResolver.calls,
+                message = "nested lookups reach the nested resolver",
             )
-            assertEquals(outerAlone.calls, outerResolver.calls, "outer lookups match the outer draws alone")
-            assertSamePixels(sequential, combined, "measured nested draw")
+            assertEquals(
+                expected = nestedAlone.calls,
+                actual = nestedResolver.calls,
+                message = "nested lookups match the nested draw alone",
+            )
+            assertEquals(
+                expected = FROZEN_LOOKUPS.getValue(key = "horizontal") + FROZEN_LOOKUPS.getValue(key = "vertical"),
+                actual = outerResolver.calls,
+                message = "outer lookups exclude the nested pass",
+            )
+            assertEquals(
+                expected = outerAlone.calls,
+                actual = outerResolver.calls,
+                message = "outer lookups match the outer draws alone",
+            )
+            assertSamePixels(expected = sequential, actual = combined, what = "measured nested draw")
         }
 
     @Test
@@ -190,12 +222,12 @@ class TextDrawSessionTest {
                 Container(
                     nodeId = NodeId.mint(),
                     ctm = Affine.identity(),
-                    children = tree(FIXTURES.getValue("horizontal")).toPersistentList(),
-                    bounds = Rect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat()),
+                    children = tree(content = FIXTURES.getValue(key = "horizontal")).toPersistentList(),
+                    bounds = Rect(x = 0f, y = 0f, width = WIDTH.toFloat(), height = HEIGHT.toFloat()),
                     mask =
                         MaskSpec(
-                            content = (tree(WHITE_MASK) + inMask).toPersistentList(),
-                            region = Rect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat()),
+                            content = (tree(content = WHITE_MASK) + inMask).toPersistentList(),
+                            region = Rect(x = 0f, y = 0f, width = WIDTH.toFloat(), height = HEIGHT.toFloat()),
                             maskType = MaskType.LUMINANCE,
                         ),
                 )
@@ -204,16 +236,24 @@ class TextDrawSessionTest {
             val pixels =
                 drawIntoBitmap { scope ->
                     drawTree(
-                        scope,
-                        listOf(masked),
+                        scope = scope,
+                        tree = listOf(element = masked),
                         textMeasurer = measurer,
                         fontResolver = resolver,
                         slotPainter = SlotPainter { _, marker -> painted += marker.nodeId },
                     )
                 }
-            assertEquals(listOf(inMask.nodeId), painted, "the painter ran once, for the marker in the mask")
-            assertEquals(FROZEN_LOOKUPS.getValue("horizontal"), resolver.calls, "masked text keeps the pass's resolver")
-            assertTrue(inkOf(pixels) > 0, "the masked text draws through a white mask")
+            assertEquals(
+                expected = listOf(element = inMask.nodeId),
+                actual = painted,
+                message = "the painter ran once, for the marker in the mask",
+            )
+            assertEquals(
+                expected = FROZEN_LOOKUPS.getValue(key = "horizontal"),
+                actual = resolver.calls,
+                message = "masked text keeps the pass's resolver",
+            )
+            assertTrue(actual = inkOf(pixels = pixels) > 0, message = "the masked text draws through a white mask")
         }
 }
 
@@ -244,7 +284,8 @@ private const val WHITE_MASK = """<rect width="160" height="80" fill="#ffffff"/>
 
 private val FIXTURES: Map<String, String> =
     linkedMapOf(
-        "horizontal" to """<text x="4" y="30" font-family="Brand" font-size="20">Hello <tspan font-weight="bold">world</tspan></text>""",
+        "horizontal" to
+            """<text x="4" y="30" font-family="Brand" font-size="20">Hello <tspan font-weight="bold">world</tspan></text>""",
         "vertical" to """<text x="140" y="4" writing-mode="tb" font-family="Brand" font-size="12">Vertical</text>""",
         "path" to
             """<defs><path id="curve" d="M4 76 Q80 30 156 76"/></defs>""" +
@@ -264,24 +305,47 @@ private val FROZEN_LOOKUPS: Map<String, Int> =
         "missing-font" to 2,
     )
 
-private fun marker(): SlotMarker = SlotMarker(NodeId.mint(), Affine.identity(), Rect(0f, 0f, 1f, 1f), null, SlotUnderlyingKind.Runtime)
+private fun marker(): SlotMarker =
+    SlotMarker(
+        nodeId = NodeId.mint(),
+        ctm = Affine.identity(),
+        bounds = Rect(x = 0f, y = 0f, width = 1f, height = 1f),
+        node = null,
+        underlyingKind = SlotUnderlyingKind.Runtime,
+    )
 
 private suspend fun tree(content: String): List<Renderable> {
     val doc =
         VektorParser
             .parse(
-                """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" """ +
-                    """width="$WIDTH" height="$HEIGHT" viewBox="0 0 $WIDTH $HEIGHT">$content</svg>""",
+                xml =
+                    """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" """ +
+                        """width="$WIDTH" height="$HEIGHT" viewBox="0 0 $WIDTH $HEIGHT">$content</svg>""",
             ).doc
-    return VektorRasterizer.prepareSvgUnloaded(doc).canvasTree(Affine.identity())
+    return VektorRasterizer.prepareSvgUnloaded(document = doc).canvasTree(fit = Affine.identity())
 }
 
 /** Draws [block] onto a white bitmap at density 1 and returns its pixels. */
 private fun drawIntoBitmap(block: (DrawScope) -> Unit): PixelMap {
-    val bitmap = ImageBitmap(WIDTH, HEIGHT, ImageBitmapConfig.Argb8888)
-    val canvas = Canvas(bitmap)
-    canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), Paint().apply { color = Color.White })
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(WIDTH.toFloat(), HEIGHT.toFloat())) {
+    val bitmap = ImageBitmap(width = WIDTH, height = HEIGHT, config = ImageBitmapConfig.Argb8888)
+    val canvas = Canvas(image = bitmap)
+    canvas.drawRect(
+        left = 0f,
+        top = 0f,
+        right = WIDTH.toFloat(),
+        bottom = HEIGHT.toFloat(),
+        paint =
+            Paint().apply {
+                color =
+                    Color.White
+            },
+    )
+    CanvasDrawScope().draw(
+        density = Density(density = 1f),
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = canvas,
+        size = Size(width = WIDTH.toFloat(), height = HEIGHT.toFloat()),
+    ) {
         block(this)
     }
     return bitmap.toPixelMap()
@@ -307,7 +371,7 @@ private fun assertSamePixels(
 ) {
     for (y in 0 until HEIGHT) {
         for (x in 0 until WIDTH) {
-            assertEquals(expected[x, y], actual[x, y], "$what: pixel ($x, $y)")
+            assertEquals(expected = expected[x, y], actual = actual[x, y], message = "$what: pixel ($x, $y)")
         }
     }
 }

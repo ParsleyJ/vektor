@@ -55,7 +55,7 @@ internal class PathTranslator {
             cache[data] = hit
             return hit
         }
-        val built = build(data)
+        val built = build(data = data)
         cache[data] = built
         if (cache.size > MAX_ENTRIES) {
             val eldest = cache.keys.first()
@@ -89,7 +89,7 @@ internal class PathTranslator {
             // intersect there, then map the result through the child's ctm.
             val local =
                 Path().apply {
-                    addPath(translate(child.path))
+                    addPath(path = translate(data = child.path))
                     fillType =
                         when (child.fillRule) {
                             FillRule.NonZero -> PathFillType.NonZero
@@ -98,16 +98,28 @@ internal class PathTranslator {
                 }
             val childRegion =
                 child.intersect
-                    ?.let { chained -> Path.combine(PathOperation.Intersect, local, buildClipRegion(chained)) }
+                    ?.let { chained ->
+                        Path.combine(
+                            operation = PathOperation.Intersect,
+                            path1 = local,
+                            path2 = buildClipRegion(definition = chained),
+                        )
+                    }
                     ?: local
-            childRegion.transform(child.ctm.toComposeMatrix())
-            union = union?.let { Path.combine(PathOperation.Union, it, childRegion) } ?: childRegion
+            childRegion.transform(matrix = child.ctm.toComposeMatrix())
+            union =
+                union?.let { Path.combine(operation = PathOperation.Union, path1 = it, path2 = childRegion) }
+                    ?: childRegion
         }
         // The projection never emits an empty children list, but an empty
         // path (clips everything) is the right defensive value.
         val total = union ?: Path()
         return definition.intersect?.let { chained ->
-            Path.combine(PathOperation.Intersect, total, buildClipRegion(chained))
+            Path.combine(
+                operation = PathOperation.Intersect,
+                path1 = total,
+                path2 = buildClipRegion(definition = chained),
+            )
         } ?: total
     }
 
@@ -120,7 +132,7 @@ internal class PathTranslator {
         for (cmd in data.commands) {
             when (cmd) {
                 is PathCommand.MoveTo -> {
-                    path.moveTo(cmd.x, cmd.y)
+                    path.moveTo(x = cmd.x, y = cmd.y)
                     cx = cmd.x
                     cy = cmd.y
                     sx = cmd.x
@@ -128,32 +140,32 @@ internal class PathTranslator {
                 }
 
                 is PathCommand.LineTo -> {
-                    path.lineTo(cmd.x, cmd.y)
+                    path.lineTo(x = cmd.x, y = cmd.y)
                     cx = cmd.x
                     cy = cmd.y
                 }
 
                 is PathCommand.CubicTo -> {
-                    path.cubicTo(cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y)
+                    path.cubicTo(x1 = cmd.x1, y1 = cmd.y1, x2 = cmd.x2, y2 = cmd.y2, x3 = cmd.x, y3 = cmd.y)
                     cx = cmd.x
                     cy = cmd.y
                 }
 
                 is PathCommand.QuadTo -> {
-                    path.quadraticBezierTo(cmd.x1, cmd.y1, cmd.x, cmd.y)
+                    path.quadraticBezierTo(x1 = cmd.x1, y1 = cmd.y1, x2 = cmd.x, y2 = cmd.y)
                     cx = cmd.x
                     cy = cmd.y
                 }
 
                 is PathCommand.ArcTo -> {
-                    val cubics = arcToCubics(cx, cy, cmd)
+                    val cubics = arcToCubics(x0 = cx, y0 = cy, arc = cmd)
                     if (cubics.isEmpty()) {
                         // Degenerate arc: zero radius is a straight line
                         // per spec; coincident endpoints make this a no-op.
-                        path.lineTo(cmd.x, cmd.y)
+                        path.lineTo(x = cmd.x, y = cmd.y)
                     } else {
                         for (c in cubics) {
-                            path.cubicTo(c.x1, c.y1, c.x2, c.y2, c.x, c.y)
+                            path.cubicTo(x1 = c.x1, y1 = c.y1, x2 = c.x2, y2 = c.y2, x3 = c.x, y3 = c.y)
                         }
                     }
                     cx = cmd.x

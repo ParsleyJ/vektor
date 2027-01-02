@@ -49,86 +49,181 @@ class EffectWrappingTest {
         // from projectionTestScope is the guard).
         val style =
             Style(
-                filter = FilterValue.Inline(persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 5f))),
-                mask = MaskValue.Ref("does-not-matter"),
+                filter =
+                    FilterValue.Inline(
+                        primitives = persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 5f)),
+                    ),
+                mask = MaskValue.Ref(id = "does-not-matter"),
             )
-        val raw = stubPathLike(Rect(0f, 0f, 10f, 10f))
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
-        val scope = projectionTestScope(doc)
+        val raw = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf()))
+        val scope = projectionTestScope(doc = doc)
 
-        assertSame(raw, EffectWrapping.wrap(style, raw, scope, ProjectionMode.ClipSilhouette, null))
+        assertSame(
+            expected = raw,
+            actual =
+                EffectWrapping.wrap(
+                    style = style,
+                    raw = raw,
+                    scope = scope,
+                    mode = ProjectionMode.ClipSilhouette,
+                    effectName = null,
+                ),
+        )
     }
 
     @Test
     fun `wrap returns null for a degenerate raw renderable regardless of mode`() {
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
-        val scope = projectionTestScope(doc)
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf()))
+        val scope = projectionTestScope(doc = doc)
 
-        assertNull(EffectWrapping.wrap(Style(), null, scope, ProjectionMode.Rendered, null))
-        assertNull(EffectWrapping.wrap(Style(), null, scope, ProjectionMode.ClipSilhouette, null))
+        assertNull(
+            actual =
+                EffectWrapping.wrap(
+                    style = Style(),
+                    raw = null,
+                    scope = scope,
+                    mode = ProjectionMode.Rendered,
+                    effectName = null,
+                ),
+        )
+        assertNull(
+            actual =
+                EffectWrapping.wrap(
+                    style = Style(),
+                    raw = null,
+                    scope = scope,
+                    mode = ProjectionMode.ClipSilhouette,
+                    effectName = null,
+                ),
+        )
     }
 
     @Test
     fun `withMarkers returns the shape unchanged in ClipSilhouette mode even when marker-start is set`() {
         val style = Style(markerStart = "m")
-        val shape = stubPathLike(Rect(0f, 0f, 10f, 1f))
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
-        val scope = projectionTestScope(doc)
+        val shape = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 10f, height = 1f))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf()))
+        val scope = projectionTestScope(doc = doc)
 
-        val result = EffectWrapping.withMarkers(shape, style, scope, ProjectionMode.ClipSilhouette)
+        val result =
+            EffectWrapping.withMarkers(
+                shape = shape,
+                style = style,
+                scope = scope,
+                mode = ProjectionMode.ClipSilhouette,
+            )
 
-        assertSame(shape, result, "clip-path children contribute only silhouette geometry; markers never attach")
+        assertSame(
+            expected = shape,
+            actual = result,
+            message = "clip-path children contribute only silhouette geometry; markers never attach",
+        )
     }
 
     // ---- wrap-mask-outcomes --------------------------------------------------------
 
     @Test
     fun `wrap returns the raw renderable unchanged when style carries no mask reference`() {
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
-        val scope = projectionTestScope(doc)
-        val raw = stubPathLike(Rect(0f, 0f, 10f, 10f))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf()))
+        val scope = projectionTestScope(doc = doc)
+        val raw = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f))
 
-        assertSame(raw, EffectWrapping.wrap(Style(), raw, scope, ProjectionMode.Rendered, null))
+        assertSame(
+            expected = raw,
+            actual =
+                EffectWrapping.wrap(
+                    style = Style(),
+                    raw = raw,
+                    scope = scope,
+                    mode = ProjectionMode.Rendered,
+                    effectName = null,
+                ),
+        )
     }
 
     @Test
     fun `a mask reference that resolves to coverage wraps raw in a single-child Container carrying the MaskSpec`() {
         val maskNode = Build.mask(children = persistentListOf(Build.circle(cx = 0f, cy = 0f, r = 1f)), id = "m")
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(maskNode)))
-        val maskChild = stubPathLike(Rect(0f, 0f, 1f, 1f))
-        val scope = projectionTestScope(doc, lower = renderedLowering { _, _ -> maskChild })
-        val style = Style(mask = MaskValue.Ref("m"))
-        val raw = stubPathLike(Rect(0f, 0f, 10f, 10f), ctm = Affine.translate(2f, 3f))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(maskNode)))
+        val maskChild = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 1f, height = 1f))
+        val scope = projectionTestScope(doc = doc, lower = renderedLowering { _, _ -> maskChild })
+        val style = Style(mask = MaskValue.Ref(id = "m"))
+        val raw =
+            stubPathLike(
+                bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                ctm = Affine.translate(tx = 2f, ty = 3f),
+            )
 
-        val result = assertIs<Container>(EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered, null))
+        val result =
+            assertIs<Container>(
+                value =
+                    EffectWrapping.wrap(
+                        style = style,
+                        raw = raw,
+                        scope = scope,
+                        mode = ProjectionMode.Rendered,
+                        effectName = null,
+                    ),
+            )
 
-        assertNotNull(result.mask, "a resolved mask coverage must be carried on the wrapper container")
-        assertEquals(raw.ctm, result.ctm, "the wrapper inherits the child's own ctm")
-        assertEquals(raw.localBounds, result.bounds, "a mask does not geometrically expand the content")
+        assertNotNull(
+            actual = result.mask,
+            message = "a resolved mask coverage must be carried on the wrapper container",
+        )
+        assertEquals(expected = raw.ctm, actual = result.ctm, message = "the wrapper inherits the child's own ctm")
+        assertEquals(
+            expected = raw.localBounds,
+            actual = result.bounds,
+            message = "a mask does not geometrically expand the content",
+        )
         val onlyChild = result.children.single()
-        assertEquals(Affine.identity(), onlyChild.ctm, "the wrapped child's own ctm is reset to identity")
+        assertEquals(
+            expected = Affine.identity(),
+            actual = onlyChild.ctm,
+            message = "the wrapped child's own ctm is reset to identity",
+        )
     }
 
     @Test
     fun `an empty mask reference makes wrap return null`() {
         val emptyMask = Build.mask(children = persistentListOf(), id = "empty")
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(emptyMask)))
-        val scope = projectionTestScope(doc)
-        val style = Style(mask = MaskValue.Ref("empty"))
-        val raw = stubPathLike(Rect(0f, 0f, 10f, 10f))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(emptyMask)))
+        val scope = projectionTestScope(doc = doc)
+        val style = Style(mask = MaskValue.Ref(id = "empty"))
+        val raw = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f))
 
-        assertNull(EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered, null))
+        assertNull(
+            actual =
+                EffectWrapping.wrap(
+                    style = style,
+                    raw = raw,
+                    scope = scope,
+                    mode = ProjectionMode.Rendered,
+                    effectName = null,
+                ),
+        )
     }
 
     // ---- wrap-filter-hoist ----------------------------------------------------------
 
     @Test
     fun `wrap returns the raw renderable unchanged when style carries no filter reference`() {
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
-        val scope = projectionTestScope(doc)
-        val raw = stubPathLike(Rect(0f, 0f, 10f, 10f))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf()))
+        val scope = projectionTestScope(doc = doc)
+        val raw = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f))
 
-        assertSame(raw, EffectWrapping.wrap(Style(), raw, scope, ProjectionMode.Rendered, null))
+        assertSame(
+            expected = raw,
+            actual =
+                EffectWrapping.wrap(
+                    style = Style(),
+                    raw = raw,
+                    scope = scope,
+                    mode = ProjectionMode.Rendered,
+                    effectName = null,
+                ),
+        )
     }
 
     @Test
@@ -136,109 +231,192 @@ class EffectWrappingTest {
         // An empty inline primitive list is a filter reference that resolves to
         // nothing (mirrors FilterGraphResolutionTest's "empty inline primitive
         // list resolves to null").
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
-        val scope = projectionTestScope(doc)
-        val style = Style(filter = FilterValue.Inline(persistentListOf()))
-        val raw = stubPathLike(Rect(0f, 0f, 10f, 10f))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf()))
+        val scope = projectionTestScope(doc = doc)
+        val style = Style(filter = FilterValue.Inline(primitives = persistentListOf()))
+        val raw = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f))
 
-        assertSame(raw, EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered, null))
+        assertSame(
+            expected = raw,
+            actual =
+                EffectWrapping.wrap(
+                    style = style,
+                    raw = raw,
+                    scope = scope,
+                    mode = ProjectionMode.Rendered,
+                    effectName = null,
+                ),
+        )
     }
 
     @Test
     fun `a resolved filter hoists a filtered PathLike's sub-1 opacity onto the wrapper container`() {
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
-        val scope = projectionTestScope(doc)
-        val style = Style(filter = FilterValue.Inline(persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 5f))))
-        val raw = stubPathLike(Rect(0f, 0f, 100f, 100f)).copy(opacity = 0.5f)
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf()))
+        val scope = projectionTestScope(doc = doc)
+        val style =
+            Style(
+                filter =
+                    FilterValue.Inline(
+                        primitives = persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 5f)),
+                    ),
+            )
+        val raw = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 100f, height = 100f)).copy(opacity = 0.5f)
 
-        val result = assertIs<Container>(EffectWrapping.wrap(style, raw, scope, ProjectionMode.Rendered, null))
+        val result =
+            assertIs<Container>(
+                value =
+                    EffectWrapping.wrap(
+                        style = style,
+                        raw = raw,
+                        scope = scope,
+                        mode = ProjectionMode.Rendered,
+                        effectName = null,
+                    ),
+            )
 
-        assertNotNull(result.effect, "a resolved filter must be carried on the wrapper")
-        assertEquals(0.5f, result.opacity, "the child's sub-1 opacity must hoist onto the wrapper container")
+        assertNotNull(actual = result.effect, message = "a resolved filter must be carried on the wrapper")
+        assertEquals(
+            expected = 0.5f,
+            actual = result.opacity,
+            message = "the child's sub-1 opacity must hoist onto the wrapper container",
+        )
         // 3 * stdDeviation(5) = 15 padding on every side of the 100x100 bounds.
-        assertEquals(Rect(-15f, -15f, 130f, 130f), result.bounds)
-        val filteredChild = assertIs<PathLike>(result.children.single())
-        assertEquals(1f, filteredChild.opacity, "the wrapped child's own opacity resets to 1 once hoisted")
+        assertEquals(expected = Rect(x = -15f, y = -15f, width = 130f, height = 130f), actual = result.bounds)
+        val filteredChild = assertIs<PathLike>(value = result.children.single())
+        assertEquals(
+            expected = 1f,
+            actual = filteredChild.opacity,
+            message = "the wrapped child's own opacity resets to 1 once hoisted",
+        )
     }
 
     // ---- withmarkers-placement --------------------------------------------------------
 
     @Test
     fun `markers append after the shape under the default paint order and carry the overflow clip`() {
-        val markerNode = Build.marker(children = persistentListOf(), id = "m", markerUnits = MarkerUnits.USER_SPACE_ON_USE)
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(markerNode)))
-        val markerBody = stubContainer(Rect(0f, 0f, 3f, 3f))
-        val scope = projectionTestScope(doc, lower = renderedLowering { _, _ -> markerBody })
+        val markerNode =
+            Build.marker(
+                children = persistentListOf(),
+                id = "m",
+                markerUnits = MarkerUnits.USER_SPACE_ON_USE,
+            )
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(markerNode)))
+        val markerBody = stubContainer(bounds = Rect(x = 0f, y = 0f, width = 3f, height = 3f))
+        val scope = projectionTestScope(doc = doc, lower = renderedLowering { _, _ -> markerBody })
         val style = Style(markerStart = "m")
-        val shapePath = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f)))
-        val shape = stubPathLike(bounds = Rect(0f, 0f, 10f, 1f), path = shapePath)
+        val shapePath =
+            PathData(
+                commands = persistentListOf(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f)),
+            )
+        val shape = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 10f, height = 1f), path = shapePath)
 
-        val result = assertIs<Container>(EffectWrapping.withMarkers(shape, style, scope, ProjectionMode.Rendered))
+        val result =
+            assertIs<Container>(
+                value =
+                    EffectWrapping.withMarkers(
+                        shape = shape,
+                        style = style,
+                        scope = scope,
+                        mode = ProjectionMode.Rendered,
+                    ),
+            )
 
         assertEquals(
-            listOf(shape.nodeId, markerBody.nodeId),
-            result.children.map { it.nodeId },
-            "the default FILL, STROKE, MARKERS order places the marker AFTER the shape",
+            expected = listOf(shape.nodeId, markerBody.nodeId),
+            actual = result.children.map { it.nodeId },
+            message = "the default FILL, STROKE, MARKERS order places the marker AFTER the shape",
         )
-        val markerChild = assertIs<Container>(result.children[1])
+        val markerChild = assertIs<Container>(value = result.children[1])
         val expectedClip =
             ClipDefinition(
                 children =
                     persistentListOf(
                         ClipChild(
-                            path = ShapeGeometry.sharpRectPath(0f, 0f, 3f, 3f),
+                            path = ShapeGeometry.sharpRectPath(x = 0f, y = 0f, w = 3f, h = 3f),
                             ctm = Affine.identity(),
                             fillRule = FillRule.NonZero,
                         ),
                     ),
             )
-        assertEquals(expectedClip, markerChild.clip, "the default marker overflow:hidden clips to its viewport box")
+        assertEquals(
+            expected = expectedClip,
+            actual = markerChild.clip,
+            message = "the default marker overflow:hidden clips to its viewport box",
+        )
     }
 
     @Test
     fun `a MARKERS-first paint-order places the marker before the shape`() {
-        val markerNode = Build.marker(children = persistentListOf(), id = "m", markerUnits = MarkerUnits.USER_SPACE_ON_USE)
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(markerNode)))
-        val markerBody = stubContainer(Rect(0f, 0f, 3f, 3f))
-        val scope = projectionTestScope(doc, lower = renderedLowering { _, _ -> markerBody })
+        val markerNode =
+            Build.marker(
+                children = persistentListOf(),
+                id = "m",
+                markerUnits = MarkerUnits.USER_SPACE_ON_USE,
+            )
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(markerNode)))
+        val markerBody = stubContainer(bounds = Rect(x = 0f, y = 0f, width = 3f, height = 3f))
+        val scope = projectionTestScope(doc = doc, lower = renderedLowering { _, _ -> markerBody })
         val style =
             Style(
                 markerStart = "m",
                 paintOrder = persistentListOf(PaintOrderSlot.MARKERS, PaintOrderSlot.FILL, PaintOrderSlot.STROKE),
             )
-        val shapePath = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f)))
-        val shape = stubPathLike(bounds = Rect(0f, 0f, 10f, 1f), path = shapePath)
+        val shapePath =
+            PathData(
+                commands = persistentListOf(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f)),
+            )
+        val shape = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 10f, height = 1f), path = shapePath)
 
-        val result = assertIs<Container>(EffectWrapping.withMarkers(shape, style, scope, ProjectionMode.Rendered))
+        val result =
+            assertIs<Container>(
+                value =
+                    EffectWrapping.withMarkers(
+                        shape = shape,
+                        style = style,
+                        scope = scope,
+                        mode = ProjectionMode.Rendered,
+                    ),
+            )
 
         assertEquals(
-            listOf(markerBody.nodeId, shape.nodeId),
-            result.children.map { it.nodeId },
-            "a MARKERS-first paint-order places the marker BEFORE the shape",
+            expected = listOf(markerBody.nodeId, shape.nodeId),
+            actual = result.children.map { it.nodeId },
+            message = "a MARKERS-first paint-order places the marker BEFORE the shape",
         )
     }
 
     @Test
     fun `withMarkers returns the shape unchanged when no marker property is set`() {
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf()))
-        val scope = projectionTestScope(doc)
-        val shape = stubPathLike(Rect(0f, 0f, 10f, 1f))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf()))
+        val scope = projectionTestScope(doc = doc)
+        val shape = stubPathLike(bounds = Rect(x = 0f, y = 0f, width = 10f, height = 1f))
 
-        val result = EffectWrapping.withMarkers(shape, Style(), scope, ProjectionMode.Rendered)
+        val result =
+            EffectWrapping.withMarkers(
+                shape = shape,
+                style = Style(),
+                scope = scope,
+                mode = ProjectionMode.Rendered,
+            )
 
-        assertSame(shape, result, "no marker-start/mid/end must return the shape byte-identical, unwrapped")
+        assertSame(
+            expected = shape,
+            actual = result,
+            message = "no marker-start/mid/end must return the shape byte-identical, unwrapped",
+        )
     }
 }
 
 private fun trivialPath(): PathData =
     PathData(
-        persistentListOf(
-            PathCommand.MoveTo(0f, 0f),
-            PathCommand.LineTo(1f, 0f),
-            PathCommand.LineTo(1f, 1f),
-            PathCommand.LineTo(0f, 1f),
-            PathCommand.Close,
-        ),
+        commands =
+            persistentListOf(
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 1f, y = 0f),
+                PathCommand.LineTo(x = 1f, y = 1f),
+                PathCommand.LineTo(x = 0f, y = 1f),
+                PathCommand.Close,
+            ),
     )
 
 /** A minimal [PathLike] stub carrying only the fields [EffectWrapping] reads. */

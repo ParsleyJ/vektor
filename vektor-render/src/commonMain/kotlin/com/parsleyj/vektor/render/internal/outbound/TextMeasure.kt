@@ -95,10 +95,15 @@ internal class MeasuredLine(
     internal val descent: Float,
     measureBaseline: () -> TextLayoutResult?,
 ) {
-    private val baselineMetrics: TextLayoutResult? by lazy(LazyThreadSafetyMode.NONE, measureBaseline)
+    private val baselineMetrics: TextLayoutResult? by lazy(
+        mode = LazyThreadSafetyMode.NONE,
+        initializer = measureBaseline,
+    )
 
     /** Line ascent for named baselines and vertical placement, precise on Android. */
-    internal val baselineAscent: Float get() = baselineMetrics?.let { it.firstBaseline / it.layoutInput.density.density } ?: ascent
+    internal val baselineAscent: Float get() =
+        baselineMetrics?.let { it.firstBaseline / it.layoutInput.density.density }
+            ?: ascent
 
     /** Line descent for named baselines and vertical placement, precise on Android. */
     internal val baselineDescent: Float get() =
@@ -126,7 +131,7 @@ internal class LineMeasurer(
         style: TextStyle,
         direction: Direction,
     ): MeasuredLine {
-        val layout = layOut(text, style, direction)
+        val layout = layOut(text = text, style = style, direction = direction)
         val known = kept[layout.multiParagraph]
         if (known != null) {
             return known
@@ -134,11 +139,14 @@ internal class LineMeasurer(
         if (kept.size == KEPT_TEXT_LAYOUTS) {
             kept.clear()
         }
-        val halfLineGap = halfLineGaps.getOrPut(style) { halfLineGap { layOut(AnnotatedString(""), style, direction) } }
-        val metricDensity = baselineMetricDensity(style)
+        val halfLineGap =
+            halfLineGaps.getOrPut(key = style) {
+                halfLineGap { layOut(text = AnnotatedString(text = ""), style = style, direction = direction) }
+            }
+        val metricDensity = baselineMetricDensity(style = style)
         return layout
-            .toMeasuredLine(halfLineGap) {
-                metricDensity?.let { layOut(text, style, direction, it) }
+            .toMeasuredLine(halfLineGap = halfLineGap) {
+                metricDensity?.let { layOut(text = text, style = style, direction = direction, density = it) }
             }.also { kept[layout.multiParagraph] = it }
     }
 
@@ -153,7 +161,7 @@ internal class LineMeasurer(
             style = style,
             softWrap = false,
             density = density,
-            layoutDirection = directionToLayout(direction),
+            layoutDirection = directionToLayout(d = direction),
         )
 }
 
@@ -174,16 +182,16 @@ private fun TextLayoutResult.toMeasuredLine(
     measureBaseline: () -> TextLayoutResult?,
 ): MeasuredLine {
     val text = layoutInput.text
-    val selection = getPathForRange(0, text.length).getBounds()
+    val selection = getPathForRange(start = 0, end = text.length).getBounds()
     var advance = selection.width
     var lead = 0f
     if (spacingPlace != SpacingPlace.AFTER_LETTERS) {
-        lead = -halfOf(layoutInput.style.letterSpacing)
+        lead = -halfOf(spacing = layoutInput.style.letterSpacing)
     }
     if (spacingPlace == SpacingPlace.INSIDE_LINE && text.isNotEmpty()) {
         // A space at the start has the word spacing too, so it loses more than another letter.
-        val cutAtStart = halfOf(letterSpacingAt(0))
-        advance += cutAtStart + halfOf(letterSpacingAt(text.lastIndex))
+        val cutAtStart = halfOf(spacing = letterSpacingAt(index = 0))
+        advance += cutAtStart + halfOf(spacing = letterSpacingAt(index = text.lastIndex))
         lead += cutAtStart
     }
     // The selection's own left end is no help: with letter spacing Skia moves some letters, and
@@ -194,7 +202,7 @@ private fun TextLayoutResult.toMeasuredLine(
             LayoutDirection.Ltr -> -lead
             LayoutDirection.Rtl -> size.width - selection.width - lead
         }
-    val ascent = firstBaseline - lineTop(selection) - halfLineGap
+    val ascent = firstBaseline - lineTop(selection = selection) - halfLineGap
     val descent = size.height - firstBaseline + halfLineGap
     return MeasuredLine(
         layout = this,

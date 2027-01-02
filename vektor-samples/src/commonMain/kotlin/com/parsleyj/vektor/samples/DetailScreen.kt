@@ -58,13 +58,13 @@ internal fun DetailScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(DETAIL_BODY_INSET_DP.dp),
-            verticalArrangement = Arrangement.spacedBy(DETAIL_SECTION_GAP_DP.dp),
+                    .verticalScroll(state = rememberScrollState())
+                    .padding(all = DETAIL_BODY_INSET_DP.dp),
+            verticalArrangement = Arrangement.spacedBy(space = DETAIL_SECTION_GAP_DP.dp),
         ) {
             when (example) {
-                is SvgExample -> SvgExampleBody(example)
-                is CustomExample -> CustomExampleBody(example)
+                is SvgExample -> SvgExampleBody(example = example)
+                is CustomExample -> CustomExampleBody(example = example)
             }
         }
     }
@@ -106,8 +106,8 @@ private fun SvgExampleBody(example: SvgExample) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(SVG_PREVIEW_HEIGHT_DP.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outline),
+                .height(height = SVG_PREVIEW_HEIGHT_DP.dp)
+                .border(width = 1.dp, color = MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
         Vektor(
@@ -170,9 +170,9 @@ internal fun SourceSection(source: () -> String) {
                     modifier =
                         Modifier
                             .heightIn(max = SOURCE_PANEL_MAX_HEIGHT_DP.dp)
-                            .verticalScroll(rememberScrollState())
-                            .horizontalScroll(rememberScrollState())
-                            .padding(SOURCE_PANEL_INSET_DP.dp),
+                            .verticalScroll(state = rememberScrollState())
+                            .horizontalScroll(state = rememberScrollState())
+                            .padding(all = SOURCE_PANEL_INSET_DP.dp),
                 )
             }
         }

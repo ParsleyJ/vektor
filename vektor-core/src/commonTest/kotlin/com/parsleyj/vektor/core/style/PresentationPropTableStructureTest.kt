@@ -16,11 +16,15 @@ import kotlin.test.assertEquals
 class PresentationPropTableStructureTest {
     @Test
     fun `table has exactly 54 rows with unique css names`() {
-        assertEquals(54, presentationProps.size, "the table must carry exactly one row per Style field")
         assertEquals(
-            54,
-            presentationProps.map { it.cssName }.distinct().size,
-            "every row's css name must be unique — no property described twice",
+            expected = 54,
+            actual = presentationProps.size,
+            message = "the table must carry exactly one row per Style field",
+        )
+        assertEquals(
+            expected = 54,
+            actual = presentationProps.map { it.cssName }.distinct().size,
+            message = "every row's css name must be unique — no property described twice",
         )
     }
 
@@ -30,36 +34,36 @@ class PresentationPropTableStructureTest {
         val expected = PresentationPropertyFixtures.valuesByCssName
 
         assertEquals(
-            expected.keys,
-            presentationProps.map { it.cssName }.toSet(),
-            "the table's css names must match the full field set exactly",
+            expected = expected.keys,
+            actual = presentationProps.map { it.cssName }.toSet(),
+            message = "the table's css names must match the full field set exactly",
         )
 
         for (row in presentationProps) {
             assertEquals(
-                expected[row.cssName],
-                row.get(fixture),
-                "row '${row.cssName}' must read back the fixture's own value for its field, not another row's",
+                expected = expected[row.cssName],
+                actual = row.get(fixture),
+                message = "row '${row.cssName}' must read back the fixture's own value for its field, not another row's",
             )
         }
     }
 
     @Test
     fun `every ResolvedStyle accessor on an all-null Style returns its row's resolvedDefault`() {
-        val resolved = ResolvedStyle(Style())
+        val resolved = ResolvedStyle(style = Style())
         // The working space defaults on the filter definition, which has no ResolvedStyle.
         val shapeRows = presentationProps.filter { it != filterColorInterpolationProp }
         assertEquals(
-            shapeRows.map { it.cssName }.toSet(),
-            RESOLVED_ACCESSORS.keys,
-            "every row must have exactly one ResolvedStyle accessor in this test's map",
+            expected = shapeRows.map { it.cssName }.toSet(),
+            actual = RESOLVED_ACCESSORS.keys,
+            message = "every row must have exactly one ResolvedStyle accessor in this test's map",
         )
         for (row in shapeRows) {
-            val accessor = RESOLVED_ACCESSORS.getValue(row.cssName)
+            val accessor = RESOLVED_ACCESSORS.getValue(key = row.cssName)
             assertEquals(
-                row.resolvedDefault,
-                accessor(resolved),
-                "ResolvedStyle accessor for '${row.cssName}' must fall back to its row's resolvedDefault",
+                expected = row.resolvedDefault,
+                actual = accessor(resolved),
+                message = "ResolvedStyle accessor for '${row.cssName}' must fall back to its row's resolvedDefault",
             )
         }
     }

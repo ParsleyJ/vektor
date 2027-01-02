@@ -36,31 +36,34 @@ class TextPathParseTest {
     fun `textPath with href and startOffset parses to a TextPath run`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><text><textPath href="#p" startOffset="30">abc</textPath></text></svg>""")
+                VektorParser.parse(
+                    xml = """<svg><text><textPath href="#p" startOffset="30">abc</textPath></text></svg>""",
+                )
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be a <text>",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be a <text>",
                 )
             val run =
                 assertIs<SvgTextRun.TextPath>(
-                    t.runs.single(),
-                    "expected exactly one TextPath run; got ${t.runs}",
+                    value = t.runs.single(),
+                    message = "expected exactly one TextPath run; got ${t.runs}",
                 )
-            assertEquals("p", run.href, "leading '#' must be stripped from href")
-            assertEquals(30f, run.startOffset.value, "startOffset value must be 30")
+            assertEquals(expected = "p", actual = run.href, message = "leading '#' must be stripped from href")
+            assertEquals(expected = 30f, actual = run.startOffset.value, message = "startOffset value must be 30")
             assertEquals(
-                LengthUnit.USER,
-                run.startOffset.unit,
-                "startOffset without '%' must be a user-unit Length",
+                expected = LengthUnit.USER,
+                actual = run.startOffset.unit,
+                message = "startOffset without '%' must be a user-unit Length",
             )
             val child =
                 assertIs<SvgTextRun.Text>(
-                    run.runs.single(),
-                    "TextPath must contain exactly one Text run; got ${run.runs}",
+                    value = run.runs.single(),
+                    message = "TextPath must contain exactly one Text run; got ${run.runs}",
                 )
-            assertEquals("abc", child.content, "child text content must be 'abc'")
+            assertEquals(expected = "abc", actual = child.content, message = "child text content must be 'abc'")
         }
 
     // -------------------------------------------------------------------------
@@ -76,20 +79,26 @@ class TextPathParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg xmlns:xlink="http://www.w3.org/1999/xlink">""" +
-                        """<text><textPath xlink:href="#p">x</textPath></text></svg>""",
+                    xml =
+                        """<svg xmlns:xlink="http://www.w3.org/1999/xlink">""" +
+                            """<text><textPath xlink:href="#p">x</textPath></text></svg>""",
                 )
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             val run =
                 assertIs<SvgTextRun.TextPath>(
-                    t.runs.single(),
-                    "expected a TextPath run; got ${t.runs}",
+                    value = t.runs.single(),
+                    message = "expected a TextPath run; got ${t.runs}",
                 )
-            assertEquals("p", run.href, "xlink:href must be stripped and captured as href")
+            assertEquals(
+                expected = "p",
+                actual = run.href,
+                message = "xlink:href must be stripped and captured as href",
+            )
         }
 
     // -------------------------------------------------------------------------
@@ -105,23 +114,26 @@ class TextPathParseTest {
     fun `textPath startOffset with percent parses to a PERCENT Length`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><text><textPath href="#p" startOffset="10%">x</textPath></text></svg>""")
+                VektorParser.parse(
+                    xml = """<svg><text><textPath href="#p" startOffset="10%">x</textPath></text></svg>""",
+                )
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             val run =
                 assertIs<SvgTextRun.TextPath>(
-                    t.runs.single(),
-                    "expected a TextPath run; got ${t.runs}",
+                    value = t.runs.single(),
+                    message = "expected a TextPath run; got ${t.runs}",
                 )
             assertEquals(
-                LengthUnit.PERCENT,
-                run.startOffset.unit,
-                "startOffset '10%' must parse to PERCENT unit",
+                expected = LengthUnit.PERCENT,
+                actual = run.startOffset.unit,
+                message = "startOffset '10%' must parse to PERCENT unit",
             )
-            assertEquals(10f, run.startOffset.value, "percentage value must be 10")
+            assertEquals(expected = 10f, actual = run.startOffset.value, message = "percentage value must be 10")
         }
 
     // -------------------------------------------------------------------------
@@ -136,18 +148,19 @@ class TextPathParseTest {
     @Test
     fun `textPath with no href parses to a TextPath with empty href`() =
         runTest {
-            val result = VektorParser.parse("""<svg><text><textPath>abc</textPath></text></svg>""")
+            val result = VektorParser.parse(xml = """<svg><text><textPath>abc</textPath></text></svg>""")
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             val run =
                 assertIs<SvgTextRun.TextPath>(
-                    t.runs.single(),
-                    "expected a TextPath run even without href; got ${t.runs}",
+                    value = t.runs.single(),
+                    message = "expected a TextPath run even without href; got ${t.runs}",
                 )
-            assertEquals("", run.href, "missing href must produce an empty href string")
+            assertEquals(expected = "", actual = run.href, message = "missing href must produce an empty href string")
         }
 
     // -------------------------------------------------------------------------
@@ -163,28 +176,29 @@ class TextPathParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text><textPath href="#p"><tspan>hi</tspan></textPath></text></svg>""",
+                    xml = """<svg><text><textPath href="#p"><tspan>hi</tspan></textPath></text></svg>""",
                 )
             val t =
                 assertIs<SvgText>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             val run =
                 assertIs<SvgTextRun.TextPath>(
-                    t.runs.single(),
-                    "expected a TextPath run; got ${t.runs}",
+                    value = t.runs.single(),
+                    message = "expected a TextPath run; got ${t.runs}",
                 )
             val child =
                 assertIs<SvgTextRun.Tspan>(
-                    run.runs.single(),
-                    "nested tspan must be captured in TextPath.runs; got ${run.runs}",
+                    value = run.runs.single(),
+                    message = "nested tspan must be captured in TextPath.runs; got ${run.runs}",
                 )
             val text =
                 assertIs<SvgTextRun.Text>(
-                    child.runs.single(),
-                    "tspan must contain the 'hi' Text run; got ${child.runs}",
+                    value = child.runs.single(),
+                    message = "tspan must contain the 'hi' Text run; got ${child.runs}",
                 )
-            assertEquals("hi", text.content, "nested tspan text must be 'hi'")
+            assertEquals(expected = "hi", actual = text.content, message = "nested tspan text must be 'hi'")
         }
 }

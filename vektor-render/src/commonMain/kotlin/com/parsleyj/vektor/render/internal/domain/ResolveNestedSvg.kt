@@ -47,29 +47,29 @@ internal class ResolveNestedSvg {
         if (depth >= MAX_SVG_IMAGE_DEPTH) {
             return null
         }
-        val text = svgTextOrNull(bytes) ?: return null
+        val text = svgTextOrNull(bytes = bytes) ?: return null
         beforeParse()
         val doc =
-            when (val parse = parser.parse(text)) {
+            when (val parse = parser.parse(text = text)) {
                 is NestedParse.Parsed -> parse.doc
                 NestedParse.Unparseable -> return null
             }
-        val intrinsic = intrinsicSizeOf(doc)
+        val intrinsic = intrinsicSizeOf(doc = doc)
         if (intrinsic.width <= 0f || intrinsic.height <= 0f) {
             return null
         }
         val key =
             rasterizer.rasterize(
-                doc,
-                rasterDimension(intrinsic.width, doc),
-                rasterDimension(intrinsic.height, doc),
-                depth + 1,
+                doc = doc,
+                width = rasterDimension(intrinsic = intrinsic.width, doc = doc),
+                height = rasterDimension(intrinsic = intrinsic.height, doc = doc),
+                depth = depth + 1,
             )
         return DecodedImage(
-            ceil(intrinsic.width).toInt(),
-            ceil(intrinsic.height).toInt(),
-            key,
-            hasIntrinsicSize = hasIntrinsicSize(doc),
+            width = ceil(x = intrinsic.width).toInt(),
+            height = ceil(x = intrinsic.height).toInt(),
+            key = key,
+            hasIntrinsicSize = hasIntrinsicSize(doc = doc),
         )
     }
 }
@@ -90,11 +90,12 @@ private fun rasterDimension(
         } else {
             UNSCALED
         }
-    return ceil(intrinsic * scale).toInt().coerceIn(MIN_RASTER_DIM, MAX_SVG_IMAGE_DIM)
+    return ceil(x = intrinsic * scale).toInt().coerceIn(minimumValue = MIN_RASTER_DIM, maximumValue = MAX_SVG_IMAGE_DIM)
 }
 
 /** Whether both root `width` and `height` of [doc] are absolute lengths. */
-private fun hasIntrinsicSize(doc: SvgDocument): Boolean = absoluteOrNull(doc.root.width) != null && absoluteOrNull(doc.root.height) != null
+private fun hasIntrinsicSize(doc: SvgDocument): Boolean =
+    absoluteOrNull(length = doc.root.width) != null && absoluteOrNull(length = doc.root.height) != null
 
 /** Shortest payload whose leading bytes are checked for a binary signature. */
 private const val MIN_SNIFF_LENGTH: Int = 4
@@ -150,7 +151,7 @@ private fun svgTextOrNull(bytes: ByteArray): String? {
         } catch (_: CharacterCodingException) {
             return null
         }
-    val head = text.take(SVG_SNIFF_WINDOW)
+    val head = text.take(n = SVG_SNIFF_WINDOW)
     return if (SVG_START_TAG in head) {
         text
     } else {
@@ -174,20 +175,20 @@ private fun absoluteOrNull(length: Length?): Length? =
 private fun intrinsicSizeOf(doc: SvgDocument): Size {
     val root = doc.root
     val ctx = LengthContext(viewportRefLength = 0f, fontSize = root.style.fontSize ?: DEFAULT_FONT_SIZE_PX)
-    val w = absoluteOrNull(root.width)?.resolve(ctx)
-    val h = absoluteOrNull(root.height)?.resolve(ctx)
+    val w = absoluteOrNull(length = root.width)?.resolve(ctx = ctx)
+    val h = absoluteOrNull(length = root.height)?.resolve(ctx = ctx)
     if (w != null && h != null) {
-        return Size(w, h)
+        return Size(width = w, height = h)
     }
     root.viewBox?.let { vb ->
         // One authored absolute dimension keeps the viewBox aspect.
         if (w != null) {
-            return Size(w, w * vb.height / vb.width)
+            return Size(width = w, height = w * vb.height / vb.width)
         }
         if (h != null) {
-            return Size(h * vb.width / vb.height, h)
+            return Size(width = h * vb.width / vb.height, height = h)
         }
-        return Size(vb.width, vb.height)
+        return Size(width = vb.width, height = vb.height)
     }
-    return Size(w ?: DEFAULT_INTRINSIC, h ?: DEFAULT_INTRINSIC)
+    return Size(width = w ?: DEFAULT_INTRINSIC, height = h ?: DEFAULT_INTRINSIC)
 }

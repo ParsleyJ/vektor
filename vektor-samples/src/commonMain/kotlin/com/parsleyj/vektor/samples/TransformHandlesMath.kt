@@ -27,15 +27,15 @@ internal enum class HandleKind(
     internal val xSign: Int,
     internal val ySign: Int,
 ) {
-    NorthWest(-1, -1),
-    North(0, -1),
-    NorthEast(1, -1),
-    East(1, 0),
-    SouthEast(1, 1),
-    South(0, 1),
-    SouthWest(-1, 1),
-    West(-1, 0),
-    Rotate(0, 0),
+    NorthWest(xSign = -1, ySign = -1),
+    North(xSign = 0, ySign = -1),
+    NorthEast(xSign = 1, ySign = -1),
+    East(xSign = 1, ySign = 0),
+    SouthEast(xSign = 1, ySign = 1),
+    South(xSign = 0, ySign = 1),
+    SouthWest(xSign = -1, ySign = 1),
+    West(xSign = -1, ySign = 0),
+    Rotate(xSign = 0, ySign = 0),
 }
 
 /** The per-axis factors of a resize: [sx] scales x and [sy] scales y, both about the anchor. */
@@ -65,7 +65,7 @@ internal fun edgePoint(
             ySign > 0 -> bounds.bottom
             else -> bounds.y + bounds.height / 2f
         }
-    return Point(x, y)
+    return Point(x = x, y = y)
 }
 
 /** Position of [kind]'s handle in the shape's own coordinates, before the shape's transform. */
@@ -74,10 +74,10 @@ internal fun handleLocalPoint(
     kind: HandleKind,
 ): Point {
     if (kind == HandleKind.Rotate) {
-        val top = edgePoint(bounds, 0, -1)
-        return Point(top.x, top.y - ROTATE_HANDLE_OFFSET)
+        val top = edgePoint(bounds = bounds, xSign = 0, ySign = -1)
+        return Point(x = top.x, y = top.y - ROTATE_HANDLE_OFFSET)
     }
-    return edgePoint(bounds, kind.xSign, kind.ySign)
+    return edgePoint(bounds = bounds, xSign = kind.xSign, ySign = kind.ySign)
 }
 
 /**
@@ -93,18 +93,18 @@ internal fun scaleFactors(
     kind: HandleKind,
     keepAspect: Boolean,
 ): ScaleFactors {
-    val rawX = axisFactor(kind.xSign, anchor.x, handle.x, target.x)
-    val rawY = axisFactor(kind.ySign, anchor.y, handle.y, target.y)
+    val rawX = axisFactor(sign = kind.xSign, anchor = anchor.x, handle = handle.x, target = target.x)
+    val rawY = axisFactor(sign = kind.ySign, anchor = anchor.y, handle = handle.y, target = target.y)
     if (keepAspect && kind.xSign != 0 && kind.ySign != 0) {
         val uniform: Float =
-            if (abs(rawX) >= abs(rawY)) {
+            if (abs(x = rawX) >= abs(x = rawY)) {
                 rawX
             } else {
                 rawY
             }
-        return ScaleFactors(uniform, uniform)
+        return ScaleFactors(sx = uniform, sy = uniform)
     }
-    return ScaleFactors(rawX, rawY)
+    return ScaleFactors(sx = rawX, sy = rawY)
 }
 
 /** One axis of [scaleFactors]: the ratio of the target's distance to the handle's, clamped. */
@@ -118,16 +118,16 @@ private fun axisFactor(
         return 1f
     }
     val span = handle - anchor
-    if (abs(span) < DEGENERATE_SPAN) {
+    if (abs(x = span) < DEGENERATE_SPAN) {
         return 1f
     }
-    return clampFactor((target - anchor) / span)
+    return clampFactor(factor = (target - anchor) / span)
 }
 
 /** Keeps [factor] at least [MIN_SCALE_FACTOR] in magnitude, preserving its sign (a flip stays a flip). */
 internal fun clampFactor(factor: Float): Float =
     when {
-        abs(factor) >= MIN_SCALE_FACTOR -> factor
+        abs(x = factor) >= MIN_SCALE_FACTOR -> factor
         factor < 0f -> -MIN_SCALE_FACTOR
         else -> MIN_SCALE_FACTOR
     }
@@ -144,14 +144,14 @@ internal fun resizedMatrix(
     pointer: Point,
     keepAspect: Boolean,
 ): Affine {
-    val local = start.inverse().apply(pointer)
-    val anchor = edgePoint(bounds, -kind.xSign, -kind.ySign)
-    val handle = handleLocalPoint(bounds, kind)
-    val factors = scaleFactors(anchor, handle, local, kind, keepAspect)
+    val local = start.inverse().apply(p = pointer)
+    val anchor = edgePoint(bounds = bounds, xSign = -kind.xSign, ySign = -kind.ySign)
+    val handle = handleLocalPoint(bounds = bounds, kind = kind)
+    val factors = scaleFactors(anchor = anchor, handle = handle, target = local, kind = kind, keepAspect = keepAspect)
     val scaleAboutAnchor =
-        Affine.translate(anchor.x, anchor.y) *
-            Affine.scale(factors.sx, factors.sy) *
-            Affine.translate(-anchor.x, -anchor.y)
+        Affine.translate(tx = anchor.x, ty = anchor.y) *
+            Affine.scale(sx = factors.sx, sy = factors.sy) *
+            Affine.translate(tx = -anchor.x, ty = -anchor.y)
     return start * scaleAboutAnchor
 }
 
@@ -165,8 +165,8 @@ internal fun rotatedMatrix(
     startPointer: Point,
     pointer: Point,
 ): Affine {
-    val swept = angleOf(centre, pointer) - angleOf(centre, startPointer)
-    return Affine.rotate(swept, centre.x, centre.y) * start
+    val swept = angleOf(centre = centre, point = pointer) - angleOf(centre = centre, point = startPointer)
+    return Affine.rotate(radians = swept, cx = centre.x, cy = centre.y) * start
 }
 
 /** The matrix after the body is dragged by the pointer's offset since the press, on top of [start]. */
@@ -174,10 +174,10 @@ internal fun translatedMatrix(
     start: Affine,
     startPointer: Point,
     pointer: Point,
-): Affine = Affine.translate(pointer.x - startPointer.x, pointer.y - startPointer.y) * start
+): Affine = Affine.translate(tx = pointer.x - startPointer.x, ty = pointer.y - startPointer.y) * start
 
 /** Angle, in radians, of [point] seen from [centre]. */
 internal fun angleOf(
     centre: Point,
     point: Point,
-): Float = atan2(point.y - centre.y, point.x - centre.x)
+): Float = atan2(y = point.y - centre.y, x = point.x - centre.x)

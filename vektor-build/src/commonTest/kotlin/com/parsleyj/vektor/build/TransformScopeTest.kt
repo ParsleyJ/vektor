@@ -19,74 +19,96 @@ private fun assertAffineEquals(
     actual: Affine,
     tol: Float = 1e-4f,
 ) {
-    assertEquals(expected.a, actual.a, tol)
-    assertEquals(expected.b, actual.b, tol)
-    assertEquals(expected.c, actual.c, tol)
-    assertEquals(expected.d, actual.d, tol)
-    assertEquals(expected.e, actual.e, tol)
-    assertEquals(expected.f, actual.f, tol)
+    assertEquals(expected = expected.a, actual = actual.a, absoluteTolerance = tol)
+    assertEquals(expected = expected.b, actual = actual.b, absoluteTolerance = tol)
+    assertEquals(expected = expected.c, actual = actual.c, absoluteTolerance = tol)
+    assertEquals(expected = expected.d, actual = actual.d, absoluteTolerance = tol)
+    assertEquals(expected = expected.e, actual = actual.e, absoluteTolerance = tol)
+    assertEquals(expected = expected.f, actual = actual.f, absoluteTolerance = tol)
 }
 
 class TransformScopeTest {
     @Test
     fun `empty transform block equals identity`() {
-        assertEquals(Affine.identity(), transform {})
+        assertEquals(expected = Affine.identity(), actual = transform {})
     }
 
     @Test
     fun `translate maps to Affine translate`() {
-        assertEquals(Affine.translate(10f, 5f), transform { translate(10f, 5f) })
+        assertEquals(
+            expected = Affine.translate(tx = 10f, ty = 5f),
+            actual = transform { translate(tx = 10f, ty = 5f) },
+        )
     }
 
     @Test
     fun `uniform scale maps to Affine scale`() {
-        assertEquals(Affine.scale(2f, 2f), transform { scale(2f) })
+        assertEquals(expected = Affine.scale(sx = 2f, sy = 2f), actual = transform { scale(s = 2f) })
     }
 
     @Test
     fun `non-uniform scale maps to Affine scale`() {
-        assertEquals(Affine.scale(2f, 3f), transform { scale(2f, 3f) })
+        assertEquals(expected = Affine.scale(sx = 2f, sy = 3f), actual = transform { scale(sx = 2f, sy = 3f) })
     }
 
     @Test
     fun `rotate maps to Affine rotate`() {
-        assertAffineEquals(Affine.rotate(HALF_PI), transform { rotate(deg(90f)) })
+        assertAffineEquals(
+            expected = Affine.rotate(radians = HALF_PI),
+            actual =
+                transform {
+                    rotate(radians = deg(degrees = 90f))
+                },
+        )
     }
 
     @Test
     fun `matrix maps to Affine matrix`() {
         assertEquals(
-            Affine.matrix(1f, 2f, 3f, 4f, 5f, 6f),
-            transform { matrix(1f, 2f, 3f, 4f, 5f, 6f) },
+            expected = Affine.matrix(a = 1f, b = 2f, c = 3f, d = 4f, e = 5f, f = 6f),
+            actual = transform { matrix(a = 1f, b = 2f, c = 3f, d = 4f, e = 5f, f = 6f) },
         )
     }
 
     @Test
     fun `skewX maps to Affine skewX`() {
-        assertAffineEquals(Affine.skewX(deg(15f)), transform { skewX(deg(15f)) })
+        assertAffineEquals(
+            expected = Affine.skewX(radians = deg(degrees = 15f)),
+            actual =
+                transform {
+                    skewX(radians = deg(degrees = 15f))
+                },
+        )
     }
 
     @Test
     fun `skewY maps to Affine skewY`() {
-        assertAffineEquals(Affine.skewY(deg(15f)), transform { skewY(deg(15f)) })
+        assertAffineEquals(
+            expected = Affine.skewY(radians = deg(degrees = 15f)),
+            actual =
+                transform {
+                    skewY(radians = deg(degrees = 15f))
+                },
+        )
     }
 
     @Test
     fun `rotate about a pivot maps to Affine rotate with center`() {
         assertAffineEquals(
-            Affine.rotate(HALF_PI, 10f, 20f),
-            transform { rotate(deg(90f), 10f, 20f) },
+            expected = Affine.rotate(radians = HALF_PI, cx = 10f, cy = 20f),
+            actual = transform { rotate(radians = deg(degrees = 90f), cx = 10f, cy = 20f) },
         )
     }
 
     @Test
     fun `setters compose left to right`() {
         assertAffineEquals(
-            Affine.translate(10f, 5f) * Affine.rotate(deg(30f)),
-            transform {
-                translate(10f, 5f)
-                rotate(deg(30f))
-            },
+            expected = Affine.translate(tx = 10f, ty = 5f) * Affine.rotate(radians = deg(degrees = 30f)),
+            actual =
+                transform {
+                    translate(tx = 10f, ty = 5f)
+                    rotate(radians = deg(degrees = 30f))
+                },
         )
     }
 
@@ -94,24 +116,24 @@ class TransformScopeTest {
     fun `composition order matters`() {
         val rotateThenTranslate =
             transform {
-                rotate(deg(90f))
-                translate(10f, 0f)
+                rotate(radians = deg(degrees = 90f))
+                translate(tx = 10f, ty = 0f)
             }
         val translateThenRotate =
             transform {
-                translate(10f, 0f)
-                rotate(deg(90f))
+                translate(tx = 10f, ty = 0f)
+                rotate(radians = deg(degrees = 90f))
             }
-        assertNotEquals(rotateThenTranslate, translateThenRotate)
+        assertNotEquals(illegal = rotateThenTranslate, actual = translateThenRotate)
         assertAffineEquals(
-            Affine.rotate(deg(90f)) * Affine.translate(10f, 0f),
-            rotateThenTranslate,
+            expected = Affine.rotate(radians = deg(degrees = 90f)) * Affine.translate(tx = 10f, ty = 0f),
+            actual = rotateThenTranslate,
         )
     }
 
     @Test
     fun `transform value drops into an unchanged transform parameter`() {
-        val circle = Build.circle(0f, 0f, 5f, transform = transform { translate(3f, 4f) })
-        assertEquals(Affine.translate(3f, 4f), circle.transform)
+        val circle = Build.circle(cx = 0f, cy = 0f, r = 5f, transform = transform { translate(tx = 3f, ty = 4f) })
+        assertEquals(expected = Affine.translate(tx = 3f, ty = 4f), actual = circle.transform)
     }
 }

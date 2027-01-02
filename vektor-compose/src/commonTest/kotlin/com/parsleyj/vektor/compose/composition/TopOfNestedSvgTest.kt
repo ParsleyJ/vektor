@@ -18,28 +18,44 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class TopOfNestedSvgTest {
     @Test
-    fun top_of_an_svg_without_a_view_box() = parity(CASES.getValue("svg"))
+    fun top_of_an_svg_without_a_view_box() = parity(body = CASES.getValue(key = "svg"))
 
     @Test
-    fun top_of_an_svg_with_a_view_box() = parity(CASES.getValue("svg with viewBox"))
+    fun top_of_an_svg_with_a_view_box() = parity(body = CASES.getValue(key = "svg with viewBox"))
 
     @Test
-    fun top_of_an_svg_that_clips() = parity(CASES.getValue("svg that clips"))
+    fun top_of_an_svg_that_clips() = parity(body = CASES.getValue(key = "svg that clips"))
 
     @Test
     fun top_of_a_replaced_svg_names_the_replacing_slot() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
             setContent {
-                Vektor(svg = document(CASES.getValue("svg with viewBox").replace(MARK, "")), onIssue = { issues += it }) {
-                    Slot("a", SlotPlacement.Element("tile")) { Fill(SlotBlue) }
-                    Slot("top", SlotPlacement.TopOfGroup("tile"), geometry = { BOX }) { Fill(SlotBlue) }
+                Vektor(
+                    svg =
+                        document(
+                            body = CASES.getValue(key = "svg with viewBox").replace(oldValue = MARK, newValue = ""),
+                        ),
+                    onIssue = {
+                        issues +=
+                            it
+                    },
+                ) {
+                    Slot(key = "a", placement = SlotPlacement.Element(id = "tile")) { Fill(color = SlotBlue) }
+                    Slot(
+                        key = "top",
+                        placement = SlotPlacement.TopOfGroup(id = "tile"),
+                        geometry = { BOX },
+                    ) { Fill(color = SlotBlue) }
                 }
             }
             waitForIdle()
             assertEquals(
-                listOf("slot 'top' names element id 'tile', which is replaced by slot 'a'; it places nothing"),
-                issues.map { it.message },
+                expected =
+                    listOf(
+                        element = "slot 'top' names element id 'tile', which is replaced by slot 'a'; it places nothing",
+                    ),
+                actual = issues.map { it.message },
             )
         }
 
@@ -52,43 +68,62 @@ class TopOfNestedSvgTest {
                     """<use id="tile" href="#sym" x="10" y="10" width="9" height="9"/>"""
             setContent {
                 Row {
-                    Canvas100(document(template)) {
-                        Slot("s", SlotPlacement.TopOfGroup("tile"), geometry = { BOX }) { Fill(SlotBlue) }
+                    Canvas100(svg = document(body = template)) {
+                        Slot(
+                            key = "s",
+                            placement = SlotPlacement.TopOfGroup(id = "tile"),
+                            geometry = { BOX },
+                        ) { Fill(color = SlotBlue) }
                     }
-                    TemplateCanvas(document("""$template<rect x="14" y="14" width="5" height="5" fill="$SLOT_HEX"/>"""), "reference")
+                    TemplateCanvas(
+                        svg =
+                            document(
+                                body = """$template<rect x="14" y="14" width="5" height="5" fill="$SLOT_HEX"/>""",
+                            ),
+                        tag = "reference",
+                    )
                 }
             }
             waitForIdle()
-            assertParity(pixels("c"), pixels("reference"), "use")
+            assertParity(slotted = pixels(tag = "c"), reference = pixels(tag = "reference"), what = "use")
         }
 
     private fun parity(body: String) =
         runComposeUiTest {
-            var shown by mutableStateOf(body)
+            var shown by mutableStateOf(value = body)
             setContent {
                 Row {
-                    Canvas100(document(shown.replace(MARK, ""))) {
-                        Slot("s", SlotPlacement.TopOfGroup("tile"), geometry = { BOX }) { Fill(SlotBlue) }
+                    Canvas100(svg = document(body = shown.replace(oldValue = MARK, newValue = ""))) {
+                        Slot(
+                            key = "s",
+                            placement = SlotPlacement.TopOfGroup(id = "tile"),
+                            geometry = { BOX },
+                        ) { Fill(color = SlotBlue) }
                     }
-                    TemplateCanvas(document(shown.replace(MARK, SHAPE)), "reference")
+                    TemplateCanvas(
+                        svg = document(body = shown.replace(oldValue = MARK, newValue = SHAPE)),
+                        tag = "reference",
+                    )
                 }
             }
             waitForIdle()
-            assertParity(pixels("c"), pixels("reference"), "nested")
+            assertParity(slotted = pixels(tag = "c"), reference = pixels(tag = "reference"), what = "nested")
         }
 }
 
 private const val MARK = "{slot}"
 private const val SHAPE = """<rect x="4" y="4" width="10" height="10" fill="$SLOT_HEX"/>"""
-private val BOX = SlotGeometry(Rect(4f, 4f, 10f, 10f))
+private val BOX = SlotGeometry(box = Rect(x = 4f, y = 4f, width = 10f, height = 10f))
 
 private val CASES: Map<String, String> =
     mapOf(
-        "svg" to """<svg id="tile" x="10" y="10" width="80" height="80"><rect width="18" height="18" fill="#ff0000"/>{slot}</svg>""",
+        "svg" to
+            """<svg id="tile" x="10" y="10" width="80" height="80"><rect width="18" height="18" fill="#ff0000"/>{slot}</svg>""",
         "svg with viewBox" to
             """<svg id="tile" x="10" y="10" width="80" height="80" viewBox="0 0 20 20"><rect width="18" height="18" fill="#ff0000"/>{slot}</svg>""",
         "svg that clips" to
             """<svg id="tile" x="10" y="10" width="9" height="9"><rect width="18" height="18" fill="#ff0000"/>{slot}</svg>""",
     )
 
-private fun document(body: String): String = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>"""
+private fun document(body: String): String =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>"""

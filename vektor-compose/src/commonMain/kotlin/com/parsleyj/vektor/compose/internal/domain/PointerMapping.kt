@@ -12,7 +12,7 @@ import com.parsleyj.vektor.core.geometry.Point
 internal fun pointerToDocument(
     pixel: Point,
     fit: Affine,
-): Point? = fit.inverseOrNull()?.apply(pixel)
+): Point? = fit.inverseOrNull()?.apply(p = pixel)
 
 /** The inverse of this transform, or `null` when it has none. */
 internal fun Affine.inverseOrNull(): Affine? =

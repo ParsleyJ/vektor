@@ -50,13 +50,13 @@ class ShapeProjectionTest {
     fun `sharp rect projects to a 4-corner closed path`() {
         val leaf = projectSingle { rect(x = 10f, y = 20f, width = 100f, height = 50f) }
         val c = leaf.path.commands
-        assertEquals(5, c.size)
-        assertEquals(PathCommand.MoveTo(10f, 20f), c[0])
-        assertEquals(PathCommand.LineTo(110f, 20f), c[1])
-        assertEquals(PathCommand.LineTo(110f, 70f), c[2])
-        assertEquals(PathCommand.LineTo(10f, 70f), c[3])
-        assertEquals(PathCommand.Close, c[4])
-        assertEquals(Rect(10f, 20f, 100f, 50f), leaf.bounds)
+        assertEquals(expected = 5, actual = c.size)
+        assertEquals(expected = PathCommand.MoveTo(x = 10f, y = 20f), actual = c[0])
+        assertEquals(expected = PathCommand.LineTo(x = 110f, y = 20f), actual = c[1])
+        assertEquals(expected = PathCommand.LineTo(x = 110f, y = 70f), actual = c[2])
+        assertEquals(expected = PathCommand.LineTo(x = 10f, y = 70f), actual = c[3])
+        assertEquals(expected = PathCommand.Close, actual = c[4])
+        assertEquals(expected = Rect(x = 10f, y = 20f, width = 100f, height = 50f), actual = leaf.bounds)
     }
 
     @Test
@@ -66,33 +66,33 @@ class ShapeProjectionTest {
                 rect(x = 0f, y = 0f, width = 100f, height = 60f, rx = 10f, ry = 20f)
             }
         val c = leaf.path.commands
-        assertEquals(10, c.size)
+        assertEquals(expected = 10, actual = c.size)
         // Clockwise from the end of the top-left corner arc.
-        assertEquals(PathCommand.MoveTo(10f, 0f), c[0])
-        assertEquals(PathCommand.LineTo(90f, 0f), c[1])
+        assertEquals(expected = PathCommand.MoveTo(x = 10f, y = 0f), actual = c[0])
+        assertEquals(expected = PathCommand.LineTo(x = 90f, y = 0f), actual = c[1])
         // Top-right corner: ends at (100, 20); controls sit KAPPA-scaled
         // along the tangents.
-        val topRight = assertIs<PathCommand.CubicTo>(c[2])
-        assertCloseTo(90f + k * 10f, topRight.x1)
-        assertCloseTo(0f, topRight.y1)
-        assertCloseTo(100f, topRight.x2)
-        assertCloseTo(20f - k * 20f, topRight.y2)
-        assertCloseTo(100f, topRight.x)
-        assertCloseTo(20f, topRight.y)
-        assertEquals(PathCommand.LineTo(100f, 40f), c[3])
-        val bottomRight = assertIs<PathCommand.CubicTo>(c[4])
-        assertCloseTo(90f, bottomRight.x)
-        assertCloseTo(60f, bottomRight.y)
-        assertEquals(PathCommand.LineTo(10f, 60f), c[5])
-        val bottomLeft = assertIs<PathCommand.CubicTo>(c[6])
-        assertCloseTo(0f, bottomLeft.x)
-        assertCloseTo(40f, bottomLeft.y)
-        assertEquals(PathCommand.LineTo(0f, 20f), c[7])
-        val topLeft = assertIs<PathCommand.CubicTo>(c[8])
-        assertCloseTo(10f, topLeft.x)
-        assertCloseTo(0f, topLeft.y)
-        assertEquals(PathCommand.Close, c[9])
-        assertEquals(Rect(0f, 0f, 100f, 60f), leaf.bounds)
+        val topRight = assertIs<PathCommand.CubicTo>(value = c[2])
+        assertCloseTo(expected = 90f + k * 10f, actual = topRight.x1)
+        assertCloseTo(expected = 0f, actual = topRight.y1)
+        assertCloseTo(expected = 100f, actual = topRight.x2)
+        assertCloseTo(expected = 20f - k * 20f, actual = topRight.y2)
+        assertCloseTo(expected = 100f, actual = topRight.x)
+        assertCloseTo(expected = 20f, actual = topRight.y)
+        assertEquals(expected = PathCommand.LineTo(x = 100f, y = 40f), actual = c[3])
+        val bottomRight = assertIs<PathCommand.CubicTo>(value = c[4])
+        assertCloseTo(expected = 90f, actual = bottomRight.x)
+        assertCloseTo(expected = 60f, actual = bottomRight.y)
+        assertEquals(expected = PathCommand.LineTo(x = 10f, y = 60f), actual = c[5])
+        val bottomLeft = assertIs<PathCommand.CubicTo>(value = c[6])
+        assertCloseTo(expected = 0f, actual = bottomLeft.x)
+        assertCloseTo(expected = 40f, actual = bottomLeft.y)
+        assertEquals(expected = PathCommand.LineTo(x = 0f, y = 20f), actual = c[7])
+        val topLeft = assertIs<PathCommand.CubicTo>(value = c[8])
+        assertCloseTo(expected = 10f, actual = topLeft.x)
+        assertCloseTo(expected = 0f, actual = topLeft.y)
+        assertEquals(expected = PathCommand.Close, actual = c[9])
+        assertEquals(expected = Rect(x = 0f, y = 0f, width = 100f, height = 60f), actual = leaf.bounds)
     }
 
     // ---- rect -----------------------------------------------------------
@@ -101,13 +101,13 @@ class ShapeProjectionTest {
     @Test
     fun `rect rx auto mirrors ry and vice versa`() {
         val fromRy = projectSingle { rect(x = 0f, y = 0f, width = 100f, height = 100f, ry = 8f) }
-        assertEquals(PathCommand.MoveTo(8f, 0f), fromRy.path.commands[0])
+        assertEquals(expected = PathCommand.MoveTo(x = 8f, y = 0f), actual = fromRy.path.commands[0])
 
         val fromRx = projectSingle { rect(x = 0f, y = 0f, width = 100f, height = 100f, rx = 8f) }
-        assertEquals(PathCommand.MoveTo(8f, 0f), fromRx.path.commands[0])
+        assertEquals(expected = PathCommand.MoveTo(x = 8f, y = 0f), actual = fromRx.path.commands[0])
         // Mirrored ry shows in the top-right arc end point (y = ry).
-        val corner = assertIs<PathCommand.CubicTo>(fromRx.path.commands[2])
-        assertCloseTo(8f, corner.y)
+        val corner = assertIs<PathCommand.CubicTo>(value = fromRx.path.commands[2])
+        assertCloseTo(expected = 8f, actual = corner.y)
     }
 
     /** @covers SVG11.9.2.10, SVG11.9.2.11 */
@@ -118,28 +118,28 @@ class ShapeProjectionTest {
                 rect(x = 0f, y = 0f, width = 100f, height = 40f, rx = 80f, ry = 30f)
             }
         // rx clamps to 50, ry clamps to 20.
-        assertEquals(PathCommand.MoveTo(50f, 0f), leaf.path.commands[0])
-        val corner = assertIs<PathCommand.CubicTo>(leaf.path.commands[2])
-        assertCloseTo(100f, corner.x)
-        assertCloseTo(20f, corner.y)
+        assertEquals(expected = PathCommand.MoveTo(x = 50f, y = 0f), actual = leaf.path.commands[0])
+        val corner = assertIs<PathCommand.CubicTo>(value = leaf.path.commands[2])
+        assertCloseTo(expected = 100f, actual = corner.x)
+        assertCloseTo(expected = 20f, actual = corner.y)
     }
 
     @Test
     fun `rect with zero or negative rx stays sharp negative treated as auto`() {
         val zero = projectSingle { rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = 0f) }
-        assertEquals(5, zero.path.commands.size)
+        assertEquals(expected = 5, actual = zero.path.commands.size)
 
         // Negative radius is invalid → treated as auto; with the other
         // radius also absent, auto resolves to sharp corners.
         val negative = projectSingle { rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = -5f) }
-        assertEquals(5, negative.path.commands.size)
+        assertEquals(expected = 5, actual = negative.path.commands.size)
 
         // Negative rx with a valid ry mirrors ry like auto does.
         val mirrored =
             projectSingle {
                 rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = -5f, ry = 2f)
             }
-        assertEquals(PathCommand.MoveTo(2f, 0f), mirrored.path.commands[0])
+        assertEquals(expected = PathCommand.MoveTo(x = 2f, y = 0f), actual = mirrored.path.commands[0])
     }
 
     /** @covers SVG11.9.2.02, SVG11.9.2.04 */
@@ -153,28 +153,28 @@ class ShapeProjectionTest {
     fun `ellipse projects to the 4-cubic approximation`() {
         val leaf = projectSingle { ellipse(cx = 50f, cy = 40f, rx = 20f, ry = 10f) }
         val c = leaf.path.commands
-        assertEquals(6, c.size)
-        assertEquals(PathCommand.MoveTo(70f, 40f), c[0])
-        val q1 = assertIs<PathCommand.CubicTo>(c[1])
+        assertEquals(expected = 6, actual = c.size)
+        assertEquals(expected = PathCommand.MoveTo(x = 70f, y = 40f), actual = c[0])
+        val q1 = assertIs<PathCommand.CubicTo>(value = c[1])
         // First quadrant cubic: controls KAPPA-scaled per-axis, ends at
         // the bottom of the ellipse.
-        assertCloseTo(70f, q1.x1)
-        assertCloseTo(40f + k * 10f, q1.y1)
-        assertCloseTo(50f + k * 20f, q1.x2)
-        assertCloseTo(50f, q1.y2)
-        assertCloseTo(50f, q1.x)
-        assertCloseTo(50f, q1.y)
-        val q2 = assertIs<PathCommand.CubicTo>(c[2])
-        assertCloseTo(30f, q2.x)
-        assertCloseTo(40f, q2.y)
-        val q3 = assertIs<PathCommand.CubicTo>(c[3])
-        assertCloseTo(50f, q3.x)
-        assertCloseTo(30f, q3.y)
-        val q4 = assertIs<PathCommand.CubicTo>(c[4])
-        assertCloseTo(70f, q4.x)
-        assertCloseTo(40f, q4.y)
-        assertTrue(c[5] is PathCommand.Close)
-        assertEquals(Rect(30f, 30f, 40f, 20f), leaf.bounds)
+        assertCloseTo(expected = 70f, actual = q1.x1)
+        assertCloseTo(expected = 40f + k * 10f, actual = q1.y1)
+        assertCloseTo(expected = 50f + k * 20f, actual = q1.x2)
+        assertCloseTo(expected = 50f, actual = q1.y2)
+        assertCloseTo(expected = 50f, actual = q1.x)
+        assertCloseTo(expected = 50f, actual = q1.y)
+        val q2 = assertIs<PathCommand.CubicTo>(value = c[2])
+        assertCloseTo(expected = 30f, actual = q2.x)
+        assertCloseTo(expected = 40f, actual = q2.y)
+        val q3 = assertIs<PathCommand.CubicTo>(value = c[3])
+        assertCloseTo(expected = 50f, actual = q3.x)
+        assertCloseTo(expected = 30f, actual = q3.y)
+        val q4 = assertIs<PathCommand.CubicTo>(value = c[4])
+        assertCloseTo(expected = 70f, actual = q4.x)
+        assertCloseTo(expected = 40f, actual = q4.y)
+        assertTrue(actual = c[5] is PathCommand.Close)
+        assertEquals(expected = Rect(x = 30f, y = 30f, width = 40f, height = 20f), actual = leaf.bounds)
     }
 
     /** @covers SVG11.9.4.03, SVG11.9.4.04 */
@@ -205,9 +205,9 @@ class ShapeProjectionTest {
         val leaf = projectSingle { ellipse(cx = 100f, cy = 100f, rx = -80f, ry = 80f) }
         val c = leaf.path.commands
         // A circle-equivalent ellipse: MoveTo at (cx+r, cy) = (180, 100).
-        assertEquals(PathCommand.MoveTo(180f, 100f), c[0])
+        assertEquals(expected = PathCommand.MoveTo(x = 180f, y = 100f), actual = c[0])
         // Bounds should reflect the mirrored circle: centered at (100,100), r=80.
-        assertEquals(Rect(20f, 20f, 160f, 160f), leaf.bounds)
+        assertEquals(expected = Rect(x = 20f, y = 20f, width = 160f, height = 160f), actual = leaf.bounds)
     }
 
     @Test
@@ -217,9 +217,9 @@ class ShapeProjectionTest {
         val leaf = projectSingle { ellipse(cx = 100f, cy = 100f, rx = 80f, ry = -80f) }
         val c = leaf.path.commands
         // A circle-equivalent ellipse: MoveTo at (cx+r, cy) = (180, 100).
-        assertEquals(PathCommand.MoveTo(180f, 100f), c[0])
+        assertEquals(expected = PathCommand.MoveTo(x = 180f, y = 100f), actual = c[0])
         // Bounds should reflect the mirrored circle: centered at (100,100), r=80.
-        assertEquals(Rect(20f, 20f, 160f, 160f), leaf.bounds)
+        assertEquals(expected = Rect(x = 20f, y = 20f, width = 160f, height = 160f), actual = leaf.bounds)
     }
 
     // ---- ellipse SVG2 negative-radius auto-mirroring ----------------------
@@ -236,31 +236,33 @@ class ShapeProjectionTest {
     fun `line projects to MoveTo plus LineTo with endpoint AABB bounds`() {
         val leaf = projectSingle { line(x1 = 30f, y1 = 10f, x2 = 10f, y2 = 50f) }
         assertEquals(
-            persistentListOf<PathCommand>(
-                PathCommand.MoveTo(30f, 10f),
-                PathCommand.LineTo(10f, 50f),
-            ),
-            leaf.path.commands,
+            expected =
+                persistentListOf<PathCommand>(
+                    PathCommand.MoveTo(x = 30f, y = 10f),
+                    PathCommand.LineTo(x = 10f, y = 50f),
+                ),
+            actual = leaf.path.commands,
         )
-        assertEquals(Rect(10f, 10f, 20f, 40f), leaf.bounds)
+        assertEquals(expected = Rect(x = 10f, y = 10f, width = 20f, height = 40f), actual = leaf.bounds)
     }
 
     @Test
     fun `polygon projects to a closed point chain`() {
         val leaf =
             projectSingle {
-                polygon(points = persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f)))
+                polygon(points = persistentListOf(Point(x = 0f, y = 0f), Point(x = 10f, y = 0f), Point(x = 5f, y = 8f)))
             }
         assertEquals(
-            persistentListOf<PathCommand>(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
-                PathCommand.LineTo(5f, 8f),
-                PathCommand.Close,
-            ),
-            leaf.path.commands,
+            expected =
+                persistentListOf<PathCommand>(
+                    PathCommand.MoveTo(x = 0f, y = 0f),
+                    PathCommand.LineTo(x = 10f, y = 0f),
+                    PathCommand.LineTo(x = 5f, y = 8f),
+                    PathCommand.Close,
+                ),
+            actual = leaf.path.commands,
         )
-        assertEquals(Rect(0f, 0f, 10f, 8f), leaf.bounds)
+        assertEquals(expected = Rect(x = 0f, y = 0f, width = 10f, height = 8f), actual = leaf.bounds)
     }
 
     // ---- line -----------------------------------------------------------
@@ -269,15 +271,18 @@ class ShapeProjectionTest {
     fun `polyline projects to an open point chain`() {
         val leaf =
             projectSingle {
-                polyline(points = persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f)))
+                polyline(
+                    points = persistentListOf(Point(x = 0f, y = 0f), Point(x = 10f, y = 0f), Point(x = 5f, y = 8f)),
+                )
             }
         assertEquals(
-            persistentListOf<PathCommand>(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
-                PathCommand.LineTo(5f, 8f),
-            ),
-            leaf.path.commands,
+            expected =
+                persistentListOf<PathCommand>(
+                    PathCommand.MoveTo(x = 0f, y = 0f),
+                    PathCommand.LineTo(x = 10f, y = 0f),
+                    PathCommand.LineTo(x = 5f, y = 8f),
+                ),
+            actual = leaf.path.commands,
         )
     }
 
@@ -285,41 +290,44 @@ class ShapeProjectionTest {
 
     @Test
     fun `points lists with fewer than two points project to nothing`() {
-        projectNothing { polygon(points = persistentListOf(Point(1f, 1f))) }
+        projectNothing { polygon(points = persistentListOf(Point(x = 1f, y = 1f))) }
         projectNothing { polyline(points = persistentListOf()) }
     }
 
     @Test
     fun `unset fill resolves to the initial solid black`() {
         val leaf = projectSingle { rect(x = 0f, y = 0f, width = 1f, height = 1f) }
-        val initialBlack = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
-        assertEquals(initialBlack, leaf.fill)
+        val initialBlack = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f))
+        assertEquals(expected = initialBlack, actual = leaf.fill)
     }
 
     @Test
     fun `explicit fill values pass through unchanged`() {
-        val red = Paint.Solid(TestColors.RED)
+        val red = Paint.Solid(color = TestColors.RED)
         assertEquals(
-            ResolvedPaint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
-            projectSingle {
-                rect(x = 0f, y = 0f, width = 1f, height = 1f, style = Style(fill = red))
-            }.fill,
+            expected = ResolvedPaint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)),
+            actual =
+                projectSingle {
+                    rect(x = 0f, y = 0f, width = 1f, height = 1f, style = Style(fill = red))
+                }.fill,
         )
         assertEquals(
-            ResolvedPaint.None,
-            projectSingle {
-                ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f, style = Style(fill = Paint.None))
-            }.fill,
+            expected = ResolvedPaint.None,
+            actual =
+                projectSingle {
+                    ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f, style = Style(fill = Paint.None))
+                }.fill,
         )
         // currentColor is resolved at paint projection, against the
         // element's own cascaded color — the cascade keeps the keyword
         // in fill/stroke. With Style.INITIAL.color == black,
         // fill=currentColor resolves to solid black here.
         assertEquals(
-            ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
-            projectSingle {
-                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
-            }.fill,
+            expected = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
+            actual =
+                projectSingle {
+                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+                }.fill,
         )
     }
 
@@ -329,9 +337,9 @@ class ShapeProjectionTest {
     @Test
     fun `a11y nodes project to no renderables`() {
         projectNothing {
-            title("A circle sample")
-            desc("Longer description")
-            metadata("<rdf/>")
+            title(text = "A circle sample")
+            desc(text = "Longer description")
+            metadata(rawXml = "<rdf/>")
         }
     }
 
@@ -341,28 +349,28 @@ class ShapeProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    t = title("hello")
+                    t = title(text = "hello")
                     circle(cx = 0f, cy = 0f, r = 1f)
                 }
             }
         val walked = mutableListOf<SvgNode>()
-        doc.walk { walked.add(it) }
-        assertTrue(walked.contains(t), "title should be reachable via walk()")
-        assertEquals(t, doc.findById(t.nodeId))
+        doc.walk { walked.add(element = it) }
+        assertTrue(actual = walked.contains(element = t), message = "title should be reachable via walk()")
+        assertEquals(expected = t, actual = doc.findById(id = t.nodeId))
     }
 
     // ---- a11y nodes --------------------------------------------------------
 
     private fun projectSingle(block: context(ContainerScope) () -> Unit): PathLike {
         val doc = Build.document { svg(viewBox = null) { block() } }
-        val root = pg(doc, null, NoopIssueSink).single() as Container
-        assertEquals(1, root.children.size, "expected exactly one projected leaf")
-        return root.children[0] as? PathLike ?: fail("child should be a PathLike")
+        val root = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single() as Container
+        assertEquals(expected = 1, actual = root.children.size, message = "expected exactly one projected leaf")
+        return root.children[0] as? PathLike ?: fail(message = "child should be a PathLike")
     }
 
     private fun projectNothing(block: context(ContainerScope) () -> Unit) {
         val doc = Build.document { svg(viewBox = null) { block() } }
-        val root = pg(doc, null, NoopIssueSink).single() as Container
-        assertEquals(0, root.children.size, "expected no projected leaves")
+        val root = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single() as Container
+        assertEquals(expected = 0, actual = root.children.size, message = "expected no projected leaves")
     }
 }

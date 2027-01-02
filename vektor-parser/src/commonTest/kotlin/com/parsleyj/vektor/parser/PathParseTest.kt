@@ -23,57 +23,62 @@ class PathParseTest {
     @Test
     fun `path element parses d into commands`() =
         runTest {
-            val result = VektorParser.parse("""<svg><path d="M 0 0 L 10 0 Z"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><path d="M 0 0 L 10 0 Z"/></svg>""")
             val path =
                 assertIs<SvgPath>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             assertEquals(
-                persistentListOf(
-                    PathCommand.MoveTo(0f, 0f),
-                    PathCommand.LineTo(10f, 0f),
-                    PathCommand.Close,
-                ),
-                path.d.commands,
+                expected =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 0f, y = 0f),
+                        PathCommand.LineTo(x = 10f, y = 0f),
+                        PathCommand.Close,
+                    ),
+                actual = path.d.commands,
             )
-            assertTrue(result.issues.isEmpty(), "clean parse must not warn; got ${result.issues}")
+            assertTrue(actual = result.issues.isEmpty(), message = "clean parse must not warn; got ${result.issues}")
         }
 
     @Test
     fun `malformed d keeps the valid prefix and warns`() =
         runTest {
-            val result = VektorParser.parse("""<svg><path d="M 0 0 L 10 0 L oops"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><path d="M 0 0 L 10 0 L oops"/></svg>""")
             val path =
                 assertIs<SvgPath>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             assertEquals(
-                persistentListOf<PathCommand>(
-                    PathCommand.MoveTo(0f, 0f),
-                    PathCommand.LineTo(10f, 0f),
-                ),
-                path.d.commands,
-                "valid prefix must survive per SVG 9.5.4",
+                expected =
+                    persistentListOf<PathCommand>(
+                        PathCommand.MoveTo(x = 0f, y = 0f),
+                        PathCommand.LineTo(x = 10f, y = 0f),
+                    ),
+                actual = path.d.commands,
+                message = "valid prefix must survive per SVG 9.5.4",
             )
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning && "path data" in it.message },
-                "expected a path-data warning; got ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Warning && "path data" in it.message },
+                message = "expected a path-data warning; got ${result.issues}",
             )
         }
 
     @Test
     fun `missing d parses to an empty path without warning`() =
         runTest {
-            val result = VektorParser.parse("""<svg><path/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><path/></svg>""")
             val path =
                 assertIs<SvgPath>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(0, path.d.commands.size)
-            assertTrue(result.issues.isEmpty(), "missing d is valid; got ${result.issues}")
+            assertEquals(expected = 0, actual = path.d.commands.size)
+            assertTrue(actual = result.issues.isEmpty(), message = "missing d is valid; got ${result.issues}")
         }
 
     @Test
@@ -81,30 +86,36 @@ class PathParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><path d="M 0 0 L 1 1" fill="none" transform="translate(5)"/></svg>""",
+                    xml = """<svg><path d="M 0 0 L 1 1" fill="none" transform="translate(5)"/></svg>""",
                 )
             val path =
                 assertIs<SvgPath>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(com.parsleyj.vektor.core.paint.Paint.None, path.style.fill)
-            assertEquals(Affine.translate(5f, 0f), path.transform)
+            assertEquals(expected = com.parsleyj.vektor.core.paint.Paint.None, actual = path.style.fill)
+            assertEquals(expected = Affine.translate(tx = 5f, ty = 0f), actual = path.transform)
         }
 
     @Test
     fun `path inside g parses`() =
         runTest {
-            val result = VektorParser.parse("""<svg><g><path d="M 0 0 H 5"/></g></svg>""")
+            val result = VektorParser.parse(xml = """<svg><g><path d="M 0 0 H 5"/></g></svg>""")
             val g =
                 assertIs<com.parsleyj.vektor.core.model.SvgG>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val path = assertIs<SvgPath>(g.children.single())
+            val path = assertIs<SvgPath>(value = g.children.single())
             assertEquals(
-                persistentListOf<PathCommand>(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(5f, 0f)),
-                path.d.commands,
+                expected =
+                    persistentListOf<PathCommand>(
+                        PathCommand.MoveTo(x = 0f, y = 0f),
+                        PathCommand.LineTo(x = 5f, y = 0f),
+                    ),
+                actual = path.d.commands,
             )
         }
 }

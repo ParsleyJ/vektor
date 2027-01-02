@@ -61,7 +61,7 @@ private fun solid(
     r: Float,
     g: Float,
     b: Float,
-): Style = Style(fill = Paint.Solid(Color.Resolved(r, g, b, 1f)))
+): Style = Style(fill = Paint.Solid(color = Color.Resolved(r = r, g = g, b = b, a = 1f)))
 
 /**
  * A stroke-only style: no fill, a solid stroke of [r], [g], [b] at [width]
@@ -77,7 +77,7 @@ private fun stroked(
 ): Style =
     Style(
         fill = Paint.None,
-        stroke = Paint.Solid(Color.Resolved(r, g, b, 1f)),
+        stroke = Paint.Solid(color = Color.Resolved(r = r, g = g, b = b, a = 1f)),
         strokeWidth = width,
         strokeDashArray = dash,
     )
@@ -95,10 +95,10 @@ internal fun buildInitialDocument(): InitialDocument {
             // rect below inherits it via `fill=currentColor`, showcasing the
             // paint-inheritance cascade.
             svg(
-                viewBox = Rect(0f, 0f, VIEWBOX_SIZE, VIEWBOX_SIZE),
-                style = Style(color = Color.Resolved(0.8f, 0.1f, 0.25f, 1f)),
+                viewBox = Rect(x = 0f, y = 0f, width = VIEWBOX_SIZE, height = VIEWBOX_SIZE),
+                style = Style(color = Color.Resolved(r = 0.8f, g = 0.1f, b = 0.25f, a = 1f)),
             ) {
-                title("VeKTor basic-shapes sample")
+                title(text = "VeKTor basic-shapes sample")
                 // Inherits its fill from the <svg> `color` via currentColor.
                 rect(
                     x = 10f,
@@ -113,23 +113,28 @@ internal fun buildInitialDocument(): InitialDocument {
                     width = 50f,
                     height = 35f,
                     rx = 10f,
-                    style = solid(0.2f, 0.45f, 0.85f),
+                    style = solid(r = 0.2f, g = 0.45f, b = 0.85f),
                 )
-                ellipse(cx = 35f, cy = 100f, rx = 25f, ry = 14f, style = solid(0.95f, 0.7f, 0.1f))
+                ellipse(cx = 35f, cy = 100f, rx = 25f, ry = 14f, style = solid(r = 0.95f, g = 0.7f, b = 0.1f))
                 polygon(
-                    points = persistentListOf(Point(140f, 115f), Point(165f, 75f), Point(190f, 115f)),
-                    style = solid(0.55f, 0.25f, 0.7f),
+                    points =
+                        persistentListOf(
+                            Point(x = 140f, y = 115f),
+                            Point(x = 165f, y = 75f),
+                            Point(x = 190f, y = 115f),
+                        ),
+                    style = solid(r = 0.55f, g = 0.25f, b = 0.7f),
                 )
                 polyline(
                     points =
                         persistentListOf(
-                            Point(10f, 185f),
-                            Point(35f, 160f),
-                            Point(60f, 185f),
-                            Point(85f, 160f),
-                            Point(110f, 185f),
+                            Point(x = 10f, y = 185f),
+                            Point(x = 35f, y = 160f),
+                            Point(x = 60f, y = 185f),
+                            Point(x = 85f, y = 160f),
+                            Point(x = 110f, y = 185f),
                         ),
-                    style = solid(0.2f, 0.6f, 0.5f),
+                    style = solid(r = 0.2f, g = 0.6f, b = 0.5f),
                 )
                 // A dashed stroked line; exercises the stroke path.
                 line(
@@ -137,7 +142,7 @@ internal fun buildInitialDocument(): InitialDocument {
                     y1 = 160f,
                     x2 = 190f,
                     y2 = 185f,
-                    style = stroked(0.1f, 0.1f, 0.1f, width = 3f, dash = persistentListOf(6f, 4f)),
+                    style = stroked(r = 0.1f, g = 0.1f, b = 0.1f, width = 3f, dash = persistentListOf(6f, 4f)),
                 )
                 // Nested groups: the outer <g> rotates its subtree
                 // 45° and pushes it 20 units along the rotated X axis — the
@@ -147,17 +152,17 @@ internal fun buildInitialDocument(): InitialDocument {
                 // children as one layer: the circle/circle/rect overlaps do
                 // not double-darken.
                 g(
-                    transform = Affine.rotate(DEMO_GROUP_ANGLE) * Affine.translate(20f, 0f),
+                    transform = Affine.rotate(radians = DEMO_GROUP_ANGLE) * Affine.translate(tx = 20f, ty = 0f),
                     style =
                         Style(
-                            fill = Paint.Solid(Color.Resolved(0.25f, 0.3f, 0.8f, 1f)),
+                            fill = Paint.Solid(color = Color.Resolved(r = 0.25f, g = 0.3f, b = 0.8f, a = 1f)),
                             opacity = 0.5f,
                         ),
                 ) {
                     circle(cx = 60f, cy = 0f, r = 14f)
                     circle(cx = 78f, cy = 0f, r = 14f)
                     // Inner group: its translate composes onto the outer CTM.
-                    g(transform = Affine.translate(0f, 22f)) {
+                    g(transform = Affine.translate(tx = 0f, ty = 22f)) {
                         rect(x = 50f, y = -8f, width = 40f, height = 16f)
                     }
                 }
@@ -166,7 +171,7 @@ internal fun buildInitialDocument(): InitialDocument {
                         cx = VIEWBOX_SIZE / 2f,
                         cy = VIEWBOX_SIZE / 2f,
                         r = INITIAL_R,
-                        style = solid(0.2f, 0.7f, 0.3f),
+                        style = solid(r = 0.2f, g = 0.7f, b = 0.3f),
                     ).nodeId
                 // A <rect> a Vektor Slot replaces with a Compose Button: the
                 // rect never paints; the button paints at its place in the
@@ -178,7 +183,7 @@ internal fun buildInitialDocument(): InitialDocument {
                     y = 64f,
                     width = 90f,
                     height = 26f,
-                    style = solid(0.5f, 0.5f, 0.5f),
+                    style = solid(r = 0.5f, g = 0.5f, b = 0.5f),
                     id = SLOT_BUTTON_ID,
                 )
                 // A rect masked to a circular window: the
@@ -192,34 +197,39 @@ internal fun buildInitialDocument(): InitialDocument {
                     y = 140f,
                     width = 56f,
                     height = 56f,
-                    style = solid(0.95f, 0.6f, 0.05f).copy(clipPath = ClipPathValue.Ref(PORTHOLE_CLIP_ID)),
+                    style =
+                        solid(
+                            r = 0.95f,
+                            g = 0.6f,
+                            b = 0.05f,
+                        ).copy(clipPath = ClipPathValue.Ref(id = PORTHOLE_CLIP_ID)),
                 )
                 // A <path> heart via the context-parameter command DSL:
                 // two semicircular arc lobes, straight edges to
                 // the tip. Drawn last so it rides above the slider circle.
-                path(style = solid(0.9f, 0.2f, 0.4f)) {
-                    moveTo(120f, 134f)
+                path(style = solid(r = 0.9f, g = 0.2f, b = 0.4f)) {
+                    moveTo(x = 120f, y = 134f)
                     arcTo(rx = 7f, ry = 7f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 134f, y = 134f)
                     arcTo(rx = 7f, ry = 7f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 148f, y = 134f)
-                    lineTo(134f, 152f)
+                    lineTo(x = 134f, y = 152f)
                     close()
                 }
                 // One star definition, three placements: the
                 // <symbol> renders nothing by itself; each <use> inlines a
                 // fitted, restyled clone at its own position/transform.
                 defs {
-                    symbol(id = STAR_SYMBOL_ID, viewBox = Rect(0f, 0f, 10f, 10f)) {
+                    symbol(id = STAR_SYMBOL_ID, viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f)) {
                         path {
-                            moveTo(5f, 0.5f)
-                            lineTo(6.2f, 3.6f)
-                            lineTo(9.5f, 3.8f)
-                            lineTo(6.9f, 5.9f)
-                            lineTo(7.8f, 9.1f)
-                            lineTo(5f, 7.3f)
-                            lineTo(2.2f, 9.1f)
-                            lineTo(3.1f, 5.9f)
-                            lineTo(0.5f, 3.8f)
-                            lineTo(3.8f, 3.6f)
+                            moveTo(x = 5f, y = 0.5f)
+                            lineTo(x = 6.2f, y = 3.6f)
+                            lineTo(x = 9.5f, y = 3.8f)
+                            lineTo(x = 6.9f, y = 5.9f)
+                            lineTo(x = 7.8f, y = 9.1f)
+                            lineTo(x = 5f, y = 7.3f)
+                            lineTo(x = 2.2f, y = 9.1f)
+                            lineTo(x = 3.1f, y = 5.9f)
+                            lineTo(x = 0.5f, y = 3.8f)
+                            lineTo(x = 3.8f, y = 3.6f)
                             close()
                         }
                     }
@@ -228,16 +238,16 @@ internal fun buildInitialDocument(): InitialDocument {
                     // the default objectBoundingBox units, so the geometry
                     // adapts to whatever shape references them.
                     linearGradient(id = LINEAR_GRADIENT_ID) {
-                        stop(0f, Color.Resolved(0.1f, 0.7f, 0.7f, 1f))
-                        stop(1f, Color.Resolved(0.25f, 0.2f, 0.75f, 1f))
+                        stop(offset = 0f, color = Color.Resolved(r = 0.1f, g = 0.7f, b = 0.7f, a = 1f))
+                        stop(offset = 1f, color = Color.Resolved(r = 0.25f, g = 0.2f, b = 0.75f, a = 1f))
                     }
                     radialGradient(
                         id = RADIAL_GRADIENT_ID,
-                        fx = Length(0.35f, LengthUnit.USER),
-                        fy = Length(0.35f, LengthUnit.USER),
+                        fx = Length(value = 0.35f, unit = LengthUnit.USER),
+                        fy = Length(value = 0.35f, unit = LengthUnit.USER),
                     ) {
-                        stop(0f, Color.Resolved(1f, 0.95f, 0.75f, 1f))
-                        stop(1f, Color.Resolved(0.85f, 0.35f, 0.05f, 1f))
+                        stop(offset = 0f, color = Color.Resolved(r = 1f, g = 0.95f, b = 0.75f, a = 1f))
+                        stop(offset = 1f, color = Color.Resolved(r = 0.85f, g = 0.35f, b = 0.05f, a = 1f))
                     }
                 }
                 // A linear-gradient circle and a focal-radial rect (the
@@ -247,7 +257,7 @@ internal fun buildInitialDocument(): InitialDocument {
                     cx = 81f,
                     cy = 27f,
                     r = 16f,
-                    style = Style(fill = Paint.Ref(LINEAR_GRADIENT_ID)),
+                    style = Style(fill = Paint.Ref(id = LINEAR_GRADIENT_ID)),
                 )
                 rect(
                     x = 102f,
@@ -255,7 +265,7 @@ internal fun buildInitialDocument(): InitialDocument {
                     width = 32f,
                     height = 32f,
                     rx = 5f,
-                    style = Style(fill = Paint.Ref(RADIAL_GRADIENT_ID)),
+                    style = Style(fill = Paint.Ref(id = RADIAL_GRADIENT_ID)),
                 )
                 // An embedded raster: an 8x8 PNG data: URI
                 // scaled up — visibly pixelated, proving raster content
@@ -280,25 +290,39 @@ internal fun buildInitialDocument(): InitialDocument {
                         +"VeKTor"
                     }
                 }
-                g(transform = Affine.rotate(-DEMO_STAR_ANGLE, cx = 12f, cy = 122f)) {
+                g(transform = Affine.rotate(radians = -DEMO_STAR_ANGLE, cx = 12f, cy = 122f)) {
                     text(x = 10f, y = 124f, style = Style(fontSize = 8f)) { +"tilted" }
                 }
-                use(href = STAR_SYMBOL_HREF, x = 8f, y = 130f, width = 16f, height = 16f, style = solid(0.95f, 0.75f, 0.1f))
-                use(href = STAR_SYMBOL_HREF, x = 28f, y = 138f, width = 11f, height = 11f, style = solid(0.85f, 0.45f, 0.1f))
+                use(
+                    href = STAR_SYMBOL_HREF,
+                    x = 8f,
+                    y = 130f,
+                    width = 16f,
+                    height = 16f,
+                    style = solid(r = 0.95f, g = 0.75f, b = 0.1f),
+                )
+                use(
+                    href = STAR_SYMBOL_HREF,
+                    x = 28f,
+                    y = 138f,
+                    width = 11f,
+                    height = 11f,
+                    style = solid(r = 0.85f, g = 0.45f, b = 0.1f),
+                )
                 use(
                     href = STAR_SYMBOL_HREF,
                     x = 44f,
                     y = 130f,
                     width = 16f,
                     height = 16f,
-                    style = solid(0.6f, 0.2f, 0.7f),
-                    transform = Affine.rotate(DEMO_STAR_ANGLE, cx = 52f, cy = 138f),
+                    style = solid(r = 0.6f, g = 0.2f, b = 0.7f),
+                    transform = Affine.rotate(radians = DEMO_STAR_ANGLE, cx = 52f, cy = 138f),
                 )
             }
         }
     return InitialDocument(
         doc = doc,
-        circleId = requireNotNull(circleNodeId) { "DSL block did not register a circle" },
+        circleId = requireNotNull(value = circleNodeId) { "DSL block did not register a circle" },
     )
 }
 

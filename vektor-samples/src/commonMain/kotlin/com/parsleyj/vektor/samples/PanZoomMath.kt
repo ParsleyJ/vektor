@@ -35,7 +35,7 @@ internal data class PanZoomState(
 internal fun initialPanZoomState(): PanZoomState = PanZoomState(viewBox = fullViewBox(), pointers = emptyMap())
 
 /** The square viewBox that shows the whole document. */
-internal fun fullViewBox(): Rect = Rect(0f, 0f, REACTIVE_VIEWBOX_SIZE, REACTIVE_VIEWBOX_SIZE)
+internal fun fullViewBox(): Rect = Rect(x = 0f, y = 0f, width = REACTIVE_VIEWBOX_SIZE, height = REACTIVE_VIEWBOX_SIZE)
 
 /** Zoom of [viewBox] relative to the full document: 1 when it is the full square, 2 when half as wide. */
 internal fun zoomOf(viewBox: Rect): Float = REACTIVE_VIEWBOX_SIZE / viewBox.width
@@ -50,7 +50,7 @@ internal fun remapPoint(
     to: Rect,
 ): Point {
     val scale = to.width / from.width
-    return Point(to.x + (point.x - from.x) * scale, to.y + (point.y - from.y) * scale)
+    return Point(x = to.x + (point.x - from.x) * scale, y = to.y + (point.y - from.y) * scale)
 }
 
 /**
@@ -80,7 +80,13 @@ internal fun zoomView(
 
 /** The state with its viewBox replaced by [view], carrying the stored pointer positions across. */
 internal fun PanZoomState.moveView(view: Rect): PanZoomState =
-    copy(viewBox = view, pointers = pointers.mapValues { entry -> remapPoint(entry.value, viewBox, view) })
+    copy(
+        viewBox = view,
+        pointers =
+            pointers.mapValues { entry ->
+                remapPoint(point = entry.value, from = viewBox, to = view)
+            },
+    )
 
 /**
  * Zooms by [factor] about [pivot] (a document point), clamped to the zoom limits. A factor that would
@@ -90,7 +96,7 @@ internal fun PanZoomState.zoomAround(
     pivot: Point,
     factor: Float,
 ): PanZoomState {
-    val current = zoomOf(viewBox)
-    val target = (current * factor).coerceIn(PAN_ZOOM_MIN_ZOOM, PAN_ZOOM_MAX_ZOOM)
-    return moveView(zoomView(viewBox, pivot, target / current))
+    val current = zoomOf(viewBox = viewBox)
+    val target = (current * factor).coerceIn(minimumValue = PAN_ZOOM_MIN_ZOOM, maximumValue = PAN_ZOOM_MAX_ZOOM)
+    return moveView(view = zoomView(view = viewBox, pivot = pivot, factor = target / current))
 }

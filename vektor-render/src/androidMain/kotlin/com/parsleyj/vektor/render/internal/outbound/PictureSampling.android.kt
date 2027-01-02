@@ -26,11 +26,11 @@ internal actual class PictureSampling actual constructor(
                 source =
                     Bitmap.createScaledBitmap(
                         source,
-                        (source.width / 2).coerceAtLeast(1),
-                        (source.height / 2).coerceAtLeast(1),
+                        (source.width / 2).coerceAtLeast(minimumValue = 1),
+                        (source.height / 2).coerceAtLeast(minimumValue = 1),
                         FILTER_BITMAP_COPY,
                     )
-                add(source.asImageBitmap())
+                add(element = source.asImageBitmap())
             }
         }
     }
@@ -41,17 +41,21 @@ internal actual class PictureSampling actual constructor(
      */
     internal actual fun draw(scope: DrawScope) {
         val matrix = scope.drawContext.canvas.deviceMatrix()
-        val scaleX = canvasAxisScale(matrix.a, matrix.b)
-        val scaleY = canvasAxisScale(matrix.c, matrix.d)
-        val deviceScale = maxOf(scaleX, scaleY)
+        val scaleX = canvasAxisScale(a = matrix.a, b = matrix.b)
+        val scaleY = canvasAxisScale(a = matrix.c, b = matrix.d)
+        val deviceScale = maxOf(a = scaleX, b = scaleY)
         if (deviceScale > 0f && deviceScale <= MIPMAP_SCALE_LIMIT && (bitmap.width > 1 || bitmap.height > 1)) {
-            val level = (-log2(deviceScale)).roundToInt()
-            val copy = smallerCopies[(level - 1).coerceAtMost(smallerCopies.lastIndex)]
-            scope.scale(bitmap.width.toFloat() / copy.width, bitmap.height.toFloat() / copy.height, pivot = Offset.Zero) {
-                drawImage(copy, filterQuality = FilterQuality.Low)
+            val level = (-log2(x = deviceScale)).roundToInt()
+            val copy = smallerCopies[(level - 1).coerceAtMost(maximumValue = smallerCopies.lastIndex)]
+            scope.scale(
+                scaleX = bitmap.width.toFloat() / copy.width,
+                scaleY = bitmap.height.toFloat() / copy.height,
+                pivot = Offset.Zero,
+            ) {
+                drawImage(image = copy, filterQuality = FilterQuality.Low)
             }
         } else {
-            scope.drawImage(bitmap, filterQuality = FilterQuality.Low)
+            scope.drawImage(image = bitmap, filterQuality = FilterQuality.Low)
         }
     }
 }

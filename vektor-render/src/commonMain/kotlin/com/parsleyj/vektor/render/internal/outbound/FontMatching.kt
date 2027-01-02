@@ -16,7 +16,7 @@ private const val GENERIC_CURSIVE: String = "cursive"
 private const val GENERIC_FANTASY: String = "fantasy"
 private const val GENERIC_SYSTEM_UI: String = "system-ui"
 
-private val whitespace = Regex(WHITESPACE_RUN_PATTERN)
+private val whitespace = Regex(pattern = WHITESPACE_RUN_PATTERN)
 
 private class FamilyList(
     private val raw: String,
@@ -31,21 +31,21 @@ private class FamilyList(
                 c == quote -> quote = null
                 quote != null -> Unit
                 c == '\'' || c == '"' -> quote = c
-                c == ',' -> finish(index)
+                c == ',' -> finish(end = index)
             }
         }
-        finish(raw.length)
+        finish(end = raw.length)
         return names
     }
 
     private fun finish(end: Int) {
-        val token = raw.substring(start, end).trim()
+        val token = raw.substring(startIndex = start, endIndex = end).trim()
         val first = token.firstOrNull()
         val name =
             if (token.length >= 2 && first == token.last() && (first == '"' || first == '\'')) {
-                token.removeSurrounding("\"").removeSurrounding("'").trim()
+                token.removeSurrounding(delimiter = "\"").removeSurrounding(delimiter = "'").trim()
             } else {
-                token.replace(whitespace, " ")
+                token.replace(regex = whitespace, replacement = " ")
             }
         if (name.isNotEmpty()) {
             names += name
@@ -54,7 +54,7 @@ private class FamilyList(
     }
 }
 
-internal fun parseFontFamilyList(raw: String): List<String> = FamilyList(raw).parse()
+internal fun parseFontFamilyList(raw: String): List<String> = FamilyList(raw = raw).parse()
 
 private fun genericFontFamily(name: String): FontFamily? =
     when (name.trim().lowercase()) {
@@ -78,21 +78,25 @@ internal fun matchFontFamily(
     style: FontStyle,
     resolver: FontResolver?,
 ): FontMatch {
-    val names = raw?.let(::parseFontFamilyList).orEmpty()
+    val names = raw?.let(block = ::parseFontFamilyList).orEmpty()
     if (resolver == null) {
-        return FontMatch(names.firstNotNullOfOrNull(::genericFontFamily) ?: FontFamily.Default, emptyList(), stoppedOnNamed = false)
+        return FontMatch(
+            family = names.firstNotNullOfOrNull(transform = ::genericFontFamily) ?: FontFamily.Default,
+            missed = emptyList(),
+            stoppedOnNamed = false,
+        )
     }
     val missed = mutableListOf<String>()
     for (name in names) {
-        val supplied = resolver.resolve(name, weight, style)
-        val generic = genericFontFamily(name)
+        val supplied = resolver.resolve(family = name, weight = weight, style = style)
+        val generic = genericFontFamily(name = name)
         if (supplied != null) {
-            return FontMatch(supplied, missed, generic == null)
+            return FontMatch(family = supplied, missed = missed, stoppedOnNamed = generic == null)
         }
         if (generic != null) {
-            return FontMatch(generic, missed, stoppedOnNamed = false)
+            return FontMatch(family = generic, missed = missed, stoppedOnNamed = false)
         }
         missed += name
     }
-    return FontMatch(FontFamily.Default, missed, stoppedOnNamed = false)
+    return FontMatch(family = FontFamily.Default, missed = missed, stoppedOnNamed = false)
 }

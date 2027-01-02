@@ -22,9 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.parsleyj.vektor.FontResolver
@@ -59,8 +59,8 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ProjectionCache
-import com.parsleyj.vektor.core.TextMeasureCache
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.TextMeasureCache
 import com.parsleyj.vektor.core.description
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
@@ -72,8 +72,8 @@ import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.ShaderEffects
-import com.parsleyj.vektor.render.shaderEffectsOf
 import com.parsleyj.vektor.render.measurer
+import com.parsleyj.vektor.render.shaderEffectsOf
 
 /**
  * Compose entry point — draw [document] into a [Canvas].
@@ -224,7 +224,10 @@ public fun Vektor(
     textMeasureCache: TextMeasureCache = rememberTextMeasureCache(),
     slots: @Composable VektorSlotScope.() -> Unit = NoSlots,
 ) {
-    val rasterizer = remember(projectionCache, textMeasureCache) { VektorRasterizer(projectionCache, textMeasureCache) }
+    val rasterizer =
+        remember(key1 = projectionCache, key2 = textMeasureCache) {
+            VektorRasterizer(projectionCache = projectionCache, textMeasureCache = textMeasureCache)
+        }
     val eff: String? =
         when {
             contentDescription == "" -> {
@@ -254,19 +257,28 @@ public fun Vektor(
     // the value read at call time — a load suspended across an A→B swap
     // would still emit to A — so every emitting path below gets liveOnIssue,
     // a stable wrapper that re-reads the state at EMISSION time.
-    val currentOnIssue by rememberUpdatedState(onIssue)
-    val reportedDrawIssues = remember(document, effects) { mutableSetOf<SvgIssue>() }
+    val currentOnIssue by rememberUpdatedState(newValue = onIssue)
+    val reportedDrawIssues = remember(key1 = document, key2 = effects) { mutableSetOf<SvgIssue>() }
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
     // One seam: project + load. The projection always belongs to `document`: it is made in the
     // composition that brings the document, without the pictures that are still loading, and
     // replaced when their load ends. Keyed on what it depends on and nothing else, so a resize
     // never re-projects.
-    val preparationState = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue, imageDecoder, rasterizer)
+    val preparationState =
+        producePreparedSvg(
+            document = document,
+            assetResolver = assetResolver,
+            fontResolver = fontResolver,
+            maxCreatedElements = maxCreatedElements,
+            onIssue = liveOnIssue,
+            imageDecoder = imageDecoder,
+            rasterizer = rasterizer,
+        )
     val preparation by preparationState
     val prepared = preparation.prepared
-    val animated = remember(prepared, effects) { effects.hasAnimatedEffect(prepared.tree) }
-    val shaderTime = remember(animated) { mutableLongStateOf(0L) }
-    LaunchedEffect(animated) {
+    val animated = remember(key1 = prepared, key2 = effects) { effects.hasAnimatedEffect(tree = prepared.tree) }
+    val shaderTime = remember(key1 = animated) { mutableLongStateOf(value = 0L) }
+    LaunchedEffect(key1 = animated) {
         if (animated) {
             val start = withFrameNanos { it }
             while (true) {
@@ -276,11 +288,22 @@ public fun Vektor(
     }
     val viewBox = prepared.viewBox
     if (fontResolver != null) {
-        ReportUnresolvedFonts(document, preparationState, fontResolver, maxCreatedElements, liveOnIssue)
+        ReportUnresolvedFonts(
+            document = document,
+            preparation = preparationState,
+            fontResolver = fontResolver,
+            maxCreatedElements = maxCreatedElements,
+            onIssue = liveOnIssue,
+        )
     }
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
-    val textMeasurer = textMeasureCache.measurer(LocalFontFamilyResolver.current, LocalDensity.current, LocalLayoutDirection.current)
+    val textMeasurer =
+        textMeasureCache.measurer(
+            resolver = LocalFontFamilyResolver.current,
+            density = LocalDensity.current,
+            direction = LocalLayoutDirection.current,
+        )
     val instrumentation = LocalVektorInstrumentation.current
     val hasSlots = slots !== NoSlots
     // Link activation: the tree scan (anyLink) runs regardless
@@ -289,16 +312,16 @@ public fun Vektor(
     // therefore all per-region allocation (collectLinks), is gated on
     // onLinkActivate != null so every earlier call site (null callback)
     // pays nothing beyond this one boolean scan.
-    val hasLinks = remember(prepared) { prepared.tree.anyLink() }
+    val hasLinks = remember(key1 = prepared) { prepared.tree.anyLink() }
     val dispatchLinks = onLinkActivate != null && hasLinks
     // Same freshness contract as liveOnIssue above: a swapped onLinkActivate
     // mid-composition is picked up by the NEXT tap without re-keying the
     // pointerInput block (which is keyed on `link`, not on this lambda).
-    val currentOnLinkActivate by rememberUpdatedState(onLinkActivate)
+    val currentOnLinkActivate by rememberUpdatedState(newValue = onLinkActivate)
     val liveOnLinkActivate: (LinkActivation) -> Unit =
         remember { { link -> currentOnLinkActivate?.invoke(link) } }
     val dispatchTargets = onInputTarget != null && inputTargets.isNotEmpty()
-    val currentOnInputTarget by rememberUpdatedState(onInputTarget)
+    val currentOnInputTarget by rememberUpdatedState(newValue = onInputTarget)
     val liveOnInputTarget: (InputTargetTap) -> Unit =
         remember { { tap -> currentOnInputTarget?.invoke(tap) } }
 
@@ -306,14 +329,21 @@ public fun Vektor(
     // fit change reaches the pointer loop without restarting it and losing its
     // captures. The modifier is attached only when a callback is given, so the
     // null path adds no pointer input.
-    val currentOnPointerEvent by rememberUpdatedState(onPointerEvent)
+    val currentOnPointerEvent by rememberUpdatedState(newValue = onPointerEvent)
     val liveOnPointerEvent: (SvgPointerEvent) -> Unit =
         remember { { event -> currentOnPointerEvent?.invoke(event) } }
     val pointerModifier =
         if (onPointerEvent == null) {
             Modifier
         } else {
-            rememberSvgPointerModifier(prepared.tree, viewBox, contentScale, alignment, viewState, liveOnPointerEvent)
+            rememberSvgPointerModifier(
+                tree = prepared.tree,
+                viewBox = viewBox,
+                contentScale = contentScale,
+                alignment = alignment,
+                viewState = viewState,
+                emit = liveOnPointerEvent,
+            )
         }
 
     // Flash state — only allocated when debug?.flash != null.
@@ -321,15 +351,15 @@ public fun Vektor(
     // the results are never read (every usage site is gated on
     // debug?.flash != null), so the non-debug draw paths pay nothing.
     val flashStarts = remember { mutableStateMapOf<NodeId, Long>() }
-    var prevSnapshot by remember { mutableStateOf<Map<NodeId, Rect>>(emptyMap()) }
-    val nowNanosState = remember { mutableLongStateOf(0L) }
+    var prevSnapshot by remember { mutableStateOf<Map<NodeId, Rect>>(value = emptyMap()) }
+    val nowNanosState = remember { mutableLongStateOf(value = 0L) }
 
     // Frame clock — only pumps frames while flashStarts is non-empty.
     // When flashStarts becomes empty the while-loop exits and the coroutine
     // suspends inside LaunchedEffect, idling until a new flash start causes
     // recomposition of the enclosing lambda (via the flashStarts.isEmpty() key).
     // This guarantees waitForIdle terminates in the static-mount smoke test.
-    LaunchedEffect(debug?.flash, flashStarts.isEmpty()) {
+    LaunchedEffect(key1 = debug?.flash, key2 = flashStarts.isEmpty()) {
         if (debug?.flash != null) {
             while (flashStarts.isNotEmpty()) {
                 withFrameNanos { frameNanos ->
@@ -357,20 +387,30 @@ public fun Vektor(
     // node and no longer caller-observable. A plain Box does not subcompose
     // on resize, so it adds no recomposition to either path.
     Box(
-        modifier
-            .then(
-                if (eff == null) {
-                    Modifier
-                } else {
-                    Modifier.semantics { this.contentDescription = eff }
-                },
-            ).then(pointerModifier),
+        modifier =
+            modifier
+                .then(
+                    other =
+                        if (eff == null) {
+                            Modifier
+                        } else {
+                            Modifier.semantics { this.contentDescription = eff }
+                        },
+                ).then(other = pointerModifier),
     ) {
         if (!needsOverlay) {
             // Fast path (no slots, no link dispatch): one fill-the-Box
             // Canvas, fit recomputed in the draw lambda from
             // DrawScope.size so a resize repaints without recomposing.
-            Canvas(Modifier.fillMaxSize().publishFit(viewState, viewBox, contentScale, alignment)) {
+            Canvas(
+                modifier =
+                    Modifier.fillMaxSize().publishFit(
+                        viewState = viewState,
+                        viewBox = viewBox,
+                        contentScale = contentScale,
+                        alignment = alignment,
+                    ),
+            ) {
                 instrumentation?.countTemplateDraw()
                 val fit =
                     composeContentFit(
@@ -382,15 +422,15 @@ public fun Vektor(
                     )
                 val view = viewState.viewTransform
                 prepared.drawCanvasTree(
-                    this,
-                    prepared.canvasTree(view * fit),
-                    textMeasurer,
-                    fontResolver,
+                    scope = this,
+                    canvasTree = prepared.canvasTree(fit = view * fit),
+                    textMeasurer = textMeasurer,
+                    fontResolver = fontResolver,
                     effects = effects,
                     timeSeconds = shaderTime.longValue / NANOS_PER_SECOND,
                     fit = view * fit,
                     onIssue = { issue ->
-                        if (reportedDrawIssues.add(issue)) {
+                        if (reportedDrawIssues.add(element = issue)) {
                             currentOnIssue(issue)
                         }
                     },
@@ -405,9 +445,9 @@ public fun Vektor(
                     // MonotonicFrameClock as the frame loop, so start and now share one
                     // timebase and flashAlpha ramps correctly 1→0 instead of being
                     // pruned immediately.
-                    LaunchedEffect(prepared) {
-                        val curr = overlaySnapshot(prepared.canvasTree(Affine.identity()))
-                        val changed = flashDiff(prevSnapshot, curr)
+                    LaunchedEffect(key1 = prepared) {
+                        val curr = overlaySnapshot(canvasTree = prepared.canvasTree(fit = Affine.identity()))
+                        val changed = flashDiff(prev = prevSnapshot, curr = curr)
                         if (changed.isNotEmpty()) {
                             val t = withFrameNanos { it }
                             nowNanosState.longValue = t
@@ -416,7 +456,7 @@ public fun Vektor(
                         prevSnapshot = curr
                     }
                 }
-                Canvas(Modifier.fillMaxSize()) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
                     val fit =
                         composeContentFit(
                             viewBox = viewBox,
@@ -425,24 +465,29 @@ public fun Vektor(
                             alignment = alignment,
                             layoutDirection = layoutDirection,
                         )
-                    val canvasTree = prepared.canvasTree(viewState.viewTransform * fit)
-                    drawDebugOverlay(this, computeOverlay(canvasTree, debug), textMeasurer)
+                    val canvasTree = prepared.canvasTree(fit = viewState.viewTransform * fit)
+                    drawDebugOverlay(
+                        scope = this,
+                        items = computeOverlay(canvasTree = canvasTree, overlay = debug),
+                        textMeasurer = textMeasurer,
+                    )
                     if (debug.flash != null) {
                         val nowNanos = nowNanosState.longValue
                         // Hoist the snapshot once per draw frame (not once per flash entry)
                         // so the rect lookup is O(tree) total, not O(tree * flashCount).
-                        val snap = overlaySnapshot(canvasTree)
+                        val snap = overlaySnapshot(canvasTree = canvasTree)
                         val flashRects =
                             flashStarts.mapNotNull { entry ->
                                 val id = entry.key
-                                val a = flashAlpha(entry.value, nowNanos, debug.flash.fadeMillis)
+                                val a =
+                                    flashAlpha(start = entry.value, now = nowNanos, fadeMillis = debug.flash.fadeMillis)
                                 if (a <= 0f) {
                                     null
                                 } else {
                                     snap[id]?.let { FlashRect(rect = it, alpha = a) }
                                 }
                             }
-                        drawFlash(this, flashRects, debug.flash.color)
+                        drawFlash(scope = this, flashRects = flashRects, color = debug.flash.color)
                     }
                 }
             }
@@ -452,37 +497,44 @@ public fun Vektor(
             // gets a keyed tap box among the slots. Fit is computed from the pixel
             // constraints (a resize recomposes — slots and tap boxes must
             // relayout).
-            BoxWithConstraints(Modifier.fillMaxSize()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val fit =
                     composeContentFit(
                         viewBox = viewBox,
-                        canvasSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+                        canvasSize =
+                            Size(
+                                width = constraints.maxWidth.toFloat(),
+                                height = constraints.maxHeight.toFloat(),
+                            ),
                         contentScale = contentScale,
                         alignment = alignment,
                         layoutDirection = LocalLayoutDirection.current,
                     )
-                val canvasTree = remember(prepared, fit) { prepared.canvasTree(fit) }
+                val canvasTree = remember(key1 = prepared, key2 = fit) { prepared.canvasTree(fit = fit) }
                 val links =
                     if (dispatchLinks) {
-                        remember(canvasTree) { canvasTree.collectLinkTargets() }
+                        remember(key1 = canvasTree) { canvasTree.collectLinkTargets() }
                     } else {
                         emptyList()
                     }
                 val targets =
                     if (dispatchTargets) {
-                        remember(canvasTree, document, inputTargets) { canvasTree.collectInputTargets(document, inputTargets) }
+                        remember(key1 = canvasTree, key2 = document, key3 = inputTargets) {
+                            canvasTree.collectInputTargets(document = document, ids = inputTargets)
+                        }
                     } else {
                         emptyList()
                     }
                 val tapTargets =
-                    remember(links, targets) {
-                        links.mapTo(HashSet()) { link -> link.nodeId } + targets.map { target -> target.region.nodeId }
+                    remember(key1 = links, key2 = targets) {
+                        links.mapTo(destination = HashSet()) { link -> link.nodeId } +
+                            targets.map { target -> target.region.nodeId }
                     }
                 // Placed before the canvas: the slots record their content
                 // before the template draws it at their markers. Link regions and
                 // input targets are tap boxes among the slots, stacked in paint
                 // order; they never replace the canvas-drawn content.
-                val reporter = remember { SlotIssueReporter(liveOnIssue) }
+                val reporter = remember { SlotIssueReporter(onIssue = liveOnIssue) }
                 SlotHost(
                     viewState = viewState,
                     document = document,
@@ -495,14 +547,14 @@ public fun Vektor(
                     taps = {
                         for (link in links) {
                             key(link) {
-                                LinkOverlayBox(link, viewState, liveOnLinkActivate)
+                                LinkOverlayBox(link = link, viewState = viewState, onActivate = liveOnLinkActivate)
                             }
                         }
                         for (target in targets) {
                             key(target) {
-                                TemplateTapBox(target.region, viewState) { canvasPoint ->
-                                    pointerToDocument(canvasPoint, fit)?.let { position ->
-                                        liveOnInputTarget(InputTargetTap(target.id, position))
+                                TemplateTapBox(region = target.region, viewState = viewState) { canvasPoint ->
+                                    pointerToDocument(pixel = canvasPoint, fit = fit)?.let { position ->
+                                        liveOnInputTarget(InputTargetTap(id = target.id, position = position))
                                     }
                                 }
                             }
@@ -510,22 +562,33 @@ public fun Vektor(
                     },
                     slots = slots,
                 )
-                Canvas(Modifier.fillMaxSize().publishFit(viewState, viewBox, contentScale, alignment)) {
+                Canvas(
+                    modifier =
+                        Modifier.fillMaxSize().publishFit(
+                            viewState = viewState,
+                            viewBox = viewBox,
+                            contentScale = contentScale,
+                            alignment = alignment,
+                        ),
+                ) {
                     instrumentation?.countTemplateDraw()
-                    val frame = publishedFrame(viewState.slotHost, hasSlots)
+                    val frame = publishedFrame(state = viewState.slotHost, hasSlots = hasSlots)
                     val view = viewState.viewTransform
-                    val viewTree = (frame?.spliced?.tree ?: canvasTree).map { node -> node.withCtm(view * node.ctm) }
+                    val viewTree =
+                        (frame?.spliced?.tree ?: canvasTree).map { node ->
+                            node.withCtm(ctm = view * node.ctm)
+                        }
                     prepared.drawCanvasTree(
-                        this,
-                        viewTree,
-                        textMeasurer,
-                        fontResolver,
-                        frame?.painter,
+                        scope = this,
+                        canvasTree = viewTree,
+                        textMeasurer = textMeasurer,
+                        fontResolver = fontResolver,
+                        slotPainter = frame?.painter,
                         effects = effects,
                         timeSeconds = shaderTime.longValue / NANOS_PER_SECOND,
                         fit = view * fit,
                         onIssue = { issue ->
-                            if (reportedDrawIssues.add(issue)) {
+                            if (reportedDrawIssues.add(element = issue)) {
                                 currentOnIssue(issue)
                             }
                         },
@@ -543,9 +606,9 @@ public fun Vektor(
                         // MonotonicFrameClock as the frame loop, so start and now share one
                         // timebase and flashAlpha ramps correctly 1→0 instead of being
                         // pruned immediately.
-                        LaunchedEffect(canvasTree) {
-                            val curr = overlaySnapshot(canvasTree)
-                            val changed = flashDiff(prevSnapshot, curr)
+                        LaunchedEffect(key1 = canvasTree) {
+                            val curr = overlaySnapshot(canvasTree = canvasTree)
+                            val changed = flashDiff(prev = prevSnapshot, curr = curr)
                             if (changed.isNotEmpty()) {
                                 val t = withFrameNanos { it }
                                 nowNanosState.longValue = t
@@ -554,28 +617,42 @@ public fun Vektor(
                             prevSnapshot = curr
                         }
                     }
-                    Canvas(Modifier.fillMaxSize()) {
-                        val frame = publishedFrame(viewState.slotHost, hasSlots)
-                        withView(viewState.viewTransform) {
-                            drawDebugOverlay(this, computeOverlay(frame?.spliced?.tree ?: canvasTree, debug), textMeasurer)
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val frame = publishedFrame(state = viewState.slotHost, hasSlots = hasSlots)
+                        withView(view = viewState.viewTransform) {
+                            drawDebugOverlay(
+                                scope = this,
+                                items =
+                                    computeOverlay(
+                                        canvasTree =
+                                            frame?.spliced?.tree ?: canvasTree,
+                                        overlay = debug,
+                                    ),
+                                textMeasurer = textMeasurer,
+                            )
                         }
                         if (debug.flash != null) {
                             val nowNanos = nowNanosState.longValue
                             // Hoist the snapshot once per draw frame (not once per flash entry)
                             // so the rect lookup is O(tree) total, not O(tree * flashCount).
-                            val snap = overlaySnapshot(canvasTree)
+                            val snap = overlaySnapshot(canvasTree = canvasTree)
                             val flashRects =
                                 flashStarts.mapNotNull { entry ->
                                     val id = entry.key
-                                    val a = flashAlpha(entry.value, nowNanos, debug.flash.fadeMillis)
+                                    val a =
+                                        flashAlpha(
+                                            start = entry.value,
+                                            now = nowNanos,
+                                            fadeMillis = debug.flash.fadeMillis,
+                                        )
                                     if (a <= 0f) {
                                         null
                                     } else {
                                         snap[id]?.let { FlashRect(rect = it, alpha = a) }
                                     }
                                 }
-                            withView(viewState.viewTransform) {
-                                drawFlash(this, flashRects, debug.flash.color)
+                            withView(view = viewState.viewTransform) {
+                                drawFlash(scope = this, flashRects = flashRects, color = debug.flash.color)
                             }
                         }
                     }
@@ -689,18 +766,24 @@ public fun Vektor(
     textMeasureCache: TextMeasureCache = rememberTextMeasureCache(),
     slots: @Composable VektorSlotScope.() -> Unit = NoSlots,
 ) {
-    val currentOnIssue by rememberUpdatedState(onIssue)
+    val currentOnIssue by rememberUpdatedState(newValue = onIssue)
     // Memoize parse on the string AND the parse-shaping params. parse is
     // suspend, so run it in a produceState keyed on (svg, strict, unknown).
     // Initial value null => render nothing until the first parse completes.
     // The value keeps the previous parse until the new one completes.
-    val parsed by produceState<ParsedText?>(null, svg, strict, unknown) {
-        value = ParsedText(svg, strict, unknown, VektorParser.parse(svg, strict = strict, unknown = unknown))
+    val parsed by produceState<ParsedText?>(initialValue = null, key1 = svg, key2 = strict, key3 = unknown) {
+        value =
+            ParsedText(
+                svg = svg,
+                strict = strict,
+                unknown = unknown,
+                result = VektorParser.parse(xml = svg, strict = strict, unknown = unknown),
+            )
     }
     val shown = parsed
     when (shown) {
         null -> {
-            Box(modifier) {}
+            Box(modifier = modifier) {}
         }
 
         else -> {
@@ -708,11 +791,14 @@ public fun Vektor(
             // Replay parse issues into the live onIssue exactly once per parse
             // result, NOT every recomposition. LaunchedEffect keyed on the
             // ParseResult identity (which is memoized on svg/strict/unknown).
-            LaunchedEffect(result) {
+            LaunchedEffect(key1 = result) {
                 result.issues.forEach { currentOnIssue(it) }
             }
             // While the previous text is on screen, the slots may already be those of the new one.
-            CompositionLocalProvider(LocalIsDocumentCurrent provides shown.isParseOf(svg, strict, unknown)) {
+            CompositionLocalProvider(
+                value =
+                    LocalIsDocumentCurrent provides shown.isParseOf(svg = svg, strict = strict, unknown = unknown),
+            ) {
                 Vektor(
                     document = result.doc,
                     modifier = modifier,
@@ -755,8 +841,17 @@ private object DefaultVektorSlotScope : VektorSlotScope {
         androidx.compose.runtime.key(key) {
             val markerId = remember { NodeId.mint() }
             val layer = rememberGraphicsLayer()
-            val entry = SlotEntry(key, markerId, placement, geometry, order, clipping, layer)
-            SlotBox(entry, modifier, content)
+            val entry =
+                SlotEntry(
+                    key = key,
+                    markerId = markerId,
+                    placement = placement,
+                    geometry = geometry,
+                    order = order,
+                    clipping = clipping,
+                    layer = layer,
+                )
+            SlotBox(entry = entry, modifier = modifier, content = content)
         }
     }
 }

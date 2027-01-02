@@ -62,22 +62,22 @@ class CascadeStyleTest {
     private val cascade = InheritingCascadeStyle()
 
     // Convenience colours
-    private val green = Color.Resolved(0f, 0.5f, 0f, 1f)
+    private val green = Color.Resolved(r = 0f, g = 0.5f, b = 0f, a = 1f)
 
     /** @covers SVG11.6.4.07, SVG11.6.14.01 */
     @Test
     fun `child with unset fill inherits parent fill`() {
         // svg(fill=red) { circle(unset fill) } → circle gets red
         val doc =
-            svgDoc(style = Style(fill = Paint.Solid(TestColors.RED))) {
+            svgDoc(style = Style(fill = Paint.Solid(color = TestColors.RED))) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
         assertEquals(
-            Paint.Solid(TestColors.RED),
-            child.style.fill,
-            "child should inherit parent's red fill",
+            expected = Paint.Solid(color = TestColors.RED),
+            actual = child.style.fill,
+            message = "child should inherit parent's red fill",
         )
     }
 
@@ -87,15 +87,15 @@ class CascadeStyleTest {
     fun `child explicit fill wins over parent fill`() {
         // svg(fill=red) { circle(fill=blue) } → circle stays blue
         val doc =
-            svgDoc(style = Style(fill = Paint.Solid(TestColors.RED))) {
-                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.Solid(TestColors.BLUE)))
+            svgDoc(style = Style(fill = Paint.Solid(color = TestColors.RED))) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.Solid(color = TestColors.BLUE)))
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
         assertEquals(
-            Paint.Solid(TestColors.BLUE),
-            child.style.fill,
-            "child explicit blue fill must win over parent red",
+            expected = Paint.Solid(color = TestColors.BLUE),
+            actual = child.style.fill,
+            message = "child explicit blue fill must win over parent red",
         )
     }
 
@@ -106,12 +106,12 @@ class CascadeStyleTest {
             svgDoc(style = Style(fillOpacity = 0.5f)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
         assertEquals(
-            0.5f,
-            child.style.fillOpacity,
-            "child should inherit fillOpacity=0.5 from parent (replacement, not product)",
+            expected = 0.5f,
+            actual = child.style.fillOpacity,
+            message = "child should inherit fillOpacity=0.5 from parent (replacement, not product)",
         )
     }
 
@@ -122,12 +122,12 @@ class CascadeStyleTest {
             svgDoc(style = Style(fillOpacity = 0.5f)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style(fillOpacity = 0.8f))
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
         assertEquals(
-            0.8f,
-            child.style.fillOpacity,
-            "fillOpacity must use replacement (0.8), not multiplication (0.4)",
+            expected = 0.8f,
+            actual = child.style.fillOpacity,
+            message = "fillOpacity must use replacement (0.8), not multiplication (0.4)",
         )
     }
 
@@ -139,12 +139,12 @@ class CascadeStyleTest {
             svgDoc(style = Style(opacity = 0.5f)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
         assertEquals(
-            1f,
-            child.style.opacity,
-            "opacity does not inherit; the parent's stays on the parent for compositing",
+            expected = 1f,
+            actual = child.style.opacity,
+            message = "opacity does not inherit; the parent's stays on the parent for compositing",
         )
     }
 
@@ -164,13 +164,13 @@ class CascadeStyleTest {
             svgDoc(style = Style(opacity = 0.5f)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.5f))
             }
-        val out = cascade(doc, NoopIssueSink)
-        assertEquals(0.5f, out.root.style.opacity, "container keeps its own opacity")
-        val child = stylable(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        assertEquals(expected = 0.5f, actual = out.root.style.opacity, message = "container keeps its own opacity")
+        val child = stylable(node = out.root.children.single())
         assertEquals(
-            0.5f,
-            child.style.opacity,
-            "no multiplicative baking: the renderer's nested layers compose the product",
+            expected = 0.5f,
+            actual = child.style.opacity,
+            message = "no multiplicative baking: the renderer's nested layers compose the product",
         )
     }
 
@@ -180,9 +180,9 @@ class CascadeStyleTest {
             svgDoc(style = Style(opacity = 0.5f)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 1f))
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(1f, child.style.opacity)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
+        assertEquals(expected = 1f, actual = child.style.opacity)
     }
 
     @Test
@@ -193,13 +193,17 @@ class CascadeStyleTest {
             svgDoc(style = Style(color = TestColors.RED)) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(Paint.CurrentColor, child.style.fill, "the cascade keeps the currentColor keyword in fill")
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
         assertEquals(
-            TestColors.RED,
-            child.style.color,
-            "the element's own cascaded color is what the keyword resolves to when it paints",
+            expected = Paint.CurrentColor,
+            actual = child.style.fill,
+            message = "the cascade keeps the currentColor keyword in fill",
+        )
+        assertEquals(
+            expected = TestColors.RED,
+            actual = child.style.color,
+            message = "the element's own cascaded color is what the keyword resolves to when it paints",
         )
     }
 
@@ -218,13 +222,17 @@ class CascadeStyleTest {
                     style = Style(color = TestColors.BLUE, fill = Paint.CurrentColor),
                 )
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(Paint.CurrentColor, child.style.fill, "the cascade keeps the currentColor keyword in fill")
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
         assertEquals(
-            TestColors.BLUE,
-            child.style.color,
-            "fill=currentColor must cascade the element's OWN color (blue), not the parent's (red)",
+            expected = Paint.CurrentColor,
+            actual = child.style.fill,
+            message = "the cascade keeps the currentColor keyword in fill",
+        )
+        assertEquals(
+            expected = TestColors.BLUE,
+            actual = child.style.color,
+            message = "fill=currentColor must cascade the element's OWN color (blue), not the parent's (red)",
         )
     }
 
@@ -236,35 +244,79 @@ class CascadeStyleTest {
             svgDoc {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(Paint.CurrentColor, child.style.fill, "the cascade keeps the currentColor keyword in fill")
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
         assertEquals(
-            TestColors.BLACK,
-            child.style.color,
-            "fill=currentColor with no color declared cascades the INITIAL black the keyword resolves to",
+            expected = Paint.CurrentColor,
+            actual = child.style.fill,
+            message = "the cascade keeps the currentColor keyword in fill",
+        )
+        assertEquals(
+            expected = TestColors.BLACK,
+            actual = child.style.color,
+            message = "fill=currentColor with no color declared cascades the INITIAL black the keyword resolves to",
         )
     }
 
     @Test
     fun `root with no style set has all fields populated from Style INITIAL after cascade`() {
         val doc = svgDoc()
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         val rootStyle = out.root.style
         // Every field must be non-null after cascade (seeded from Style.INITIAL)
-        assertEquals(Style.INITIAL.fill, rootStyle.fill, "fill must be populated")
-        assertEquals(Style.INITIAL.stroke, rootStyle.stroke, "stroke must be populated")
-        assertEquals(Style.INITIAL.strokeWidth, rootStyle.strokeWidth, "strokeWidth must be populated")
-        assertEquals(Style.INITIAL.strokeLineCap, rootStyle.strokeLineCap, "strokeLineCap must be populated")
-        assertEquals(Style.INITIAL.strokeLineJoin, rootStyle.strokeLineJoin, "strokeLineJoin must be populated")
-        assertEquals(Style.INITIAL.strokeMiterLimit, rootStyle.strokeMiterLimit, "strokeMiterLimit must be populated")
-        assertEquals(Style.INITIAL.strokeDashArray, rootStyle.strokeDashArray, "strokeDashArray must be populated")
-        assertEquals(Style.INITIAL.strokeDashOffset, rootStyle.strokeDashOffset, "strokeDashOffset must be populated")
-        assertEquals(Style.INITIAL.fillOpacity, rootStyle.fillOpacity, "fillOpacity must be populated")
-        assertEquals(Style.INITIAL.strokeOpacity, rootStyle.strokeOpacity, "strokeOpacity must be populated")
-        assertEquals(Style.INITIAL.opacity, rootStyle.opacity, "opacity must be populated")
-        assertEquals(Style.INITIAL.fillRule, rootStyle.fillRule, "fillRule must be populated")
-        assertEquals(Style.INITIAL.color, rootStyle.color, "color must be populated")
+        assertEquals(expected = Style.INITIAL.fill, actual = rootStyle.fill, message = "fill must be populated")
+        assertEquals(expected = Style.INITIAL.stroke, actual = rootStyle.stroke, message = "stroke must be populated")
+        assertEquals(
+            expected = Style.INITIAL.strokeWidth,
+            actual = rootStyle.strokeWidth,
+            message = "strokeWidth must be populated",
+        )
+        assertEquals(
+            expected = Style.INITIAL.strokeLineCap,
+            actual = rootStyle.strokeLineCap,
+            message = "strokeLineCap must be populated",
+        )
+        assertEquals(
+            expected = Style.INITIAL.strokeLineJoin,
+            actual = rootStyle.strokeLineJoin,
+            message = "strokeLineJoin must be populated",
+        )
+        assertEquals(
+            expected = Style.INITIAL.strokeMiterLimit,
+            actual = rootStyle.strokeMiterLimit,
+            message = "strokeMiterLimit must be populated",
+        )
+        assertEquals(
+            expected = Style.INITIAL.strokeDashArray,
+            actual = rootStyle.strokeDashArray,
+            message = "strokeDashArray must be populated",
+        )
+        assertEquals(
+            expected = Style.INITIAL.strokeDashOffset,
+            actual = rootStyle.strokeDashOffset,
+            message = "strokeDashOffset must be populated",
+        )
+        assertEquals(
+            expected = Style.INITIAL.fillOpacity,
+            actual = rootStyle.fillOpacity,
+            message = "fillOpacity must be populated",
+        )
+        assertEquals(
+            expected = Style.INITIAL.strokeOpacity,
+            actual = rootStyle.strokeOpacity,
+            message = "strokeOpacity must be populated",
+        )
+        assertEquals(
+            expected = Style.INITIAL.opacity,
+            actual = rootStyle.opacity,
+            message = "opacity must be populated",
+        )
+        assertEquals(
+            expected = Style.INITIAL.fillRule,
+            actual = rootStyle.fillRule,
+            message = "fillRule must be populated",
+        )
+        assertEquals(expected = Style.INITIAL.color, actual = rootStyle.color, message = "color must be populated")
     }
 
     // ---- Root seeding from Style.INITIAL -----------------------------------------
@@ -276,7 +328,7 @@ class CascadeStyleTest {
         // document/root instances (assertSame on root and child).
         val fullStyle =
             Style(
-                fill = Paint.Solid(TestColors.RED),
+                fill = Paint.Solid(color = TestColors.RED),
                 stroke = Paint.None,
                 strokeWidth = 1f,
                 strokeLineCap = StrokeLineCap.Butt,
@@ -307,17 +359,17 @@ class CascadeStyleTest {
             svgDoc(style = fullStyle) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = fullStyle)
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         // Both root and child should be reference-equal (no rebuild needed).
         assertSame(
-            doc.root,
-            out.root,
-            "root must be the same instance when all styles are already fully populated",
+            expected = doc.root,
+            actual = out.root,
+            message = "root must be the same instance when all styles are already fully populated",
         )
         assertSame(
-            doc.root.children.single(),
-            out.root.children.single(),
-            "child must be the same instance when style is already fully populated",
+            expected = doc.root.children.single(),
+            actual = out.root.children.single(),
+            message = "child must be the same instance when style is already fully populated",
         )
     }
 
@@ -329,7 +381,7 @@ class CascadeStyleTest {
         // unset fill (needs inheritance from parent). Only the needy child is rebuilt.
         val fullStyle =
             Style(
-                fill = Paint.Solid(TestColors.BLUE),
+                fill = Paint.Solid(color = TestColors.BLUE),
                 stroke = Paint.None,
                 strokeWidth = 1f,
                 strokeLineCap = StrokeLineCap.Butt,
@@ -357,7 +409,7 @@ class CascadeStyleTest {
                 shapeRendering = ShapeRendering.GeometricPrecision,
             )
         val doc =
-            svgDoc(style = Style(fill = Paint.Solid(TestColors.RED))) {
+            svgDoc(style = Style(fill = Paint.Solid(color = TestColors.RED))) {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style()) // needs inheritance
                 circle(cx = 1f, cy = 0f, r = 1f, style = fullStyle) // already fully set
             }
@@ -365,24 +417,24 @@ class CascadeStyleTest {
         val fullId = doc.root.children[1].nodeId
         val originalFull = doc.root.children[1]
 
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
 
         // The needy child should have inherited fill=red
         val needyOut =
             out
-                .findById(needyId)
-                .let(::assertNotNull)
-                .let(::stylable)
+                .findById(id = needyId)
+                .let(block = ::assertNotNull)
+                .let(block = ::stylable)
         assertEquals(
-            Paint.Solid(TestColors.RED),
-            needyOut.style.fill,
-            "needy child must inherit parent's red fill",
+            expected = Paint.Solid(color = TestColors.RED),
+            actual = needyOut.style.fill,
+            message = "needy child must inherit parent's red fill",
         )
         // The fully-set sibling must be the same instance
         assertSame(
-            originalFull,
-            out.findById(fullId),
-            "fully-populated sibling must be preserved as same instance",
+            expected = originalFull,
+            actual = out.findById(id = fullId),
+            message = "fully-populated sibling must be preserved as same instance",
         )
     }
 
@@ -390,16 +442,16 @@ class CascadeStyleTest {
     fun `a11y nodes are never replaced - always same instance after cascade`() {
         // SvgTitle is an a11y node: not stylable, must pass through untouched.
         val doc =
-            svgDoc(style = Style(fill = Paint.Solid(TestColors.RED))) {
-                title("Accessibility title")
+            svgDoc(style = Style(fill = Paint.Solid(color = TestColors.RED))) {
+                title(text = "Accessibility title")
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
         val originalTitle = doc.root.children[0]
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         assertSame(
-            originalTitle,
-            out.root.children[0],
-            "a11y title node must always be the same instance after cascade",
+            expected = originalTitle,
+            actual = out.root.children[0],
+            message = "a11y title node must always be the same instance after cascade",
         )
     }
 
@@ -411,16 +463,24 @@ class CascadeStyleTest {
             svgDoc {
                 g(style = Style(color = green)) {
                     linearGradient(id = "g") {
-                        stop(0f, Color.CurrentColor)
-                        stop(1f, TestColors.BLUE)
+                        stop(offset = 0f, color = Color.CurrentColor)
+                        stop(offset = 1f, color = TestColors.BLUE)
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val g = assertIs<SvgG>(out.root.children.single())
-        val grad = assertIs<SvgLinearGradient>(g.children.single())
-        assertEquals(green, grad.stops[0].stopColor, "currentColor rewritten to the cascaded color")
-        assertEquals(TestColors.BLUE, grad.stops[1].stopColor, "concrete stop colors untouched")
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val g = assertIs<SvgG>(value = out.root.children.single())
+        val grad = assertIs<SvgLinearGradient>(value = g.children.single())
+        assertEquals(
+            expected = green,
+            actual = grad.stops[0].stopColor,
+            message = "currentColor rewritten to the cascaded color",
+        )
+        assertEquals(
+            expected = TestColors.BLUE,
+            actual = grad.stops[1].stopColor,
+            message = "concrete stop colors untouched",
+        )
     }
 
     // ---- Gradient stop currentColor ---------------------------------------------
@@ -430,12 +490,12 @@ class CascadeStyleTest {
         val doc =
             svgDoc(style = Style(color = TestColors.RED)) {
                 linearGradient(id = "g", color = green) {
-                    stop(1f, Color.CurrentColor)
+                    stop(offset = 1f, color = Color.CurrentColor)
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val grad = assertIs<SvgLinearGradient>(out.root.children.single())
-        assertEquals(green, grad.stops.single().stopColor)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val grad = assertIs<SvgLinearGradient>(value = out.root.children.single())
+        assertEquals(expected = green, actual = grad.stops.single().stopColor)
     }
 
     @Test
@@ -443,12 +503,12 @@ class CascadeStyleTest {
         val doc =
             svgDoc {
                 radialGradient(id = "g") {
-                    stop(1f, Color.CurrentColor)
+                    stop(offset = 1f, color = Color.CurrentColor)
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val grad = assertIs<SvgRadialGradient>(out.root.children.single())
-        assertEquals(TestColors.BLACK, grad.stops.single().stopColor)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val grad = assertIs<SvgRadialGradient>(value = out.root.children.single())
+        assertEquals(expected = TestColors.BLACK, actual = grad.stops.single().stopColor)
     }
 
     @Test
@@ -456,13 +516,13 @@ class CascadeStyleTest {
         val doc =
             svgDoc(style = Style(color = green)) {
                 linearGradient(id = "g") {
-                    stop(0f, TestColors.RED)
-                    stop(1f, TestColors.BLUE)
+                    stop(offset = 0f, color = TestColors.RED)
+                    stop(offset = 1f, color = TestColors.BLUE)
                 }
             }
         val original = doc.root.children.single()
-        val out = cascade(doc, NoopIssueSink)
-        assertSame(original, out.root.children.single(), "no rewrite, no rebuild")
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        assertSame(expected = original, actual = out.root.children.single(), message = "no rewrite, no rebuild")
     }
 
     @Test
@@ -478,13 +538,17 @@ class CascadeStyleTest {
                     style = Style(stroke = Paint.CurrentColor, strokeWidth = 1f),
                 )
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(Paint.CurrentColor, child.style.stroke, "the cascade keeps the currentColor keyword in stroke")
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
         assertEquals(
-            TestColors.RED,
-            child.style.color,
-            "stroke=currentColor cascades the element's own color, which projection resolves it against",
+            expected = Paint.CurrentColor,
+            actual = child.style.stroke,
+            message = "the cascade keeps the currentColor keyword in stroke",
+        )
+        assertEquals(
+            expected = TestColors.RED,
+            actual = child.style.color,
+            message = "stroke=currentColor cascades the element's own color, which projection resolves it against",
         )
     }
 
@@ -500,14 +564,18 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val gNode = assertIs<SvgG>(out.root.children.single())
-        val grandchild = stylable(gNode.children.single())
-        assertEquals(Paint.CurrentColor, grandchild.style.fill, "the grandchild keeps the currentColor keyword")
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val gNode = assertIs<SvgG>(value = out.root.children.single())
+        val grandchild = stylable(node = gNode.children.single())
         assertEquals(
-            TestColors.GREEN,
-            grandchild.style.color,
-            "fill=currentColor in grandchild cascades g's color (two-level inheritance)",
+            expected = Paint.CurrentColor,
+            actual = grandchild.style.fill,
+            message = "the grandchild keeps the currentColor keyword",
+        )
+        assertEquals(
+            expected = TestColors.GREEN,
+            actual = grandchild.style.color,
+            message = "fill=currentColor in grandchild cascades g's color (two-level inheritance)",
         )
     }
 
@@ -524,16 +592,20 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(color = TestColors.BLUE))
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val gNode = assertIs<SvgG>(out.root.children.single())
-        val child = stylable(gNode.children.single())
-        assertEquals(Paint.CurrentColor, gNode.style.fill, "the g keeps the keyword")
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val gNode = assertIs<SvgG>(value = out.root.children.single())
+        val child = stylable(node = gNode.children.single())
+        assertEquals(expected = Paint.CurrentColor, actual = gNode.style.fill, message = "the g keeps the keyword")
         assertEquals(
-            Paint.CurrentColor,
-            child.style.fill,
-            "the child inherits the keyword, not a color baked at the element that declared the fill",
+            expected = Paint.CurrentColor,
+            actual = child.style.fill,
+            message = "the child inherits the keyword, not a color baked at the element that declared the fill",
         )
-        assertEquals(TestColors.BLUE, child.style.color, "the child's own cascaded color is what the keyword resolves to")
+        assertEquals(
+            expected = TestColors.BLUE,
+            actual = child.style.color,
+            message = "the child's own cascaded color is what the keyword resolves to",
+        )
     }
 
     @Test
@@ -544,17 +616,17 @@ class CascadeStyleTest {
         val recorder = RecordingIssueSink()
         val doc =
             svgDoc(style = Style(color = TestColors.RED)) {
-                g(style = Style(fill = Paint.Solid(TestColors.BLUE))) {
+                g(style = Style(fill = Paint.Solid(color = TestColors.BLUE))) {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
                 }
             }
 
-        cascade(doc, recorder)
+        cascade(doc = doc, onIssue = recorder)
 
         assertEquals(
-            emptyList(),
-            recorder.issues,
-            "CascadeStyle must report no issues (uniform shape: takes the sink, ignores it)",
+            expected = emptyList(),
+            actual = recorder.issues,
+            message = "CascadeStyle must report no issues (uniform shape: takes the sink, ignores it)",
         )
     }
 
@@ -565,24 +637,28 @@ class CascadeStyleTest {
         // After cascade, walk order must be root → child, and findById must work.
         lateinit var circleNode: SvgCircle
         val doc =
-            svgDoc(style = Style(fill = Paint.Solid(TestColors.RED))) {
+            svgDoc(style = Style(fill = Paint.Solid(color = TestColors.RED))) {
                 circleNode = circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
         val circleId = circleNode.nodeId
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
 
         // Walk order: root first, then children
         val walked = mutableListOf<NodeId>()
-        out.walk { walked.add(it.nodeId) }
+        out.walk { walked.add(element = it.nodeId) }
         assertEquals(
-            listOf(out.root.nodeId, circleId),
-            walked,
-            "walk order after cascade must be root then child",
+            expected = listOf(out.root.nodeId, circleId),
+            actual = walked,
+            message = "walk order after cascade must be root then child",
         )
 
         // findById must work on the cascaded child
-        val found = out.findById(circleId)
-        assertEquals(circleId, found?.nodeId, "findById must find the cascaded child by NodeId")
+        val found = out.findById(id = circleId)
+        assertEquals(
+            expected = circleId,
+            actual = found?.nodeId,
+            message = "findById must find the cascaded child by NodeId",
+        )
     }
 
     // ---- Document validity post-cascade ----------------------------------------
@@ -601,7 +677,7 @@ class CascadeStyleTest {
             is SvgPattern,
             is SvgSolidColor,
             is SvgView,
-            -> fail("expected a stylable node, got ${node::class.simpleName}")
+            -> fail(message = "expected a stylable node, got ${node::class.simpleName}")
         }
 }
 
@@ -612,7 +688,7 @@ class CascadeStyleTest {
  * Uses kotlin.test.assertNotNull to avoid `!!`.
  */
 private fun <T : Any> assertNotNull(value: T?): T {
-    kotlin.test.assertNotNull(value)
+    kotlin.test.assertNotNull(actual = value)
     return value
 }
 
@@ -625,6 +701,6 @@ private class RecordingIssueSink : IssueSink {
     val issues: MutableList<SvgIssue> = mutableListOf()
 
     override fun report(issue: SvgIssue) {
-        issues.add(issue)
+        issues.add(element = issue)
     }
 }

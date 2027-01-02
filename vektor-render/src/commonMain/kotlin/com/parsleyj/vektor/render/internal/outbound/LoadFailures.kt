@@ -18,11 +18,16 @@ internal class LoadFailures {
     public val hasAny: Boolean
         get() = noted > 0
 
-    public fun watch(resolver: AssetResolver): AssetResolver = AssetResolver { href -> noting { resolver.resolve(href) } }
+    public fun watch(resolver: AssetResolver): AssetResolver =
+        AssetResolver { href ->
+            noting {
+                resolver.resolve(href = href)
+            }
+        }
 
     public fun watch(decoder: ImageDecoder): ImageDecoder =
         object : ImageDecoder {
-            override suspend fun decode(bytes: ByteArray): DecodedImage? = noting { decoder.decode(bytes) }
+            override suspend fun decode(bytes: ByteArray): DecodedImage? = noting { decoder.decode(bytes = bytes) }
         }
 
     /** Note an image that failed inside a nested SVG, which makes this load incomplete too. */

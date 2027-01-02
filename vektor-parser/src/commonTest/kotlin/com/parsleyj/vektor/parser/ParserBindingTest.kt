@@ -22,18 +22,27 @@ class ParserBindingTest {
     fun `parse builds SvgParser through the injected factory`() =
         runTest {
             val factory = mock<SvgParserFactory>()
-            every { factory.create(any(), any(), any(), any(), any()) } calls { arguments ->
-                SvgParser(arguments.arg<String>(0), strict = false, unknown = UnknownPolicy.Drop)
-            }
+            every {
+                factory.create(
+                    xml = any(),
+                    strict = any(),
+                    unknown = any(),
+                    css = any(),
+                    systemLanguages = any(),
+                )
+            } calls
+                { arguments ->
+                    SvgParser(xml = arguments.arg<String>(index = 0), strict = false, unknown = UnknownPolicy.Drop)
+                }
             val src = """<svg viewBox="0 0 10 10"></svg>"""
-            VektorParser(factory).parse(src)
+            VektorParser(parsers = factory).parse(xml = src)
             verify {
                 factory.create(
-                    src,
+                    xml = src,
                     strict = false,
                     unknown = UnknownPolicy.Drop,
                     css = CssPolicy.Inline,
-                    systemLanguages = listOf("en"),
+                    systemLanguages = listOf(element = "en"),
                 )
             }
         }
@@ -43,11 +52,12 @@ class ParserBindingTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="10"/></svg>""",
+                    xml = """<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="10"/></svg>""",
                 )
             assertTrue(
-                result.doc.root.children
-                    .isNotEmpty(),
+                actual =
+                    result.doc.root.children
+                        .isNotEmpty(),
             )
         }
 }

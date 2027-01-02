@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -35,73 +35,99 @@ class PreparationCharacterizationTest {
     fun `a rasterize miss reports load issues then pipeline issues and stores once`() {
         val cache = RecordingCache(cached = null)
         val issues = mutableListOf<SvgIssue>()
-        val resolver = MapResolver(mapOf(GARBAGE to "not an image".encodeToByteArray()))
+        val resolver = MapResolver(payloads = mapOf(pair = GARBAGE to "not an image".encodeToByteArray()))
         val fonts = RasterFontResolver { _, _, _ -> null }
 
         runBlocking {
-            rasterizerWith(cache).rasterize(
-                issueDocument(),
-                PixelSize(SIZE.width, SIZE.height),
+            rasterizerWith(cache = cache).rasterize(
+                document = issueDocument(),
+                size = PixelSize(width = SIZE.width, height = SIZE.height),
                 assetResolver = resolver,
                 fontResolver = fonts,
                 onIssue = { issues += it },
             )
         }
 
-        assertEquals(LOAD_THEN_PIPELINE, issues.map { it.message })
-        assertEquals(listOf("get", "put"), cache.calls)
+        assertEquals(expected = LOAD_THEN_PIPELINE, actual = issues.map { it.message })
+        assertEquals(expected = listOf("get", "put"), actual = cache.calls)
         assertFalse(
-            cache.stores
-                .single()
-                .projection.dependsOnFonts,
-            "no nested svg was rasterized",
+            actual =
+                cache.stores
+                    .single()
+                    .projection.dependsOnFonts,
+            message = "no nested svg was rasterized",
         )
         assertSame(
-            fonts,
-            cache.stores
-                .single()
-                .projection.fontResolver,
+            expected = fonts,
+            actual =
+                cache.stores
+                    .single()
+                    .projection.fontResolver,
         )
     }
 
     @Test
     fun `a rasterize hit reports the kept issues and stores nothing`() {
-        val kept = SvgIssue(Severity.Warning, "kept", source = null)
-        val cache = RecordingCache(cached = KeptProjection(emptyList(), issues = listOf(kept)))
+        val kept = SvgIssue(severity = Severity.Warning, message = "kept", source = null)
+        val cache = RecordingCache(cached = KeptProjection(tree = emptyList(), issues = listOf(element = kept)))
         val issues = mutableListOf<SvgIssue>()
-        val resolver = MapResolver(mapOf(GARBAGE to "not an image".encodeToByteArray()))
+        val resolver = MapResolver(payloads = mapOf(pair = GARBAGE to "not an image".encodeToByteArray()))
 
-        runBlocking { rasterizerWith(cache).rasterize(issueDocument(), PixelSize(SIZE.width, SIZE.height), assetResolver = resolver, onIssue = { issues += it }) }
+        runBlocking {
+            rasterizerWith(
+                cache = cache,
+            ).rasterize(
+                document = issueDocument(),
+                size =
+                    PixelSize(
+                        width = SIZE.width,
+                        height = SIZE.height,
+                    ),
+                assetResolver = resolver,
+                onIssue = {
+                    issues +=
+                        it
+                },
+            )
+        }
 
-        assertEquals(listOf(kept), issues)
-        assertEquals(listOf("get"), cache.calls)
-        assertEquals(emptyList(), resolver.fetched, "a hit loads nothing")
+        assertEquals(expected = listOf(element = kept), actual = issues)
+        assertEquals(expected = listOf(element = "get"), actual = cache.calls)
+        assertEquals(expected = emptyList(), actual = resolver.fetched, message = "a hit loads nothing")
     }
 
     @Test
     fun `a rasterize miss with a nested svg stores the outer tree only, as font-dependent`() {
         val cache = RecordingCache(cached = null)
-        val resolver = MapResolver(mapOf(NESTED_HREF to NESTED_SVG.encodeToByteArray()))
-        val doc = imageDocument(NESTED_HREF)
+        val resolver = MapResolver(payloads = mapOf(pair = NESTED_HREF to NESTED_SVG.encodeToByteArray()))
+        val doc = imageDocument(href = NESTED_HREF)
 
-        runBlocking { rasterizerWith(cache).rasterize(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = resolver) }
+        runBlocking {
+            rasterizerWith(
+                cache = cache,
+            ).rasterize(
+                document = doc,
+                size = PixelSize(width = SIZE.width, height = SIZE.height),
+                assetResolver = resolver,
+            )
+        }
 
-        assertEquals(listOf("get", "put"), cache.calls)
+        assertEquals(expected = listOf("get", "put"), actual = cache.calls)
         val stored = cache.stores.single()
-        assertSame(doc, stored.key.document)
-        assertTrue(stored.projection.dependsOnFonts, "the outer load rasterized a nested svg")
+        assertSame(expected = doc, actual = stored.key.document)
+        assertTrue(actual = stored.projection.dependsOnFonts, message = "the outer load rasterized a nested svg")
     }
 
     @Test
     fun `a rasterize decoder override bypasses the svg-aware decoder and never depends on fonts`() {
         val cache = RecordingCache(cached = null)
         val issues = mutableListOf<SvgIssue>()
-        val resolver = MapResolver(mapOf(NESTED_HREF to NESTED_SVG.encodeToByteArray()))
+        val resolver = MapResolver(payloads = mapOf(pair = NESTED_HREF to NESTED_SVG.encodeToByteArray()))
 
         runBlocking {
-            rasterizerWith(cache).rasterize(
-                imageDocument(NESTED_HREF),
-                PixelSize(SIZE.width, SIZE.height),
+            rasterizerWith(cache = cache).rasterize(
+                document = imageDocument(href = NESTED_HREF),
+                size = PixelSize(width = SIZE.width, height = SIZE.height),
                 assetResolver = resolver,
                 onIssue = { issues += it },
                 imageDecoder = RefusingDecoder,
@@ -109,17 +135,19 @@ class PreparationCharacterizationTest {
         }
 
         assertEquals(
-            listOf(
-                "image href '$NESTED_HREF' resolved but did not decode; leaving unresolved",
-                "image not loaded; reserving bounds and painting nothing",
-            ),
-            issues.map { it.message },
+            expected =
+                listOf(
+                    "image href '$NESTED_HREF' resolved but did not decode; leaving unresolved",
+                    "image not loaded; reserving bounds and painting nothing",
+                ),
+            actual = issues.map { it.message },
         )
-        assertEquals(listOf("get", "put"), cache.calls)
+        assertEquals(expected = listOf("get", "put"), actual = cache.calls)
         assertFalse(
-            cache.stores
-                .single()
-                .projection.dependsOnFonts,
+            actual =
+                cache.stores
+                    .single()
+                    .projection.dependsOnFonts,
         )
     }
 
@@ -127,40 +155,58 @@ class PreparationCharacterizationTest {
     fun `prepareSvg reports the same issues, never touches the cache and records the font dependency`() {
         val cache = RecordingCache(cached = null)
         val issues = mutableListOf<SvgIssue>()
-        val rasterizer = rasterizerWith(cache)
+        val rasterizer = rasterizerWith(cache = cache)
         val plain = issueDocument()
-        val nested = imageDocument(NESTED_HREF)
+        val nested = imageDocument(href = NESTED_HREF)
         val resolver =
             MapResolver(
-                mapOf(GARBAGE to "not an image".encodeToByteArray(), NESTED_HREF to NESTED_SVG.encodeToByteArray()),
+                payloads =
+                    mapOf(
+                        GARBAGE to "not an image".encodeToByteArray(),
+                        NESTED_HREF to NESTED_SVG.encodeToByteArray(),
+                    ),
             )
 
-        val plainPrepared = runBlocking { rasterizer.prepareSvg(plain, resolver, { issues += it }) }
-        val nestedPrepared = runBlocking { rasterizer.prepareSvg(nested, resolver) }
+        val plainPrepared =
+            runBlocking {
+                rasterizer.prepareSvg(document = plain, resolver = resolver, onIssue = {
+                    issues +=
+                        it
+                })
+            }
+        val nestedPrepared = runBlocking { rasterizer.prepareSvg(document = nested, resolver = resolver) }
 
-        assertEquals(LOAD_THEN_PIPELINE, issues.map { it.message })
-        assertEquals(emptyList(), cache.calls)
-        assertFalse(plainPrepared.dependsOnFontResolver)
-        assertTrue(nestedPrepared.dependsOnFontResolver)
-        assertSame(plain, plainPrepared.resolved, "a load that resolves no image keeps the document")
-        assertNotSame(nested, nestedPrepared.resolved, "a load that resolves an image returns a copy")
-        assertSame(nestedPrepared.resolved.root.viewBox, nestedPrepared.viewBox)
-        assertTrue(plainPrepared.tree.isNotEmpty())
+        assertEquals(expected = LOAD_THEN_PIPELINE, actual = issues.map { it.message })
+        assertEquals(expected = emptyList(), actual = cache.calls)
+        assertFalse(actual = plainPrepared.dependsOnFontResolver)
+        assertTrue(actual = nestedPrepared.dependsOnFontResolver)
+        assertSame(
+            expected = plain,
+            actual = plainPrepared.resolved,
+            message = "a load that resolves no image keeps the document",
+        )
+        assertNotSame(
+            illegal = nested,
+            actual = nestedPrepared.resolved,
+            message = "a load that resolves an image returns a copy",
+        )
+        assertSame(expected = nestedPrepared.resolved.root.viewBox, actual = nestedPrepared.viewBox)
+        assertTrue(actual = plainPrepared.tree.isNotEmpty())
     }
 
     @Test
     fun `prepareSvgUnloaded reports pipeline issues only, keeps the document and never touches the cache`() {
-        val cache = RecordingCache(cached = KeptProjection(emptyList()))
+        val cache = RecordingCache(cached = KeptProjection(tree = emptyList()))
         val issues = mutableListOf<SvgIssue>()
         val doc = issueDocument()
 
-        val prepared = rasterizerWith(cache).prepareSvgUnloaded(doc) { issues += it }
+        val prepared = rasterizerWith(cache = cache).prepareSvgUnloaded(document = doc) { issues += it }
 
-        assertEquals(LOAD_THEN_PIPELINE.drop(LOAD_ISSUES), issues.map { it.message })
-        assertEquals(emptyList(), cache.calls)
-        assertSame(doc, prepared.resolved)
-        assertSame(doc.root.viewBox, prepared.viewBox)
-        assertFalse(prepared.dependsOnFontResolver)
+        assertEquals(expected = LOAD_THEN_PIPELINE.drop(n = LOAD_ISSUES), actual = issues.map { it.message })
+        assertEquals(expected = emptyList(), actual = cache.calls)
+        assertSame(expected = doc, actual = prepared.resolved)
+        assertSame(expected = doc.root.viewBox, actual = prepared.viewBox)
+        assertFalse(actual = prepared.dependsOnFontResolver)
     }
 }
 
@@ -191,7 +237,7 @@ private class RecordingCache(
         drawn: SvgDocument,
     ) {
         calls += "put"
-        stores += Store(key, projection)
+        stores += Store(key = key, projection = projection)
     }
 }
 
@@ -213,26 +259,33 @@ private object RefusingDecoder : ImageDecoder {
 }
 
 private fun rasterizerWith(cache: DocumentProjectionCache): VektorRasterizer =
-    VektorRasterizer(VektorParser.Default, VektorPipeline.Default, ComposeCanvasRenderer(), cache)
+    VektorRasterizer(
+        parser = VektorParser.Default,
+        pipeline = VektorPipeline.Default,
+        treeRenderer = ComposeCanvasRenderer(),
+        projectionCache = cache,
+    )
 
-private fun parse(svg: String): SvgDocument = runBlocking { VektorParser.parse(svg).doc }
+private fun parse(svg: String): SvgDocument = runBlocking { VektorParser.parse(xml = svg).doc }
 
 /** Two images that fail to load and a dangling `<use>`: two load issues, three pipeline issues. */
 private fun issueDocument(): SvgDocument =
     parse(
-        """
-        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 20 20">
-          <image xlink:href="missing.png" width="4" height="4"/>
-          <image xlink:href="$GARBAGE" x="5" width="4" height="4"/>
-          <use xlink:href="#nowhere"/>
-        </svg>
-        """.trimIndent(),
+        svg =
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 20 20">
+              <image xlink:href="missing.png" width="4" height="4"/>
+              <image xlink:href="$GARBAGE" x="5" width="4" height="4"/>
+              <use xlink:href="#nowhere"/>
+            </svg>
+            """.trimIndent(),
     )
 
 private fun imageDocument(href: String): SvgDocument =
     parse(
-        """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 20 20">""" +
-            """<image xlink:href="$href" width="10" height="10"/></svg>""",
+        svg =
+            """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 20 20">""" +
+                """<image xlink:href="$href" width="10" height="10"/></svg>""",
     )
 
 private const val GARBAGE: String = "garbage.bin"
@@ -250,4 +303,4 @@ private val LOAD_THEN_PIPELINE: List<String> =
         "image not loaded; reserving bounds and painting nothing",
     )
 
-private val SIZE: IntSize = IntSize(20, 20)
+private val SIZE: IntSize = IntSize(width = 20, height = 20)

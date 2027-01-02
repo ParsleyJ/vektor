@@ -9,7 +9,7 @@ import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 
-private val ZERO_OFFSET = Length(0f, LengthUnit.USER)
+private val ZERO_OFFSET = Length(value = 0f, unit = LengthUnit.USER)
 
 /** The first space of a text, the last one, a second one, and a line break or tab. */
 private const val DROPPED_SPACE = "^ | $|  |[\\t\\n\\r]"
@@ -21,50 +21,55 @@ internal fun textElement(
     scope: WriteScope,
 ): XmlNode.Element =
     element(
-        "text",
-        t,
-        scope,
-        buildList {
-            attr(
-                "x",
-                listOrScalar(
-                    t.xList,
-                    t.x.let {
-                        if (it != 0f) {
-                            it
-                        } else {
-                            null
-                        }
-                    },
-                ),
-            )
-            attr(
-                "y",
-                listOrScalar(
-                    t.yList,
-                    t.y.let {
-                        if (it != 0f) {
-                            it
-                        } else {
-                            null
-                        }
-                    },
-                ),
-            )
-            attr("dx", listOrScalar(t.dxList, null))
-            attr("dy", listOrScalar(t.dyList, null))
-            attr("rotate", listOrScalar(t.rotate, null))
-            attr("textLength", t.textLength?.let(::length))
-            attr("lengthAdjust", lengthAdjust(t.lengthAdjust))
-            attr("xml:space", spaces(t.runs))
-        },
-        t.style,
-        runs(t.runs, scope),
+        name = "text",
+        node = t,
+        scope = scope,
+        attributes =
+            buildList {
+                attr(
+                    name = "x",
+                    value =
+                        listOrScalar(
+                            list = t.xList,
+                            scalar =
+                                t.x.let {
+                                    if (it != 0f) {
+                                        it
+                                    } else {
+                                        null
+                                    }
+                                },
+                        ),
+                )
+                attr(
+                    name = "y",
+                    value =
+                        listOrScalar(
+                            list = t.yList,
+                            scalar =
+                                t.y.let {
+                                    if (it != 0f) {
+                                        it
+                                    } else {
+                                        null
+                                    }
+                                },
+                        ),
+                )
+                attr(name = "dx", value = listOrScalar(list = t.dxList, scalar = null))
+                attr(name = "dy", value = listOrScalar(list = t.dyList, scalar = null))
+                attr(name = "rotate", value = listOrScalar(list = t.rotate, scalar = null))
+                attr(name = "textLength", value = t.textLength?.let(block = ::length))
+                attr(name = "lengthAdjust", value = lengthAdjust(a = t.lengthAdjust))
+                attr(name = "xml:space", value = spaces(runs = t.runs))
+            },
+        style = t.style,
+        children = runs(runs = t.runs, scope = scope),
     )
 
 /** What keeps the spaces of a text with these [runs] that a reader drops otherwise; `null` when there are none. */
 private fun spaces(runs: List<SvgTextRun>): String? =
-    if (Regex(DROPPED_SPACE).containsMatchIn(drawnText(runs))) {
+    if (Regex(pattern = DROPPED_SPACE).containsMatchIn(input = drawnText(runs = runs))) {
         PRESERVE
     } else {
         null
@@ -72,12 +77,12 @@ private fun spaces(runs: List<SvgTextRun>): String? =
 
 /** The characters of [runs] in one string, in which a reader looks for spaces to drop. A `<tref>` counts as a letter. */
 private fun drawnText(runs: List<SvgTextRun>): String =
-    runs.joinToString("") { run ->
+    runs.joinToString(separator = "") { run ->
         when (run) {
             is SvgTextRun.Text -> run.content
-            is SvgTextRun.Tspan -> ifDrawn(run.style, drawnText(run.runs))
-            is SvgTextRun.TextPath -> ifDrawn(run.style, drawnText(run.runs))
-            is SvgTextRun.Tref -> ifDrawn(run.style, ANY_LETTER)
+            is SvgTextRun.Tspan -> ifDrawn(style = run.style, characters = drawnText(runs = run.runs))
+            is SvgTextRun.TextPath -> ifDrawn(style = run.style, characters = drawnText(runs = run.runs))
+            is SvgTextRun.Tref -> ifDrawn(style = run.style, characters = ANY_LETTER)
         }
     }
 
@@ -97,9 +102,9 @@ private fun listOrScalar(
     scalar: Float?,
 ): String? =
     if (list.isNotEmpty()) {
-        numList(list)
+        numList(values = list)
     } else {
-        scalar?.let(::num)
+        scalar?.let(block = ::num)
     }
 
 private fun lengthAdjust(a: LengthAdjust): String? =
@@ -111,7 +116,7 @@ private fun lengthAdjust(a: LengthAdjust): String? =
 private fun runs(
     runs: List<SvgTextRun>,
     scope: WriteScope,
-): List<XmlNode> = runs.map { run(it, scope) }
+): List<XmlNode> = runs.map { run(r = it, scope = scope) }
 
 private fun run(
     r: SvgTextRun,
@@ -119,62 +124,71 @@ private fun run(
 ): XmlNode =
     when (r) {
         is SvgTextRun.Text -> {
-            XmlNode.Text(r.content)
+            XmlNode.Text(content = r.content)
         }
 
         is SvgTextRun.Tspan -> {
-            tspan(r, scope)
+            tspan(t = r, scope = scope)
         }
 
         is SvgTextRun.Tref -> {
             val attrs =
                 buildList {
-                    attr(XLINK_HREF_ATTRIBUTE, "$FRAGMENT_PREFIX${r.href}")
-                    attr("x", r.x?.let(::num))
-                    attr("y", r.y?.let(::num))
+                    attr(name = XLINK_HREF_ATTRIBUTE, value = "$FRAGMENT_PREFIX${r.href}")
+                    attr(name = "x", value = r.x?.let(block = ::num))
+                    attr(name = "y", value = r.y?.let(block = ::num))
                     attr(
-                        "dx",
-                        r.dx
-                            .let {
-                                if (it != 0f) {
-                                    it
-                                } else {
-                                    null
-                                }
-                            }?.let(::num),
+                        name = "dx",
+                        value =
+                            r.dx
+                                .let {
+                                    if (it != 0f) {
+                                        it
+                                    } else {
+                                        null
+                                    }
+                                }?.let(block = ::num),
                     )
                     attr(
-                        "dy",
-                        r.dy
-                            .let {
-                                if (it != 0f) {
-                                    it
-                                } else {
-                                    null
-                                }
-                            }?.let(::num),
+                        name = "dy",
+                        value =
+                            r.dy
+                                .let {
+                                    if (it != 0f) {
+                                        it
+                                    } else {
+                                        null
+                                    }
+                                }?.let(block = ::num),
                     )
                 }
-            runElement("tref", attrs, r.style, emptyList(), scope)
+            runElement(name = "tref", attributes = attrs, style = r.style, children = emptyList(), scope = scope)
         }
 
         is SvgTextRun.TextPath -> {
             val attrs =
                 buildList {
-                    attr(XLINK_HREF_ATTRIBUTE, "$FRAGMENT_PREFIX${r.href}")
+                    attr(name = XLINK_HREF_ATTRIBUTE, value = "$FRAGMENT_PREFIX${r.href}")
                     attr(
-                        "startOffset",
-                        r.startOffset
-                            .let {
-                                if (it != ZERO_OFFSET) {
-                                    it
-                                } else {
-                                    null
-                                }
-                            }?.let(::length),
+                        name = "startOffset",
+                        value =
+                            r.startOffset
+                                .let {
+                                    if (it != ZERO_OFFSET) {
+                                        it
+                                    } else {
+                                        null
+                                    }
+                                }?.let(block = ::length),
                     )
                 }
-            runElement("textPath", attrs, r.style, runs(r.runs, scope), scope)
+            runElement(
+                name = "textPath",
+                attributes = attrs,
+                style = r.style,
+                children = runs(runs = r.runs, scope = scope),
+                scope = scope,
+            )
         }
     }
 
@@ -191,43 +205,52 @@ private fun tspan(
         }
     val attrs =
         buildList {
-            attr(ID_ATTRIBUTE, t.id)
-            attr(XLINK_HREF_ATTRIBUTE, t.href)
-            attr("x", listOrScalar(t.xList, t.x))
-            attr("y", listOrScalar(t.yList, t.y))
+            attr(name = ID_ATTRIBUTE, value = t.id)
+            attr(name = XLINK_HREF_ATTRIBUTE, value = t.href)
+            attr(name = "x", value = listOrScalar(list = t.xList, scalar = t.x))
+            attr(name = "y", value = listOrScalar(list = t.yList, scalar = t.y))
             attr(
-                "dx",
-                listOrScalar(
-                    t.dxList,
-                    t.dx.let {
-                        if (it != 0f) {
-                            it
-                        } else {
-                            null
-                        }
-                    },
-                ),
+                name = "dx",
+                value =
+                    listOrScalar(
+                        list = t.dxList,
+                        scalar =
+                            t.dx.let {
+                                if (it != 0f) {
+                                    it
+                                } else {
+                                    null
+                                }
+                            },
+                    ),
             )
             attr(
-                "dy",
-                listOrScalar(
-                    t.dyList,
-                    t.dy.let {
-                        if (it != 0f) {
-                            it
-                        } else {
-                            null
-                        }
-                    },
-                ),
+                name = "dy",
+                value =
+                    listOrScalar(
+                        list = t.dyList,
+                        scalar =
+                            t.dy.let {
+                                if (it != 0f) {
+                                    it
+                                } else {
+                                    null
+                                }
+                            },
+                    ),
             )
-            attr("rotate", listOrScalar(t.rotate, null))
-            attr("textLength", t.textLength?.let(::length))
-            attr("lengthAdjust", lengthAdjust(t.lengthAdjust))
-            addAll(styleAttributes(t.style) { what -> scope.unsupported(name, t.id, what) })
-            t.data.forEach { attr("$DATA_ATTRIBUTE_PREFIX${it.key}", it.value) }
+            attr(name = "rotate", value = listOrScalar(list = t.rotate, scalar = null))
+            attr(name = "textLength", value = t.textLength?.let(block = ::length))
+            attr(name = "lengthAdjust", value = lengthAdjust(a = t.lengthAdjust))
+            addAll(
+                elements =
+                    styleAttributes(
+                        style = t.style,
+                    ) { what -> scope.unsupported(element = name, id = t.id, what = what) },
+            )
+            t.data.forEach { attr(name = "$DATA_ATTRIBUTE_PREFIX${it.key}", value = it.value) }
         }
-    return XmlNode.Element(name, attrs, runs(t.runs, scope))
+    return XmlNode.Element(name = name, attributes = attrs, children = runs(runs = t.runs, scope = scope))
 }
 
 private fun runElement(
@@ -237,8 +260,9 @@ private fun runElement(
     children: List<XmlNode>,
     scope: WriteScope,
 ): XmlNode.Element {
-    val styleAttrs = styleAttributes(style) { what -> scope.unsupported(name, null, what) }
-    return XmlNode.Element(name, attributes + styleAttrs, children)
+    val styleAttrs =
+        styleAttributes(style = style) { what -> scope.unsupported(element = name, id = null, what = what) }
+    return XmlNode.Element(name = name, attributes = attributes + styleAttrs, children = children)
 }
 
 private const val TSPAN_ELEMENT: String = "tspan"

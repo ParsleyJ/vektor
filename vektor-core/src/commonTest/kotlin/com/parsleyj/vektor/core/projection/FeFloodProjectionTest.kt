@@ -48,22 +48,22 @@ class FeFloodProjectionTest {
      */
     @Test
     fun `feFlood primitive projects to a Flood effect carrying the color`() {
-        val floodColor = Color.Resolved(0f, 0f, 1f, 1f) // opaque blue
+        val floodColor = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f) // opaque blue
         val doc = docWithFlood(floodColor = floodColor, floodOpacity = 1f)
-        val wrapper = resolveWrapper(doc)
-        val effect = assertNotNull(wrapper.effect, "wrapper must carry a Flood effect")
-        val floodEffect = assertIs<RenderEffectSpec.Flood>(effect.singleOp)
+        val wrapper = resolveWrapper(doc = doc)
+        val effect = assertNotNull(actual = wrapper.effect, message = "wrapper must carry a Flood effect")
+        val floodEffect = assertIs<RenderEffectSpec.Flood>(value = effect.singleOp)
         assertTrue(
-            abs(floodEffect.color.b - 1f) <= 0.0001f,
-            "Flood effect color must be blue (b≈1); got ${floodEffect.color}",
+            actual = abs(x = floodEffect.color.b - 1f) <= 0.0001f,
+            message = "Flood effect color must be blue (b≈1); got ${floodEffect.color}",
         )
         assertTrue(
-            abs(floodEffect.color.r) <= 0.0001f,
-            "Flood effect color red must be 0; got ${floodEffect.color.r}",
+            actual = abs(x = floodEffect.color.r) <= 0.0001f,
+            message = "Flood effect color red must be 0; got ${floodEffect.color.r}",
         )
         assertTrue(
-            abs(floodEffect.color.g) <= 0.0001f,
-            "Flood effect color green must be 0; got ${floodEffect.color.g}",
+            actual = abs(x = floodEffect.color.g) <= 0.0001f,
+            message = "Flood effect color green must be 0; got ${floodEffect.color.g}",
         )
     }
 
@@ -81,17 +81,17 @@ class FeFloodProjectionTest {
      */
     @Test
     fun `feFlood folds flood-opacity into the color alpha`() {
-        val doc = docWithFlood(floodColor = Color.Resolved(0f, 1f, 0f, 1f), floodOpacity = 0.5f)
-        val wrapper = resolveWrapper(doc)
-        val effect = assertNotNull(wrapper.effect, "wrapper must carry a Flood effect")
-        val floodEffect = assertIs<RenderEffectSpec.Flood>(effect.singleOp)
+        val doc = docWithFlood(floodColor = Color.Resolved(r = 0f, g = 1f, b = 0f, a = 1f), floodOpacity = 0.5f)
+        val wrapper = resolveWrapper(doc = doc)
+        val effect = assertNotNull(actual = wrapper.effect, message = "wrapper must carry a Flood effect")
+        val floodEffect = assertIs<RenderEffectSpec.Flood>(value = effect.singleOp)
         assertTrue(
-            abs(floodEffect.color.a - 0.5f) <= 0.001f,
-            "flood-opacity=0.5 must be folded into color.a; got a=${floodEffect.color.a}",
+            actual = abs(x = floodEffect.color.a - 0.5f) <= 0.001f,
+            message = "flood-opacity=0.5 must be folded into color.a; got a=${floodEffect.color.a}",
         )
         assertTrue(
-            abs(floodEffect.color.g - 1f) <= 0.001f,
-            "green channel must be preserved (1f); got g=${floodEffect.color.g}",
+            actual = abs(x = floodEffect.color.g - 1f) <= 0.001f,
+            message = "green channel must be preserved (1f); got g=${floodEffect.color.g}",
         )
     }
 
@@ -132,7 +132,7 @@ class FeFloodProjectionTest {
                         primitives =
                             persistentListOf(
                                 FilterPrimitive.Flood(
-                                    floodColor = Color.Resolved(1f, 0f, 0f, 1f),
+                                    floodColor = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f),
                                     floodOpacity = 1f,
                                 ),
                             ),
@@ -142,32 +142,36 @@ class FeFloodProjectionTest {
                         y = childY,
                         width = childW,
                         height = childH,
-                        style = Style(filter = FilterValue.Ref("flood-filter-region")),
+                        style = Style(filter = FilterValue.Ref(id = "flood-filter-region")),
                     )
                 }
             }
 
-        val wrapper = resolveWrapper(doc)
+        val wrapper = resolveWrapper(doc = doc)
 
         assertTrue(
-            abs(wrapper.bounds.x - expectedX) <= 0.5f,
-            "feFlood Container.bounds.x must be $expectedX (10% outset); " +
-                "got ${wrapper.bounds.x}",
+            actual = abs(x = wrapper.bounds.x - expectedX) <= 0.5f,
+            message =
+                "feFlood Container.bounds.x must be $expectedX (10% outset); " +
+                    "got ${wrapper.bounds.x}",
         )
         assertTrue(
-            abs(wrapper.bounds.y - expectedY) <= 0.5f,
-            "feFlood Container.bounds.y must be $expectedY (10% outset); " +
-                "got ${wrapper.bounds.y}",
+            actual = abs(x = wrapper.bounds.y - expectedY) <= 0.5f,
+            message =
+                "feFlood Container.bounds.y must be $expectedY (10% outset); " +
+                    "got ${wrapper.bounds.y}",
         )
         assertTrue(
-            abs(wrapper.bounds.width - expectedW) <= 0.5f,
-            "feFlood Container.bounds.width must be $expectedW (120% of child); " +
-                "got ${wrapper.bounds.width}",
+            actual = abs(x = wrapper.bounds.width - expectedW) <= 0.5f,
+            message =
+                "feFlood Container.bounds.width must be $expectedW (120% of child); " +
+                    "got ${wrapper.bounds.width}",
         )
         assertTrue(
-            abs(wrapper.bounds.height - expectedH) <= 0.5f,
-            "feFlood Container.bounds.height must be $expectedH (120% of child); " +
-                "got ${wrapper.bounds.height}",
+            actual = abs(x = wrapper.bounds.height - expectedH) <= 0.5f,
+            message =
+                "feFlood Container.bounds.height must be $expectedH (120% of child); " +
+                    "got ${wrapper.bounds.height}",
         )
     }
 }
@@ -197,7 +201,7 @@ private fun docWithFlood(
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(filter = FilterValue.Ref("flood")),
+                style = Style(filter = FilterValue.Ref(id = "flood")),
             )
         }
     }
@@ -207,12 +211,12 @@ private fun resolveWrapper(doc: SvgDocument): Container {
     val pg = BasicShapesProjectGeometry()
     val rootContainer =
         assertIs<Container>(
-            pg.projectUnculled(doc, NoopIssueSink).single(),
-            "root must project to a Container",
+            value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single(),
+            message = "root must project to a Container",
         )
     return assertIs<Container>(
-        rootContainer.children.single(),
-        "filtered rect must project to a wrapping Container",
+        value = rootContainer.children.single(),
+        message = "filtered rect must project to a wrapping Container",
     )
 }
 
@@ -220,4 +224,4 @@ private fun resolveWrapper(doc: SvgDocument): Container {
 private fun BasicShapesProjectGeometry.projectUnculled(
     doc: SvgDocument,
     onIssue: com.parsleyj.vektor.core.IssueSink,
-): List<Renderable> = this(doc, null, onIssue)
+): List<Renderable> = this(doc = doc, viewport = null, onIssue = onIssue)

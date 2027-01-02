@@ -6,8 +6,8 @@ import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.ShaderEffects
+import com.parsleyj.vektor.render.SlotPainter
 
 /**
  * Strategy for emitting a projected [Renderable] tree onto a Compose

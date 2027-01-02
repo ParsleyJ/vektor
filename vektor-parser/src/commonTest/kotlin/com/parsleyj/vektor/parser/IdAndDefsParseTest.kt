@@ -22,20 +22,23 @@ class IdAndDefsParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><g id="grp"><rect id="r" width="1" height="1"/></g><circle id="c" r="1"/></svg>""",
+                    xml = """<svg><g id="grp"><rect id="r" width="1" height="1"/></g><circle id="c" r="1"/></svg>""",
                 )
-            val g = assertIs<SvgG>(result.doc.root.children[0])
-            assertEquals("grp", g.id)
-            assertEquals("r", assertIs<SvgRect>(g.children.single()).id)
-            assertEquals("c", assertIs<SvgCircle>(result.doc.root.children[1]).id)
-            assertTrue(result.issues.isEmpty(), "clean parse must not warn; got ${result.issues}")
+            val g = assertIs<SvgG>(value = result.doc.root.children[0])
+            assertEquals(expected = "grp", actual = g.id)
+            assertEquals(expected = "r", actual = assertIs<SvgRect>(value = g.children.single()).id)
+            assertEquals(expected = "c", actual = assertIs<SvgCircle>(value = result.doc.root.children[1]).id)
+            assertTrue(actual = result.issues.isEmpty(), message = "clean parse must not warn; got ${result.issues}")
         }
 
     @Test
     fun `getElementById resolves parsed ids`() =
         runTest {
-            val result = VektorParser.parse("""<svg><rect id="target" width="2" height="1"/></svg>""")
-            assertEquals(2f, assertIs<SvgRect>(result.doc.getElementById("target")).width)
+            val result = VektorParser.parse(xml = """<svg><rect id="target" width="2" height="1"/></svg>""")
+            assertEquals(
+                expected = 2f,
+                actual = assertIs<SvgRect>(value = result.doc.getElementById(svgId = "target")).width,
+            )
         }
 
     @Test
@@ -43,15 +46,16 @@ class IdAndDefsParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><defs><circle id="dot" cx="1" cy="1" r="1"/></defs></svg>""",
+                    xml = """<svg><defs><circle id="dot" cx="1" cy="1" r="1"/></defs></svg>""",
                 )
             val defs =
                 assertIs<SvgDefs>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertIs<SvgCircle>(defs.children.single())
-            assertIs<SvgCircle>(result.doc.getElementById("dot"))
-            assertTrue(result.issues.isEmpty(), "got ${result.issues}")
+            assertIs<SvgCircle>(value = defs.children.single())
+            assertIs<SvgCircle>(value = result.doc.getElementById(svgId = "dot"))
+            assertTrue(actual = result.issues.isEmpty(), message = "got ${result.issues}")
         }
 }

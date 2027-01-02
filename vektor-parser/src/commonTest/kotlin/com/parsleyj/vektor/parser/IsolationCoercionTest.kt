@@ -24,31 +24,31 @@ class IsolationCoercionTest {
 
     @Test
     fun `auto maps to AUTO`() {
-        val result = parseSvgIsolation("auto")
+        val result = parseSvgIsolation(raw = "auto")
         assertEquals(
-            Isolation.AUTO,
-            result,
-            "\"auto\" must coerce to Isolation.AUTO; got $result",
+            expected = Isolation.AUTO,
+            actual = result,
+            message = "\"auto\" must coerce to Isolation.AUTO; got $result",
         )
     }
 
     @Test
     fun `isolate maps to ISOLATE`() {
-        val result = parseSvgIsolation("isolate")
+        val result = parseSvgIsolation(raw = "isolate")
         assertEquals(
-            Isolation.ISOLATE,
-            result,
-            "\"isolate\" must coerce to Isolation.ISOLATE; got $result",
+            expected = Isolation.ISOLATE,
+            actual = result,
+            message = "\"isolate\" must coerce to Isolation.ISOLATE; got $result",
         )
     }
 
     @Test
     fun `ISOLATE uppercase is case insensitive`() {
-        val result = parseSvgIsolation("ISOLATE")
+        val result = parseSvgIsolation(raw = "ISOLATE")
         assertEquals(
-            Isolation.ISOLATE,
-            result,
-            "\"ISOLATE\" must be treated case-insensitively; got $result",
+            expected = Isolation.ISOLATE,
+            actual = result,
+            message = "\"ISOLATE\" must be treated case-insensitively; got $result",
         )
     }
 
@@ -58,28 +58,28 @@ class IsolationCoercionTest {
 
     @Test
     fun `blank yields null`() {
-        val result = parseSvgIsolation("")
+        val result = parseSvgIsolation(raw = "")
         assertNull(
-            result,
-            "blank input must return null (unset handled by cascade initial value); got $result",
+            actual = result,
+            message = "blank input must return null (unset handled by cascade initial value); got $result",
         )
     }
 
     @Test
     fun `inherit yields null`() {
-        val result = parseSvgIsolation("inherit")
+        val result = parseSvgIsolation(raw = "inherit")
         assertNull(
-            result,
-            "\"inherit\" must return null (non-inherited; caller unsets the field); got $result",
+            actual = result,
+            message = "\"inherit\" must return null (non-inherited; caller unsets the field); got $result",
         )
     }
 
     @Test
     fun `garbage yields null`() {
-        val result = parseSvgIsolation("never")
+        val result = parseSvgIsolation(raw = "never")
         assertNull(
-            result,
-            "\"never\" is not a valid isolation keyword and must return null; got $result",
+            actual = result,
+            message = "\"never\" is not a valid isolation keyword and must return null; got $result",
         )
     }
 }

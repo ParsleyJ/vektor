@@ -39,23 +39,40 @@ class ClipShapeProjectionTest {
      * Target element bounding box: origin 20,20; size 160x160.
      * Centre = (100,100), half-width = half-height = 80.
      */
-    private val targetBounds = Rect(20f, 20f, 160f, 160f)
+    private val targetBounds = Rect(x = 20f, y = 20f, width = 160f, height = 160f)
 
     @Test
     fun `inset percentages use reference box width and height independently`() {
-        val zero = Length(0f, LengthUnit.USER)
-        val corner = InsetCorner(Length(10f, LengthUnit.PERCENT), Length(10f, LengthUnit.PERCENT))
+        val zero = Length(value = 0f, unit = LengthUnit.USER)
+        val corner =
+            InsetCorner(
+                horizontal = Length(value = 10f, unit = LengthUnit.PERCENT),
+                vertical = Length(value = 10f, unit = LengthUnit.PERCENT),
+            )
         val inset =
             ClipPathValue.Shape(
-                BasicShape.Inset(zero, zero, zero, zero, InsetRadii(corner, corner, corner, corner)),
-                GeometryBox.BorderBox,
+                shape =
+                    BasicShape.Inset(
+                        top = zero,
+                        right = zero,
+                        bottom = zero,
+                        left = zero,
+                        radii =
+                            InsetRadii(
+                                topLeft = corner,
+                                topRight = corner,
+                                bottomRight = corner,
+                                bottomLeft = corner,
+                            ),
+                    ),
+                referenceBox = GeometryBox.BorderBox,
             )
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
         val result =
             ClipProjection.project(
-                projectionTestScope(doc),
+                scope = projectionTestScope(doc = doc),
                 clipPath = inset,
-                targetBounds = Rect(0f, 0f, 200f, 100f),
+                targetBounds = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
             )
         val commands =
             result
@@ -63,55 +80,75 @@ class ClipShapeProjectionTest {
                 .children
                 .single()
                 .path.commands
-        assertEquals(PathCommand.MoveTo(20f, 0f), commands[0])
-        val topRight = assertIs<PathCommand.CubicTo>(commands[2])
-        assertEquals(200f, topRight.x)
-        assertEquals(10f, topRight.y)
+        assertEquals(expected = PathCommand.MoveTo(x = 20f, y = 0f), actual = commands[0])
+        val topRight = assertIs<PathCommand.CubicTo>(value = commands[2])
+        assertEquals(expected = 200f, actual = topRight.x)
+        assertEquals(expected = 10f, actual = topRight.y)
     }
 
     @Test
     fun `inset scales distinct elliptical corners together and keeps a zero axis sharp`() {
-        val zero = Length(0f, LengthUnit.USER)
+        val zero = Length(value = 0f, unit = LengthUnit.USER)
         val radii =
             InsetRadii(
-                InsetCorner(Length(100f, LengthUnit.PX), Length(20f, LengthUnit.PX)),
-                InsetCorner(Length(100f, LengthUnit.PX), Length(40f, LengthUnit.PX)),
-                InsetCorner(Length(20f, LengthUnit.PX), zero),
-                InsetCorner(Length(40f, LengthUnit.PX), Length(80f, LengthUnit.PX)),
+                topLeft =
+                    InsetCorner(
+                        horizontal = Length(value = 100f, unit = LengthUnit.PX),
+                        vertical = Length(value = 20f, unit = LengthUnit.PX),
+                    ),
+                topRight =
+                    InsetCorner(
+                        horizontal = Length(value = 100f, unit = LengthUnit.PX),
+                        vertical = Length(value = 40f, unit = LengthUnit.PX),
+                    ),
+                bottomRight =
+                    InsetCorner(
+                        horizontal = Length(value = 20f, unit = LengthUnit.PX),
+                        vertical = zero,
+                    ),
+                bottomLeft =
+                    InsetCorner(
+                        horizontal = Length(value = 40f, unit = LengthUnit.PX),
+                        vertical = Length(value = 80f, unit = LengthUnit.PX),
+                    ),
             )
-        val inset = ClipPathValue.Shape(BasicShape.Inset(zero, zero, zero, zero, radii), GeometryBox.BorderBox)
+        val inset =
+            ClipPathValue.Shape(
+                shape = BasicShape.Inset(top = zero, right = zero, bottom = zero, left = zero, radii = radii),
+                referenceBox = GeometryBox.BorderBox,
+            )
         val commands =
-            resolveShape(inset)
+            resolveShape(shape = inset)
                 .requireClipped()
                 .children
                 .single()
                 .path.commands
         // JS does not round every Float arithmetic operation to 32 bits.
         val tolerance = 0.00002f
-        val move = assertIs<PathCommand.MoveTo>(commands[0])
-        assertEquals(100f, move.x, tolerance)
-        assertEquals(20f, move.y, tolerance)
-        val top = assertIs<PathCommand.LineTo>(commands[1])
-        assertEquals(100f, top.x, tolerance)
-        assertEquals(20f, top.y, tolerance)
-        val topRight = assertIs<PathCommand.CubicTo>(commands[2])
-        assertEquals(180f, topRight.x, tolerance)
-        assertEquals(52f, topRight.y, tolerance)
-        val right = assertIs<PathCommand.LineTo>(commands[3])
-        assertEquals(180f, right.x, tolerance)
-        assertEquals(180f, right.y, tolerance)
-        val bottomRight = assertIs<PathCommand.CubicTo>(commands[4])
-        assertEquals(180f, bottomRight.x, tolerance)
-        assertEquals(180f, bottomRight.y, tolerance)
-        val bottom = assertIs<PathCommand.LineTo>(commands[5])
-        assertEquals(52f, bottom.x, tolerance)
-        assertEquals(180f, bottom.y, tolerance)
-        val bottomLeft = assertIs<PathCommand.CubicTo>(commands[6])
-        assertEquals(20f, bottomLeft.x, tolerance)
-        assertEquals(116f, bottomLeft.y, tolerance)
-        val left = assertIs<PathCommand.LineTo>(commands[7])
-        assertEquals(20f, left.x, tolerance)
-        assertEquals(36f, left.y, tolerance)
+        val move = assertIs<PathCommand.MoveTo>(value = commands[0])
+        assertEquals(expected = 100f, actual = move.x, absoluteTolerance = tolerance)
+        assertEquals(expected = 20f, actual = move.y, absoluteTolerance = tolerance)
+        val top = assertIs<PathCommand.LineTo>(value = commands[1])
+        assertEquals(expected = 100f, actual = top.x, absoluteTolerance = tolerance)
+        assertEquals(expected = 20f, actual = top.y, absoluteTolerance = tolerance)
+        val topRight = assertIs<PathCommand.CubicTo>(value = commands[2])
+        assertEquals(expected = 180f, actual = topRight.x, absoluteTolerance = tolerance)
+        assertEquals(expected = 52f, actual = topRight.y, absoluteTolerance = tolerance)
+        val right = assertIs<PathCommand.LineTo>(value = commands[3])
+        assertEquals(expected = 180f, actual = right.x, absoluteTolerance = tolerance)
+        assertEquals(expected = 180f, actual = right.y, absoluteTolerance = tolerance)
+        val bottomRight = assertIs<PathCommand.CubicTo>(value = commands[4])
+        assertEquals(expected = 180f, actual = bottomRight.x, absoluteTolerance = tolerance)
+        assertEquals(expected = 180f, actual = bottomRight.y, absoluteTolerance = tolerance)
+        val bottom = assertIs<PathCommand.LineTo>(value = commands[5])
+        assertEquals(expected = 52f, actual = bottom.x, absoluteTolerance = tolerance)
+        assertEquals(expected = 180f, actual = bottom.y, absoluteTolerance = tolerance)
+        val bottomLeft = assertIs<PathCommand.CubicTo>(value = commands[6])
+        assertEquals(expected = 20f, actual = bottomLeft.x, absoluteTolerance = tolerance)
+        assertEquals(expected = 116f, actual = bottomLeft.y, absoluteTolerance = tolerance)
+        val left = assertIs<PathCommand.LineTo>(value = commands[7])
+        assertEquals(expected = 20f, actual = left.x, absoluteTolerance = tolerance)
+        assertEquals(expected = 36f, actual = left.y, absoluteTolerance = tolerance)
     }
 
     @Test
@@ -121,15 +158,23 @@ class ClipShapeProjectionTest {
                 shape =
                     BasicShape.Circle(
                         radius = ShapeRadius.ClosestSide,
-                        cx = Length(50f, LengthUnit.PERCENT),
-                        cy = Length(50f, LengthUnit.PERCENT),
+                        cx = Length(value = 50f, unit = LengthUnit.PERCENT),
+                        cy = Length(value = 50f, unit = LengthUnit.PERCENT),
                     ),
                 referenceBox = GeometryBox.BorderBox,
             )
-        val def = resolveShape(circle).requireClipped()
-        assertEquals(1, def.children.size, "a single basic-shape must produce exactly one ClipChild")
-        assertEquals(Affine.identity(), def.children.single().ctm, "basic-shape clips are in target user space — ctm is identity")
-        assertNull(def.intersect, "a standalone basic-shape clip has no chained intersect")
+        val def = resolveShape(shape = circle).requireClipped()
+        assertEquals(
+            expected = 1,
+            actual = def.children.size,
+            message = "a single basic-shape must produce exactly one ClipChild",
+        )
+        assertEquals(
+            expected = Affine.identity(),
+            actual = def.children.single().ctm,
+            message = "basic-shape clips are in target user space — ctm is identity",
+        )
+        assertNull(actual = def.intersect, message = "a standalone basic-shape clip has no chained intersect")
     }
 
     @Test
@@ -142,18 +187,18 @@ class ClipShapeProjectionTest {
                 shape =
                     BasicShape.Circle(
                         radius = ShapeRadius.ClosestSide,
-                        cx = Length(50f, LengthUnit.PERCENT),
-                        cy = Length(50f, LengthUnit.PERCENT),
+                        cx = Length(value = 50f, unit = LengthUnit.PERCENT),
+                        cy = Length(value = 50f, unit = LengthUnit.PERCENT),
                     ),
                 referenceBox = GeometryBox.BorderBox,
             )
-        val def = resolveShape(circle).requireClipped()
+        val def = resolveShape(shape = circle).requireClipped()
         val child = def.children.single()
         val expected = ShapeGeometry.ellipsePath(cx = 100f, cy = 100f, rx = 80f, ry = 80f)
         assertEquals(
-            expected,
-            child.path,
-            "circle() with closest-side on a 160×160 box must produce an 80-radius ellipse path centred at (100,100)",
+            expected = expected,
+            actual = child.path,
+            message = "circle() with closest-side on a 160×160 box must produce an 80-radius ellipse path centred at (100,100)",
         )
     }
 
@@ -168,20 +213,20 @@ class ClipShapeProjectionTest {
             ClipPathValue.Shape(
                 shape =
                     BasicShape.Circle(
-                        radius = ShapeRadius.Fixed(Length(25f, LengthUnit.PERCENT)),
-                        cx = Length(50f, LengthUnit.PERCENT),
-                        cy = Length(50f, LengthUnit.PERCENT),
+                        radius = ShapeRadius.Fixed(length = Length(value = 25f, unit = LengthUnit.PERCENT)),
+                        cx = Length(value = 50f, unit = LengthUnit.PERCENT),
+                        cy = Length(value = 50f, unit = LengthUnit.PERCENT),
                     ),
                 referenceBox = GeometryBox.BorderBox,
             )
-        val def = resolveShape(circle).requireClipped()
+        val def = resolveShape(shape = circle).requireClipped()
         val child = def.children.single()
         val cmds = child.path.commands
         // The path starts at (cx+r, cy) — check the MoveTo.
-        val moveTo = assertIs<PathCommand.MoveTo>(cmds.first(), "first command must be MoveTo")
+        val moveTo = assertIs<PathCommand.MoveTo>(value = cmds.first(), message = "first command must be MoveTo")
         // cx=100, cy=100, r=40 → MoveTo(140, 100).
-        assertEquals(140f, moveTo.x, "MoveTo x must be cx+r = 140")
-        assertEquals(100f, moveTo.y, "MoveTo y must be cy = 100")
+        assertEquals(expected = 140f, actual = moveTo.x, message = "MoveTo x must be cx+r = 140")
+        assertEquals(expected = 100f, actual = moveTo.y, message = "MoveTo y must be cy = 100")
     }
 
     // ---- circle() border-box ------------------------------------------------
@@ -199,16 +244,16 @@ class ClipShapeProjectionTest {
                 shape =
                     BasicShape.Circle(
                         radius = ShapeRadius.ClosestSide,
-                        cx = Length(50f, LengthUnit.PERCENT),
-                        cy = Length(50f, LengthUnit.PERCENT),
+                        cx = Length(value = 50f, unit = LengthUnit.PERCENT),
+                        cy = Length(value = 50f, unit = LengthUnit.PERCENT),
                     ),
                 referenceBox = GeometryBox.StrokeBox,
             )
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        val scope = projectionTestScope(doc)
+        val scope = projectionTestScope(doc = doc)
         val result =
             ClipProjection.project(
-                scope,
+                scope = scope,
                 clipPath = circle,
                 targetBounds = targetBounds,
                 strokeWidth = strokeWidth,
@@ -216,9 +261,9 @@ class ClipShapeProjectionTest {
         val def = result.requireClipped()
         val expected = ShapeGeometry.ellipsePath(cx = 100f, cy = 100f, rx = 90f, ry = 90f)
         assertEquals(
-            expected,
-            def.children.single().path,
-            "stroke-box outsets the reference box by half-stroke before resolving the radius",
+            expected = expected,
+            actual = def.children.single().path,
+            message = "stroke-box outsets the reference box by half-stroke before resolving the radius",
         )
     }
 
@@ -232,26 +277,33 @@ class ClipShapeProjectionTest {
             ClipPathValue.Shape(
                 shape =
                     BasicShape.Inset(
-                        top = Length(10f, LengthUnit.PERCENT),
-                        right = Length(10f, LengthUnit.PERCENT),
-                        bottom = Length(10f, LengthUnit.PERCENT),
-                        left = Length(10f, LengthUnit.PERCENT),
+                        top = Length(value = 10f, unit = LengthUnit.PERCENT),
+                        right = Length(value = 10f, unit = LengthUnit.PERCENT),
+                        bottom = Length(value = 10f, unit = LengthUnit.PERCENT),
+                        left = Length(value = 10f, unit = LengthUnit.PERCENT),
                         radii =
-                            InsetCorner(Length(5f, LengthUnit.PX), Length(5f, LengthUnit.PX)).let {
-                                InsetRadii(it, it, it, it)
+                            InsetCorner(
+                                horizontal = Length(value = 5f, unit = LengthUnit.PX),
+                                vertical = Length(value = 5f, unit = LengthUnit.PX),
+                            ).let {
+                                InsetRadii(topLeft = it, topRight = it, bottomRight = it, bottomLeft = it)
                             },
                     ),
                 referenceBox = GeometryBox.BorderBox,
             )
-        val def = resolveShape(inset).requireClipped()
+        val def = resolveShape(shape = inset).requireClipped()
         val child = def.children.single()
         val cmds = child.path.commands
         // A rounded rect path: 10 commands (MoveTo + 4 LineTo + 4 CubicTo + Close)
-        assertEquals(10, cmds.size, "rounded inset must produce a 10-command rounded-rect path")
-        val moveTo = assertIs<PathCommand.MoveTo>(cmds.first())
+        assertEquals(
+            expected = 10,
+            actual = cmds.size,
+            message = "rounded inset must produce a 10-command rounded-rect path",
+        )
+        val moveTo = assertIs<PathCommand.MoveTo>(value = cmds.first())
         // Start point: (x + rx, y) = (36 + 5, 36) = (41, 36)
-        assertEquals(41f, moveTo.x, "inset rounded-rect must start at x+rx")
-        assertEquals(36f, moveTo.y, "inset rounded-rect must start at y")
+        assertEquals(expected = 41f, actual = moveTo.x, message = "inset rounded-rect must start at x+rx")
+        assertEquals(expected = 36f, actual = moveTo.y, message = "inset rounded-rect must start at y")
     }
 
     // ---- circle() stroke-box ------------------------------------------------
@@ -263,20 +315,24 @@ class ClipShapeProjectionTest {
             ClipPathValue.Shape(
                 shape =
                     BasicShape.Inset(
-                        top = Length(0f, LengthUnit.USER),
-                        right = Length(0f, LengthUnit.USER),
-                        bottom = Length(0f, LengthUnit.USER),
-                        left = Length(0f, LengthUnit.USER),
+                        top = Length(value = 0f, unit = LengthUnit.USER),
+                        right = Length(value = 0f, unit = LengthUnit.USER),
+                        bottom = Length(value = 0f, unit = LengthUnit.USER),
+                        left = Length(value = 0f, unit = LengthUnit.USER),
                         radii = InsetRadii.SHARP,
                     ),
                 referenceBox = GeometryBox.BorderBox,
             )
-        val def = resolveShape(inset).requireClipped()
+        val def = resolveShape(shape = inset).requireClipped()
         val child = def.children.single()
         val cmds = child.path.commands
         // Sharp rect: 5 commands (MoveTo + 3 LineTo + Close)
-        assertEquals(5, cmds.size, "sharp inset must produce a 5-command rect path")
-        assertEquals(PathCommand.MoveTo(20f, 20f), cmds[0], "sharp inset rect starts at box top-left")
+        assertEquals(expected = 5, actual = cmds.size, message = "sharp inset must produce a 5-command rect path")
+        assertEquals(
+            expected = PathCommand.MoveTo(x = 20f, y = 20f),
+            actual = cmds[0],
+            message = "sharp inset rect starts at box top-left",
+        )
     }
 
     // ---- inset() ------------------------------------------------------------
@@ -290,24 +346,35 @@ class ClipShapeProjectionTest {
                         rule = FillRule.EvenOdd,
                         points =
                             persistentListOf(
-                                Length(0f, LengthUnit.PERCENT) to Length(0f, LengthUnit.PERCENT),
-                                Length(100f, LengthUnit.PERCENT) to Length(0f, LengthUnit.PERCENT),
-                                Length(50f, LengthUnit.PERCENT) to Length(100f, LengthUnit.PERCENT),
+                                Length(value = 0f, unit = LengthUnit.PERCENT) to
+                                    Length(value = 0f, unit = LengthUnit.PERCENT),
+                                Length(value = 100f, unit = LengthUnit.PERCENT) to
+                                    Length(value = 0f, unit = LengthUnit.PERCENT),
+                                Length(value = 50f, unit = LengthUnit.PERCENT) to
+                                    Length(value = 100f, unit = LengthUnit.PERCENT),
                             ),
                     ),
                 referenceBox = GeometryBox.BorderBox,
             )
         // Target box (20,20,160,160): 0%→20, 100%→180, 50%→100.
         // Expected vertices: (20,20), (180,20), (100,180).
-        val def = resolveShape(polygon).requireClipped()
+        val def = resolveShape(shape = polygon).requireClipped()
         val child = def.children.single()
-        assertEquals(FillRule.EvenOdd, child.fillRule, "polygon fill rule must propagate to ClipChild")
+        assertEquals(
+            expected = FillRule.EvenOdd,
+            actual = child.fillRule,
+            message = "polygon fill rule must propagate to ClipChild",
+        )
         val cmds = child.path.commands
-        assertEquals(4, cmds.size, "polygon(3 pts) must produce: MoveTo + LineTo + LineTo + Close = 4 commands")
-        assertEquals(PathCommand.MoveTo(20f, 20f), cmds[0])
-        assertEquals(PathCommand.LineTo(180f, 20f), cmds[1])
-        assertEquals(PathCommand.LineTo(100f, 180f), cmds[2])
-        assertEquals(PathCommand.Close, cmds[3])
+        assertEquals(
+            expected = 4,
+            actual = cmds.size,
+            message = "polygon(3 pts) must produce: MoveTo + LineTo + LineTo + Close = 4 commands",
+        )
+        assertEquals(expected = PathCommand.MoveTo(x = 20f, y = 20f), actual = cmds[0])
+        assertEquals(expected = PathCommand.LineTo(x = 180f, y = 20f), actual = cmds[1])
+        assertEquals(expected = PathCommand.LineTo(x = 100f, y = 180f), actual = cmds[2])
+        assertEquals(expected = PathCommand.Close, actual = cmds[3])
     }
 
     @Test
@@ -315,12 +382,13 @@ class ClipShapeProjectionTest {
         // A simple triangle path in user coordinates — already absolute, no resolution needed.
         val pathData =
             com.parsleyj.vektor.core.path.PathData(
-                persistentListOf(
-                    PathCommand.MoveTo(10f, 10f),
-                    PathCommand.LineTo(90f, 10f),
-                    PathCommand.LineTo(50f, 90f),
-                    PathCommand.Close,
-                ),
+                commands =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 10f, y = 10f),
+                        PathCommand.LineTo(x = 90f, y = 10f),
+                        PathCommand.LineTo(x = 50f, y = 90f),
+                        PathCommand.Close,
+                    ),
             )
         val pathShape =
             ClipPathValue.Shape(
@@ -331,10 +399,18 @@ class ClipShapeProjectionTest {
                     ),
                 referenceBox = GeometryBox.BorderBox,
             )
-        val def = resolveShape(pathShape).requireClipped()
+        val def = resolveShape(shape = pathShape).requireClipped()
         val child = def.children.single()
-        assertEquals(FillRule.NonZero, child.fillRule, "path() fill rule must propagate to ClipChild")
-        assertEquals(pathData, child.path, "path() shape must emit the PathData verbatim — no coordinate transformation")
+        assertEquals(
+            expected = FillRule.NonZero,
+            actual = child.fillRule,
+            message = "path() fill rule must propagate to ClipChild",
+        )
+        assertEquals(
+            expected = pathData,
+            actual = child.path,
+            message = "path() shape must emit the PathData verbatim — no coordinate transformation",
+        )
     }
 
     // ---- polygon() ----------------------------------------------------------
@@ -347,26 +423,26 @@ class ClipShapeProjectionTest {
      */
     @Test
     fun `circle with view-box resolves the radius against the viewport`() {
-        val viewportRect = Rect(0f, 0f, 200f, 200f)
+        val viewportRect = Rect(x = 0f, y = 0f, width = 200f, height = 200f)
         val circle =
             ClipPathValue.Shape(
                 shape =
                     BasicShape.Circle(
                         radius = ShapeRadius.ClosestSide,
-                        cx = Length(50f, LengthUnit.PERCENT),
-                        cy = Length(50f, LengthUnit.PERCENT),
+                        cx = Length(value = 50f, unit = LengthUnit.PERCENT),
+                        cy = Length(value = 50f, unit = LengthUnit.PERCENT),
                     ),
                 referenceBox = GeometryBox.ViewBox,
             )
         val doc = Build.document { svg(viewBox = viewportRect) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        val scope = projectionTestScope(doc)
-        val result = ClipProjection.project(scope, clipPath = circle, targetBounds = targetBounds)
+        val scope = projectionTestScope(doc = doc)
+        val result = ClipProjection.project(scope = scope, clipPath = circle, targetBounds = targetBounds)
         val def = result.requireClipped()
         val expected = ShapeGeometry.ellipsePath(cx = 100f, cy = 100f, rx = 100f, ry = 100f)
         assertEquals(
-            expected,
-            def.children.single().path,
-            "view-box circle must resolve closest-side against the 200×200 viewport, giving r=100",
+            expected = expected,
+            actual = def.children.single().path,
+            message = "view-box circle must resolve closest-side against the 200×200 viewport, giving r=100",
         )
     }
 
@@ -385,23 +461,23 @@ class ClipShapeProjectionTest {
      */
     @Test
     fun `stroke-box fixture geometry — circle radius equals 70 for a 120x120 rect with stroke-width 20`() {
-        val fixtureTargetBounds = Rect(40f, 40f, 120f, 120f)
+        val fixtureTargetBounds = Rect(x = 40f, y = 40f, width = 120f, height = 120f)
         val strokeWidth = 20f
         val circle =
             ClipPathValue.Shape(
                 shape =
                     BasicShape.Circle(
                         radius = ShapeRadius.ClosestSide,
-                        cx = Length(50f, LengthUnit.PERCENT),
-                        cy = Length(50f, LengthUnit.PERCENT),
+                        cx = Length(value = 50f, unit = LengthUnit.PERCENT),
+                        cy = Length(value = 50f, unit = LengthUnit.PERCENT),
                     ),
                 referenceBox = GeometryBox.StrokeBox,
             )
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        val scope = projectionTestScope(doc)
+        val scope = projectionTestScope(doc = doc)
         val result =
             ClipProjection.project(
-                scope,
+                scope = scope,
                 clipPath = circle,
                 targetBounds = fixtureTargetBounds,
                 strokeWidth = strokeWidth,
@@ -409,7 +485,11 @@ class ClipShapeProjectionTest {
         val def = result.requireClipped()
         val child = def.children.single()
         val expected = ShapeGeometry.ellipsePath(cx = 100f, cy = 100f, rx = 70f, ry = 70f)
-        assertEquals(expected, child.path, "stroke-box outsets 120×120 rect by hw=10 → ref-box 140×140; closest-side from centre = 70")
+        assertEquals(
+            expected = expected,
+            actual = child.path,
+            message = "stroke-box outsets 120×120 rect by hw=10 → ref-box 140×140; closest-side from centre = 70",
+        )
     }
 
     // ---- view-box resolution ------------------------------------------------
@@ -427,28 +507,28 @@ class ClipShapeProjectionTest {
      */
     @Test
     fun `view-box fixture geometry — circle radius equals 100 for a 200x200 viewport`() {
-        val viewportRect = Rect(0f, 0f, 200f, 200f)
-        val fixtureTargetBounds = Rect(40f, 40f, 120f, 120f)
+        val viewportRect = Rect(x = 0f, y = 0f, width = 200f, height = 200f)
+        val fixtureTargetBounds = Rect(x = 40f, y = 40f, width = 120f, height = 120f)
         val circle =
             ClipPathValue.Shape(
                 shape =
                     BasicShape.Circle(
                         radius = ShapeRadius.ClosestSide,
-                        cx = Length(50f, LengthUnit.PERCENT),
-                        cy = Length(50f, LengthUnit.PERCENT),
+                        cx = Length(value = 50f, unit = LengthUnit.PERCENT),
+                        cy = Length(value = 50f, unit = LengthUnit.PERCENT),
                     ),
                 referenceBox = GeometryBox.ViewBox,
             )
         val doc = Build.document { svg(viewBox = viewportRect) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        val scope = projectionTestScope(doc)
-        val result = ClipProjection.project(scope, clipPath = circle, targetBounds = fixtureTargetBounds)
+        val scope = projectionTestScope(doc = doc)
+        val result = ClipProjection.project(scope = scope, clipPath = circle, targetBounds = fixtureTargetBounds)
         val def = result.requireClipped()
         val child = def.children.single()
         val expected = ShapeGeometry.ellipsePath(cx = 100f, cy = 100f, rx = 100f, ry = 100f)
         assertEquals(
-            expected,
-            child.path,
-            "view-box circle resolves closest-side against 200×200 viewport → r=100, independent of targetBounds",
+            expected = expected,
+            actual = child.path,
+            message = "view-box circle resolves closest-side against 200×200 viewport → r=100, independent of targetBounds",
         )
     }
 
@@ -462,8 +542,8 @@ class ClipShapeProjectionTest {
      */
     private fun resolveShape(shape: ClipPathValue.Shape): ClipProjection.ClipResolution {
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        val scope = projectionTestScope(doc)
-        return ClipProjection.project(scope, clipPath = shape, targetBounds = targetBounds)
+        val scope = projectionTestScope(doc = doc)
+        return ClipProjection.project(scope = scope, clipPath = shape, targetBounds = targetBounds)
     }
 
     /**
@@ -472,9 +552,9 @@ class ClipShapeProjectionTest {
      */
     private fun ClipProjection.ClipResolution.requireClipped(): ClipDefinition =
         when (this) {
-            ClipProjection.ClipResolution.None -> fail("expected Clipped but got None")
-            ClipProjection.ClipResolution.Hidden -> fail("expected Clipped but got Hidden")
-            is ClipProjection.ClipResolution.Masked -> fail("expected Clipped but got Masked")
+            ClipProjection.ClipResolution.None -> fail(message = "expected Clipped but got None")
+            ClipProjection.ClipResolution.Hidden -> fail(message = "expected Clipped but got Hidden")
+            is ClipProjection.ClipResolution.Masked -> fail(message = "expected Clipped but got Masked")
             is ClipProjection.ClipResolution.Clipped -> definition
         }
 }

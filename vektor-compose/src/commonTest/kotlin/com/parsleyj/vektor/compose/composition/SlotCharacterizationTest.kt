@@ -66,35 +66,35 @@ class SlotCharacterizationTest {
             var moved by mutableStateOf(value = false)
             var taps = 0
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(svg = LEFT_HALF_CLIP, modifier = Modifier.fillMaxSize()) {
                         Slot(
                             key = "s",
-                            placement = SlotPlacement.Element("s"),
-                            geometry = { movedGeometry(moved) },
+                            placement = SlotPlacement.Element(id = "s"),
+                            geometry = { movedGeometry(moved = moved) },
                         ) {
-                            Box(Modifier.fillMaxSize().clickable { taps++ })
+                            Box(modifier = Modifier.fillMaxSize().clickable { taps++ })
                         }
                     }
                 }
             }
             waitForIdle()
-            val canvas = onNodeWithTag("canvas")
-            canvas.performTouchInput { click(at(15f, 25f)) }
+            val canvas = onNodeWithTag(testTag = "canvas")
+            canvas.performTouchInput { click(position = at(x = 15f, y = 25f)) }
             waitForIdle()
-            assertEquals(1, taps, "the box before the move takes the tap")
+            assertEquals(expected = 1, actual = taps, message = "the box before the move takes the tap")
 
             moved = true
             waitForIdle()
-            canvas.performTouchInput { click(at(15f, 25f)) }
+            canvas.performTouchInput { click(position = at(x = 15f, y = 25f)) }
             waitForIdle()
-            assertEquals(1, taps, "the old area no longer takes taps")
-            canvas.performTouchInput { click(at(60f, 50f)) }
+            assertEquals(expected = 1, actual = taps, message = "the old area no longer takes taps")
+            canvas.performTouchInput { click(position = at(x = 60f, y = 50f)) }
             waitForIdle()
-            assertEquals(1, taps, "the moved box's part outside the clip takes no tap")
-            canvas.performTouchInput { click(at(40f, 50f)) }
+            assertEquals(expected = 1, actual = taps, message = "the moved box's part outside the clip takes no tap")
+            canvas.performTouchInput { click(position = at(x = 40f, y = 50f)) }
             waitForIdle()
-            assertEquals(2, taps, "the moved box's part inside the clip takes the tap")
+            assertEquals(expected = 2, actual = taps, message = "the moved box's part inside the clip takes the tap")
         }
 
     /** Zooming a clipped slot rebuilds its hit shape at the slot's new pixel size. */
@@ -104,59 +104,63 @@ class SlotCharacterizationTest {
             val viewState = VektorViewState()
             var taps = 0
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(svg = NARROW_CLIP, modifier = Modifier.fillMaxSize(), viewState = viewState) {
-                        Slot(key = "s", placement = SlotPlacement.Element("s")) {
-                            Box(Modifier.fillMaxSize().clickable { taps++ })
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "s")) {
+                            Box(modifier = Modifier.fillMaxSize().clickable { taps++ })
                         }
                     }
                 }
             }
             waitForIdle()
-            val canvas = onNodeWithTag("canvas")
-            canvas.performTouchInput { click(at(45f, 40f)) }
+            val canvas = onNodeWithTag(testTag = "canvas")
+            canvas.performTouchInput { click(position = at(x = 45f, y = 40f)) }
             waitForIdle()
-            assertEquals(1, taps, "before the zoom, the part inside the clip takes the tap")
+            assertEquals(
+                expected = 1,
+                actual = taps,
+                message = "before the zoom, the part inside the clip takes the tap",
+            )
 
-            viewState.viewTransform = Affine.scale(1.5f, 1.5f)
+            viewState.viewTransform = Affine.scale(sx = 1.5f, sy = 1.5f)
             waitForIdle()
-            canvas.performTouchInput { click(at(90f, 60f)) }
+            canvas.performTouchInput { click(position = at(x = 90f, y = 60f)) }
             waitForIdle()
-            assertEquals(1, taps, "zoomed, the clipped-away part takes no tap")
-            canvas.performTouchInput { click(at(67.5f, 60f)) }
+            assertEquals(expected = 1, actual = taps, message = "zoomed, the clipped-away part takes no tap")
+            canvas.performTouchInput { click(position = at(x = 67.5f, y = 60f)) }
             waitForIdle()
-            assertEquals(2, taps, "zoomed, the same point inside the clip takes the tap")
+            assertEquals(expected = 2, actual = taps, message = "zoomed, the same point inside the clip takes the tap")
         }
 
     /** Replacing the document so the ancestor clip shrinks rebuilds the kept slot's hit shape. */
     @Test
     fun hit_shape_follows_clip_chain_change() =
         runComposeUiTest {
-            var svg by mutableStateOf(WIDE_CLIP)
+            var svg by mutableStateOf(value = WIDE_CLIP)
             var taps = 0
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(svg = svg, modifier = Modifier.fillMaxSize()) {
-                        Slot(key = "s", placement = SlotPlacement.Element("s")) {
-                            Box(Modifier.fillMaxSize().clickable { taps++ })
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "s")) {
+                            Box(modifier = Modifier.fillMaxSize().clickable { taps++ })
                         }
                     }
                 }
             }
             waitForIdle()
-            val canvas = onNodeWithTag("canvas")
-            canvas.performTouchInput { click(at(70f, 50f)) }
+            val canvas = onNodeWithTag(testTag = "canvas")
+            canvas.performTouchInput { click(position = at(x = 70f, y = 50f)) }
             waitForIdle()
-            assertEquals(1, taps, "under the wide clip the right part takes the tap")
+            assertEquals(expected = 1, actual = taps, message = "under the wide clip the right part takes the tap")
 
             svg = NARROW_CLIP
             waitForIdle()
-            canvas.performTouchInput { click(at(70f, 50f)) }
+            canvas.performTouchInput { click(position = at(x = 70f, y = 50f)) }
             waitForIdle()
-            assertEquals(1, taps, "the newly clipped-away right part takes no tap")
-            canvas.performTouchInput { click(at(30f, 50f)) }
+            assertEquals(expected = 1, actual = taps, message = "the newly clipped-away right part takes no tap")
+            canvas.performTouchInput { click(position = at(x = 30f, y = 50f)) }
             waitForIdle()
-            assertEquals(2, taps, "the part still inside the clip takes the tap")
+            assertEquals(expected = 2, actual = taps, message = "the part still inside the clip takes the tap")
         }
 
     /**
@@ -166,49 +170,59 @@ class SlotCharacterizationTest {
     @Test
     fun clipping_none_drops_hit_shape() =
         runComposeUiTest {
-            var svg by mutableStateOf(NARROW_CLIP)
-            var clipping by mutableStateOf(SlotClipping.Template)
+            var svg by mutableStateOf(value = NARROW_CLIP)
+            var clipping by mutableStateOf(value = SlotClipping.Template)
             var taps = 0
             val issues = ArrayList<SvgIssue>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(svg = svg, modifier = Modifier.fillMaxSize(), onIssue = { issue -> issues += issue }) {
-                        Slot(key = "s", placement = SlotPlacement.Element("s"), clipping = clipping) {
-                            Box(Modifier.fillMaxSize().clickable { taps++ })
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "s"), clipping = clipping) {
+                            Box(modifier = Modifier.fillMaxSize().clickable { taps++ })
                         }
                     }
                 }
             }
             waitForIdle()
-            val canvas = onNodeWithTag("canvas")
-            canvas.performTouchInput { click(at(70f, 50f)) }
+            val canvas = onNodeWithTag(testTag = "canvas")
+            canvas.performTouchInput { click(position = at(x = 70f, y = 50f)) }
             waitForIdle()
-            assertEquals(0, taps, "clipped: the clipped-away part takes no tap")
+            assertEquals(expected = 0, actual = taps, message = "clipped: the clipped-away part takes no tap")
 
             clipping = SlotClipping.None
             waitForIdle()
-            canvas.performTouchInput { click(at(70f, 50f)) }
+            canvas.performTouchInput { click(position = at(x = 70f, y = 50f)) }
             waitForIdle()
-            assertEquals(1, taps, "unclipped: the whole box takes the tap")
+            assertEquals(expected = 1, actual = taps, message = "unclipped: the whole box takes the tap")
 
             clipping = SlotClipping.Template
             waitForIdle()
-            canvas.performTouchInput { click(at(70f, 50f)) }
+            canvas.performTouchInput { click(position = at(x = 70f, y = 50f)) }
             waitForIdle()
-            assertEquals(1, taps, "clipped again: the clipped-away part takes no tap")
+            assertEquals(expected = 1, actual = taps, message = "clipped again: the clipped-away part takes no tap")
 
             svg = UNLIFTABLE_CLIP
             waitForIdle()
-            canvas.performTouchInput { click(at(70f, 50f)) }
+            canvas.performTouchInput { click(position = at(x = 70f, y = 50f)) }
             waitForIdle()
-            assertEquals(1, taps, "clipped under a filter: the clipped-away part takes no tap")
+            assertEquals(
+                expected = 1,
+                actual = taps,
+                message = "clipped under a filter: the clipped-away part takes no tap",
+            )
 
             clipping = SlotClipping.None
             waitForIdle()
-            assertTrue(issues.any { issue -> "filter encloses" in issue.message }, "the clip stays; got $issues")
-            canvas.performTouchInput { click(at(70f, 50f)) }
+            assertTrue(
+                actual =
+                    issues.any { issue ->
+                        "filter encloses" in issue.message
+                    },
+                message = "the clip stays; got $issues",
+            )
+            canvas.performTouchInput { click(position = at(x = 70f, y = 50f)) }
             waitForIdle()
-            assertEquals(2, taps, "unclipped under a filter: the whole box takes the tap")
+            assertEquals(expected = 2, actual = taps, message = "unclipped under a filter: the whole box takes the tap")
         }
 
     /**
@@ -224,36 +238,36 @@ class SlotCharacterizationTest {
             var present by mutableStateOf(value = true)
             var taps = 0
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(svg = NARROW_CLIP, modifier = Modifier.fillMaxSize(), viewState = viewState) {
                         if (present) {
-                            Slot(key = "s", placement = SlotPlacement.Element("s")) {
-                                Box(Modifier.fillMaxSize().clickable { taps++ })
+                            Slot(key = "s", placement = SlotPlacement.Element(id = "s")) {
+                                Box(modifier = Modifier.fillMaxSize().clickable { taps++ })
                             }
                         }
                     }
                 }
             }
             waitForIdle()
-            val canvas = onNodeWithTag("canvas")
-            assertNotNull(viewState.slotBounds("s"), "the declared slot has bounds")
+            val canvas = onNodeWithTag(testTag = "canvas")
+            assertNotNull(actual = viewState.slotBounds(key = "s"), message = "the declared slot has bounds")
 
             present = false
             waitForIdle()
-            assertNull(viewState.slotBounds("s"), "a removed slot has no bounds")
-            canvas.performTouchInput { click(at(30f, 50f)) }
+            assertNull(actual = viewState.slotBounds(key = "s"), message = "a removed slot has no bounds")
+            canvas.performTouchInput { click(position = at(x = 30f, y = 50f)) }
             waitForIdle()
-            assertEquals(0, taps, "a removed slot takes no tap")
+            assertEquals(expected = 0, actual = taps, message = "a removed slot takes no tap")
 
             present = true
             waitForIdle()
-            assertNotNull(viewState.slotBounds("s"), "the re-added slot has bounds")
-            canvas.performTouchInput { click(at(70f, 50f)) }
+            assertNotNull(actual = viewState.slotBounds(key = "s"), message = "the re-added slot has bounds")
+            canvas.performTouchInput { click(position = at(x = 70f, y = 50f)) }
             waitForIdle()
-            assertEquals(0, taps, "the re-added slot's clipped-away part takes no tap")
-            canvas.performTouchInput { click(at(30f, 50f)) }
+            assertEquals(expected = 0, actual = taps, message = "the re-added slot's clipped-away part takes no tap")
+            canvas.performTouchInput { click(position = at(x = 30f, y = 50f)) }
             waitForIdle()
-            assertEquals(1, taps, "the re-added slot takes taps inside its clip")
+            assertEquals(expected = 1, actual = taps, message = "the re-added slot takes taps inside its clip")
         }
 
     /**
@@ -265,28 +279,37 @@ class SlotCharacterizationTest {
     fun queries_null_before_first_layout() =
         runComposeUiTest {
             val viewState = VektorViewState()
-            assertNull(viewState.templateToScreen, "templateToScreen")
-            assertNull(viewState.templateToScreen(Point(1f, 1f)), "templateToScreen(point)")
-            assertNull(viewState.screenToTemplate(Point(1f, 1f)), "screenToTemplate(point)")
-            assertNull(viewState.slotTransform("s"), "slotTransform")
-            assertNull(viewState.slotBounds("s"), "slotBounds")
+            assertNull(actual = viewState.templateToScreen, message = "templateToScreen")
+            assertNull(
+                actual = viewState.templateToScreen(point = Point(x = 1f, y = 1f)),
+                message = "templateToScreen(point)",
+            )
+            assertNull(
+                actual = viewState.screenToTemplate(point = Point(x = 1f, y = 1f)),
+                message = "screenToTemplate(point)",
+            )
+            assertNull(actual = viewState.slotTransform(key = "s"), message = "slotTransform")
+            assertNull(actual = viewState.slotBounds(key = "s"), message = "slotBounds")
 
             val boundsWhileMeasured = ArrayList<Rect?>()
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(svg = WIDE_CLIP, modifier = Modifier.fillMaxSize(), viewState = viewState) {
-                        Slot(key = "s", placement = SlotPlacement.Element("s")) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "s")) {
                             Layout(content = {}) { _, constraints ->
-                                boundsWhileMeasured += viewState.slotBounds("s")
-                                layout(constraints.maxWidth, constraints.maxHeight) {}
+                                boundsWhileMeasured += viewState.slotBounds(key = "s")
+                                layout(width = constraints.maxWidth, height = constraints.maxHeight) {}
                             }
                         }
                     }
                 }
             }
             waitForIdle()
-            assertNull(boundsWhileMeasured.first(), "slotBounds, asked while the first layout measures the slot")
-            assertNotNull(viewState.slotBounds("s"), "slotBounds after layout")
+            assertNull(
+                actual = boundsWhileMeasured.first(),
+                message = "slotBounds, asked while the first layout measures the slot",
+            )
+            assertNotNull(actual = viewState.slotBounds(key = "s"), message = "slotBounds after layout")
         }
 
     /**
@@ -299,37 +322,43 @@ class SlotCharacterizationTest {
         runComposeUiTest {
             val viewState = VektorViewState()
             setContent {
-                Box(Modifier.size(100.dp)) {
+                Box(modifier = Modifier.size(size = 100.dp)) {
                     Vektor(svg = HIDDEN_ANCHOR, modifier = Modifier.fillMaxSize(), viewState = viewState) {
-                        Slot(key = "shown", placement = SlotPlacement.Element("shown")) {
-                            Box(Modifier.fillMaxSize())
+                        Slot(key = "shown", placement = SlotPlacement.Element(id = "shown")) {
+                            Box(modifier = Modifier.fillMaxSize())
                         }
                         Slot(
                             key = "hidden",
-                            placement = SlotPlacement.Element("hidden"),
-                            geometry = { SlotGeometry(MOVED_BOX) },
+                            placement = SlotPlacement.Element(id = "hidden"),
+                            geometry = { SlotGeometry(box = MOVED_BOX) },
                         ) {
-                            Box(Modifier.fillMaxSize())
+                            Box(modifier = Modifier.fillMaxSize())
                         }
                         Slot(
                             key = "unknown",
-                            placement = SlotPlacement.Element("no-such-id"),
-                            geometry = { SlotGeometry(MOVED_BOX) },
+                            placement = SlotPlacement.Element(id = "no-such-id"),
+                            geometry = { SlotGeometry(box = MOVED_BOX) },
                         ) {
-                            Box(Modifier.fillMaxSize())
+                            Box(modifier = Modifier.fillMaxSize())
                         }
                     }
                 }
             }
             waitForIdle()
-            assertNotNull(viewState.templateToScreen, "templateToScreen after layout")
-            assertNotNull(viewState.slotBounds("shown"), "the placed slot has bounds")
-            assertNull(viewState.slotTransform("undeclared"), "slotTransform, undeclared key")
-            assertNull(viewState.slotBounds("undeclared"), "slotBounds, undeclared key")
-            assertNull(viewState.slotTransform("hidden"), "slotTransform, anchor under display=none")
-            assertNull(viewState.slotBounds("hidden"), "slotBounds, anchor under display=none")
-            assertNull(viewState.slotTransform("unknown"), "slotTransform, anchor naming no element")
-            assertNull(viewState.slotBounds("unknown"), "slotBounds, anchor naming no element")
+            assertNotNull(actual = viewState.templateToScreen, message = "templateToScreen after layout")
+            assertNotNull(actual = viewState.slotBounds(key = "shown"), message = "the placed slot has bounds")
+            assertNull(actual = viewState.slotTransform(key = "undeclared"), message = "slotTransform, undeclared key")
+            assertNull(actual = viewState.slotBounds(key = "undeclared"), message = "slotBounds, undeclared key")
+            assertNull(
+                actual = viewState.slotTransform(key = "hidden"),
+                message = "slotTransform, anchor under display=none",
+            )
+            assertNull(actual = viewState.slotBounds(key = "hidden"), message = "slotBounds, anchor under display=none")
+            assertNull(
+                actual = viewState.slotTransform(key = "unknown"),
+                message = "slotTransform, anchor naming no element",
+            )
+            assertNull(actual = viewState.slotBounds(key = "unknown"), message = "slotBounds, anchor naming no element")
         }
 
     /** A geometry-only change moves [VektorViewState.slotBounds] without re-running the splice. */
@@ -340,32 +369,46 @@ class SlotCharacterizationTest {
             val viewState = VektorViewState()
             val instrumentation = VektorInstrumentation()
             setContent {
-                CompositionLocalProvider(LocalVektorInstrumentation provides instrumentation) {
-                    Box(Modifier.size(100.dp)) {
+                CompositionLocalProvider(value = LocalVektorInstrumentation provides instrumentation) {
+                    Box(modifier = Modifier.size(size = 100.dp)) {
                         Vektor(svg = LEFT_HALF_CLIP, modifier = Modifier.fillMaxSize(), viewState = viewState) {
                             Slot(
                                 key = "s",
-                                placement = SlotPlacement.Element("s"),
-                                geometry = { movedGeometry(moved) },
+                                placement = SlotPlacement.Element(id = "s"),
+                                geometry = { movedGeometry(moved = moved) },
                             ) {
-                                Box(Modifier.fillMaxSize())
+                                Box(modifier = Modifier.fillMaxSize())
                             }
                         }
                     }
                 }
             }
             waitForIdle()
-            val before = viewState.slotBounds("s").let(::assertNotNull)
+            val before = viewState.slotBounds(key = "s").let(block = ::assertNotNull)
             val splices = instrumentation.splices
 
             moved = true
             waitForIdle()
-            val after = viewState.slotBounds("s").let(::assertNotNull)
-            assertNotEquals(before, after, "the bounds follow the new geometry")
+            val after = viewState.slotBounds(key = "s").let(block = ::assertNotNull)
+            assertNotEquals(illegal = before, actual = after, message = "the bounds follow the new geometry")
             val pxPerUnit: Float = density.density
-            assertEquals(MOVED_BOX.x, after.x / pxPerUnit, 0.5f, "moved x in template units")
-            assertEquals(MOVED_BOX.width, after.width / pxPerUnit, 0.5f, "moved width in template units")
-            assertEquals(splices, instrumentation.splices, "a geometry-only change does not re-splice")
+            assertEquals(
+                expected = MOVED_BOX.x,
+                actual = after.x / pxPerUnit,
+                absoluteTolerance = 0.5f,
+                message = "moved x in template units",
+            )
+            assertEquals(
+                expected = MOVED_BOX.width,
+                actual = after.width / pxPerUnit,
+                absoluteTolerance = 0.5f,
+                message = "moved width in template units",
+            )
+            assertEquals(
+                expected = splices,
+                actual = instrumentation.splices,
+                message = "a geometry-only change does not re-splice",
+            )
         }
 
     /**
@@ -376,25 +419,28 @@ class SlotCharacterizationTest {
     @Test
     fun tap_routes_to_new_tree_with_slots() =
         runComposeUiTest {
-            var document by mutableStateOf(VektorParser.parse(TARGET_LEFT).doc)
-            val moved = VektorParser.parse(TARGET_RIGHT).doc
+            var document by mutableStateOf(value = VektorParser.parse(xml = TARGET_LEFT).doc)
+            val moved = VektorParser.parse(xml = TARGET_RIGHT).doc
             val targetTaps = ArrayList<InputTargetTap>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         document = document,
                         modifier = Modifier.fillMaxSize(),
-                        inputTargets = setOf("t"),
+                        inputTargets = setOf(element = "t"),
                         onInputTarget = { tap -> targetTaps += tap },
                     ) {
-                        Slot(key = "s", placement = SlotPlacement.Element("s")) {
-                            Box(Modifier.fillMaxSize())
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "s")) {
+                            Box(modifier = Modifier.fillMaxSize())
                         }
                     }
                 }
             }
-            assertTapFollowsTarget(LEFT_TARGET_POINT, RIGHT_TARGET_POINT, targetTaps) { document = moved }
-            assertTapFollowsTarget(RIGHT_TARGET_POINT, FLIPPED_TARGET_POINT, targetTaps) {
+            assertTapFollowsTarget(from = LEFT_TARGET_POINT, to = RIGHT_TARGET_POINT, targetTaps = targetTaps) {
+                document =
+                    moved
+            }
+            assertTapFollowsTarget(from = RIGHT_TARGET_POINT, to = FLIPPED_TARGET_POINT, targetTaps = targetTaps) {
                 document = document.withFlippedTarget()
             }
         }
@@ -403,21 +449,24 @@ class SlotCharacterizationTest {
     @Test
     fun tap_routes_to_new_tree_without_slots() =
         runComposeUiTest {
-            var document by mutableStateOf(VektorParser.parse(TARGET_LEFT).doc)
-            val moved = VektorParser.parse(TARGET_RIGHT).doc
+            var document by mutableStateOf(value = VektorParser.parse(xml = TARGET_LEFT).doc)
+            val moved = VektorParser.parse(xml = TARGET_RIGHT).doc
             val targetTaps = ArrayList<InputTargetTap>()
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
                     Vektor(
                         document = document,
                         modifier = Modifier.fillMaxSize(),
-                        inputTargets = setOf("t"),
+                        inputTargets = setOf(element = "t"),
                         onInputTarget = { tap -> targetTaps += tap },
                     )
                 }
             }
-            assertTapFollowsTarget(LEFT_TARGET_POINT, RIGHT_TARGET_POINT, targetTaps) { document = moved }
-            assertTapFollowsTarget(RIGHT_TARGET_POINT, FLIPPED_TARGET_POINT, targetTaps) {
+            assertTapFollowsTarget(from = LEFT_TARGET_POINT, to = RIGHT_TARGET_POINT, targetTaps = targetTaps) {
+                document =
+                    moved
+            }
+            assertTapFollowsTarget(from = RIGHT_TARGET_POINT, to = FLIPPED_TARGET_POINT, targetTaps = targetTaps) {
                 document = document.withFlippedTarget()
             }
         }
@@ -433,40 +482,58 @@ private fun ComposeUiTest.assertTapFollowsTarget(
 ) {
     waitForIdle()
     val before = targetTaps.size
-    val canvas = onNodeWithTag("canvas")
-    canvas.performTouchInput { click(at(from.x, from.y)) }
+    val canvas = onNodeWithTag(testTag = "canvas")
+    canvas.performTouchInput { click(position = at(x = from.x, y = from.y)) }
     waitForIdle()
-    assertEquals(before + 1, targetTaps.size, "before the change, the target takes the tap at its first point")
+    assertEquals(
+        expected = before + 1,
+        actual = targetTaps.size,
+        message = "before the change, the target takes the tap at its first point",
+    )
 
     changeDocument()
     waitForIdle()
-    canvas.performTouchInput { click(at(from.x, from.y)) }
+    canvas.performTouchInput { click(position = at(x = from.x, y = from.y)) }
     waitForIdle()
-    assertEquals(before + 1, targetTaps.size, "after the change, the target's old point takes no tap")
-    canvas.performTouchInput { click(at(to.x, to.y)) }
+    assertEquals(
+        expected = before + 1,
+        actual = targetTaps.size,
+        message = "after the change, the target's old point takes no tap",
+    )
+    canvas.performTouchInput { click(position = at(x = to.x, y = to.y)) }
     waitForIdle()
-    assertEquals(before + 2, targetTaps.size, "after the change, the target's new point takes the tap")
-    assertEquals(to.x, targetTaps.last().position.x, 1f, "tap x in template units")
+    assertEquals(
+        expected = before + 2,
+        actual = targetTaps.size,
+        message = "after the change, the target's new point takes the tap",
+    )
+    assertEquals(
+        expected = to.x,
+        actual = targetTaps.last().position.x,
+        absoluteTolerance = 1f,
+        message = "tap x in template units",
+    )
 }
 
 /** [TARGET_RIGHT]'s document with its target edited to the other half of the same square. */
 private fun SvgDocument.withFlippedTarget(): SvgDocument =
     set(
-        getElementById("t").let(::assertNotNull).nodeId,
-        SvgPath.D,
-        Build
-            .path {
-                moveTo(70f, 70f)
-                lineTo(70f, 90f)
-                lineTo(90f, 90f)
-                close()
-            }.d,
+        id = getElementById(svgId = "t").let(block = ::assertNotNull).nodeId,
+        attr = SvgPath.D,
+        value =
+            Build
+                .path {
+                    moveTo(x = 70f, y = 70f)
+                    lineTo(x = 70f, y = 90f)
+                    lineTo(x = 90f, y = 90f)
+                    close()
+                }.d,
     )
 
 /** [MOVED_BOX] once [moved], else the element's own box. */
 private fun movedGeometry(moved: Boolean): SlotGeometry? =
     if (moved) {
-        SlotGeometry(MOVED_BOX)
+        SlotGeometry(box = MOVED_BOX)
     } else {
         null
     }
@@ -475,19 +542,19 @@ private fun movedGeometry(moved: Boolean): SlotGeometry? =
 private fun TouchInjectionScope.at(
     x: Float,
     y: Float,
-): Offset = Offset(width * x / 100f, height * y / 100f)
+): Offset = Offset(x = width * x / 100f, y = height * y / 100f)
 
 /** The box a moved slot takes: it straddles the clip edge at x = 50. */
-private val MOVED_BOX: Rect = Rect(30f, 30f, 40f, 40f)
+private val MOVED_BOX: Rect = Rect(x = 30f, y = 30f, width = 40f, height = 40f)
 
 /** A point in [TARGET_LEFT]'s target. */
-private val LEFT_TARGET_POINT: Point = Point(25f, 75f)
+private val LEFT_TARGET_POINT: Point = Point(x = 25f, y = 75f)
 
 /** A point in [TARGET_RIGHT]'s target, outside the flipped one. */
-private val RIGHT_TARGET_POINT: Point = Point(85f, 75f)
+private val RIGHT_TARGET_POINT: Point = Point(x = 85f, y = 75f)
 
 /** A point in the target of [withFlippedTarget], outside [TARGET_RIGHT]'s. */
-private val FLIPPED_TARGET_POINT: Point = Point(75f, 85f)
+private val FLIPPED_TARGET_POINT: Point = Point(x = 75f, y = 85f)
 
 /** A 10..40 square slot rect under a clip that keeps the left half of the canvas. */
 private const val LEFT_HALF_CLIP: String =

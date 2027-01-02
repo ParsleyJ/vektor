@@ -83,13 +83,13 @@ internal fun primitiveToSpec(
         }
     val origin =
         if (obb) {
-            Point(ctx.bbox.x, ctx.bbox.y)
+            Point(x = ctx.bbox.x, y = ctx.bbox.y)
         } else {
-            Point(0f, 0f)
+            Point(x = 0f, y = 0f)
         }
     val fDiag =
         if (obb) {
-            kotlin.math.sqrt((ctx.bbox.width * ctx.bbox.width + ctx.bbox.height * ctx.bbox.height) / 2f)
+            kotlin.math.sqrt(x = (ctx.bbox.width * ctx.bbox.width + ctx.bbox.height * ctx.bbox.height) / 2f)
         } else {
             1f
         }
@@ -100,13 +100,13 @@ internal fun primitiveToSpec(
 
         is FilterPrimitive.DropShadow -> {
             // Pre-multiply flood-color by flood-opacity into the alpha channel.
-            val c = resolveColor(primitive.floodColor, ctx.currentColor)
+            val c = resolveColor(color = primitive.floodColor, currentColor = ctx.currentColor)
             val alpha = c.a * primitive.floodOpacity
             RenderEffectSpec.DropShadow(
                 dx = (primitive.dx * fx).drawableCoordinate(),
                 dy = (primitive.dy * fy).drawableCoordinate(),
                 radius = (primitive.stdDeviation * fDiag).drawableCoordinate(),
-                color = Color.Resolved(c.r, c.g, c.b, alpha),
+                color = Color.Resolved(r = c.r, g = c.g, b = c.b, a = alpha),
             )
         }
 
@@ -114,22 +114,22 @@ internal fun primitiveToSpec(
             // Pre-multiply flood-color by flood-opacity into the alpha channel
             // (mirror DropShadow) so the render seam receives a single
             // pre-multiplied colour.
-            val c = resolveColor(primitive.floodColor, ctx.currentColor)
+            val c = resolveColor(color = primitive.floodColor, currentColor = ctx.currentColor)
             RenderEffectSpec.Flood(
-                color = Color.Resolved(c.r, c.g, c.b, c.a * primitive.floodOpacity),
+                color = Color.Resolved(r = c.r, g = c.g, b = c.b, a = c.a * primitive.floodOpacity),
             )
         }
 
         is FilterPrimitive.ColorMatrix -> {
-            RenderEffectSpec.ColorMatrix(matrix = colorMatrixFor(primitive.type))
+            RenderEffectSpec.ColorMatrix(matrix = colorMatrixFor(type = primitive.type))
         }
 
         is FilterPrimitive.ComponentTransfer -> {
             RenderEffectSpec.ComponentTransfer(
-                tableR = lutFor(primitive.r),
-                tableG = lutFor(primitive.g),
-                tableB = lutFor(primitive.b),
-                tableA = lutFor(primitive.a),
+                tableR = lutFor(fn = primitive.r),
+                tableG = lutFor(fn = primitive.g),
+                tableB = lutFor(fn = primitive.b),
+                tableA = lutFor(fn = primitive.a),
             )
         }
 
@@ -149,7 +149,7 @@ internal fun primitiveToSpec(
         }
 
         is FilterPrimitive.ConvolveMatrix -> {
-            convolutionSpec(primitive, onIssue)
+            convolutionSpec(primitive = primitive, onIssue = onIssue)
         }
 
         is FilterPrimitive.Blend -> {
@@ -186,7 +186,12 @@ internal fun primitiveToSpec(
             val light = primitive.light
             if (light == null) {
                 onIssue.report(
-                    SvgIssue(Severity.Warning, "feDiffuseLighting has no light-source child; primitive disabled", null),
+                    issue =
+                        SvgIssue(
+                            severity = Severity.Warning,
+                            message = "feDiffuseLighting has no light-source child; primitive disabled",
+                            source = null,
+                        ),
                 )
                 DISABLED_GENERATOR
             } else if (primitive.diffuseConstant < 0f) {
@@ -197,8 +202,8 @@ internal fun primitiveToSpec(
                 RenderEffectSpec.DiffuseLighting(
                     surfaceScale = primitive.surfaceScale,
                     diffuseConstant = primitive.diffuseConstant,
-                    lightingColor = resolveColor(primitive.lightingColor, ctx.currentColor),
-                    light = scaleLight(light, origin, fx, fy, fDiag),
+                    lightingColor = resolveColor(color = primitive.lightingColor, currentColor = ctx.currentColor),
+                    light = scaleLight(light = light, origin = origin, fx = fx, fy = fy, fDiag = fDiag),
                 )
             }
         }
@@ -207,7 +212,12 @@ internal fun primitiveToSpec(
             val light = primitive.light
             if (light == null) {
                 onIssue.report(
-                    SvgIssue(Severity.Warning, "feSpecularLighting has no light-source child; primitive disabled", null),
+                    issue =
+                        SvgIssue(
+                            severity = Severity.Warning,
+                            message = "feSpecularLighting has no light-source child; primitive disabled",
+                            source = null,
+                        ),
                 )
                 DISABLED_GENERATOR
             } else if (primitive.specularConstant < 0f || primitive.specularExponent < 1f) {
@@ -218,9 +228,9 @@ internal fun primitiveToSpec(
                 RenderEffectSpec.SpecularLighting(
                     surfaceScale = primitive.surfaceScale,
                     specularConstant = primitive.specularConstant,
-                    specularExponent = primitive.specularExponent.coerceAtMost(MAX_SPECULAR_EXPONENT),
-                    lightingColor = resolveColor(primitive.lightingColor, ctx.currentColor),
-                    light = scaleLight(light, origin, fx, fy, fDiag),
+                    specularExponent = primitive.specularExponent.coerceAtMost(maximumValue = MAX_SPECULAR_EXPONENT),
+                    lightingColor = resolveColor(color = primitive.lightingColor, currentColor = ctx.currentColor),
+                    light = scaleLight(light = light, origin = origin, fx = fx, fy = fy, fDiag = fDiag),
                 )
             }
         }
@@ -231,7 +241,7 @@ internal fun primitiveToSpec(
                 baseFrequencyY = primitive.baseFrequencyY,
                 // Skia rejects negative octave counts with a native crash;
                 // 0 renders the same empty noise as resvg.
-                numOctaves = primitive.numOctaves.coerceIn(0, MAX_TURBULENCE_OCTAVES),
+                numOctaves = primitive.numOctaves.coerceIn(minimumValue = 0, maximumValue = MAX_TURBULENCE_OCTAVES),
                 seed = primitive.seed,
                 stitchTiles = primitive.stitchTiles,
                 fractalNoise = primitive.fractalNoise,
@@ -239,7 +249,7 @@ internal fun primitiveToSpec(
         }
 
         is FilterPrimitive.Image -> {
-            imageToSpec(primitive, ctx, onIssue, scope)
+            imageToSpec(primitive = primitive, ctx = ctx, onIssue = onIssue, scope = scope)
         }
     }
 }
@@ -256,7 +266,12 @@ private fun convolutionSpec(
             primitive.targetY !in 0 until primitive.orderY
     if (!isError && primitive.kernel.size > MAX_KERNEL_SIZE) {
         onIssue.report(
-            SvgIssue(Severity.Warning, "feConvolveMatrix has more than $MAX_KERNEL_SIZE numbers in its kernel; it changes nothing", null),
+            issue =
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "feConvolveMatrix has more than $MAX_KERNEL_SIZE numbers in its kernel; it changes nothing",
+                    source = null,
+                ),
         )
         return UNCHANGED
     }
@@ -282,7 +297,7 @@ private val UNCHANGED = RenderEffectSpec.Blur(radius = 0f)
  * feImage href): a fully transparent flood, which composes as empty output
  * anywhere in the graph — matching resvg's disabled-primitive behaviour.
  */
-private val DISABLED_GENERATOR = RenderEffectSpec.Flood(color = Color.Resolved(0f, 0f, 0f, 0f))
+private val DISABLED_GENERATOR = RenderEffectSpec.Flood(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 0f))
 
 /**
  * Resolve one `feImage` to its spec: a fragment reference
@@ -298,22 +313,23 @@ private fun imageToSpec(
     scope: ProjectionScope,
 ): RenderEffectSpec {
     val href = primitive.href
-    if (href.startsWith(FRAGMENT_PREFIX)) {
-        val content = projectFragment(scope, href.removePrefix(FRAGMENT_PREFIX))
+    if (href.startsWith(prefix = FRAGMENT_PREFIX)) {
+        val content = projectFragment(scope = scope, id = href.removePrefix(prefix = FRAGMENT_PREFIX))
         return if (content == null || content.isEmpty()) {
             onIssue.report(
-                SvgIssue(
-                    Severity.Warning,
-                    "feImage href '${href.issueValue()}' does not reference a renderable element; primitive disabled",
-                    null,
-                ),
+                issue =
+                    SvgIssue(
+                        severity = Severity.Warning,
+                        message = "feImage href '${href.issueValue()}' does not reference a renderable element; primitive disabled",
+                        source = null,
+                    ),
             )
             DISABLED_GENERATOR
         } else {
             RenderEffectSpec.ImageFragment(
                 content = content,
-                dx = subComponent(primitive.subregion?.x, ctx, horizontal = true) ?: 0f,
-                dy = subComponent(primitive.subregion?.y, ctx, horizontal = false) ?: 0f,
+                dx = subComponent(length = primitive.subregion?.x, ctx = ctx, horizontal = true) ?: 0f,
+                dy = subComponent(length = primitive.subregion?.y, ctx = ctx, horizontal = false) ?: 0f,
             )
         }
     }
@@ -326,10 +342,14 @@ private fun imageToSpec(
                 image = ref,
                 dst =
                     Rect(
-                        x = subComponent(primitive.subregion?.x, ctx, horizontal = true) ?: 0f,
-                        y = subComponent(primitive.subregion?.y, ctx, horizontal = false) ?: 0f,
-                        width = subComponent(primitive.subregion?.width, ctx, horizontal = true) ?: ref.width.toFloat(),
-                        height = subComponent(primitive.subregion?.height, ctx, horizontal = false) ?: ref.height.toFloat(),
+                        x = subComponent(length = primitive.subregion?.x, ctx = ctx, horizontal = true) ?: 0f,
+                        y = subComponent(length = primitive.subregion?.y, ctx = ctx, horizontal = false) ?: 0f,
+                        width =
+                            subComponent(length = primitive.subregion?.width, ctx = ctx, horizontal = true)
+                                ?: ref.width.toFloat(),
+                        height =
+                            subComponent(length = primitive.subregion?.height, ctx = ctx, horizontal = false)
+                                ?: ref.height.toFloat(),
                     ),
                 fit = primitive.preserveAspectRatio,
             )
@@ -337,7 +357,12 @@ private fun imageToSpec(
 
         is ImageRef.Unresolved -> {
             onIssue.report(
-                SvgIssue(Severity.Warning, "feImage href '${href.issueValue()}' is not a loaded image; primitive disabled", null),
+                issue =
+                    SvgIssue(
+                        severity = Severity.Warning,
+                        message = "feImage href '${href.issueValue()}' is not a loaded image; primitive disabled",
+                        source = null,
+                    ),
             )
             DISABLED_GENERATOR
         }
@@ -364,9 +389,9 @@ private fun scaleLight(
 
         is LightSource.Point -> {
             LightSource.Point(
-                (origin.x + light.x * fx).drawableCoordinate(),
-                (origin.y + light.y * fy).drawableCoordinate(),
-                (light.z * fDiag).drawableCoordinate(),
+                x = (origin.x + light.x * fx).drawableCoordinate(),
+                y = (origin.y + light.y * fy).drawableCoordinate(),
+                z = (light.z * fDiag).drawableCoordinate(),
             )
         }
 

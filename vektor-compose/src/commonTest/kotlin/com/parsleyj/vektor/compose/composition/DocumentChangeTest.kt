@@ -56,32 +56,69 @@ internal class DocumentChangeTest {
     fun `a new document is drawn before its picture arrives`() =
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
-            var document by mutableStateOf(parse("""<rect width="100" height="100" fill="#ff0000"/>"""))
-            val next = parse("""<rect width="100" height="100" fill="#00ff00"/>$PICTURE""")
-            setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = assets) } }
+            var document by mutableStateOf(value = parse(body = """<rect width="100" height="100" fill="#ff0000"/>"""))
+            val next = parse(body = """<rect width="100" height="100" fill="#00ff00"/>$PICTURE""")
+            setContent {
+                Canvas {
+                    Vektor(
+                        document = document,
+                        modifier = Modifier.fillMaxSize(),
+                        assetResolver = assets,
+                    )
+                }
+            }
             waitForIdle()
-            pixels(CANVAS).assertColorAt(50f, 50f, Color.Red, TOLERANCE, "first document")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(x = 50f, y = 50f, expected = Color.Red, tolerance = TOLERANCE, what = "first document")
 
             document = next
             waitForIdle()
-            pixels(CANVAS).assertColorAt(50f, 50f, Color.Green, TOLERANCE, "new document while its picture loads")
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.Green, TOLERANCE, "place of the picture while it loads")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 50f,
+                y = 50f,
+                expected = Color.Green,
+                tolerance = TOLERANCE,
+                what = "new document while its picture loads",
+            )
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 20f,
+                y = 20f,
+                expected = Color.Green,
+                tolerance = TOLERANCE,
+                what = "place of the picture while it loads",
+            )
 
             assets.open()
             waitForIdle()
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "loaded picture")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(x = 20f, y = 20f, expected = Color.Red, tolerance = TOLERANCE, what = "loaded picture")
         }
 
     @Test
     fun `no composition gets the drawing of another document`() =
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
-            val narrow = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">$PICTURE</svg>""").doc
-            val wide = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10">$PICTURE</svg>""").doc
-            var document by mutableStateOf(narrow)
+            val narrow =
+                VektorParser
+                    .parse(
+                        xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">$PICTURE</svg>""",
+                    ).doc
+            val wide =
+                VektorParser
+                    .parse(
+                        xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10">$PICTURE</svg>""",
+                    ).doc
+            var document by mutableStateOf(value = narrow)
             val seen = mutableListOf<Pair<Float?, Float?>>()
             setContent {
-                val drawing by producePreparedSvg(document, assets, null, DEFAULT_MAX_CREATED_ELEMENTS, {})
+                val drawing by producePreparedSvg(document = document, assetResolver = assets, fontResolver = null, maxCreatedElements = DEFAULT_MAX_CREATED_ELEMENTS, onIssue = {
+                })
                 seen += document.root.viewBox?.width to drawing.prepared.viewBox?.width
             }
             waitForIdle()
@@ -94,42 +131,84 @@ internal class DocumentChangeTest {
             waitForIdle()
             document = wide
             waitForIdle()
-            assertEquals(setOf<Pair<Float?, Float?>>(10f to 10f, 20f to 20f), seen.toSet())
+            assertEquals(expected = setOf<Pair<Float?, Float?>>(10f to 10f, 20f to 20f), actual = seen.toSet())
         }
 
     @Test
     fun `a change back and forth that is faster than the load shows each document and loads the last`() =
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
-            val red = parse("""<rect y="50" width="100" height="50" fill="#ff0000"/>$PICTURE""")
-            val green = parse("""<rect y="50" width="100" height="50" fill="#00ff00"/>""")
-            var document by mutableStateOf(red)
-            setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = assets) } }
+            val red = parse(body = """<rect y="50" width="100" height="50" fill="#ff0000"/>$PICTURE""")
+            val green = parse(body = """<rect y="50" width="100" height="50" fill="#00ff00"/>""")
+            var document by mutableStateOf(value = red)
+            setContent {
+                Canvas {
+                    Vektor(
+                        document = document,
+                        modifier = Modifier.fillMaxSize(),
+                        assetResolver = assets,
+                    )
+                }
+            }
             waitForIdle()
-            repeat(3) {
+            repeat(times = 3) {
                 document = green
                 waitForIdle()
-                pixels(CANVAS).assertColorAt(50f, 75f, Color.Green, TOLERANCE, "document without a picture")
+                pixels(
+                    tag = CANVAS,
+                ).assertColorAt(
+                    x = 50f,
+                    y = 75f,
+                    expected = Color.Green,
+                    tolerance = TOLERANCE,
+                    what = "document without a picture",
+                )
                 document = red
                 waitForIdle()
-                pixels(CANVAS).assertColorAt(50f, 75f, Color.Red, TOLERANCE, "document with a picture")
-                pixels(CANVAS).assertColorAt(20f, 20f, Color.White, TOLERANCE, "picture that is not loaded")
+                pixels(
+                    tag = CANVAS,
+                ).assertColorAt(
+                    x = 50f,
+                    y = 75f,
+                    expected = Color.Red,
+                    tolerance = TOLERANCE,
+                    what = "document with a picture",
+                )
+                pixels(
+                    tag = CANVAS,
+                ).assertColorAt(
+                    x = 20f,
+                    y = 20f,
+                    expected = Color.White,
+                    tolerance = TOLERANCE,
+                    what = "picture that is not loaded",
+                )
             }
             assets.open()
             waitForIdle()
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "loaded picture")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(x = 20f, y = 20f, expected = Color.Red, tolerance = TOLERANCE, what = "loaded picture")
         }
 
     @Test
     fun `an unchanged document is projected once however often the caller recomposes`() =
         runComposeUiTest {
-            assertEquals(1, projectionsOver(parse(BOX), GatedAssets(isOpen = true)), "a document without pictures")
+            assertEquals(
+                expected = 1,
+                actual = projectionsOver(document = parse(body = BOX), assets = GatedAssets(isOpen = true)),
+                message = "a document without pictures",
+            )
         }
 
     @Test
     fun `recompositions while a picture loads do not project again`() =
         runComposeUiTest {
-            assertEquals(1, projectionsOver(parse(BOX + PICTURE), GatedAssets(isOpen = false)), "a document whose picture is loading")
+            assertEquals(
+                expected = 1,
+                actual = projectionsOver(document = parse(body = BOX + PICTURE), assets = GatedAssets(isOpen = false)),
+                message = "a document whose picture is loading",
+            )
         }
 
     @Test
@@ -137,17 +216,32 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            var document by mutableStateOf(parse(BOX))
-            val next = parse(BOX + PICTURE)
-            setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) } }
+            var document by mutableStateOf(value = parse(body = BOX))
+            val next = parse(body = BOX + PICTURE)
+            setContent {
+                Canvas {
+                    Vektor(document = document, modifier = Modifier.fillMaxSize(), assetResolver = assets, onIssue = {
+                        issues +=
+                            it
+                    })
+                }
+            }
             waitForIdle()
             document = next
             waitForIdle()
-            assertEquals(emptyList(), issues.map { it.message }, "issues while the picture loads")
+            assertEquals(
+                expected = emptyList(),
+                actual = issues.map { it.message },
+                message = "issues while the picture loads",
+            )
 
             assets.open()
             waitForIdle()
-            assertEquals(emptyList(), issues.map { it.message }, "issues after the picture loaded")
+            assertEquals(
+                expected = emptyList(),
+                actual = issues.map { it.message },
+                message = "issues after the picture loaded",
+            )
         }
 
     @Test
@@ -155,13 +249,13 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            var tick by mutableIntStateOf(0)
-            val document = parse("""$BOX<image href="pic:none" width="40" height="40"/>""")
+            var tick by mutableIntStateOf(value = 0)
+            val document = parse(body = """$BOX<image href="pic:none" width="40" height="40"/>""")
             setContent {
                 Canvas {
                     Vektor(
-                        document,
-                        Modifier.fillMaxSize(),
+                        document = document,
+                        modifier = Modifier.fillMaxSize(),
                         contentDescription = "tick $tick",
                         assetResolver = assets,
                         onIssue = { issues += it },
@@ -170,16 +264,17 @@ internal class DocumentChangeTest {
             }
             waitForIdle()
             assets.open()
-            repeat(3) {
+            repeat(times = 3) {
                 tick++
                 waitForIdle()
             }
             assertEquals(
-                listOf(
-                    "image href 'pic:none' did not resolve; leaving unresolved",
-                    "image not loaded; reserving bounds and painting nothing",
-                ),
-                issues.map { it.message },
+                expected =
+                    listOf(
+                        "image href 'pic:none' did not resolve; leaving unresolved",
+                        "image not loaded; reserving bounds and painting nothing",
+                    ),
+                actual = issues.map { it.message },
             )
         }
 
@@ -188,12 +283,12 @@ internal class DocumentChangeTest {
     fun `a picture that does not load gives its issues with a font resolver too`() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
-            val document = parse("""$BOX<image href="pic:lost" width="30" height="30"/>""")
+            val document = parse(body = """$BOX<image href="pic:lost" width="30" height="30"/>""")
             setContent {
                 Canvas {
                     Vektor(
-                        document,
-                        Modifier.fillMaxSize(),
+                        document = document,
+                        modifier = Modifier.fillMaxSize(),
                         assetResolver = GatedAssets(isOpen = true),
                         fontResolver = FontResolver { _, _, _ -> null },
                         onIssue = { issues += it },
@@ -202,11 +297,12 @@ internal class DocumentChangeTest {
             }
             waitForIdle()
             assertEquals(
-                listOf(
-                    "image href 'pic:lost' did not resolve; leaving unresolved",
-                    "image not loaded; reserving bounds and painting nothing",
-                ),
-                issues.map { it.message },
+                expected =
+                    listOf(
+                        "image href 'pic:lost' did not resolve; leaving unresolved",
+                        "image not loaded; reserving bounds and painting nothing",
+                    ),
+                actual = issues.map { it.message },
             )
         }
 
@@ -215,34 +311,45 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            val document = parse("""<g><rect width="7" height="7" filter="url(#lost)"/>$PICTURE</g>""")
-            setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) } }
+            val document = parse(body = """<g><rect width="7" height="7" filter="url(#lost)"/>$PICTURE</g>""")
+            setContent {
+                Canvas {
+                    Vektor(document = document, modifier = Modifier.fillMaxSize(), assetResolver = assets, onIssue = {
+                        issues +=
+                            it
+                    })
+                }
+            }
             waitForIdle()
             val early = issues.toList()
-            assertEquals(1, early.size, "issues while the picture loads: $early")
+            assertEquals(expected = 1, actual = early.size, message = "issues while the picture loads: $early")
             assets.open()
             waitForIdle()
-            assertEquals(early, issues, "issues after the picture loaded")
+            assertEquals(expected = early, actual = issues, message = "issues after the picture loaded")
         }
 
     @Test
-    fun `an edit keeps a raster picture on screen`() = runComposeUiTest { assertPictureKeptByEdit(PICTURE) }
+    fun `an edit keeps a raster picture on screen`() = runComposeUiTest { assertPictureKeptByEdit(picture = PICTURE) }
 
     @Test
     fun `an edit keeps a nested SVG picture on screen`() =
         runComposeUiTest {
-            assertPictureKeptByEdit("""<image href="pic:svg" width="40" height="40"/>""")
+            assertPictureKeptByEdit(picture = """<image href="pic:svg" width="40" height="40"/>""")
         }
 
     @Test
-    fun `an edit keeps a picture of unknown size on screen`() = runComposeUiTest { assertPictureKeptByEdit("""<image href="pic:svg"/>""") }
+    fun `an edit keeps a picture of unknown size on screen`() =
+        runComposeUiTest {
+            assertPictureKeptByEdit(picture = """<image href="pic:svg"/>""")
+        }
 
     @Test
     fun `an edit keeps a picture in a pattern on screen`() =
         runComposeUiTest {
             assertPictureKeptByEdit(
-                """<pattern id="tile" width="40" height="40" patternUnits="userSpaceOnUse">$PICTURE</pattern>""" +
-                    """<rect width="40" height="40" fill="url(#tile)"/>""",
+                picture =
+                    """<pattern id="tile" width="40" height="40" patternUnits="userSpaceOnUse">$PICTURE</pattern>""" +
+                        """<rect width="40" height="40" fill="url(#tile)"/>""",
             )
         }
 
@@ -250,8 +357,9 @@ internal class DocumentChangeTest {
     fun `an edit keeps a picture in a filter on screen`() =
         runComposeUiTest {
             assertPictureKeptByEdit(
-                """<filter id="f" x="0" y="0" width="1" height="1"><feImage href="pic:red" preserveAspectRatio="none"/></filter>""" +
-                    """<rect width="40" height="40" filter="url(#f)"/>""",
+                picture =
+                    """<filter id="f" x="0" y="0" width="1" height="1"><feImage href="pic:red" preserveAspectRatio="none"/></filter>""" +
+                        """<rect width="40" height="40" filter="url(#f)"/>""",
             )
         }
 
@@ -259,22 +367,47 @@ internal class DocumentChangeTest {
     fun `an edit keeps the pictures when each composition creates its resolver`() =
         runComposeUiTest {
             val assets = GatedAssets(isOpen = true)
-            assertPictureKeptByEdit(PICTURE, assets) { newResolver(assets) }
+            assertPictureKeptByEdit(picture = PICTURE, assets = assets) { newResolver(assets = assets) }
         }
 
     @Test
     fun `moving the only picture keeps it when each composition creates its resolver`() =
         runComposeUiTest {
             val assets = GatedAssets(isOpen = true)
-            val loaded = parse("""<image id="pic" href="pic:red" width="40" height="40" preserveAspectRatio="none"/>""")
-            var document by mutableStateOf(loaded)
-            setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = newResolver(assets)) } }
+            val loaded =
+                parse(body = """<image id="pic" href="pic:red" width="40" height="40" preserveAspectRatio="none"/>""")
+            var document by mutableStateOf(value = loaded)
+            setContent {
+                Canvas {
+                    Vektor(
+                        document = document,
+                        modifier = Modifier.fillMaxSize(),
+                        assetResolver = newResolver(assets = assets),
+                    )
+                }
+            }
             waitForIdle()
             assets.close()
-            document = loaded.set("pic", SvgImage.X, 50f)
+            document = loaded.set(svgId = "pic", attr = SvgImage.X, value = 50f)
             waitForIdle()
-            pixels(CANVAS).assertColorAt(70f, 20f, Color.Red, TOLERANCE, "picture at its new place")
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.White, TOLERANCE, "place the picture left")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 70f,
+                y = 20f,
+                expected = Color.Red,
+                tolerance = TOLERANCE,
+                what = "picture at its new place",
+            )
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 20f,
+                y = 20f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "place the picture left",
+            )
         }
 
     @Test
@@ -282,34 +415,90 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val firstAssets = GatedAssets(isOpen = true)
             val nextAssets = GatedAssets(isOpen = false)
-            val first = parse(BOX + PICTURE)
-            val next = parse(BOX + PICTURE)
+            val first = parse(body = BOX + PICTURE)
+            val next = parse(body = BOX + PICTURE)
             val resolvers = mapOf(first to firstAssets, next to nextAssets)
-            var document by mutableStateOf(first)
-            setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = resolvers.getValue(document)) } }
+            var document by mutableStateOf(value = first)
+            setContent {
+                Canvas {
+                    Vektor(
+                        document = document,
+                        modifier = Modifier.fillMaxSize(),
+                        assetResolver = resolvers.getValue(key = document),
+                    )
+                }
+            }
             waitForIdle()
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "picture of the first document")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 20f,
+                y = 20f,
+                expected = Color.Red,
+                tolerance = TOLERANCE,
+                what = "picture of the first document",
+            )
             document = next
             waitForIdle()
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.White, TOLERANCE, "picture of the next document while it loads")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 20f,
+                y = 20f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "picture of the next document while it loads",
+            )
         }
 
     @Test
     fun `a new resolver keeps the loaded pictures until its load ends`() =
         runComposeUiTest {
             val nextAssets = GatedAssets(isOpen = false, svg = BLUE_SVG)
-            var assets by mutableStateOf(GatedAssets(isOpen = true))
-            val document = parse("""<image href="pic:svg" width="40" height="40"/>""")
-            setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = assets) } }
+            var assets by mutableStateOf(value = GatedAssets(isOpen = true))
+            val document = parse(body = """<image href="pic:svg" width="40" height="40"/>""")
+            setContent {
+                Canvas {
+                    Vektor(
+                        document = document,
+                        modifier = Modifier.fillMaxSize(),
+                        assetResolver = assets,
+                    )
+                }
+            }
             waitForIdle()
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "picture of the first resolver")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 20f,
+                y = 20f,
+                expected = Color.Red,
+                tolerance = TOLERANCE,
+                what = "picture of the first resolver",
+            )
 
             assets = nextAssets
             waitForIdle()
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "picture while the new resolver loads")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 20f,
+                y = 20f,
+                expected = Color.Red,
+                tolerance = TOLERANCE,
+                what = "picture while the new resolver loads",
+            )
             nextAssets.open()
             waitForIdle()
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.Blue, TOLERANCE, "picture of the new resolver")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 20f,
+                y = 20f,
+                expected = Color.Blue,
+                tolerance = TOLERANCE,
+                what = "picture of the new resolver",
+            )
         }
 
     @Test
@@ -320,35 +509,51 @@ internal class DocumentChangeTest {
             val resolver =
                 AssetResolver { href ->
                     reads++
-                    assets.resolve(href)
+                    assets.resolve(href = href)
                 }
-            val document = parse(PICTURE)
-            var limit by mutableIntStateOf(64)
-            var tick by mutableIntStateOf(0)
+            val document = parse(body = PICTURE)
+            var limit by mutableIntStateOf(value = 64)
+            var tick by mutableIntStateOf(value = 0)
             setContent {
                 Canvas {
                     Vektor(
-                        document,
-                        Modifier.fillMaxSize().testTag("drawing-$tick"),
+                        document = document,
+                        modifier = Modifier.fillMaxSize().testTag(tag = "drawing-$tick"),
                         assetResolver = resolver,
-                        imageDecoder = DefaultImageDecoder.withMaxPixels(limit.toLong()),
+                        imageDecoder = DefaultImageDecoder.withMaxPixels(maxPixels = limit.toLong()),
                     )
                 }
             }
             waitForIdle()
-            assertEquals(1, reads)
+            assertEquals(expected = 1, actual = reads)
             tick++
             waitForIdle()
-            assertEquals(1, reads)
+            assertEquals(expected = 1, actual = reads)
             assets.close()
             limit = 65
             waitForIdle()
-            assertEquals(2, reads)
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "picture while decoder reloads")
+            assertEquals(expected = 2, actual = reads)
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 20f,
+                y = 20f,
+                expected = Color.Red,
+                tolerance = TOLERANCE,
+                what = "picture while decoder reloads",
+            )
             assets.open()
             waitForIdle()
-            assertEquals(2, reads)
-            pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "picture after decoder reloads")
+            assertEquals(expected = 2, actual = reads)
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 20f,
+                y = 20f,
+                expected = Color.Red,
+                tolerance = TOLERANCE,
+                what = "picture after decoder reloads",
+            )
         }
 
     @Test
@@ -356,41 +561,84 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            val first = parse("""<rect width="100" height="100" fill="#ff0000"/>""")
+            val first = parse(body = """<rect width="100" height="100" fill="#ff0000"/>""")
             val next =
                 VektorParser
                     .parse(
-                        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">""" +
-                            """<rect id="box" width="200" height="100" fill="#00ff00"/>$PICTURE</svg>""",
+                        xml =
+                            """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">""" +
+                                """<rect id="box" width="200" height="100" fill="#00ff00"/>$PICTURE</svg>""",
                     ).doc
-            var document by mutableStateOf(first)
+            var document by mutableStateOf(value = first)
             var intrinsicSize = Size.Unspecified
             setContent {
                 Canvas {
                     val painter =
-                        rememberSvgPainter(document, ContentScale.FillBounds, assetResolver = assets, onIssue = { issues += it })
+                        rememberSvgPainter(document = document, contentScale = ContentScale.FillBounds, assetResolver = assets, onIssue = {
+                            issues +=
+                                it
+                        })
                     intrinsicSize = painter.intrinsicSize
-                    Image(painter, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                    Image(
+                        painter = painter,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.FillBounds,
+                    )
                 }
             }
             waitForIdle()
-            assertEquals(Size(100f, 100f), intrinsicSize)
+            assertEquals(expected = Size(width = 100f, height = 100f), actual = intrinsicSize)
 
             document = next
             waitForIdle()
-            assertEquals(Size(200f, 100f), intrinsicSize, "size while the picture loads")
-            pixels(CANVAS).assertColorAt(75f, 50f, Color.Green, TOLERANCE, "new document while its picture loads")
-            assertEquals(emptyList(), issues.map { it.message }, "issues while the picture loads")
+            assertEquals(
+                expected = Size(width = 200f, height = 100f),
+                actual = intrinsicSize,
+                message = "size while the picture loads",
+            )
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 75f,
+                y = 50f,
+                expected = Color.Green,
+                tolerance = TOLERANCE,
+                what = "new document while its picture loads",
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = issues.map { it.message },
+                message = "issues while the picture loads",
+            )
 
             assets.open()
             waitForIdle()
-            pixels(CANVAS).assertColorAt(10f, 20f, Color.Red, TOLERANCE, "loaded picture")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(x = 10f, y = 20f, expected = Color.Red, tolerance = TOLERANCE, what = "loaded picture")
 
             assets.close()
-            document = next.set("box", SvgRect.X, 100f)
+            document = next.set(svgId = "box", attr = SvgRect.X, value = 100f)
             waitForIdle()
-            pixels(CANVAS).assertColorAt(40f, 50f, Color.White, TOLERANCE, "place the edited shape left")
-            pixels(CANVAS).assertColorAt(10f, 20f, Color.Red, TOLERANCE, "picture after the edit")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 40f,
+                y = 50f,
+                expected = Color.White,
+                tolerance = TOLERANCE,
+                what = "place the edited shape left",
+            )
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 10f,
+                y = 20f,
+                expected = Color.Red,
+                tolerance = TOLERANCE,
+                what = "picture after the edit",
+            )
         }
 
     @Test
@@ -399,31 +647,60 @@ internal class DocumentChangeTest {
             val issues = mutableListOf<SvgIssue>()
             val target = """<rect id="target" x="70" y="70" width="20" height="20"/>"""
             val other = """<rect width="20" height="20"/>"""
-            var document by mutableStateOf(parse(other + target))
-            val next = parse(other + other + other + target + PICTURE)
-            val hidden = parse("""$other<g display="none">$target</g>""")
+            var document by mutableStateOf(value = parse(body = other + target))
+            val next = parse(body = other + other + other + target + PICTURE)
+            val hidden = parse(body = """$other<g display="none">$target</g>""")
             val assets = GatedAssets(isOpen = false)
             setContent {
                 Canvas {
-                    Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) {
-                        Slot(key = "s", placement = SlotPlacement.Element("target")) { Fill(SlotBlue) }
+                    Vektor(document = document, modifier = Modifier.fillMaxSize(), assetResolver = assets, onIssue = {
+                        issues +=
+                            it
+                    }) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "target")) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
-            pixels(CANVAS).assertColorAt(80f, 80f, SlotBlue, TOLERANCE, "slot in the first document")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 80f,
+                y = 80f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "slot in the first document",
+            )
 
             document = next
             waitForIdle()
-            pixels(CANVAS).assertColorAt(80f, 80f, SlotBlue, TOLERANCE, "slot while the new document loads")
-            assertEquals(emptyList(), issues.map { it.message }, "warnings for a slot whose element is painted")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 80f,
+                y = 80f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "slot while the new document loads",
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual =
+                    issues.map {
+                        it.message
+                    },
+                message = "warnings for a slot whose element is painted",
+            )
 
             document = hidden
             waitForIdle()
             assertEquals(
-                listOf("slot 's' names element id 'target', which is not in the painted tree; it places nothing"),
-                issues.map { it.message },
-                "warnings for a slot whose element is hidden",
+                expected =
+                    listOf(
+                        element = "slot 's' names element id 'target', which is not in the painted tree; it places nothing",
+                    ),
+                actual = issues.map { it.message },
+                message = "warnings for a slot whose element is hidden",
             )
         }
 
@@ -432,20 +709,39 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            val document = parse("""<image id="target" href="pic:svg"/>""")
+            val document = parse(body = """<image id="target" href="pic:svg"/>""")
             setContent {
                 Canvas {
-                    Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) {
-                        Slot(key = "s", placement = SlotPlacement.Element("target")) { Fill(SlotBlue) }
+                    Vektor(document = document, modifier = Modifier.fillMaxSize(), assetResolver = assets, onIssue = {
+                        issues +=
+                            it
+                    }) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "target")) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
-            assertEquals(emptyList(), issues.map { it.message }, "warnings while the picture loads")
+            assertEquals(
+                expected = emptyList(),
+                actual = issues.map { it.message },
+                message = "warnings while the picture loads",
+            )
             assets.open()
             waitForIdle()
-            pixels(CANVAS).assertColorAt(20f, 20f, SlotBlue, TOLERANCE, "slot on the loaded picture")
-            assertEquals(emptyList(), issues.map { it.message }, "warnings after the picture loaded")
+            pixels(
+                tag = CANVAS,
+            ).assertColorAt(
+                x = 20f,
+                y = 20f,
+                expected = SlotBlue,
+                tolerance = TOLERANCE,
+                what = "slot on the loaded picture",
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = issues.map { it.message },
+                message = "warnings after the picture loaded",
+            )
         }
 
     @Test
@@ -453,26 +749,45 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            val document = parse(BOX + PICTURE)
+            val document = parse(body = BOX + PICTURE)
             setContent {
                 Canvas {
-                    Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) {
-                        Slot(key = "s", placement = SlotPlacement.Above("box")) { Fill(SlotBlue) }
+                    Vektor(document = document, modifier = Modifier.fillMaxSize(), assetResolver = assets, onIssue = {
+                        issues +=
+                            it
+                    }) {
+                        Slot(key = "s", placement = SlotPlacement.Above(id = "box")) { Fill(color = SlotBlue) }
                     }
                 }
             }
             val warning = "slot 's' has no geometry and no default box for element id 'box'; it is hidden"
             waitForIdle()
-            assertEquals(listOf(warning), issues.map { it.message }, "issues while the picture loads")
+            assertEquals(
+                expected = listOf(element = warning),
+                actual =
+                    issues.map {
+                        it.message
+                    },
+                message = "issues while the picture loads",
+            )
             assets.open()
             waitForIdle()
-            assertEquals(listOf(warning), issues.map { it.message }, "issues after the picture loaded")
+            assertEquals(
+                expected = listOf(element = warning),
+                actual =
+                    issues.map {
+                        it.message
+                    },
+                message = "issues after the picture loaded",
+            )
         }
 
     @Test
     fun `a resolver that times out ends the load like a picture that does not resolve`() =
         runComposeUiTest {
-            assertLoadEnds(href = "pic:slow", reason = "Timed out immediately") { withTimeout(0) { awaitCancellation() } }
+            assertLoadEnds(href = "pic:slow", reason = "Timed out immediately") {
+                withTimeout(timeMillis = 0) { awaitCancellation() }
+            }
         }
 
     @Test
@@ -486,19 +801,36 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            val document = parse(BOX + PICTURE)
+            val document = parse(body = BOX + PICTURE)
             setContent {
                 Canvas {
-                    Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) {
-                        Slot(key = "s", placement = SlotPlacement.Element("wrong")) { Fill(SlotBlue) }
+                    Vektor(document = document, modifier = Modifier.fillMaxSize(), assetResolver = assets, onIssue = {
+                        issues +=
+                            it
+                    }) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "wrong")) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
-            assertEquals(listOf(WRONG_ID_WARNING), issues.map { it.message }, "issues while the picture loads")
+            assertEquals(
+                expected = listOf(element = WRONG_ID_WARNING),
+                actual =
+                    issues.map {
+                        it.message
+                    },
+                message = "issues while the picture loads",
+            )
             assets.open()
             waitForIdle()
-            assertEquals(listOf(WRONG_ID_WARNING), issues.map { it.message }, "issues after the picture loaded")
+            assertEquals(
+                expected = listOf(element = WRONG_ID_WARNING),
+                actual =
+                    issues.map {
+                        it.message
+                    },
+                message = "issues after the picture loaded",
+            )
         }
 
     @Test
@@ -506,20 +838,23 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
             val assets = GatedAssets(isOpen = false)
-            var document by mutableStateOf(parse(BOX + PICTURE))
+            var document by mutableStateOf(value = parse(body = BOX + PICTURE))
             setContent {
                 Canvas {
-                    Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) {
-                        Slot(key = "s", placement = SlotPlacement.Element("wrong")) { Fill(SlotBlue) }
+                    Vektor(document = document, modifier = Modifier.fillMaxSize(), assetResolver = assets, onIssue = {
+                        issues +=
+                            it
+                    }) {
+                        Slot(key = "s", placement = SlotPlacement.Element(id = "wrong")) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
             for (x in listOf(55f, 60f, 65f, 70f, 75f)) {
-                document = document.set("box", SvgRect.X, x)
+                document = document.set(svgId = "box", attr = SvgRect.X, value = x)
                 waitForIdle()
             }
-            assertEquals(listOf(WRONG_ID_WARNING), issues.map { it.message })
+            assertEquals(expected = listOf(element = WRONG_ID_WARNING), actual = issues.map { it.message })
         }
 
     @Test
@@ -527,13 +862,16 @@ internal class DocumentChangeTest {
         runComposeUiTest {
             val assets = GatedAssets(isOpen = false)
             val issues = mutableListOf<SvgIssue>()
-            val document = parse(BOX + PICTURE)
+            val document = parse(body = BOX + PICTURE)
             var isDeclared by mutableStateOf(value = true)
             setContent {
                 Canvas {
-                    Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) {
+                    Vektor(document = document, modifier = Modifier.fillMaxSize(), assetResolver = assets, onIssue = {
+                        issues +=
+                            it
+                    }) {
                         if (isDeclared) {
-                            Slot(key = "s", placement = SlotPlacement.Element("wrong")) { Fill(SlotBlue) }
+                            Slot(key = "s", placement = SlotPlacement.Element(id = "wrong")) { Fill(color = SlotBlue) }
                         }
                     }
                 }
@@ -543,7 +881,7 @@ internal class DocumentChangeTest {
             waitForIdle()
             assets.open()
             waitForIdle()
-            assertEquals(listOf(WRONG_ID_WARNING), issues.map { it.message })
+            assertEquals(expected = listOf(element = WRONG_ID_WARNING), actual = issues.map { it.message })
         }
 }
 
@@ -564,26 +902,31 @@ private suspend fun ComposeUiTest.assertLoadEnds(
             resolve()
         }
     val issues = mutableListOf<SvgIssue>()
-    val document = parse("""$BOX<rect id="hidden" display="none"/><image href="$href" width="30" height="20"/>""")
+    val document =
+        parse(body = """$BOX<rect id="hidden" display="none"/><image href="$href" width="30" height="20"/>""")
     setContent {
         Canvas {
-            Vektor(document, Modifier.fillMaxSize(), assetResolver = assets, onIssue = { issues += it }) {
-                Slot(key = "s", placement = SlotPlacement.Element("wrong")) { Fill(SlotBlue) }
-                Slot(key = "h", placement = SlotPlacement.Element("hidden")) { Fill(SlotBlue) }
+            Vektor(document = document, modifier = Modifier.fillMaxSize(), assetResolver = assets, onIssue = {
+                issues +=
+                    it
+            }) {
+                Slot(key = "s", placement = SlotPlacement.Element(id = "wrong")) { Fill(color = SlotBlue) }
+                Slot(key = "h", placement = SlotPlacement.Element(id = "hidden")) { Fill(color = SlotBlue) }
             }
         }
     }
     waitForIdle()
-    gate.complete(Unit)
+    gate.complete(value = Unit)
     waitForIdle()
     assertEquals(
-        listOf(
-            WRONG_ID_WARNING,
-            "image href '$href' did not resolve ($reason); leaving unresolved",
-            "image not loaded; reserving bounds and painting nothing",
-            "slot 'h' names element id 'hidden', which is not in the painted tree; it places nothing",
-        ),
-        issues.map { it.message },
+        expected =
+            listOf(
+                WRONG_ID_WARNING,
+                "image href '$href' did not resolve ($reason); leaving unresolved",
+                "image not loaded; reserving bounds and painting nothing",
+                "slot 'h' names element id 'hidden', which is not in the painted tree; it places nothing",
+            ),
+        actual = issues.map { it.message },
     )
 }
 
@@ -598,22 +941,44 @@ private suspend fun ComposeUiTest.assertPictureKeptByEdit(
     assets: GatedAssets = GatedAssets(isOpen = true),
     resolver: () -> AssetResolver = { assets },
 ) {
-    val loaded = parse(BOX + picture)
-    var document by mutableStateOf(loaded)
-    setContent { Canvas { Vektor(document, Modifier.fillMaxSize(), assetResolver = resolver()) } }
+    val loaded = parse(body = BOX + picture)
+    var document by mutableStateOf(value = loaded)
+    setContent { Canvas { Vektor(document = document, modifier = Modifier.fillMaxSize(), assetResolver = resolver()) } }
     waitForIdle()
-    pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "loaded picture")
-    pixels(CANVAS).assertColorAt(55f, 55f, Color.Green, TOLERANCE, "box before the edit")
+    pixels(
+        tag = CANVAS,
+    ).assertColorAt(x = 20f, y = 20f, expected = Color.Red, tolerance = TOLERANCE, what = "loaded picture")
+    pixels(
+        tag = CANVAS,
+    ).assertColorAt(x = 55f, y = 55f, expected = Color.Green, tolerance = TOLERANCE, what = "box before the edit")
 
     assets.close()
     var edited = loaded
     for (x in listOf(55f, 60f, 65f, 70f)) {
-        edited = edited.set("box", SvgRect.X, x)
+        edited = edited.set(svgId = "box", attr = SvgRect.X, value = x)
         document = edited
         waitForIdle()
-        pixels(CANVAS).assertColorAt(20f, 20f, Color.Red, TOLERANCE, "picture after the box moved to $x")
-        pixels(CANVAS).assertColorAt(x + 5f, 55f, Color.Green, TOLERANCE, "box moved to $x")
-        pixels(CANVAS).assertColorAt(x - 2f, 55f, Color.White, TOLERANCE, "place the box left for $x")
+        pixels(
+            tag = CANVAS,
+        ).assertColorAt(
+            x = 20f,
+            y = 20f,
+            expected = Color.Red,
+            tolerance = TOLERANCE,
+            what = "picture after the box moved to $x",
+        )
+        pixels(
+            tag = CANVAS,
+        ).assertColorAt(x = x + 5f, y = 55f, expected = Color.Green, tolerance = TOLERANCE, what = "box moved to $x")
+        pixels(
+            tag = CANVAS,
+        ).assertColorAt(
+            x = x - 2f,
+            y = 55f,
+            expected = Color.White,
+            tolerance = TOLERANCE,
+            what = "place the box left for $x",
+        )
     }
 }
 
@@ -624,14 +989,21 @@ private fun ComposeUiTest.projectionsOver(
     assets: AssetResolver,
 ): Int {
     val instrumentation = VektorInstrumentation()
-    var tick by mutableIntStateOf(0)
+    var tick by mutableIntStateOf(value = 0)
     setContent {
-        CompositionLocalProvider(LocalVektorInstrumentation provides instrumentation) {
-            Canvas { Vektor(document, Modifier.fillMaxSize(), contentDescription = "tick $tick", assetResolver = assets) }
+        CompositionLocalProvider(value = LocalVektorInstrumentation provides instrumentation) {
+            Canvas {
+                Vektor(
+                    document = document,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = "tick $tick",
+                    assetResolver = assets,
+                )
+            }
         }
     }
     waitForIdle()
-    repeat(3) {
+    repeat(times = 3) {
         tick++
         waitForIdle()
     }
@@ -641,14 +1013,14 @@ private fun ComposeUiTest.projectionsOver(
 /** A white 100.dp square tagged [CANVAS] around [content]. */
 @Composable
 private fun Canvas(content: @Composable () -> Unit) {
-    Box(Modifier.size(100.dp).testTag(CANVAS).background(Color.White)) { content() }
+    Box(modifier = Modifier.size(size = 100.dp).testTag(tag = CANVAS).background(color = Color.White)) { content() }
 }
 
 private suspend fun parse(body: String): SvgDocument =
-    VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>""").doc
+    VektorParser.parse(xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>""").doc
 
 /** A resolver equal to no other. Compose would remember a lambda written in the composition itself. */
-private fun newResolver(assets: GatedAssets): AssetResolver = AssetResolver { href -> assets.resolve(href) }
+private fun newResolver(assets: GatedAssets): AssetResolver = AssetResolver { href -> assets.resolve(href = href) }
 
 /** Resolves the `pic:` pictures below while open; while closed, every call waits for [open]. */
 private class GatedAssets(
@@ -664,7 +1036,7 @@ private class GatedAssets(
     }
 
     fun open() {
-        gate.complete(Unit)
+        gate.complete(value = Unit)
     }
 
     fun close() {
@@ -674,7 +1046,7 @@ private class GatedAssets(
     override suspend fun resolve(href: String): ByteArray? {
         gate.await()
         return when (href) {
-            "pic:red" -> DataUriAssetResolver().resolve(RED_PNG)
+            "pic:red" -> DataUriAssetResolver().resolve(href = RED_PNG)
             "pic:svg" -> svg.encodeToByteArray()
             else -> null
         }

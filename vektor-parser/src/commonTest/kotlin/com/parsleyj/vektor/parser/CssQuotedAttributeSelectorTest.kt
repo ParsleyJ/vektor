@@ -24,13 +24,14 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind="image"]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
-                        """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
+                    xml =
+                        """<svg><style>rect[data-kind="image"]{fill:red}</style>""" +
+                            """<rect id="p" width="1" height="1" data-kind="image"/>""" +
+                            """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            assertEquals(RED, solidFillOf(result.doc, "p"))
-            assertNotEquals(fillOf(result.doc, "p"), fillOf(result.doc, "o"))
+            assertEquals(expected = RED, actual = solidFillOf(doc = result.doc, id = "p"))
+            assertNotEquals(illegal = fillOf(doc = result.doc, id = "p"), actual = fillOf(doc = result.doc, id = "o"))
         }
 
     @Test
@@ -38,13 +39,14 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind='image']{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
-                        """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
+                    xml =
+                        """<svg><style>rect[data-kind='image']{fill:red}</style>""" +
+                            """<rect id="p" width="1" height="1" data-kind="image"/>""" +
+                            """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            assertEquals(RED, solidFillOf(result.doc, "p"))
-            assertNotEquals(fillOf(result.doc, "p"), fillOf(result.doc, "o"))
+            assertEquals(expected = RED, actual = solidFillOf(doc = result.doc, id = "p"))
+            assertNotEquals(illegal = fillOf(doc = result.doc, id = "p"), actual = fillOf(doc = result.doc, id = "o"))
         }
 
     @Test
@@ -52,11 +54,12 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind=image]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="image"/></svg>""",
+                    xml =
+                        """<svg><style>rect[data-kind=image]{fill:red}</style>""" +
+                            """<rect id="p" width="1" height="1" data-kind="image"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            assertEquals(RED, solidFillOf(result.doc, "p"))
+            assertEquals(expected = RED, actual = solidFillOf(doc = result.doc, id = "p"))
         }
 
     @Test
@@ -64,13 +67,14 @@ class CssQuotedAttributeSelectorTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect[data-kind="image"]{fill:red}</style>""" +
-                        """<rect id="p" width="1" height="1" data-kind="image"/>""" +
-                        """<rect id="q" width="1" height="1" data-kind="&quot;image&quot;"/></svg>""",
+                    xml =
+                        """<svg><style>rect[data-kind="image"]{fill:red}</style>""" +
+                            """<rect id="p" width="1" height="1" data-kind="image"/>""" +
+                            """<rect id="q" width="1" height="1" data-kind="&quot;image&quot;"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            assertEquals(RED, solidFillOf(result.doc, "p"))
-            assertNotEquals(fillOf(result.doc, "p"), fillOf(result.doc, "q"))
+            assertEquals(expected = RED, actual = solidFillOf(doc = result.doc, id = "p"))
+            assertNotEquals(illegal = fillOf(doc = result.doc, id = "p"), actual = fillOf(doc = result.doc, id = "q"))
         }
 
     @Test
@@ -79,14 +83,15 @@ class CssQuotedAttributeSelectorTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg><style>rect[data-x="a\"b],c"],rect[data-x='d\'e],f'],#other{fill:red}</style>""" +
-                            """<rect id="double" data-x='a"b],c'/><rect id="single" data-x="d'e],f"/>""" +
-                            """<rect id="other"/><rect id="miss" data-x='a"b]'/></svg>""",
+                        xml =
+                            """<svg><style>rect[data-x="a\"b],c"],rect[data-x='d\'e],f'],#other{fill:red}</style>""" +
+                                """<rect id="double" data-x='a"b],c'/><rect id="single" data-x="d'e],f"/>""" +
+                                """<rect id="other"/><rect id="miss" data-x='a"b]'/></svg>""",
                     ).doc
             for (id in listOf("double", "single", "other")) {
-                assertEquals(RED, solidFillOf(doc, id))
+                assertEquals(expected = RED, actual = solidFillOf(doc = doc, id = id))
             }
-            assertNotEquals(fillOf(doc, "other"), fillOf(doc, "miss"))
+            assertNotEquals(illegal = fillOf(doc = doc, id = "other"), actual = fillOf(doc = doc, id = "miss"))
         }
 
     @Test
@@ -95,16 +100,17 @@ class CssQuotedAttributeSelectorTest {
             val doc =
                 VektorParser
                     .parse(
-                        """
-                        <svg><style>
-                        rect[data-x="a\22 b\]\
-                        ,\1F600\0\D800\110000"]{fill:red}
-                        </style>
-                        <rect id="p" data-x='a"b],😀���'/>
-                        </svg>
-                        """.trimIndent(),
+                        xml =
+                            """
+                            <svg><style>
+                            rect[data-x="a\22 b\]\
+                            ,\1F600\0\D800\110000"]{fill:red}
+                            </style>
+                            <rect id="p" data-x='a"b],😀���'/>
+                            </svg>
+                            """.trimIndent(),
                     ).doc
-            assertEquals(RED, solidFillOf(doc, "p"))
+            assertEquals(expected = RED, actual = solidFillOf(doc = doc, id = "p"))
         }
 
     @Test
@@ -113,11 +119,12 @@ class CssQuotedAttributeSelectorTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg><style>rect[data-x=\61 b\]]{fill:red}</style>""" +
-                            """<rect id="p" data-x="ab]"/><rect id="miss" data-x="a b]"/></svg>""",
+                        xml =
+                            """<svg><style>rect[data-x=\61 b\]]{fill:red}</style>""" +
+                                """<rect id="p" data-x="ab]"/><rect id="miss" data-x="a b]"/></svg>""",
                     ).doc
-            assertEquals(RED, solidFillOf(doc, "p"))
-            assertNotEquals(fillOf(doc, "p"), fillOf(doc, "miss"))
+            assertEquals(expected = RED, actual = solidFillOf(doc = doc, id = "p"))
+            assertNotEquals(illegal = fillOf(doc = doc, id = "p"), actual = fillOf(doc = doc, id = "miss"))
         }
 
     @Test
@@ -126,30 +133,37 @@ class CssQuotedAttributeSelectorTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg><style>#a\:b,.a\+b,.a\2e b,#a\,c,#space\ ,#\31  rect{fill:red}</style>""" +
-                            """<rect id="a:b"/><rect id="plus" class="a+b"/><rect id="dot" class="a.b"/>""" +
-                            """<rect id="a,c"/><rect id="space "/><g id="1"><rect id="descendant"/></g>""" +
-                            """<rect id="miss" class="ab"/></svg>""",
+                        xml =
+                            """<svg><style>#a\:b,.a\+b,.a\2e b,#a\,c,#space\ ,#\31  rect{fill:red}</style>""" +
+                                """<rect id="a:b"/><rect id="plus" class="a+b"/><rect id="dot" class="a.b"/>""" +
+                                """<rect id="a,c"/><rect id="space "/><g id="1"><rect id="descendant"/></g>""" +
+                                """<rect id="miss" class="ab"/></svg>""",
                     ).doc
             val ids = listOf("a:b", "plus", "dot", "a,c", "space ", "descendant")
-            assertEquals(ids.associateWith { Paint.Solid(RED) }, ids.associateWith { fillOf(doc, it) })
-            assertNotEquals(fillOf(doc, "a:b"), fillOf(doc, "miss"))
+            assertEquals(
+                expected =
+                    ids.associateWith {
+                        Paint.Solid(color = RED)
+                    },
+                actual = ids.associateWith { fillOf(doc = doc, id = it) },
+            )
+            assertNotEquals(illegal = fillOf(doc = doc, id = "a:b"), actual = fillOf(doc = doc, id = "miss"))
         }
 }
 
-private val RED: Color = Color.Resolved(1f, 0f, 0f, 1f)
+private val RED: Color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
 
 /** The fill paint resolved on the element with SVG id [id] in [doc], or `null` when it has none. */
 private fun fillOf(
     doc: SvgDocument,
     id: String,
-): Paint? = doc.get(id, Attributes.Style).fill
+): Paint? = doc.get(svgId = id, attr = Attributes.Style).fill
 
 /** The solid fill colour resolved on the element with SVG id [id] in [doc]. */
 private fun solidFillOf(
     doc: SvgDocument,
     id: String,
 ): Color {
-    val fill = assertNotNull(fillOf(doc, id))
-    return assertIs<Paint.Solid>(fill).color
+    val fill = assertNotNull(actual = fillOf(doc = doc, id = id))
+    return assertIs<Paint.Solid>(value = fill).color
 }

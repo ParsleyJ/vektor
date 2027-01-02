@@ -32,75 +32,89 @@ class LoadAssetsTest {
     @Test
     fun `reads images in document order then pattern tiles then feImage primitives`() =
         runTest {
-            val doc = documentWith("a.png", "tile.png", "fe.png", "b.png")
+            val doc = documentWith(first = "a.png", tileHref = "tile.png", feHref = "fe.png", last = "b.png")
             val source = FakeSource(found = setOf("a.png", "tile.png", "fe.png", "b.png"))
-            LoadAssets()(doc, source, FakeCodec()) {}
-            assertEquals(listOf("a.png", "b.png", "tile.png", "fe.png"), source.reads)
+            LoadAssets()(doc = doc, source = source, codec = FakeCodec()) {}
+            assertEquals(expected = listOf("a.png", "b.png", "tile.png", "fe.png"), actual = source.reads)
         }
 
     @Test
     fun `decoded reads resolve every kind of image reference`() =
         runTest {
-            val doc = documentWith("a.png", "tile.png", "fe.png", "b.png")
+            val doc = documentWith(first = "a.png", tileHref = "tile.png", feHref = "fe.png", last = "b.png")
             val source = FakeSource(found = setOf("a.png", "tile.png", "fe.png", "b.png"))
             val issues = mutableListOf<SvgIssue>()
-            val out = LoadAssets()(doc, source, FakeCodec()) { issues += it }
+            val out = LoadAssets()(doc = doc, source = source, codec = FakeCodec()) { issues += it }
             val children = out.root.children
-            children.filterIsInstance<SvgImage>().forEach { assertIs<ImageRef.Resolved>(it.href) }
+            children.filterIsInstance<SvgImage>().forEach { assertIs<ImageRef.Resolved>(value = it.href) }
             val tile =
                 assertIs<SvgImage>(
-                    children
-                        .filterIsInstance<SvgPattern>()
-                        .single()
-                        .tile
-                        .single(),
+                    value =
+                        children
+                            .filterIsInstance<SvgPattern>()
+                            .single()
+                            .tile
+                            .single(),
                 )
-            assertIs<ImageRef.Resolved>(tile.href)
+            assertIs<ImageRef.Resolved>(value = tile.href)
             val primitive =
                 assertIs<FilterPrimitive.Image>(
-                    children
-                        .filterIsInstance<SvgFilter>()
-                        .single()
-                        .primitives
-                        .single(),
+                    value =
+                        children
+                            .filterIsInstance<SvgFilter>()
+                            .single()
+                            .primitives
+                            .single(),
                 )
-            assertIs<ImageRef.Resolved>(primitive.image)
-            assertEquals(emptyList(), issues)
+            assertIs<ImageRef.Resolved>(value = primitive.image)
+            assertEquals(expected = emptyList(), actual = issues)
         }
 
     @Test
     fun `missing and undecodable reads stay unresolved with one warning each`() =
         runTest {
-            val doc = documentWith("a.png", "tile.png", "fe.png", "b.png")
+            val doc = documentWith(first = "a.png", tileHref = "tile.png", feHref = "fe.png", last = "b.png")
             val source = FakeSource(found = setOf("a.png", "fe.png"), undecodableHref = "fe.png")
             val issues = mutableListOf<SvgIssue>()
-            val out = LoadAssets()(doc, source, FakeCodec()) { issues += it }
+            val out = LoadAssets()(doc = doc, source = source, codec = FakeCodec()) { issues += it }
             assertEquals(
-                listOf(
-                    "image href 'b.png' did not resolve; leaving unresolved",
-                    "image href 'tile.png' did not resolve; leaving unresolved",
-                    "feImage href 'fe.png' resolved but did not decode; primitive disabled",
-                ),
-                issues.map { it.message },
+                expected =
+                    listOf(
+                        "image href 'b.png' did not resolve; leaving unresolved",
+                        "image href 'tile.png' did not resolve; leaving unresolved",
+                        "feImage href 'fe.png' resolved but did not decode; primitive disabled",
+                    ),
+                actual = issues.map { it.message },
             )
-            assertEquals(listOf(Severity.Warning, Severity.Warning, Severity.Warning), issues.map { it.severity })
+            assertEquals(
+                expected = listOf(Severity.Warning, Severity.Warning, Severity.Warning),
+                actual =
+                    issues.map {
+                        it.severity
+                    },
+            )
             val images = out.root.children.filterIsInstance<SvgImage>()
-            assertIs<ImageRef.Resolved>(images.first().href)
-            assertIs<ImageRef.Unresolved>(images.last().href)
+            assertIs<ImageRef.Resolved>(value = images.first().href)
+            assertIs<ImageRef.Unresolved>(value = images.last().href)
         }
 
     @Test
     fun `a failed read leaves its image unresolved and the warning says why`() =
         runTest {
-            val source = AssetSource { flowOf(AssetRead.Failed(IllegalStateException("disk gone"))) }
+            val source = AssetSource { flowOf(value = AssetRead.Failed(reason = IllegalStateException("disk gone"))) }
             assertEquals(
-                listOf(
-                    "image href 'a.png' did not resolve (disk gone); leaving unresolved",
-                    "image href 'b.png' did not resolve (disk gone); leaving unresolved",
-                    "image href 'tile.png' did not resolve (disk gone); leaving unresolved",
-                    "feImage href 'fe.png' did not resolve (disk gone); primitive disabled",
-                ),
-                warningsOf(documentWith("a.png", "tile.png", "fe.png", "b.png"), source),
+                expected =
+                    listOf(
+                        "image href 'a.png' did not resolve (disk gone); leaving unresolved",
+                        "image href 'b.png' did not resolve (disk gone); leaving unresolved",
+                        "image href 'tile.png' did not resolve (disk gone); leaving unresolved",
+                        "feImage href 'fe.png' did not resolve (disk gone); primitive disabled",
+                    ),
+                actual =
+                    warningsOf(
+                        doc = documentWith(first = "a.png", tileHref = "tile.png", feHref = "fe.png", last = "b.png"),
+                        source = source,
+                    ),
             )
         }
 
@@ -111,18 +125,19 @@ class LoadAssetsTest {
             val source =
                 AssetSource {
                     flow {
-                        emit(AssetRead.Found(decodable))
+                        emit(value = AssetRead.Found(bytes = decodable))
                         afterFirst.isSet = true
-                        emit(AssetRead.Missing)
+                        emit(value = AssetRead.Missing)
                     }
                 }
-            val out = LoadAssets()(singleImage(), source, FakeCodec()) {}
-            assertFalse(afterFirst.isSet)
+            val out = LoadAssets()(doc = singleImage(), source = source, codec = FakeCodec()) {}
+            assertFalse(actual = afterFirst.isSet)
             assertIs<ImageRef.Resolved>(
-                out.root.children
-                    .filterIsInstance<SvgImage>()
-                    .single()
-                    .href,
+                value =
+                    out.root.children
+                        .filterIsInstance<SvgImage>()
+                        .single()
+                        .href,
             )
         }
 
@@ -132,13 +147,13 @@ class LoadAssetsTest {
             val source =
                 AssetSource {
                     flow {
-                        emit(AssetRead.Failed(IllegalStateException("disk gone")))
+                        emit(value = AssetRead.Failed(reason = IllegalStateException("disk gone")))
                         throw IllegalArgumentException("after the first read")
                     }
                 }
             assertEquals(
-                listOf("image href 'a.png' did not resolve (disk gone); leaving unresolved"),
-                warningsOf(singleImage(), source),
+                expected = listOf(element = "image href 'a.png' did not resolve (disk gone); leaving unresolved"),
+                actual = warningsOf(doc = singleImage(), source = source),
             )
         }
 
@@ -147,8 +162,11 @@ class LoadAssetsTest {
         runTest {
             val source = AssetSource { flow<AssetRead> { throw CancellationException("source cancelled") } }
             assertEquals(
-                listOf("image href 'a.png' did not resolve (source cancelled); leaving unresolved"),
-                warningsOf(singleImage(), source),
+                expected =
+                    listOf(
+                        element = "image href 'a.png' did not resolve (source cancelled); leaving unresolved",
+                    ),
+                actual = warningsOf(doc = singleImage(), source = source),
             )
         }
 
@@ -156,16 +174,28 @@ class LoadAssetsTest {
     fun `a source that completes without a read is a failed read`() =
         runTest {
             assertEquals(
-                listOf("image href 'a.png' did not resolve (Expected at least one element); leaving unresolved"),
-                warningsOf(singleImage(), AssetSource { emptyFlow() }),
+                expected =
+                    listOf(
+                        element = "image href 'a.png' did not resolve (Expected at least one element); leaving unresolved",
+                    ),
+                actual = warningsOf(doc = singleImage(), source = AssetSource { emptyFlow() }),
             )
         }
 
     @Test
     fun `a document with nothing to resolve comes back reference-equal`() =
         runTest {
-            val doc = SvgDocument.fromRoot(Build.svg(viewBox = null, children = persistentListOf()))
-            assertSame(doc, LoadAssets()(doc, FakeSource(found = emptySet()), FakeCodec()) {})
+            val doc = SvgDocument.fromRoot(root = Build.svg(viewBox = null, children = persistentListOf()))
+            assertSame(
+                expected = doc,
+                actual =
+                    LoadAssets()(
+                        doc = doc,
+                        source = FakeSource(found = emptySet()),
+                        codec = FakeCodec(),
+                    ) {
+                    },
+            )
         }
 
     private suspend fun warningsOf(
@@ -173,16 +203,20 @@ class LoadAssetsTest {
         source: AssetSource,
     ): List<String> {
         val issues = mutableListOf<SvgIssue>()
-        LoadAssets()(doc, source, FakeCodec()) { issues += it }
+        LoadAssets()(doc = doc, source = source, codec = FakeCodec()) { issues += it }
         return issues.map { it.message }
     }
 
     private fun singleImage(): SvgDocument =
         SvgDocument.fromRoot(
-            Build.svg(
-                viewBox = null,
-                children = persistentListOf(Build.image(href = ImageRef.Unresolved("a.png"), width = 1f, height = 1f)),
-            ),
+            root =
+                Build.svg(
+                    viewBox = null,
+                    children =
+                        persistentListOf(
+                            Build.image(href = ImageRef.Unresolved(href = "a.png"), width = 1f, height = 1f),
+                        ),
+                ),
         )
 
     private fun documentWith(
@@ -192,29 +226,37 @@ class LoadAssetsTest {
         last: String,
     ): SvgDocument =
         SvgDocument.fromRoot(
-            Build.svg(
-                viewBox = null,
-                children =
-                    persistentListOf(
-                        Build.image(href = ImageRef.Unresolved(first), width = 1f, height = 1f),
-                        Build.pattern(
-                            id = "p",
-                            tile = persistentListOf(Build.image(href = ImageRef.Unresolved(tileHref), width = 1f, height = 1f)),
-                        ),
-                        Build.filter(
-                            id = "f",
-                            primitives =
-                                persistentListOf(
-                                    FilterPrimitive.Image(
-                                        href = feHref,
-                                        preserveAspectRatio = PreserveAspectRatio.DEFAULT,
-                                        image = ImageRef.Unresolved(feHref),
+            root =
+                Build.svg(
+                    viewBox = null,
+                    children =
+                        persistentListOf(
+                            Build.image(href = ImageRef.Unresolved(href = first), width = 1f, height = 1f),
+                            Build.pattern(
+                                id = "p",
+                                tile =
+                                    persistentListOf(
+                                        Build.image(
+                                            href = ImageRef.Unresolved(href = tileHref),
+                                            width = 1f,
+                                            height = 1f,
+                                        ),
                                     ),
-                                ),
+                            ),
+                            Build.filter(
+                                id = "f",
+                                primitives =
+                                    persistentListOf(
+                                        FilterPrimitive.Image(
+                                            href = feHref,
+                                            preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+                                            image = ImageRef.Unresolved(href = feHref),
+                                        ),
+                                    ),
+                            ),
+                            Build.image(href = ImageRef.Unresolved(href = last), width = 1f, height = 1f),
                         ),
-                        Build.image(href = ImageRef.Unresolved(last), width = 1f, height = 1f),
-                    ),
-            ),
+                ),
         )
 
     private inner class FakeSource(
@@ -228,16 +270,16 @@ class LoadAssetsTest {
             val read =
                 when {
                     href !in found -> AssetRead.Missing
-                    href == undecodableHref -> AssetRead.Found(undecodable)
-                    else -> AssetRead.Found(decodable)
+                    href == undecodableHref -> AssetRead.Found(bytes = undecodable)
+                    else -> AssetRead.Found(bytes = decodable)
                 }
-            return flowOf(read)
+            return flowOf(value = read)
         }
     }
 
     private inner class FakeCodec : ImageCodec {
         override suspend fun decode(bytes: ByteArray): DecodedImage? =
-            if (bytes.contentEquals(decodable)) {
+            if (bytes.contentEquals(other = decodable)) {
                 DecodedImage(width = 1, height = 1, key = FakeKey)
             } else {
                 null

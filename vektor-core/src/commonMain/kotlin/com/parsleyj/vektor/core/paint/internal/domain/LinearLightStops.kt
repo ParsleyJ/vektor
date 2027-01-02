@@ -14,15 +14,15 @@ import kotlin.math.pow
  * For channels in 0..1, midpoint errors stay within one 8-bit level. Opacity remains linear in offset.
  */
 internal fun linearLightStops(stops: List<ResolvedStop>): List<ResolvedStop> =
-    stops.take(1) +
+    stops.take(n = 1) +
         stops
             .zipWithNext { from, to ->
                 if (from.color == to.color || from.offset == to.offset) {
-                    listOf(to)
+                    listOf(element = to)
                 } else {
                     (1..<SEGMENTS_PER_SPAN).map {
-                        val fraction = (1.0 - cos(PI * it / SEGMENTS_PER_SPAN)) / 2.0
-                        mixedStop(from, to, fraction.toFloat())
+                        val fraction = (1.0 - cos(x = PI * it / SEGMENTS_PER_SPAN)) / 2.0
+                        mixedStop(from = from, to = to, fraction = fraction.toFloat())
                     } + to
                 }
             }.flatten()
@@ -33,13 +33,13 @@ private fun mixedStop(
     fraction: Float,
 ): ResolvedStop =
     ResolvedStop(
-        offset = mixed(from.offset, to.offset, fraction),
+        offset = mixed(from = from.offset, to = to.offset, fraction = fraction),
         color =
             Color.Resolved(
-                r = mixedLight(from.color.r, to.color.r, fraction),
-                g = mixedLight(from.color.g, to.color.g, fraction),
-                b = mixedLight(from.color.b, to.color.b, fraction),
-                a = mixed(from.color.a, to.color.a, fraction),
+                r = mixedLight(from = from.color.r, to = to.color.r, fraction = fraction),
+                g = mixedLight(from = from.color.g, to = to.color.g, fraction = fraction),
+                b = mixedLight(from = from.color.b, to = to.color.b, fraction = fraction),
+                a = mixed(from = from.color.a, to = to.color.a, fraction = fraction),
             ),
     )
 
@@ -53,20 +53,20 @@ private fun mixedLight(
     from: Float,
     to: Float,
     fraction: Float,
-): Float = encoded(mixed(light(from), light(to), fraction))
+): Float = encoded(light = mixed(from = light(channel = from), to = light(channel = to), fraction = fraction))
 
 private fun light(channel: Float): Float =
     if (channel <= DARK_CHANNEL) {
         channel / DARK_SLOPE
     } else {
-        ((channel + OFFSET) / (1f + OFFSET)).pow(GAMMA)
+        ((channel + OFFSET) / (1f + OFFSET)).pow(x = GAMMA)
     }
 
 private fun encoded(light: Float): Float =
     if (light <= DARK_CHANNEL / DARK_SLOPE) {
         light * DARK_SLOPE
     } else {
-        (1f + OFFSET) * light.pow(1f / GAMMA) - OFFSET
+        (1f + OFFSET) * light.pow(x = 1f / GAMMA) - OFFSET
     }
 
 private const val SEGMENTS_PER_SPAN: Int = 64

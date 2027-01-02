@@ -59,21 +59,41 @@ class SlotDispatchTest {
     fun slot_node_lands_on_the_element_box() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas")) {
-                    Vektor(document = oneShapeDoc("target"), modifier = Modifier.fillMaxSize()) {
-                        Slot(key = "slot", placement = SlotPlacement.Element("target")) {
-                            Box(Modifier.fillMaxSize().testTag("slot"))
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas")) {
+                    Vektor(document = oneShapeDoc(id = "target"), modifier = Modifier.fillMaxSize()) {
+                        Slot(key = "slot", placement = SlotPlacement.Element(id = "target")) {
+                            Box(modifier = Modifier.fillMaxSize().testTag(tag = "slot"))
                         }
                     }
                 }
             }
             waitForIdle()
-            val canvas = onNodeWithTag("canvas").getUnclippedBoundsInRoot()
-            val slot = onNodeWithTag("slot").getUnclippedBoundsInRoot()
-            assertEquals(20f, (slot.left - canvas.left).value, 2f, "slot left ≈ element x")
-            assertEquals(30f, (slot.top - canvas.top).value, 2f, "slot top ≈ element y")
-            assertEquals(40f, (slot.right - slot.left).value, 2f, "slot width ≈ element width")
-            assertEquals(40f, (slot.bottom - slot.top).value, 2f, "slot height ≈ element height")
+            val canvas = onNodeWithTag(testTag = "canvas").getUnclippedBoundsInRoot()
+            val slot = onNodeWithTag(testTag = "slot").getUnclippedBoundsInRoot()
+            assertEquals(
+                expected = 20f,
+                actual = (slot.left - canvas.left).value,
+                absoluteTolerance = 2f,
+                message = "slot left ≈ element x",
+            )
+            assertEquals(
+                expected = 30f,
+                actual = (slot.top - canvas.top).value,
+                absoluteTolerance = 2f,
+                message = "slot top ≈ element y",
+            )
+            assertEquals(
+                expected = 40f,
+                actual = (slot.right - slot.left).value,
+                absoluteTolerance = 2f,
+                message = "slot width ≈ element width",
+            )
+            assertEquals(
+                expected = 40f,
+                actual = (slot.bottom - slot.top).value,
+                absoluteTolerance = 2f,
+                message = "slot height ≈ element height",
+            )
         }
 
     /** Without a slot, the element paints its fill. */
@@ -81,14 +101,17 @@ class SlotDispatchTest {
     fun element_without_a_slot_paints_its_fill() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas").background(Color.White)) {
-                    Vektor(oneShapeDoc("target"), Modifier.fillMaxSize())
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas").background(color = Color.White)) {
+                    Vektor(document = oneShapeDoc(id = "target"), modifier = Modifier.fillMaxSize())
                 }
             }
             waitForIdle()
-            val px = onNodeWithTag("canvas").captureToImage().toPixelMap()
+            val px = onNodeWithTag(testTag = "canvas").captureToImage().toPixelMap()
             val c = px[px.width / 2, px.height / 2]
-            assertTrue(c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f, "baseline: rect paints red; got $c")
+            assertTrue(
+                actual = c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f,
+                message = "baseline: rect paints red; got $c",
+            )
         }
 
     /** A slot with empty content still replaces the element: its fill is absent. */
@@ -96,16 +119,19 @@ class SlotDispatchTest {
     fun empty_slot_replaces_the_element() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas").background(Color.White)) {
-                    Vektor(document = oneShapeDoc("target"), modifier = Modifier.fillMaxSize()) {
-                        Slot(key = "slot", placement = SlotPlacement.Element("target")) {}
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas").background(color = Color.White)) {
+                    Vektor(document = oneShapeDoc(id = "target"), modifier = Modifier.fillMaxSize()) {
+                        Slot(key = "slot", placement = SlotPlacement.Element(id = "target")) {}
                     }
                 }
             }
             waitForIdle()
-            val px = onNodeWithTag("canvas").captureToImage().toPixelMap()
+            val px = onNodeWithTag(testTag = "canvas").captureToImage().toPixelMap()
             val c = px[px.width / 2, px.height / 2]
-            assertTrue(c.red > 0.8f && c.green > 0.8f && c.blue > 0.8f, "slotted: centre is background, not red; got $c")
+            assertTrue(
+                actual = c.red > 0.8f && c.green > 0.8f && c.blue > 0.8f,
+                message = "slotted: centre is background, not red; got $c",
+            )
         }
 
     /** A placement naming no element places nothing, and the template still paints. */
@@ -113,19 +139,22 @@ class SlotDispatchTest {
     fun unknown_element_id_places_nothing() =
         runComposeUiTest {
             setContent {
-                Box(Modifier.size(100.dp).testTag("canvas").background(Color.White)) {
-                    Vektor(document = oneShapeDoc("target"), modifier = Modifier.fillMaxSize()) {
-                        Slot(key = "slot", placement = SlotPlacement.Element("missing")) {
-                            Box(Modifier.fillMaxSize().testTag("slot"))
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "canvas").background(color = Color.White)) {
+                    Vektor(document = oneShapeDoc(id = "target"), modifier = Modifier.fillMaxSize()) {
+                        Slot(key = "slot", placement = SlotPlacement.Element(id = "missing")) {
+                            Box(modifier = Modifier.fillMaxSize().testTag(tag = "slot"))
                         }
                     }
                 }
             }
             waitForIdle()
-            onNodeWithTag("slot").assertIsNotDisplayed()
-            val px = onNodeWithTag("canvas").captureToImage().toPixelMap()
+            onNodeWithTag(testTag = "slot").assertIsNotDisplayed()
+            val px = onNodeWithTag(testTag = "canvas").captureToImage().toPixelMap()
             val c = px[px.width / 2, px.height / 2]
-            assertTrue(c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f, "the template rect still paints; got $c")
+            assertTrue(
+                actual = c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f,
+                message = "the template rect still paints; got $c",
+            )
         }
 
     /** Mutating an unrelated element re-splices but does not recompose the slot content. */
@@ -134,45 +163,49 @@ class SlotDispatchTest {
         runComposeUiTest {
             val doc =
                 Build.document {
-                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                    svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                         circle(cx = 25f, cy = 25f, r = 10f, id = "slot")
                         circle(cx = 75f, cy = 75f, r = 10f, id = "other")
                     }
                 }
             val otherId = doc.root.children[1].nodeId
-            val docState = mutableStateOf(doc)
+            val docState = mutableStateOf(value = doc)
             val counter = SlotRecompositionCounter()
 
             setContent {
-                Vektor(document = docState.value, modifier = Modifier.size(100.dp)) {
-                    Slot(key = "slot", placement = SlotPlacement.Element("slot")) {
-                        CountingSlot(counter)
+                Vektor(document = docState.value, modifier = Modifier.size(size = 100.dp)) {
+                    Slot(key = "slot", placement = SlotPlacement.Element(id = "slot")) {
+                        CountingSlot(counter = counter)
                     }
                 }
             }
             waitForIdle()
-            assertEquals(1, counter.count, "slot composes exactly once at mount")
+            assertEquals(expected = 1, actual = counter.count, message = "slot composes exactly once at mount")
 
-            repeat(5) { i ->
-                docState.value = docState.value.set(otherId, SvgCircle.R, 11f + i)
+            repeat(times = 5) { i ->
+                docState.value = docState.value.set(id = otherId, attr = SvgCircle.R, value = 11f + i)
                 waitForIdle()
             }
-            assertEquals(1, counter.count, "unrelated element mutation must NOT recompose the slot")
+            assertEquals(
+                expected = 1,
+                actual = counter.count,
+                message = "unrelated element mutation must NOT recompose the slot",
+            )
         }
 
     /** A nested Vektor with its own slot composes inside the outer slot. */
     @Test
     fun nested_vektor_inside_a_slot() =
         runComposeUiTest {
-            val inner = oneShapeDoc("inner-target")
-            val outer = oneShapeDoc("outer-target")
+            val inner = oneShapeDoc(id = "inner-target")
+            val outer = oneShapeDoc(id = "outer-target")
             setContent {
-                Box(Modifier.size(100.dp)) {
-                    Vektor(outer, Modifier.fillMaxSize()) {
-                        Slot(key = "outer", placement = SlotPlacement.Element("outer-target")) {
-                            Vektor(inner, Modifier.fillMaxSize()) {
-                                Slot(key = "inner", placement = SlotPlacement.Element("inner-target")) {
-                                    Box(Modifier.fillMaxSize().testTag("inner"))
+                Box(modifier = Modifier.size(size = 100.dp)) {
+                    Vektor(document = outer, modifier = Modifier.fillMaxSize()) {
+                        Slot(key = "outer", placement = SlotPlacement.Element(id = "outer-target")) {
+                            Vektor(document = inner, modifier = Modifier.fillMaxSize()) {
+                                Slot(key = "inner", placement = SlotPlacement.Element(id = "inner-target")) {
+                                    Box(modifier = Modifier.fillMaxSize().testTag(tag = "inner"))
                                 }
                             }
                         }
@@ -180,7 +213,7 @@ class SlotDispatchTest {
                 }
             }
             waitForIdle()
-            onNodeWithTag("inner").assertExists()
+            onNodeWithTag(testTag = "inner").assertExists()
         }
 
     /** Pointer input reaches the slot content. */
@@ -189,39 +222,39 @@ class SlotDispatchTest {
         runComposeUiTest {
             var clicked by mutableStateOf(value = false)
             setContent {
-                Vektor(oneShapeDoc("target"), Modifier.size(100.dp)) {
-                    Slot(key = "slot", placement = SlotPlacement.Element("target")) {
-                        Box(Modifier.fillMaxSize().testTag("btn").clickable { clicked = true })
+                Vektor(document = oneShapeDoc(id = "target"), modifier = Modifier.size(size = 100.dp)) {
+                    Slot(key = "slot", placement = SlotPlacement.Element(id = "target")) {
+                        Box(modifier = Modifier.fillMaxSize().testTag(tag = "btn").clickable { clicked = true })
                     }
                 }
             }
             waitForIdle()
-            onNodeWithTag("btn").performClick()
+            onNodeWithTag(testTag = "btn").performClick()
             waitForIdle()
-            assertTrue(clicked, "clicking the slot fired its onClick")
+            assertTrue(actual = clicked, message = "clicking the slot fired its onClick")
         }
 
     /** The slot stays present and singular across a sequence of resizes. */
     @Test
     fun slot_survives_resizes() =
         runComposeUiTest {
-            val sizeDp = mutableStateOf(100)
+            val sizeDp = mutableStateOf(value = 100)
             setContent {
-                Box(Modifier.size(sizeDp.value.dp).testTag("canvas")) {
-                    Vektor(oneShapeDoc("target"), Modifier.fillMaxSize()) {
-                        Slot(key = "slot", placement = SlotPlacement.Element("target")) {
-                            Box(Modifier.fillMaxSize().testTag("slot"))
+                Box(modifier = Modifier.size(size = sizeDp.value.dp).testTag(tag = "canvas")) {
+                    Vektor(document = oneShapeDoc(id = "target"), modifier = Modifier.fillMaxSize()) {
+                        Slot(key = "slot", placement = SlotPlacement.Element(id = "target")) {
+                            Box(modifier = Modifier.fillMaxSize().testTag(tag = "slot"))
                         }
                     }
                 }
             }
             waitForIdle()
-            onNodeWithTag("slot").assertExists()
-            repeat(5) { i ->
+            onNodeWithTag(testTag = "slot").assertExists()
+            repeat(times = 5) { i ->
                 sizeDp.value = 100 + i + 1
                 waitForIdle()
             }
-            onNodeWithTag("slot").assertExists()
+            onNodeWithTag(testTag = "slot").assertExists()
         }
 
     /**
@@ -234,24 +267,24 @@ class SlotDispatchTest {
             val issues = mutableListOf<SvgIssue>()
             val document =
                 Build.document {
-                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                        g(transform = Affine.skewX(0.3f)) {
+                    svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
+                        g(transform = Affine.skewX(radians = 0.3f)) {
                             rect(x = 20f, y = 30f, width = 40f, height = 40f, id = "target")
                         }
                     }
                 }
             setContent {
-                Vektor(document = document, modifier = Modifier.size(100.dp), onIssue = { issues += it }) {
-                    Slot(key = "slot", placement = SlotPlacement.Element("target")) {
-                        Box(Modifier.fillMaxSize().testTag("slot"))
+                Vektor(document = document, modifier = Modifier.size(size = 100.dp), onIssue = { issues += it }) {
+                    Slot(key = "slot", placement = SlotPlacement.Element(id = "target")) {
+                        Box(modifier = Modifier.fillMaxSize().testTag(tag = "slot"))
                     }
                 }
             }
             waitForIdle()
-            onNodeWithTag("slot").assertExists()
+            onNodeWithTag(testTag = "slot").assertExists()
             assertTrue(
-                issues.any { it.severity == Severity.Warning && "skew" in it.message },
-                "a slot under a skewed transform must surface a Warning naming the skew; got $issues",
+                actual = issues.any { it.severity == Severity.Warning && "skew" in it.message },
+                message = "a slot under a skewed transform must surface a Warning naming the skew; got $issues",
             )
         }
 
@@ -261,24 +294,34 @@ class SlotDispatchTest {
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
             setContent {
-                Vektor(document = oneShapeDoc("target"), modifier = Modifier.size(100.dp), onIssue = { issues += it }) {
-                    Slot(key = "slot", placement = SlotPlacement.Element("target")) {
-                        Box(Modifier.fillMaxSize().testTag("slot"))
+                Vektor(document = oneShapeDoc(id = "target"), modifier = Modifier.size(size = 100.dp), onIssue = {
+                    issues +=
+                        it
+                }) {
+                    Slot(key = "slot", placement = SlotPlacement.Element(id = "target")) {
+                        Box(modifier = Modifier.fillMaxSize().testTag(tag = "slot"))
                     }
                 }
             }
             waitForIdle()
-            onNodeWithTag("slot").assertExists()
+            onNodeWithTag(testTag = "slot").assertExists()
             assertTrue(
-                issues.none { it.severity == Severity.Warning && "skew" in it.message },
-                "a slot with no skew on its ancestor chain must not emit a skew Warning; got $issues",
+                actual = issues.none { it.severity == Severity.Warning && "skew" in it.message },
+                message = "a slot with no skew on its ancestor chain must not emit a skew Warning; got $issues",
             )
         }
 
     private fun oneShapeDoc(id: String): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(TestColors.RED)), id = id)
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
+                rect(
+                    x = 20f,
+                    y = 30f,
+                    width = 40f,
+                    height = 40f,
+                    style = Style(fill = Paint.Solid(color = TestColors.RED)),
+                    id = id,
+                )
             }
         }
 }
@@ -293,5 +336,5 @@ private class SlotRecompositionCounter {
 @Composable
 private fun CountingSlot(counter: SlotRecompositionCounter) {
     SideEffect { counter.count++ }
-    BasicText("slot")
+    BasicText(text = "slot")
 }

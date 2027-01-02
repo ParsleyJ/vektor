@@ -27,14 +27,14 @@ class GradientColorSpaceRenderTest {
             val wrong =
                 // Text cannot be drawn without a platform measurer.
                 PLACES.filter { it.name != "text" || hasTextMeasurer }.mapNotNull { place ->
-                    val gray = grayInTheMiddle(place.svg)
-                    if (abs(gray - place.gray) <= TOLERANCE) {
+                    val gray = grayInTheMiddle(content = place.svg)
+                    if (abs(n = gray - place.gray) <= TOLERANCE) {
                         null
                     } else {
                         "${place.name}: $gray instead of ${place.gray}"
                     }
                 }
-            assertEquals(emptyList(), wrong)
+            assertEquals(expected = emptyList(), actual = wrong)
         }
 
     @Test
@@ -44,21 +44,39 @@ class GradientColorSpaceRenderTest {
                 val fade =
                     """<linearGradient id="g" color-interpolation="${expected.key}">
                     <stop stop-color="red" stop-opacity="0"/><stop offset="1" stop-color="blue"/></linearGradient>"""
-                val pixels = pixels("$fade<rect width='$SIDE' height='$SIDE' fill='url(#g)'/>")
+                val pixels = pixels(content = "$fade<rect width='$SIDE' height='$SIDE' fill='url(#g)'/>")
                 val quarter = pixels[SIDE / 4, SIDE / 2]
-                assertEquals(expected.value, quarter.blue * CHANNEL_MAX, TOLERANCE.toFloat(), "${expected.key}: $quarter")
+                assertEquals(
+                    expected = expected.value,
+                    actual = quarter.blue * CHANNEL_MAX,
+                    absoluteTolerance = TOLERANCE.toFloat(),
+                    message = "${expected.key}: $quarter",
+                )
             }
         }
 
-    private suspend fun grayInTheMiddle(content: String): Int = (pixels(content)[SIDE / 2, SIDE / 2].green * CHANNEL_MAX).roundToInt()
+    private suspend fun grayInTheMiddle(content: String): Int =
+        (
+            pixels(content = content)[SIDE / 2, SIDE / 2].green *
+                CHANNEL_MAX
+        ).roundToInt()
 
     private suspend fun pixels(content: String): PixelMap {
         awaitSkiaRuntime()
         val xml = """<svg viewBox="0 0 $SIDE $SIDE"><rect width="$SIDE" height="$SIDE" fill="black"/>$content</svg>"""
-        val tree = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(xml).doc).canvasTree(Affine.identity())
-        val bitmap = ImageBitmap(SIDE, SIDE)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(SIDE.toFloat(), SIDE.toFloat())) {
-            drawTree(this, tree, textMeasurer = testTextMeasurer())
+        val tree =
+            VektorRasterizer
+                .prepareSvgUnloaded(
+                    document = VektorParser.parse(xml = xml).doc,
+                ).canvasTree(fit = Affine.identity())
+        val bitmap = ImageBitmap(width = SIDE, height = SIDE)
+        CanvasDrawScope().draw(
+            density = Density(density = 1f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = Canvas(image = bitmap),
+            size = Size(width = SIDE.toFloat(), height = SIDE.toFloat()),
+        ) {
+            drawTree(scope = this, tree = tree, textMeasurer = testTextMeasurer())
         }
         return bitmap.toPixelMap()
     }
@@ -86,57 +104,93 @@ private val FILLED = """<rect width="$SIDE" height="$SIDE" fill="url(#g)"/>"""
 
 private val PLACES: List<Place> =
     listOf(
-        Place("no property", ENCODED, """<linearGradient id="g">$STOPS</linearGradient>$FILLED"""),
-        Place("sRGB", ENCODED, """<linearGradient id="g" color-interpolation="sRGB">$STOPS</linearGradient>$FILLED"""),
-        Place("auto", ENCODED, """<linearGradient id="g" color-interpolation="auto">$STOPS</linearGradient>$FILLED"""),
-        Place("unknown", ENCODED, """<linearGradient id="g" color-interpolation="light">$STOPS</linearGradient>$FILLED"""),
-        Place("linearRGB", LIGHT, """<linearGradient id="g" color-interpolation="linearRGB">$STOPS</linearGradient>$FILLED"""),
-        Place("inline style", LIGHT, """<linearGradient id="g" style="color-interpolation: linearRGB">$STOPS</linearGradient>$FILLED"""),
+        Place(name = "no property", gray = ENCODED, svg = """<linearGradient id="g">$STOPS</linearGradient>$FILLED"""),
         Place(
-            "style rule over attribute",
-            LIGHT,
-            """<style>#g { color-interpolation: linearRGB }</style>
+            name = "sRGB",
+            gray = ENCODED,
+            svg = """<linearGradient id="g" color-interpolation="sRGB">$STOPS</linearGradient>$FILLED""",
+        ),
+        Place(
+            name = "auto",
+            gray = ENCODED,
+            svg = """<linearGradient id="g" color-interpolation="auto">$STOPS</linearGradient>$FILLED""",
+        ),
+        Place(
+            name = "unknown",
+            gray = ENCODED,
+            svg = """<linearGradient id="g" color-interpolation="light">$STOPS</linearGradient>$FILLED""",
+        ),
+        Place(
+            name = "linearRGB",
+            gray = LIGHT,
+            svg = """<linearGradient id="g" color-interpolation="linearRGB">$STOPS</linearGradient>$FILLED""",
+        ),
+        Place(
+            name = "inline style",
+            gray = LIGHT,
+            svg = """<linearGradient id="g" style="color-interpolation: linearRGB">$STOPS</linearGradient>$FILLED""",
+        ),
+        Place(
+            name = "style rule over attribute",
+            gray = LIGHT,
+            svg = """<style>#g { color-interpolation: linearRGB }</style>
             <linearGradient id="g" color-interpolation="sRGB">$STOPS</linearGradient>$FILLED""",
         ),
         Place(
-            "inherited",
-            LIGHT,
-            """<g color-interpolation="linearRGB"><defs><linearGradient id="g">$STOPS</linearGradient></defs></g>$FILLED""",
+            name = "inherited",
+            gray = LIGHT,
+            svg = """<g color-interpolation="linearRGB"><defs><linearGradient id="g">$STOPS</linearGradient></defs></g>$FILLED""",
         ),
         Place(
-            "own value over inherited",
-            ENCODED,
-            """<g color-interpolation="linearRGB"><linearGradient id="g" color-interpolation="sRGB">$STOPS</linearGradient></g>$FILLED""",
+            name = "own value over inherited",
+            gray = ENCODED,
+            svg = """<g color-interpolation="linearRGB"><linearGradient id="g" color-interpolation="sRGB">$STOPS</linearGradient></g>$FILLED""",
         ),
         Place(
-            "on the filled shape only",
-            ENCODED,
-            """<linearGradient id="g">$STOPS</linearGradient><g color-interpolation="linearRGB">$FILLED</g>""",
+            name = "on the filled shape only",
+            gray = ENCODED,
+            svg = """<linearGradient id="g">$STOPS</linearGradient><g color-interpolation="linearRGB">$FILLED</g>""",
         ),
         Place(
-            "through href, asked by the gradient that paints",
-            LIGHT,
-            """<linearGradient id="t">$STOPS</linearGradient>
+            name = "through href, asked by the gradient that paints",
+            gray = LIGHT,
+            svg = """<linearGradient id="t">$STOPS</linearGradient>
             <linearGradient id="g" href="#t" color-interpolation="linearRGB"/>$FILLED""",
         ),
         Place(
-            "through href, asked by the template",
-            ENCODED,
-            """<linearGradient id="t" color-interpolation="linearRGB">$STOPS</linearGradient><linearGradient id="g" href="#t"/>$FILLED""",
+            name = "through href, asked by the template",
+            gray = ENCODED,
+            svg = """<linearGradient id="t" color-interpolation="linearRGB">$STOPS</linearGradient><linearGradient id="g" href="#t"/>$FILLED""",
         ),
-        Place("radial", ENCODED, """<radialGradient id="g" cx="0" r="1">$STOPS</radialGradient>$FILLED"""),
         Place(
-            "radial linearRGB",
-            LIGHT,
-            """<radialGradient id="g" cx="0" r="1" color-interpolation="linearRGB">$STOPS</radialGradient>$FILLED""",
+            name = "radial",
+            gray = ENCODED,
+            svg = """<radialGradient id="g" cx="0" r="1">$STOPS</radialGradient>$FILLED""",
         ),
-        Place("stroke", LIGHT, stroked("""color-interpolation="linearRGB"""")),
-        Place("text", LIGHT, lettered("""color-interpolation="linearRGB"""")),
-        Place("pattern tile", ENCODED, tiled("")),
-        Place("pattern tile linearRGB", LIGHT, tiled("""color-interpolation="linearRGB"""")),
-        Place("alpha mask", ENCODED, masked("", "alpha", FADING_STOPS)),
-        Place("luminance mask", ENCODED, masked("", "luminance", STOPS)),
-        Place("luminance mask linearRGB", LIGHT, masked("""color-interpolation="linearRGB"""", "luminance", STOPS)),
+        Place(
+            name = "radial linearRGB",
+            gray = LIGHT,
+            svg = """<radialGradient id="g" cx="0" r="1" color-interpolation="linearRGB">$STOPS</radialGradient>$FILLED""",
+        ),
+        Place(name = "stroke", gray = LIGHT, svg = stroked(attributes = """color-interpolation="linearRGB"""")),
+        Place(name = "text", gray = LIGHT, svg = lettered(attributes = """color-interpolation="linearRGB"""")),
+        Place(name = "pattern tile", gray = ENCODED, svg = tiled(attributes = "")),
+        Place(
+            name = "pattern tile linearRGB",
+            gray = LIGHT,
+            svg = tiled(attributes = """color-interpolation="linearRGB""""),
+        ),
+        Place(name = "alpha mask", gray = ENCODED, svg = masked(attributes = "", type = "alpha", stops = FADING_STOPS)),
+        Place(
+            name = "luminance mask",
+            gray = ENCODED,
+            svg = masked(attributes = "", type = "luminance", stops = STOPS),
+        ),
+        Place(
+            name = "luminance mask linearRGB",
+            gray = LIGHT,
+            svg = masked(attributes = """color-interpolation="linearRGB"""", type = "luminance", stops = STOPS),
+        ),
     )
 
 /** Blue at a quarter of the way from clear red to blue, over black: a quarter of the alpha times the mixed channel. */

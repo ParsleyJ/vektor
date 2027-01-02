@@ -18,26 +18,30 @@ class FontRelativeLengthsTest {
             val wrong =
                 (POSITIONS + LENGTHS).flatMap { length ->
                     val body = """<g font-size="20">${length.body}</g>"""
-                    listOf("2em", "4ex", "2EM").filter { drawing(body, it) != drawing(body, "40") }.map { "${length.attribute}=$it" }
+                    listOf("2em", "4ex", "2EM")
+                        .filter {
+                            drawing(body = body, value = it) !=
+                                drawing(body = body, value = "40")
+                        }.map { "${length.attribute}=$it" }
                 }
 
-            assertEquals(emptyList(), wrong)
+            assertEquals(expected = emptyList(), actual = wrong)
         }
 
     @Test
     fun `font-relative lengths give no issue`() =
         runTest {
-            val reported = (POSITIONS + LENGTHS).filter { messages(it.body, "2em").isNotEmpty() }
+            val reported = (POSITIONS + LENGTHS).filter { messages(body = it.body, value = "2em").isNotEmpty() }
 
-            assertEquals(emptyList(), reported.map { it.attribute })
+            assertEquals(expected = emptyList(), actual = reported.map { it.attribute })
         }
 
     @Test
     fun `the font size of an element can stand in many places`() =
         runTest {
-            val wrong = SIZE_20_PLACES.filter { drawing(it, "2em") != drawing(it, "40") }
+            val wrong = SIZE_20_PLACES.filter { drawing(body = it, value = "2em") != drawing(body = it, value = "40") }
 
-            assertEquals(emptyList(), wrong)
+            assertEquals(expected = emptyList(), actual = wrong)
         }
 
     @Test
@@ -45,18 +49,38 @@ class FontRelativeLengthsTest {
         runTest {
             val body = """<g style="font-size:20px"><rect x="@" width="9" height="9"/></g>"""
 
-            assertEquals(drawing(body, "40", CssPolicy.None), drawing(body, "2em", CssPolicy.None))
+            assertEquals(
+                expected = drawing(body = body, value = "40", css = CssPolicy.None),
+                actual = drawing(body = body, value = "2em", css = CssPolicy.None),
+            )
         }
 
     @Test
     fun `a relative font size is measured with the font size of the parent`() =
         runTest {
-            val sizes = mapOf("2em" to "60px", "4ex" to "60px", "200%" to "60px", "larger" to "36px", "smaller" to "25px")
+            val sizes =
+                mapOf(
+                    "2em" to "60px",
+                    "4ex" to "60px",
+                    "200%" to "60px",
+                    "larger" to "36px",
+                    "smaller" to "25px",
+                )
             val inAttribute = """<g font-size="30"><text font-size="@" y="9">ab</text></g>"""
             val inRule = """<style>.b{font-size:@}</style><g font-size="30"><g class="b"><text y="9">ab</text></g></g>"""
 
             for (body in listOf(inAttribute, inRule)) {
-                assertEquals(emptyList(), sizes.filter { drawing(body, it.key) != drawing(body, it.value) }.keys.toList(), body)
+                assertEquals(
+                    expected = emptyList(),
+                    actual =
+                        sizes
+                            .filter {
+                                drawing(body = body, value = it.key) !=
+                                    drawing(body = body, value = it.value)
+                            }.keys
+                            .toList(),
+                    message = body,
+                )
             }
         }
 
@@ -73,8 +97,16 @@ class FontRelativeLengthsTest {
             )) {
                 val body = """<style>.a{font-size:20px;$declaration}</style><rect class="a" width="9" height="9" stroke="red"/>"""
 
-                assertEquals(drawing(body, "40px"), drawing(body, "2em"), declaration)
-                assertEquals(emptyList(), messages(body, "2em"), declaration)
+                assertEquals(
+                    expected = drawing(body = body, value = "40px"),
+                    actual = drawing(body = body, value = "2em"),
+                    message = declaration,
+                )
+                assertEquals(
+                    expected = emptyList(),
+                    actual = messages(body = body, value = "2em"),
+                    message = declaration,
+                )
             }
         }
 
@@ -83,7 +115,10 @@ class FontRelativeLengthsTest {
         runTest {
             val lines = """<text font-size="12" y="9">a<tspan x="0" dy="@">b</tspan><tspan x="0" dy="@">c</tspan></text>"""
 
-            assertEquals(drawing(lines, "15"), drawing(lines, "1.25em"))
+            assertEquals(
+                expected = drawing(body = lines, value = "15"),
+                actual = drawing(body = lines, value = "1.25em"),
+            )
         }
 
     @Test
@@ -91,15 +126,21 @@ class FontRelativeLengthsTest {
         runTest {
             val body = """<g font-size="1e30"><rect x="@" width="9" height="9"/></g>"""
 
-            assertEquals(listOf("could not parse x=\"1e20em\"; treating as unset"), messages(body, "1e20em"))
+            assertEquals(
+                expected = listOf(element = "could not parse x=\"1e20em\"; treating as unset"),
+                actual = messages(body = body, value = "1e20em"),
+            )
         }
 
     @Test
     fun `the size of the document stays font-relative`() =
         runTest {
-            val root = VektorParser.parse("""<svg width="1em" height="2ex" font-size="20"/>""").doc.root
+            val root = VektorParser.parse(xml = """<svg width="1em" height="2ex" font-size="20"/>""").doc.root
 
-            assertEquals(listOf(Length(1f, LengthUnit.EM), Length(2f, LengthUnit.EX)), listOf(root.width, root.height))
+            assertEquals(
+                expected = listOf(Length(value = 1f, unit = LengthUnit.EM), Length(value = 2f, unit = LengthUnit.EX)),
+                actual = listOf(root.width, root.height),
+            )
         }
 
     @Test
@@ -109,9 +150,13 @@ class FontRelativeLengthsTest {
 
             for (size in sizes) {
                 val content = """<rect x="50%" width="9" height="9"/><style>.late{font-size:20px}</style>"""
-                val root = VektorParser.parse("""<svg width="10em" height="5em" $size>$content</svg>""").doc.root
+                val root = VektorParser.parse(xml = """<svg width="10em" height="5em" $size>$content</svg>""").doc.root
 
-                assertEquals(100f, assertIs<SvgRect>(root.children.first()).x, size)
+                assertEquals(
+                    expected = 100f,
+                    actual = assertIs<SvgRect>(value = root.children.first()).x,
+                    message = size,
+                )
             }
         }
 }

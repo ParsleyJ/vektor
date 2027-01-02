@@ -59,31 +59,31 @@ class UseExpansionLimitsTest {
     fun `references that multiply stop at the element limit with one error`() {
         val doc = fanOut(levels = 5)
         val issues = IssueRecorder()
-        val created = InliningExpandUses()(doc, issues).allNodes().size - doc.allNodes().size
-        issues.assertSingleError(ELEMENT_ERROR)
-        assertTrue(created in DEFAULT_LIMIT / 2..DEFAULT_LIMIT, "created $created elements")
+        val created = InliningExpandUses()(doc = doc, onIssue = issues).allNodes().size - doc.allNodes().size
+        issues.assertSingleError(messagePart = ELEMENT_ERROR)
+        assertTrue(actual = created in DEFAULT_LIMIT / 2..DEFAULT_LIMIT, message = "created $created elements")
     }
 
     @Test
     fun `a large group is counted before it is copied`() {
         val doc =
             svgDoc {
-                defs { g(id = "large") { repeat(2_000) { unitRect() } } }
-                repeat(10) { use(href = "#large") }
+                defs { g(id = "large") { repeat(times = 2_000) { unitRect() } } }
+                repeat(times = 10) { use(href = "#large") }
             }
         val issues = IssueRecorder()
-        val out = InliningExpandUses()(doc, issues)
-        issues.assertSingleError(ELEMENT_ERROR)
-        assertEquals(9, out.root.children.size - 1, "the tenth copy does not fit")
+        val out = InliningExpandUses()(doc = doc, onIssue = issues)
+        issues.assertSingleError(messagePart = ELEMENT_ERROR)
+        assertEquals(expected = 9, actual = out.root.children.size - 1, message = "the tenth copy does not fit")
     }
 
     @Test
     fun `references that lead nowhere count as well`() {
         val issues = IssueRecorder()
         val doc = fanOut(levels = 6, hasTarget = false)
-        InliningExpandUses()(doc, issues)
+        InliningExpandUses()(doc = doc, onIssue = issues)
         issues.assertAny(severity = Severity.Error, messageContains = ELEMENT_ERROR)
-        assertTrue(issues.issues.size <= DEFAULT_LIMIT, "reported ${issues.issues.size} issues")
+        assertTrue(actual = issues.issues.size <= DEFAULT_LIMIT, message = "reported ${issues.issues.size} issues")
     }
 
     @Test
@@ -91,10 +91,10 @@ class UseExpansionLimitsTest {
         val doc =
             svgDoc {
                 defs { symbol(id = "glyph", style = Style(overflow = Overflow.VISIBLE)) { unitRect() } }
-                repeat(LETTERS) { use(href = "#glyph", x = it.toFloat()) }
+                repeat(times = LETTERS) { use(href = "#glyph", x = it.toFloat()) }
             }
         val issues = IssueRecorder()
-        InliningExpandUses()(doc, issues)
+        InliningExpandUses()(doc = doc, onIssue = issues)
         issues.assertNone()
     }
 
@@ -102,15 +102,23 @@ class UseExpansionLimitsTest {
     fun `a reference is charged for each element it creates`() {
         val group =
             svgDoc {
-                defs { g(id = "roads") { repeat(SHEET_SHAPES) { unitRect() } } }
-                repeat(2) { use(href = "#roads") }
+                defs { g(id = "roads") { repeat(times = SHEET_SHAPES) { unitRect() } } }
+                repeat(times = 2) { use(href = "#roads") }
             }
-        assertCreates(group, elements = 2 * (SHEET_SHAPES + 2))
-        assertCreates(symbolSheet(Style(overflow = Overflow.VISIBLE)), elements = SHEET_USES * (SHEET_SHAPES + 2))
+        assertCreates(doc = group, elements = 2 * (SHEET_SHAPES + 2))
+        assertCreates(
+            doc = symbolSheet(style = Style(overflow = Overflow.VISIBLE)),
+            elements =
+                SHEET_USES * (SHEET_SHAPES + 2),
+        )
         // with the clip path for the viewport of each and the rectangle in it
-        assertCreates(symbolSheet(Style()), elements = SHEET_USES * (SHEET_SHAPES + 4))
+        assertCreates(doc = symbolSheet(style = Style()), elements = SHEET_USES * (SHEET_SHAPES + 4))
         // and a group for that clip inside the filter
-        assertCreates(symbolSheet(Style(filter = FilterValue.Ref("f"))), elements = SHEET_USES * (SHEET_SHAPES + 5))
+        assertCreates(
+            doc = symbolSheet(style = Style(filter = FilterValue.Ref(id = "f"))),
+            elements =
+                SHEET_USES * (SHEET_SHAPES + 5),
+        )
     }
 
     @Test
@@ -118,14 +126,23 @@ class UseExpansionLimitsTest {
         val doc =
             svgDoc {
                 defs { rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "mark") }
-                repeat(3) { use(href = "#mark", x = it.toFloat()) }
+                repeat(times = 3) { use(href = "#mark", x = it.toFloat()) }
             }
         val issues = IssueRecorder()
-        assertEquals(2, paths(VektorPipeline.renderTree(doc, maxCreatedElements = 2, onIssue = issues::report)))
-        issues.assertSingleError("more than 2 elements (maxCreatedElements)")
-        assertEquals(2f, VektorPipeline.intrinsicBounds(doc, maxCreatedElements = 2).width)
-        assertEquals(3f, VektorPipeline.intrinsicBounds(doc).width)
-        assertFailsWith<IllegalArgumentException> { VektorPipeline.renderTree(doc, maxCreatedElements = -1) }
+        assertEquals(
+            expected = 2,
+            actual =
+                paths(
+                    tree = VektorPipeline.renderTree(document = doc, maxCreatedElements = 2, onIssue = issues::report),
+                ),
+        )
+        issues.assertSingleError(messagePart = "more than 2 elements (maxCreatedElements)")
+        assertEquals(
+            expected = 2f,
+            actual = VektorPipeline.intrinsicBounds(document = doc, maxCreatedElements = 2).width,
+        )
+        assertEquals(expected = 3f, actual = VektorPipeline.intrinsicBounds(document = doc).width)
+        assertFailsWith<IllegalArgumentException> { VektorPipeline.renderTree(document = doc, maxCreatedElements = -1) }
     }
 
     @Test
@@ -133,7 +150,9 @@ class UseExpansionLimitsTest {
         val doc =
             svgDoc {
                 defs {
-                    repeat(3) { step -> g(id = "s$step") { nested(levels = 200) { use(href = "#s${step + 1}") } } }
+                    repeat(
+                        times = 3,
+                    ) { step -> g(id = "s$step") { nested(levels = 200) { use(href = "#s${step + 1}") } } }
                     g(id = "s3") { unitRect() }
                 }
                 use(href = "#s0")
@@ -141,19 +160,22 @@ class UseExpansionLimitsTest {
                 use(href = "#s3", id = "shallow")
             }
         val issues = IssueRecorder()
-        val out = InliningExpandUses()(doc, issues)
-        issues.assertSingleError("$MAX_LEVELS")
-        assertTrue(depth(out.root) <= MAX_LEVELS, "the expanded tree is ${depth(out.root)} levels deep")
-        assertIs<SvgG>(out.node("shallow"), "a later reference that fits is expanded")
+        val out = InliningExpandUses()(doc = doc, onIssue = issues)
+        issues.assertSingleError(messagePart = "$MAX_LEVELS")
+        assertTrue(
+            actual = depth(node = out.root) <= MAX_LEVELS,
+            message = "the expanded tree is ${depth(node = out.root)} levels deep",
+        )
+        assertIs<SvgG>(value = out.node(svgId = "shallow"), message = "a later reference that fits is expanded")
     }
 
     @Test
     fun `symbols with filters in each other stop at the depth limit`() {
-        val filtered = Style(filter = FilterValue.Ref("f"))
+        val filtered = Style(filter = FilterValue.Ref(id = "f"))
         val doc =
             svgDoc {
                 defs {
-                    repeat(25) { step ->
+                    repeat(times = 25) { step ->
                         symbol(id = "s$step", style = filtered) {
                             nested(levels = 10) { use(href = "#s${step + 1}", width = 1f, height = 1f) }
                         }
@@ -163,9 +185,12 @@ class UseExpansionLimitsTest {
                 use(href = "#s0", width = 1f, height = 1f)
             }
         val issues = IssueRecorder()
-        val out = InliningExpandUses()(doc, issues)
-        issues.assertSingleError("$MAX_LEVELS")
-        assertTrue(depth(out.root) <= MAX_LEVELS, "the expanded tree is ${depth(out.root)} levels deep")
+        val out = InliningExpandUses()(doc = doc, onIssue = issues)
+        issues.assertSingleError(messagePart = "$MAX_LEVELS")
+        assertTrue(
+            actual = depth(node = out.root) <= MAX_LEVELS,
+            message = "the expanded tree is ${depth(node = out.root)} levels deep",
+        )
     }
 
     @Test
@@ -173,14 +198,14 @@ class UseExpansionLimitsTest {
         val doc =
             svgDoc {
                 defs {
-                    repeat(5_000) { use(href = "#u${it + 1}", id = "u$it") }
+                    repeat(times = 5_000) { use(href = "#u${it + 1}", id = "u$it") }
                     rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "u5000")
                 }
                 use(href = "#u0")
             }
         val issues = IssueRecorder()
-        InliningExpandUses()(doc, issues)
-        issues.assertCount(2, "each limit is reported once")
+        InliningExpandUses()(doc = doc, onIssue = issues)
+        issues.assertCount(count = 2, message = "each limit is reported once")
         issues.assertAny(severity = Severity.Error, messageContains = "$MAX_LEVELS")
         issues.assertAny(severity = Severity.Error, messageContains = ELEMENT_ERROR)
     }
@@ -193,21 +218,30 @@ class UseExpansionLimitsTest {
                 defs { rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "small") }
                 use(href = "#small")
                 g(id = "bulk") {
-                    g(id = "lost") { repeat(1_000) { use(href = "#missing") } }
-                    repeat(100) { use(href = "#lost") }
+                    g(id = "lost") { repeat(times = 1_000) { use(href = "#missing") } }
+                    repeat(times = 100) { use(href = "#lost") }
                 }
                 use(href = "#small")
             }
         val first = IssueRecorder()
         val second = IssueRecorder()
-        assertEquals(1, paths(VektorPipeline.renderTree(doc, onIssue = first::report)))
-        assertEquals(1, paths(VektorPipeline.renderTree(doc, onIssue = second::report)))
+        assertEquals(
+            expected = 1,
+            actual = paths(tree = VektorPipeline.renderTree(document = doc, onIssue = first::report)),
+        )
+        assertEquals(
+            expected = 1,
+            actual = paths(tree = VektorPipeline.renderTree(document = doc, onIssue = second::report)),
+        )
         first.assertAny(severity = Severity.Error, messageContains = ELEMENT_ERROR)
-        assertEquals(first.issues, second.issues)
+        assertEquals(expected = first.issues, actual = second.issues)
 
         val afterEdit = IssueRecorder()
-        val edited = doc.remove(doc.node("bulk").nodeId)
-        assertEquals(2, paths(VektorPipeline.renderTree(edited, onIssue = afterEdit::report)))
+        val edited = doc.remove(nodeId = doc.node(svgId = "bulk").nodeId)
+        assertEquals(
+            expected = 2,
+            actual = paths(tree = VektorPipeline.renderTree(document = edited, onIssue = afterEdit::report)),
+        )
         afterEdit.assertNone()
     }
 }
@@ -219,7 +253,9 @@ private fun fanOut(
 ): SvgDocument =
     svgDoc {
         defs {
-            repeat(levels) { level -> g(id = "u$level") { repeat(FAN_OUT) { use(href = "#u${level + 1}") } } }
+            repeat(
+                times = levels,
+            ) { level -> g(id = "u$level") { repeat(times = FAN_OUT) { use(href = "#u${level + 1}") } } }
             if (hasTarget) {
                 rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "u$levels")
             }
@@ -230,8 +266,8 @@ private fun fanOut(
 /** [SHEET_USES] references to a symbol of [SHEET_SHAPES] shapes. */
 private fun symbolSheet(style: Style): SvgDocument =
     svgDoc {
-        defs { symbol(id = "icon", style = style) { repeat(SHEET_SHAPES) { unitRect() } } }
-        repeat(SHEET_USES) { use(href = "#icon", width = 1f, height = 1f) }
+        defs { symbol(id = "icon", style = style) { repeat(times = SHEET_SHAPES) { unitRect() } } }
+        repeat(times = SHEET_USES) { use(href = "#icon", width = 1f, height = 1f) }
     }
 
 private const val ELEMENT_ERROR = "more than $DEFAULT_LIMIT elements"
@@ -242,19 +278,38 @@ private fun assertCreates(
     elements: Int,
 ) {
     val issues = IssueRecorder()
-    val out = InliningExpandUses().expand(Expansion(doc, IssueSink(issues::report), CreationBudget(elements)))
+    val out =
+        InliningExpandUses().expand(
+            expansion =
+                Expansion(
+                    doc = doc,
+                    onIssue = IssueSink(function = issues::report),
+                    budget = CreationBudget(maxCreatedElements = elements),
+                ),
+        )
     issues.assertNone()
     val created =
         out.root.children
-            .drop(1)
+            .drop(n = 1)
             .sumOf { it.subtree().size }
-    assertEquals(elements, created)
-    InliningExpandUses().expand(Expansion(doc, IssueSink(issues::report), CreationBudget(elements - 1)))
-    issues.assertSingleError("more than ${elements - 1} elements")
+    assertEquals(expected = elements, actual = created)
+    InliningExpandUses().expand(
+        expansion =
+            Expansion(
+                doc = doc,
+                onIssue = IssueSink(function = issues::report),
+                budget =
+                    CreationBudget(
+                        maxCreatedElements =
+                            elements - 1,
+                    ),
+            ),
+    )
+    issues.assertSingleError(messagePart = "more than ${elements - 1} elements")
 }
 
 private fun IssueRecorder.assertSingleError(messagePart: String) {
-    assertCount(1)
+    assertCount(count = 1)
     assertAny(severity = Severity.Error, messageContains = messagePart)
 }
 
@@ -271,13 +326,13 @@ private fun nested(
     if (levels == 0) {
         content()
     } else {
-        g { nested(levels - 1, content) }
+        g { nested(levels = levels - 1, content = content) }
     }
 }
 
 private fun depth(node: SvgNode): Int =
     when (node) {
-        is SvgContainer -> 1 + (node.children.maxOfOrNull(::depth) ?: 0)
+        is SvgContainer -> 1 + (node.children.maxOfOrNull(selector = ::depth) ?: 0)
 
         is SvgGraphic,
         is SvgUse,
@@ -295,7 +350,7 @@ private fun depth(node: SvgNode): Int =
 private fun paths(tree: List<Renderable>): Int =
     tree.sumOf { node ->
         when (node) {
-            is Container -> paths(node.children)
+            is Container -> paths(tree = node.children)
 
             is PathLike -> 1
 

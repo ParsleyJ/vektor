@@ -57,7 +57,7 @@ class WordSpacingRenderTest {
 
         val zeroSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -67,7 +67,7 @@ class WordSpacingRenderTest {
             }
         val wideSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -78,17 +78,18 @@ class WordSpacingRenderTest {
 
         val extentZero =
             RenderTestSupport
-                .rasterizeToPixels(zeroSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = zeroSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
         val extentSpaced =
             RenderTestSupport
-                .rasterizeToPixels(wideSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = wideSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
 
         assertTrue(
-            extentSpaced > extentZero,
-            "word-spacing=20 must produce a strictly wider inked extent than word-spacing=0; " +
-                "extentZero=$extentZero extentSpaced=$extentSpaced in y=$glyphY0..$glyphY1",
+            actual = extentSpaced > extentZero,
+            message =
+                "word-spacing=20 must produce a strictly wider inked extent than word-spacing=0; " +
+                    "extentZero=$extentZero extentSpaced=$extentSpaced in y=$glyphY0..$glyphY1",
         )
     }
 
@@ -111,7 +112,7 @@ class WordSpacingRenderTest {
 
         val zeroSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -121,7 +122,7 @@ class WordSpacingRenderTest {
             }
         val negSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -132,17 +133,18 @@ class WordSpacingRenderTest {
 
         val extentZero =
             RenderTestSupport
-                .rasterizeToPixels(zeroSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = zeroSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
         val extentNeg =
             RenderTestSupport
-                .rasterizeToPixels(negSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = negSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
 
         assertTrue(
-            extentNeg < extentZero,
-            "word-spacing=-4 must produce a strictly narrower inked extent than word-spacing=0; " +
-                "extentZero=$extentZero extentNeg=$extentNeg in y=$glyphY0..$glyphY1",
+            actual = extentNeg < extentZero,
+            message =
+                "word-spacing=-4 must produce a strictly narrower inked extent than word-spacing=0; " +
+                    "extentZero=$extentZero extentNeg=$extentNeg in y=$glyphY0..$glyphY1",
         )
     }
 
@@ -167,7 +169,7 @@ class WordSpacingRenderTest {
 
         val zeroSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -177,7 +179,7 @@ class WordSpacingRenderTest {
             }
         val wideSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -188,17 +190,18 @@ class WordSpacingRenderTest {
 
         val extentZero =
             RenderTestSupport
-                .rasterizeToPixels(zeroSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = zeroSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
         val extentSpaced =
             RenderTestSupport
-                .rasterizeToPixels(wideSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = wideSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
 
         assertTrue(
-            extentZero == extentSpaced,
-            "word-spacing must not affect text with no space characters; " +
-                "extentZero=$extentZero extentSpaced=$extentSpaced",
+            actual = extentZero == extentSpaced,
+            message =
+                "word-spacing must not affect text with no space characters; " +
+                    "extentZero=$extentZero extentSpaced=$extentSpaced",
         )
     }
 
@@ -224,7 +227,7 @@ class WordSpacingRenderTest {
 
         val zeroSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 100f,
                         y = 40f,
@@ -234,7 +237,7 @@ class WordSpacingRenderTest {
             }
         val wideSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 100f,
                         y = 40f,
@@ -245,17 +248,18 @@ class WordSpacingRenderTest {
 
         val extentZero =
             RenderTestSupport
-                .rasterizeToPixels(zeroSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = zeroSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
         val extentSpaced =
             RenderTestSupport
-                .rasterizeToPixels(wideSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = wideSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
 
         assertTrue(
-            extentSpaced > extentZero,
-            "middle-anchored text with word-spacing=30 must have a strictly wider inked extent " +
-                "than word-spacing=0; extentZero=$extentZero extentSpaced=$extentSpaced",
+            actual = extentSpaced > extentZero,
+            message =
+                "middle-anchored text with word-spacing=30 must have a strictly wider inked extent " +
+                    "than word-spacing=0; extentZero=$extentZero extentSpaced=$extentSpaced",
         )
     }
 

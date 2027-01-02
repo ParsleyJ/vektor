@@ -50,25 +50,26 @@ class PatternTileProjectionTest {
         val tileC = Build.circle(cx = 5f, cy = 5f, r = 3f)
         val doc =
             docWithPattern(
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
                 tileChildren = listOf(tileR, tileC),
             )
-        val resolution = resolvePat(doc)
+        val resolution = resolvePat(doc = doc)
         val paint = resolution.paint
         val issues = resolution.issues
 
-        assertTrue(issues.isEmpty(), "clean pattern must not warn; got $issues")
+        assertTrue(actual = issues.isEmpty(), message = "clean pattern must not warn; got $issues")
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "fill=url(#pat) must resolve to ResolvedPaint.Pattern. " +
-                    "FAILS at scaffold: resolvePattern stub returns None.",
+                value = paint,
+                message =
+                    "fill=url(#pat) must resolve to ResolvedPaint.Pattern. " +
+                        "FAILS at scaffold: resolvePattern stub returns None.",
             )
         assertEquals(
-            2,
-            pattern.tile.size,
-            "projected tile must contain 2 Renderables.",
+            expected = 2,
+            actual = pattern.tile.size,
+            message = "projected tile must contain 2 Renderables.",
         )
     }
 
@@ -78,20 +79,20 @@ class PatternTileProjectionTest {
         val tileChild = Build.rect(x = 1f, y = 2f, width = 4f, height = 3f)
         val doc =
             docWithPattern(
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
-                tileChildren = listOf(tileChild),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
+                tileChildren = listOf(element = tileChild),
             )
-        val paint = resolvePat(doc).paint
+        val paint = resolvePat(doc = doc).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "FAILS at scaffold: resolvePattern stub returns None.",
+                value = paint,
+                message = "FAILS at scaffold: resolvePattern stub returns None.",
             )
-        val tilePath = asPathLike(pattern.tile.single())
+        val tilePath = asPathLike(node = pattern.tile.single())
         assertTrue(
-            tilePath.localBounds.width >= 4f && tilePath.localBounds.height >= 3f,
-            "tile PathLike.localBounds must enclose the 4×3 child geometry.",
+            actual = tilePath.localBounds.width >= 4f && tilePath.localBounds.height >= 3f,
+            message = "tile PathLike.localBounds must enclose the 4×3 child geometry.",
         )
     }
 
@@ -99,40 +100,44 @@ class PatternTileProjectionTest {
     fun `tileRect reflects pattern width and height in user-space units`() {
         val doc =
             docWithPattern(
-                width = Length(20f, LengthUnit.USER),
-                height = Length(15f, LengthUnit.USER),
+                width = Length(value = 20f, unit = LengthUnit.USER),
+                height = Length(value = 15f, unit = LengthUnit.USER),
                 patternUnits = PatternUnits.USER_SPACE_ON_USE,
             )
-        val paint = resolvePat(doc).paint
+        val paint = resolvePat(doc = doc).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "FAILS at scaffold: resolvePattern stub returns None.",
+                value = paint,
+                message = "FAILS at scaffold: resolvePattern stub returns None.",
             )
-        assertEquals(20f, pattern.tileRect.width, "tileRect.width must equal 20u")
-        assertEquals(15f, pattern.tileRect.height, "tileRect.height must equal 15u")
+        assertEquals(expected = 20f, actual = pattern.tileRect.width, message = "tileRect.width must equal 20u")
+        assertEquals(expected = 15f, actual = pattern.tileRect.height, message = "tileRect.height must equal 15u")
     }
 
     @Test
     fun `userSpaceOnUse percentages measure the viewport`() {
         val doc =
             docWithPattern(
-                x = Length(5f, LengthUnit.PERCENT),
-                y = Length(5f, LengthUnit.PERCENT),
-                width = Length(50f, LengthUnit.PERCENT),
-                height = Length(50f, LengthUnit.PERCENT),
+                x = Length(value = 5f, unit = LengthUnit.PERCENT),
+                y = Length(value = 5f, unit = LengthUnit.PERCENT),
+                width = Length(value = 50f, unit = LengthUnit.PERCENT),
+                height = Length(value = 50f, unit = LengthUnit.PERCENT),
                 patternUnits = PatternUnits.USER_SPACE_ON_USE,
             )
-        val pattern = assertIs<ResolvedPaint.Pattern>(resolvePat(doc).paint)
-        assertEquals(Rect(10f, 5f, 100f, 50f), pattern.tileRect, "half of the 200 by 100 viewBox")
+        val pattern = assertIs<ResolvedPaint.Pattern>(value = resolvePat(doc = doc).paint)
+        assertEquals(
+            expected = Rect(x = 10f, y = 5f, width = 100f, height = 50f),
+            actual = pattern.tileRect,
+            message = "half of the 200 by 100 viewBox",
+        )
     }
 
     @Test
     fun `objectBoundingBox percentages stay fractions of the box`() {
-        val half = Length(50f, LengthUnit.PERCENT)
+        val half = Length(value = 50f, unit = LengthUnit.PERCENT)
         val doc = docWithPattern(width = half, height = half, patternUnits = PatternUnits.OBJECT_BOUNDING_BOX)
-        val pattern = assertIs<ResolvedPaint.Pattern>(resolvePat(doc).paint)
-        assertEquals(Rect(0f, 0f, 0.5f, 0.5f), pattern.tileRect)
+        val pattern = assertIs<ResolvedPaint.Pattern>(value = resolvePat(doc = doc).paint)
+        assertEquals(expected = Rect(x = 0f, y = 0f, width = 0.5f, height = 0.5f), actual = pattern.tileRect)
     }
 
     // =========================================================================
@@ -144,7 +149,7 @@ class PatternTileProjectionTest {
         // Arrange: tile = [SvgImage with Resolved href]. The image is already
         // resolved (simulating post-loadAssets state).  Construct it directly via
         // Build.image(href = ImageRef.Resolved(...)) so we bypass loadAssets.
-        val stubKey = StubKeyForPatternTest(ByteArray(0))
+        val stubKey = StubKeyForPatternTest(bytes = ByteArray(size = 0))
         val tileImage =
             Build.image(
                 href = ImageRef.Resolved(key = stubKey, width = 8, height = 8),
@@ -155,25 +160,25 @@ class PatternTileProjectionTest {
             )
         val doc =
             docWithPattern(
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
                 patternUnits = PatternUnits.USER_SPACE_ON_USE,
-                tileChildren = listOf(tileImage),
+                tileChildren = listOf(element = tileImage),
             )
 
-        val resolution = resolvePat(doc)
+        val resolution = resolvePat(doc = doc)
         val paint = resolution.paint
         val issues = resolution.issues
 
-        assertTrue(issues.isEmpty(), "no issues expected; got $issues")
+        assertTrue(actual = issues.isEmpty(), message = "no issues expected; got $issues")
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "pattern with resolved image tile must project to ResolvedPaint.Pattern",
+                value = paint,
+                message = "pattern with resolved image tile must project to ResolvedPaint.Pattern",
             )
         assertTrue(
-            pattern.tile.isNotEmpty(),
-            "projected tile must contain at least one Renderable for the image child; was empty",
+            actual = pattern.tile.isNotEmpty(),
+            message = "projected tile must contain at least one Renderable for the image child; was empty",
         )
         // Assert that the tile contains an ImageLike (proves the tile projection handles SvgImage).
         val hasImageLike =
@@ -189,9 +194,10 @@ class PatternTileProjectionTest {
                 }
             }
         assertTrue(
-            hasImageLike,
-            "tile must contain an ImageLike Renderable for the resolved <image> child; " +
-                "tile was ${pattern.tile.map { it::class.simpleName }}",
+            actual = hasImageLike,
+            message =
+                "tile must contain an ImageLike Renderable for the resolved <image> child; " +
+                    "tile was ${pattern.tile.map { it::class.simpleName }}",
         )
     }
 
@@ -202,7 +208,7 @@ class PatternTileProjectionTest {
         // projectTileImage currently leaves ImageLike.opacity at 1f (bug: it
         // omits the resolved.opacity field that tilePath/buildTileContainer apply),
         // so this test must fail with expected=0.5 but was=1.0.
-        val stubKey = StubKeyForPatternTest(ByteArray(0))
+        val stubKey = StubKeyForPatternTest(bytes = ByteArray(size = 0))
         val tileImage =
             Build.image(
                 href = ImageRef.Resolved(key = stubKey, width = 8, height = 8),
@@ -214,21 +220,21 @@ class PatternTileProjectionTest {
             )
         val doc =
             docWithPattern(
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
                 patternUnits = PatternUnits.USER_SPACE_ON_USE,
-                tileChildren = listOf(tileImage),
+                tileChildren = listOf(element = tileImage),
             )
 
-        val resolution = resolvePat(doc)
+        val resolution = resolvePat(doc = doc)
         val paint = resolution.paint
         val issues = resolution.issues
 
-        assertTrue(issues.isEmpty(), "no issues expected; got $issues")
+        assertTrue(actual = issues.isEmpty(), message = "no issues expected; got $issues")
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "pattern with opacity=0.5 image tile must resolve to ResolvedPaint.Pattern",
+                value = paint,
+                message = "pattern with opacity=0.5 image tile must resolve to ResolvedPaint.Pattern",
             )
         val imageLike =
             pattern.tile
@@ -242,15 +248,16 @@ class PatternTileProjectionTest {
                         is SlotMarker,
                         -> false
                     }
-                }.let(::assertNotNull)
+                }.let(block = ::assertNotNull)
         // Cast is safe: the when above confirmed it is ImageLike.
-        val imageLikeNode = assertIs<ImageLike>(imageLike)
+        val imageLikeNode = assertIs<ImageLike>(value = imageLike)
         assertEquals(
-            0.5f,
-            imageLikeNode.opacity,
-            "ImageLike.opacity must equal the element opacity (0.5f); " +
-                "projectTileImage currently drops it, leaving 1f. " +
-                "FAILS at current code: expected 0.5 but was 1.0",
+            expected = 0.5f,
+            actual = imageLikeNode.opacity,
+            message =
+                "ImageLike.opacity must equal the element opacity (0.5f); " +
+                    "projectTileImage currently drops it, leaving 1f. " +
+                    "FAILS at current code: expected 0.5 but was 1.0",
         )
     }
 
@@ -263,33 +270,33 @@ class PatternTileProjectionTest {
         val tileRect = Build.rect(x = 0f, y = 0f, width = 5f, height = 5f)
         val doc =
             docWithPattern(
-                width = Length(10f, LengthUnit.USER),
-                height = Length(10f, LengthUnit.USER),
+                width = Length(value = 10f, unit = LengthUnit.USER),
+                height = Length(value = 10f, unit = LengthUnit.USER),
                 patternUnits = PatternUnits.USER_SPACE_ON_USE,
-                tileChildren = listOf(tileRect),
+                tileChildren = listOf(element = tileRect),
             )
 
-        val resolution = resolvePat(doc)
+        val resolution = resolvePat(doc = doc)
         val paint = resolution.paint
         val issues = resolution.issues
 
         // This PASSES at current code already (shape tiles work) and must keep passing.
         // It locks: tileRect = Rect(0,0,10,10) and transform = Affine.identity().
-        assertTrue(issues.isEmpty(), "no issues expected; got $issues")
+        assertTrue(actual = issues.isEmpty(), message = "no issues expected; got $issues")
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
-                paint,
-                "shape tile must still resolve to Pattern after the tile-use expansion lands",
+                value = paint,
+                message = "shape tile must still resolve to Pattern after the tile-use expansion lands",
             )
         assertEquals(
-            Rect(0f, 0f, 10f, 10f),
-            pattern.tileRect,
-            "tileRect must be unchanged for userSpaceOnUse pattern",
+            expected = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+            actual = pattern.tileRect,
+            message = "tileRect must be unchanged for userSpaceOnUse pattern",
         )
         assertEquals(
-            Affine.identity(),
-            pattern.transform,
-            "transform must be Affine.identity() for userSpaceOnUse with no patternTransform",
+            expected = Affine.identity(),
+            actual = pattern.transform,
+            message = "transform must be Affine.identity() for userSpaceOnUse with no patternTransform",
         )
     }
 
@@ -300,58 +307,69 @@ class PatternTileProjectionTest {
             docWithPattern(
                 tileChildren =
                     listOf(
-                        Build.text(y = 10f, runs = persistentListOf(SvgTextRun.Text("A"))),
-                        tileSquare(Style(clipPath = ClipPathValue.Ref("c"))),
-                        tileSquare(Style(mask = MaskValue.Ref("m"))),
-                        tileSquare(Style(filter = FilterValue.Ref("f"))),
+                        Build.text(y = 10f, runs = persistentListOf(SvgTextRun.Text(content = "A"))),
+                        tileSquare(style = Style(clipPath = ClipPathValue.Ref(id = "c"))),
+                        tileSquare(style = Style(mask = MaskValue.Ref(id = "m"))),
+                        tileSquare(style = Style(filter = FilterValue.Ref(id = "f"))),
                     ),
                 definitions =
                     listOf(
-                        Build.clipPath(persistentListOf(tileSquare()), id = "c"),
-                        Build.mask(persistentListOf(tileSquare()), id = "m"),
-                        Build.filter(id = "f", primitives = persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 2f))),
+                        Build.clipPath(children = persistentListOf(tileSquare()), id = "c"),
+                        Build.mask(children = persistentListOf(tileSquare()), id = "m"),
+                        Build.filter(
+                            id = "f",
+                            primitives = persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 2f)),
+                        ),
                     ),
             )
 
-        val resolution = resolvePat(doc)
+        val resolution = resolvePat(doc = doc)
 
-        val tile = assertIs<ResolvedPaint.Pattern>(resolution.paint).tile
-        assertEquals(4, tile.size, "projected tile children")
-        assertIs<TextLike>(tile[0])
-        assertNotNull(assertIs<PathLike>(tile[1]).clip, "clip-path")
-        assertNotNull(assertIs<Container>(tile[2]).mask, "mask")
-        assertNotNull(assertIs<Container>(tile[3]).effect, "filter")
-        assertTrue(resolution.issues.isEmpty(), "issues: ${resolution.issues}")
+        val tile = assertIs<ResolvedPaint.Pattern>(value = resolution.paint).tile
+        assertEquals(expected = 4, actual = tile.size, message = "projected tile children")
+        assertIs<TextLike>(value = tile[0])
+        assertNotNull(actual = assertIs<PathLike>(value = tile[1]).clip, message = "clip-path")
+        assertNotNull(actual = assertIs<Container>(value = tile[2]).mask, message = "mask")
+        assertNotNull(actual = assertIs<Container>(value = tile[3]).effect, message = "filter")
+        assertTrue(actual = resolution.issues.isEmpty(), message = "issues: ${resolution.issues}")
     }
 
     @Test
     fun `a tile masked by content painted with the same pattern ends with one cyclic warning`() {
         val doc =
             docWithPattern(
-                tileChildren = listOf(tileSquare(Style(mask = MaskValue.Ref("m")))),
-                definitions = listOf(Build.mask(persistentListOf(tileSquare(Style(fill = Paint.Ref("pat")))), id = "m")),
+                tileChildren = listOf(element = tileSquare(style = Style(mask = MaskValue.Ref(id = "m")))),
+                definitions =
+                    listOf(
+                        element =
+                            Build.mask(
+                                children = persistentListOf(tileSquare(style = Style(fill = Paint.Ref(id = "pat")))),
+                                id = "m",
+                            ),
+                    ),
             )
 
-        val issue = resolvePat(doc).issues.single()
+        val issue = resolvePat(doc = doc).issues.single()
 
-        assertEquals(Severity.Warning, issue.severity)
-        assertTrue("cyclic" in issue.message, issue.message)
+        assertEquals(expected = Severity.Warning, actual = issue.severity)
+        assertTrue(actual = "cyclic" in issue.message, message = issue.message)
     }
 
     @Test
     fun `an image that is not loaded is reported once from inside a tile`() {
-        val image = Build.image(ImageRef.Unresolved("missing.png"), width = 5f, height = 5f)
-        val doc = docWithPattern(tileChildren = listOf(Build.g(persistentListOf(image))))
+        val image = Build.image(href = ImageRef.Unresolved(href = "missing.png"), width = 5f, height = 5f)
+        val doc = docWithPattern(tileChildren = listOf(element = Build.g(children = persistentListOf(image))))
 
-        val issue = resolvePat(doc).issues.single()
+        val issue = resolvePat(doc = doc).issues.single()
 
-        assertEquals(Severity.Warning, issue.severity)
-        assertTrue("image not loaded" in issue.message, issue.message)
+        assertEquals(expected = Severity.Warning, actual = issue.severity)
+        assertTrue(actual = "image not loaded" in issue.message, message = issue.message)
     }
 }
 
 /** A square as large as the tile. */
-private fun tileSquare(style: Style = Style()): SvgRect = Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = style)
+private fun tileSquare(style: Style = Style()): SvgRect =
+    Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = style)
 
 /**
  * A minimal [ImageRef.CustomKey] for the tile-image projection tests —

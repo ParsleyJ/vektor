@@ -29,89 +29,89 @@ class BaselineShiftParseTest {
 
     @Test
     fun `baseline keyword maps to Baseline`() {
-        val result = parseSvgBaselineShift("baseline")
+        val result = parseSvgBaselineShift(raw = "baseline")
         assertIs<BaselineShift.Baseline>(
-            result,
-            "\"baseline\" must coerce to BaselineShift.Baseline; got $result",
+            value = result,
+            message = "\"baseline\" must coerce to BaselineShift.Baseline; got $result",
         )
     }
 
     @Test
     fun `sub keyword maps to Sub`() {
-        val result = parseSvgBaselineShift("sub")
+        val result = parseSvgBaselineShift(raw = "sub")
         assertIs<BaselineShift.Sub>(
-            result,
-            "\"sub\" must coerce to BaselineShift.Sub; got $result",
+            value = result,
+            message = "\"sub\" must coerce to BaselineShift.Sub; got $result",
         )
     }
 
     @Test
     fun `super keyword maps to Super`() {
-        val result = parseSvgBaselineShift("super")
+        val result = parseSvgBaselineShift(raw = "super")
         assertIs<BaselineShift.Super>(
-            result,
-            "\"super\" must coerce to BaselineShift.Super; got $result",
+            value = result,
+            message = "\"super\" must coerce to BaselineShift.Super; got $result",
         )
     }
 
     @Test
     fun `Super keyword is case-insensitive - capital S maps to Super`() {
-        val result = parseSvgBaselineShift("Super")
+        val result = parseSvgBaselineShift(raw = "Super")
         assertIs<BaselineShift.Super>(
-            result,
-            "\"Super\" (capital S) must coerce to BaselineShift.Super (case-insensitive); got $result",
+            value = result,
+            message = "\"Super\" (capital S) must coerce to BaselineShift.Super (case-insensitive); got $result",
         )
     }
 
     @Test
     fun `BASELINE keyword is case-insensitive`() {
-        val result = parseSvgBaselineShift("BASELINE")
+        val result = parseSvgBaselineShift(raw = "BASELINE")
         assertIs<BaselineShift.Baseline>(
-            result,
-            "\"BASELINE\" must coerce to BaselineShift.Baseline (case-insensitive); got $result",
+            value = result,
+            message = "\"BASELINE\" must coerce to BaselineShift.Baseline (case-insensitive); got $result",
         )
     }
 
     @Test
     fun `bare positive integer maps to Length in user units`() {
-        val result = parseSvgBaselineShift("5")
+        val result = parseSvgBaselineShift(raw = "5")
         assertIs<BaselineShift.Length>(
-            result,
-            "\"5\" (unitless) must coerce to BaselineShift.Length; got $result",
+            value = result,
+            message = "\"5\" (unitless) must coerce to BaselineShift.Length; got $result",
         )
         assertEquals(
-            5f,
-            result.userUnits,
-            "\"5\" must yield Length(userUnits=5f); got ${result.userUnits}",
+            expected = 5f,
+            actual = result.userUnits,
+            message = "\"5\" must yield Length(userUnits=5f); got ${result.userUnits}",
         )
     }
 
     @Test
     fun `bare negative integer maps to Length with negative user units`() {
-        val result = parseSvgBaselineShift("-10")
+        val result = parseSvgBaselineShift(raw = "-10")
         assertIs<BaselineShift.Length>(
-            result,
-            "\"-10\" must coerce to BaselineShift.Length; got $result",
+            value = result,
+            message = "\"-10\" must coerce to BaselineShift.Length; got $result",
         )
         assertEquals(
-            -10f,
-            result.userUnits,
-            "\"-10\" must yield Length(userUnits=-10f); got ${result.userUnits}",
+            expected = -10f,
+            actual = result.userUnits,
+            message = "\"-10\" must yield Length(userUnits=-10f); got ${result.userUnits}",
         )
     }
 
     @Test
     fun `2mm maps to Length approximately 7 point 56 user units`() {
         // 2mm at CSS 96 dpi = 2 × 96 / 25.4 ≈ 7.559 user units.
-        val result = parseSvgBaselineShift("2mm")
+        val result = parseSvgBaselineShift(raw = "2mm")
         assertIs<BaselineShift.Length>(
-            result,
-            "\"2mm\" must coerce to BaselineShift.Length; got $result",
+            value = result,
+            message = "\"2mm\" must coerce to BaselineShift.Length; got $result",
         )
         val expected = 2f * 96f / 25.4f // ≈ 7.559
         assertEquals(
-            expected,
-            result.userUnits,
+            expected = expected,
+            actual = result.userUnits,
             absoluteTolerance = 0.02f,
             message = "\"2mm\" must yield Length(userUnits≈${expected}f); got ${result.userUnits}",
         )
@@ -119,14 +119,14 @@ class BaselineShiftParseTest {
 
     @Test
     fun `50 percent maps to Percentage with fraction 0 point 5`() {
-        val result = parseSvgBaselineShift("50%")
+        val result = parseSvgBaselineShift(raw = "50%")
         assertIs<BaselineShift.Percentage>(
-            result,
-            "\"50%\" must coerce to BaselineShift.Percentage; got $result",
+            value = result,
+            message = "\"50%\" must coerce to BaselineShift.Percentage; got $result",
         )
         assertEquals(
-            0.5f,
-            result.fraction,
+            expected = 0.5f,
+            actual = result.fraction,
             absoluteTolerance = 0.001f,
             message = "\"50%\" must yield Percentage(fraction=0.5f); got ${result.fraction}",
         )
@@ -134,14 +134,14 @@ class BaselineShiftParseTest {
 
     @Test
     fun `negative 25 percent maps to Percentage with fraction negative 0 point 25`() {
-        val result = parseSvgBaselineShift("-25%")
+        val result = parseSvgBaselineShift(raw = "-25%")
         assertIs<BaselineShift.Percentage>(
-            result,
-            "\"-25%\" must coerce to BaselineShift.Percentage; got $result",
+            value = result,
+            message = "\"-25%\" must coerce to BaselineShift.Percentage; got $result",
         )
         assertEquals(
-            -0.25f,
-            result.fraction,
+            expected = -0.25f,
+            actual = result.fraction,
             absoluteTolerance = 0.001f,
             message = "\"-25%\" must yield Percentage(fraction=-0.25f); got ${result.fraction}",
         )
@@ -149,8 +149,11 @@ class BaselineShiftParseTest {
 
     @Test
     fun `garbage input returns null`() {
-        val result = parseSvgBaselineShift("qwe")
-        assertNull(result, "\"qwe\" is not a valid baseline-shift value; must return null; got $result")
+        val result = parseSvgBaselineShift(raw = "qwe")
+        assertNull(
+            actual = result,
+            message = "\"qwe\" is not a valid baseline-shift value; must return null; got $result",
+        )
     }
 
     @Test
@@ -158,10 +161,10 @@ class BaselineShiftParseTest {
         // baseline-shift is NOT inherited. The styleProp plumbing has no
         // special "inherit" path for non-inherited props, so "inherit"
         // is treated the same as an unrecognised token — returns null (unset).
-        val result = parseSvgBaselineShift("inherit")
+        val result = parseSvgBaselineShift(raw = "inherit")
         assertNull(
-            result,
-            "\"inherit\" on a non-inherited property must return null (known limitation); got $result",
+            actual = result,
+            message = "\"inherit\" on a non-inherited property must return null (known limitation); got $result",
         )
     }
 
@@ -174,18 +177,19 @@ class BaselineShiftParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" baseline-shift="super">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" baseline-shift="super">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertIs<BaselineShift.Super>(
-                style.baselineShift,
-                "presentation attribute baseline-shift=\"super\" must parse to BaselineShift.Super; " +
-                    "got ${style.baselineShift}",
+                value = style.baselineShift,
+                message =
+                    "presentation attribute baseline-shift=\"super\" must parse to BaselineShift.Super; " +
+                        "got ${style.baselineShift}",
             )
         }
 
@@ -198,18 +202,19 @@ class BaselineShiftParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" style="baseline-shift:super">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" style="baseline-shift:super">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertIs<BaselineShift.Super>(
-                style.baselineShift,
-                "style=\"baseline-shift:super\" must parse to BaselineShift.Super; " +
-                    "got ${style.baselineShift}",
+                value = style.baselineShift,
+                message =
+                    "style=\"baseline-shift:super\" must parse to BaselineShift.Super; " +
+                        "got ${style.baselineShift}",
             )
         }
 }

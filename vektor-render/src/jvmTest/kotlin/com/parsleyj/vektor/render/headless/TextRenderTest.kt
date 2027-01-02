@@ -29,84 +29,132 @@ class TextRenderTest {
     fun `text draws ink at the anchored baseline`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"Hxg" }
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
-        assertTrue(px.inkIn(8, 16, 80, 42) > 20, "glyph ink above the baseline")
-        assertEquals(0, px.inkIn(100, 0, 200, 60), "nothing right of the short string")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc, size = RenderTestSupport.WIDE_CANVAS)
+        assertTrue(actual = px.inkIn(x0 = 8, y0 = 16, x1 = 80, y1 = 42) > 20, message = "glyph ink above the baseline")
+        assertEquals(
+            expected = 0,
+            actual = px.inkIn(x0 = 100, y0 = 0, x1 = 200, y1 = 60),
+            message = "nothing right of the short string",
+        )
         // y=40 is the BASELINE: the cap height sits above it, only
         // descenders (the g) below.
-        val above = px.inkIn(8, 16, 80, 40)
-        val below = px.inkIn(8, 41, 80, 60)
-        assertTrue(above > below * 2, "most ink above the baseline; got above=$above below=$below")
+        val above = px.inkIn(x0 = 8, y0 = 16, x1 = 80, y1 = 40)
+        val below = px.inkIn(x0 = 8, y0 = 41, x1 = 80, y1 = 60)
+        assertTrue(actual = above > below * 2, message = "most ink above the baseline; got above=$above below=$below")
     }
 
     /** @covers SVG11.10.9.1.02 */
     @Test
     fun `text-anchor middle straddles the anchor x`() {
-        val start = RenderTestSupport.rasterizeToPixels(anchorDoc(TextAnchor.START), RenderTestSupport.WIDE_CANVAS)
-        assertEquals(0, start.inkIn(0, 0, 99, 60), "START: no ink left of the anchor")
-        assertTrue(start.inkIn(101, 0, 200, 60) > 20, "START: ink right of the anchor")
-        val middle = RenderTestSupport.rasterizeToPixels(anchorDoc(TextAnchor.MIDDLE), RenderTestSupport.WIDE_CANVAS)
-        assertTrue(middle.inkIn(0, 0, 97, 60) > 10, "MIDDLE: ink left of the anchor")
-        assertTrue(middle.inkIn(103, 0, 200, 60) > 10, "MIDDLE: ink right of the anchor")
-        val end = RenderTestSupport.rasterizeToPixels(anchorDoc(TextAnchor.END), RenderTestSupport.WIDE_CANVAS)
-        assertEquals(0, end.inkIn(103, 0, 200, 60), "END: no ink right of the anchor")
-        assertTrue(end.inkIn(0, 0, 99, 60) > 20, "END: ink left of the anchor")
+        val start =
+            RenderTestSupport.rasterizeToPixels(
+                doc = anchorDoc(anchor = TextAnchor.START),
+                size = RenderTestSupport.WIDE_CANVAS,
+            )
+        assertEquals(
+            expected = 0,
+            actual = start.inkIn(x0 = 0, y0 = 0, x1 = 99, y1 = 60),
+            message = "START: no ink left of the anchor",
+        )
+        assertTrue(
+            actual = start.inkIn(x0 = 101, y0 = 0, x1 = 200, y1 = 60) > 20,
+            message = "START: ink right of the anchor",
+        )
+        val middle =
+            RenderTestSupport.rasterizeToPixels(
+                doc = anchorDoc(anchor = TextAnchor.MIDDLE),
+                size = RenderTestSupport.WIDE_CANVAS,
+            )
+        assertTrue(
+            actual = middle.inkIn(x0 = 0, y0 = 0, x1 = 97, y1 = 60) > 10,
+            message = "MIDDLE: ink left of the anchor",
+        )
+        assertTrue(
+            actual = middle.inkIn(x0 = 103, y0 = 0, x1 = 200, y1 = 60) > 10,
+            message = "MIDDLE: ink right of the anchor",
+        )
+        val end =
+            RenderTestSupport.rasterizeToPixels(
+                doc = anchorDoc(anchor = TextAnchor.END),
+                size = RenderTestSupport.WIDE_CANVAS,
+            )
+        assertEquals(
+            expected = 0,
+            actual = end.inkIn(x0 = 103, y0 = 0, x1 = 200, y1 = 60),
+            message = "END: no ink right of the anchor",
+        )
+        assertTrue(actual = end.inkIn(x0 = 0, y0 = 0, x1 = 99, y1 = 60) > 20, message = "END: ink left of the anchor")
     }
 
     @Test
     fun `tspan style change applies mid-text`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f)) {
                         +"aa"
-                        tspan(style = Style(fill = Paint.Solid(TestColors.RED))) { +"bb" }
+                        tspan(style = Style(fill = Paint.Solid(color = TestColors.RED))) { +"bb" }
                     }
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc, size = RenderTestSupport.WIDE_CANVAS)
         val redInk =
-            px.countWhere(0, 0, 200, 60) { c ->
+            px.countWhere(x0 = 0, y0 = 0, x1 = 200, y1 = 60) { c ->
                 c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f
             }
         val blackInk =
-            px.countWhere(0, 0, 200, 60) { c ->
+            px.countWhere(x0 = 0, y0 = 0, x1 = 200, y1 = 60) { c ->
                 c.red < 0.3f && c.green < 0.3f && c.blue < 0.3f
             }
-        assertTrue(blackInk > 10, "the leading run paints black; got $blackInk")
-        assertTrue(redInk > 10, "the tspan paints red; got $redInk")
+        assertTrue(actual = blackInk > 10, message = "the leading run paints black; got $blackInk")
+        assertTrue(actual = redInk > 10, message = "the tspan paints red; got $redInk")
     }
 
     @Test
     fun `tspan pen controls shift the run`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(x = 10f, y = 30f, style = Style(fontSize = 20f)) {
                         +"a"
                         tspan(x = 150f) { +"b" }
                     }
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
-        assertTrue(px.inkIn(8, 0, 40, 60) > 5, "first run at the text origin")
-        assertEquals(0, px.inkIn(60, 0, 145, 60), "gap between the runs is empty")
-        assertTrue(px.inkIn(148, 0, 190, 60) > 5, "the tspan restarts the pen at x=150")
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc, size = RenderTestSupport.WIDE_CANVAS)
+        assertTrue(actual = px.inkIn(x0 = 8, y0 = 0, x1 = 40, y1 = 60) > 5, message = "first run at the text origin")
+        assertEquals(
+            expected = 0,
+            actual = px.inkIn(x0 = 60, y0 = 0, x1 = 145, y1 = 60),
+            message = "gap between the runs is empty",
+        )
+        assertTrue(
+            actual = px.inkIn(x0 = 148, y0 = 0, x1 = 190, y1 = 60) > 5,
+            message = "the tspan restarts the pen at x=150",
+        )
     }
 
     @Test
     fun `fill none text paints nothing`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f, fill = Paint.None)) { +"ghost" }
                 }
             }
-        assertEquals(0, RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS).inkIn(0, 0, 200, 60))
+        assertEquals(
+            expected = 0,
+            actual =
+                RenderTestSupport
+                    .rasterizeToPixels(
+                        doc = doc,
+                        size = RenderTestSupport.WIDE_CANVAS,
+                    ).inkIn(x0 = 0, y0 = 0, x1 = 200, y1 = 60),
+        )
     }
 
     /**
@@ -120,7 +168,7 @@ class TextRenderTest {
     fun `direction ltr with start anchor puts ink to the right of the anchor x`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 100f,
                         y = 40f,
@@ -128,19 +176,21 @@ class TextRenderTest {
                     ) { +"AB" }
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc, size = RenderTestSupport.WIDE_CANVAS)
         // Left zone [0, 99]: no ink — glyph flows rightward away from anchor.
         assertEquals(
-            0,
-            px.inkIn(0, 0, 99, 60),
-            "direction=LTR + text-anchor=START: no ink must appear left of anchor x=100; " +
-                "got ${px.inkIn(0, 0, 99, 60)} ink pixels in [0,99]",
+            expected = 0,
+            actual = px.inkIn(x0 = 0, y0 = 0, x1 = 99, y1 = 60),
+            message =
+                "direction=LTR + text-anchor=START: no ink must appear left of anchor x=100; " +
+                    "got ${px.inkIn(x0 = 0, y0 = 0, x1 = 99, y1 = 60)} ink pixels in [0,99]",
         )
         // Right zone [101, 200]: ink present — glyphs sit to the right of anchor.
         assertTrue(
-            px.inkIn(101, 0, 200, 60) > 0,
-            "direction=LTR + text-anchor=START: ink must appear right of anchor x=100; " +
-                "got ${px.inkIn(101, 0, 200, 60)} ink pixels in [101,200]",
+            actual = px.inkIn(x0 = 101, y0 = 0, x1 = 200, y1 = 60) > 0,
+            message =
+                "direction=LTR + text-anchor=START: ink must appear right of anchor x=100; " +
+                    "got ${px.inkIn(x0 = 101, y0 = 0, x1 = 200, y1 = 60)} ink pixels in [101,200]",
         )
     }
 
@@ -160,7 +210,7 @@ class TextRenderTest {
     fun `direction rtl with start anchor puts ink to the left of the anchor x`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 100f,
                         y = 40f,
@@ -168,20 +218,22 @@ class TextRenderTest {
                     ) { +"AB" }
                 }
             }
-        val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc, size = RenderTestSupport.WIDE_CANVAS)
         // Right zone [101, 200]: must be empty — RTL START anchor flows leftward.
         assertEquals(
-            0,
-            px.inkIn(101, 0, 200, 60),
-            "direction=RTL + text-anchor=START: no ink must appear right of anchor x=100 " +
-                "(RTL text flows leftward from the anchor); " +
-                "got ${px.inkIn(101, 0, 200, 60)} ink pixels in [101,200]",
+            expected = 0,
+            actual = px.inkIn(x0 = 101, y0 = 0, x1 = 200, y1 = 60),
+            message =
+                "direction=RTL + text-anchor=START: no ink must appear right of anchor x=100 " +
+                    "(RTL text flows leftward from the anchor); " +
+                    "got ${px.inkIn(x0 = 101, y0 = 0, x1 = 200, y1 = 60)} ink pixels in [101,200]",
         )
         // Left zone [0, 99]: ink present — glyphs cluster to the left of anchor.
         assertTrue(
-            px.inkIn(0, 0, 99, 60) > 0,
-            "direction=RTL + text-anchor=START: ink must appear left of anchor x=100; " +
-                "got ${px.inkIn(0, 0, 99, 60)} ink pixels in [0,99]",
+            actual = px.inkIn(x0 = 0, y0 = 0, x1 = 99, y1 = 60) > 0,
+            message =
+                "direction=RTL + text-anchor=START: ink must appear left of anchor x=100; " +
+                    "got ${px.inkIn(x0 = 0, y0 = 0, x1 = 99, y1 = 60)} ink pixels in [0,99]",
         )
     }
 
@@ -231,13 +283,13 @@ class TextRenderTest {
         x1: Int,
         y1: Int,
     ): Int =
-        countWhere(x0, y0, x1, y1) { c ->
+        countWhere(x0 = x0, y0 = y0, x1 = x1, y1 = y1) { c ->
             0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f
         }
 
     private fun anchorDoc(anchor: TextAnchor): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                 text(
                     x = 100f,
                     y = 40f,

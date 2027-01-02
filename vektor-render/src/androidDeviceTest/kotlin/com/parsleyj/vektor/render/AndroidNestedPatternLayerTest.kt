@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -9,6 +8,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.geometry.Affine
@@ -117,11 +117,23 @@ private suspend fun onBothCanvases(
     check: (String, Bitmap) -> Unit,
 ) {
     val doc = VektorParser.parse(svg).doc
-    check("software", VektorRasterizer.rasterize(doc, PixelSize(SIDE, SIDE)).bitmap.toComposeBitmap().asAndroidBitmap())
+    check(
+        "software",
+        VektorRasterizer
+            .rasterize(doc, PixelSize(SIDE, SIDE))
+            .bitmap
+            .toComposeBitmap()
+            .asAndroidBitmap(),
+    )
     val prepared = VektorRasterizer.prepareSvgUnloaded(doc)
     val picture =
         hardwarePicture { canvas ->
-            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(canvas), Size(SIDE.toFloat(), SIDE.toFloat())) {
+            CanvasDrawScope().draw(
+                Density(1f),
+                LayoutDirection.Ltr,
+                Canvas(canvas),
+                Size(SIDE.toFloat(), SIDE.toFloat()),
+            ) {
                 prepared.draw(this, Affine.identity(), testTextMeasurer())
             }
         }

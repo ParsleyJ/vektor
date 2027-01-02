@@ -35,13 +35,14 @@ class ImageRenderingCascadeTest {
                     image(href = stubRef(), x = 0f, y = 0f, width = 8f, height = 8f, style = Style())
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgImage>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgImage>(value = out.root.children.single())
         assertEquals(
-            ImageRendering.Pixelated,
-            child.style.imageRendering,
-            "image-rendering must inherit: child.style.imageRendering must be Pixelated after cascade " +
-                "(parent was Pixelated, child had no own value); got ${child.style.imageRendering}",
+            expected = ImageRendering.Pixelated,
+            actual = child.style.imageRendering,
+            message =
+                "image-rendering must inherit: child.style.imageRendering must be Pixelated after cascade " +
+                    "(parent was Pixelated, child had no own value); got ${child.style.imageRendering}",
         )
     }
 
@@ -65,24 +66,26 @@ class ImageRenderingCascadeTest {
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
         // The intermediate <g> has no own imageRendering → it must inherit Pixelated
         // from the parent <svg>.  If cascade doesn't propagate imageRendering this
         // assertion fails (null ≠ Pixelated), proving the cascade line is missing.
-        val gNode = assertIs<SvgG>(out.root.children.single())
+        val gNode = assertIs<SvgG>(value = out.root.children.single())
         assertEquals(
-            ImageRendering.Pixelated,
-            gNode.style.imageRendering,
-            "<g> with no own image-rendering must inherit Pixelated from its parent <svg>; " +
-                "got ${gNode.style.imageRendering}",
+            expected = ImageRendering.Pixelated,
+            actual = gNode.style.imageRendering,
+            message =
+                "<g> with no own image-rendering must inherit Pixelated from its parent <svg>; " +
+                    "got ${gNode.style.imageRendering}",
         )
         // The <image> has its own Smooth — it must survive the cascade unchanged.
-        val imgNode = assertIs<SvgImage>(gNode.children.single())
+        val imgNode = assertIs<SvgImage>(value = gNode.children.single())
         assertEquals(
-            ImageRendering.Smooth,
-            imgNode.style.imageRendering,
-            "<image> with explicit imageRendering=Smooth must keep Smooth after cascade; " +
-                "got ${imgNode.style.imageRendering}",
+            expected = ImageRendering.Smooth,
+            actual = imgNode.style.imageRendering,
+            message =
+                "<image> with explicit imageRendering=Smooth must keep Smooth after cascade; " +
+                    "got ${imgNode.style.imageRendering}",
         )
     }
 
@@ -90,5 +93,6 @@ class ImageRenderingCascadeTest {
      * A trivially-resolvable resolved image ref — no real bytes needed,
      * cascade does not touch [ImageRef].
      */
-    private fun stubRef(): ImageRef.Resolved = ImageRef.Resolved(object : ImageRef.CustomKey {}, 8, 8)
+    private fun stubRef(): ImageRef.Resolved =
+        ImageRef.Resolved(key = object : ImageRef.CustomKey {}, width = 8, height = 8)
 }

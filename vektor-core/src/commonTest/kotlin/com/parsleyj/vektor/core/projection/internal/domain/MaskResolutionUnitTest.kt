@@ -60,8 +60,8 @@ class MaskResolutionUnitTest {
         // Default mask: maskUnits=OBJECT_BOUNDING_BOX, no x/y/w/h authored.
         // Region must be the SVG-specified -10%..120% outset of the target bbox.
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
-        val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
-        assertRegionMatchesDefault(spec.region, targetBounds, "objectBoundingBox default")
+        val spec = extractMasked(resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = alwaysLower))
+        assertRegionMatchesDefault(region = spec.region, bbox = targetBounds, label = "objectBoundingBox default")
     }
 
     // ---- T6: userSpaceOnUse region ----------------------------------------------
@@ -69,28 +69,42 @@ class MaskResolutionUnitTest {
     /** @covers SVG11.14.4.04, SVG11.14.4.09, SVG11.14.4.10 */
     @Test
     fun `userSpaceOnUse mask without a region is the default share of the viewport as if written out`() {
-        val viewBox = Rect(50f, 20f, 200f, 100f)
-        val measured = Rect(0f, 0f, viewBox.width, viewBox.height)
-        val start = Length(-10f, LengthUnit.PERCENT)
-        val size = Length(120f, LengthUnit.PERCENT)
+        val viewBox = Rect(x = 50f, y = 20f, width = 200f, height = 100f)
+        val measured = Rect(x = 0f, y = 0f, width = viewBox.width, height = viewBox.height)
+        val start = Length(value = -10f, unit = LengthUnit.PERCENT)
+        val size = Length(value = 120f, unit = LengthUnit.PERCENT)
         val absent = docWithRegion(id = "m", x = null, y = null, w = null, h = null, viewBox = viewBox)
         val written = docWithRegion(id = "m", x = start, y = start, w = size, h = size, viewBox = viewBox)
         val onlySize = docWithRegion(id = "m", x = null, y = null, w = size, h = size, viewBox = viewBox)
 
         for (doc in listOf(absent, written, onlySize)) {
-            assertRegionMatchesDefault(extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower)).region, measured, "of the viewport")
+            assertRegionMatchesDefault(
+                region =
+                    extractMasked(
+                        resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = alwaysLower),
+                    ).region,
+                bbox = measured,
+                label = "of the viewport",
+            )
         }
     }
 
     @Test
     fun `userSpaceOnUse mask without a viewport has the outset of the element whether its region is absent or written out`() {
-        val start = Length(-10f, LengthUnit.PERCENT)
-        val size = Length(120f, LengthUnit.PERCENT)
+        val start = Length(value = -10f, unit = LengthUnit.PERCENT)
+        val size = Length(value = 120f, unit = LengthUnit.PERCENT)
         val absent = docWithRegion(id = "m", x = null, y = null, w = null, h = null)
         val written = docWithRegion(id = "m", x = start, y = start, w = size, h = size)
 
         for (doc in listOf(absent, written)) {
-            assertRegionMatchesDefault(extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower)).region, targetBounds, "of the element")
+            assertRegionMatchesDefault(
+                region =
+                    extractMasked(
+                        resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = alwaysLower),
+                    ).region,
+                bbox = targetBounds,
+                label = "of the element",
+            )
         }
     }
 
@@ -103,25 +117,26 @@ class MaskResolutionUnitTest {
         val doc =
             docWithRegion(
                 id = "m",
-                x = Length(1f, LengthUnit.EM),
-                y = Length(0.5f, LengthUnit.EM),
-                w = Length(2f, LengthUnit.EM),
-                h = Length(3f, LengthUnit.EM),
+                x = Length(value = 1f, unit = LengthUnit.EM),
+                y = Length(value = 0.5f, unit = LengthUnit.EM),
+                w = Length(value = 2f, unit = LengthUnit.EM),
+                h = Length(value = 3f, unit = LengthUnit.EM),
             )
-        val scope = projectionTestScope(doc, lower = alwaysLower)
+        val scope = projectionTestScope(doc = doc, lower = alwaysLower)
         val spec =
             extractMasked(
-                MaskProjection.project(
-                    scope = scope,
-                    mask = MaskValue.Ref("m"),
-                    targetBounds = targetBounds,
-                    fontSize = 32f,
-                ),
+                resolution =
+                    MaskProjection.project(
+                        scope = scope,
+                        mask = MaskValue.Ref(id = "m"),
+                        targetBounds = targetBounds,
+                        fontSize = 32f,
+                    ),
             )
-        assertCloseTo(32f, spec.region.x, "em region.x at fontSize=32")
-        assertCloseTo(16f, spec.region.y, "em region.y at fontSize=32")
-        assertCloseTo(64f, spec.region.width, "em region.width at fontSize=32")
-        assertCloseTo(96f, spec.region.height, "em region.height at fontSize=32")
+        assertCloseTo(expected = 32f, actual = spec.region.x, message = "em region.x at fontSize=32")
+        assertCloseTo(expected = 16f, actual = spec.region.y, message = "em region.y at fontSize=32")
+        assertCloseTo(expected = 64f, actual = spec.region.width, message = "em region.width at fontSize=32")
+        assertCloseTo(expected = 96f, actual = spec.region.height, message = "em region.height at fontSize=32")
     }
 
     /** @covers SVG11.14.4.04 */
@@ -130,22 +145,32 @@ class MaskResolutionUnitTest {
         val doc =
             docWithRegion(
                 id = "m",
-                x = Length(50f, LengthUnit.PERCENT),
-                y = Length(10f, LengthUnit.PERCENT),
-                w = Length(100f, LengthUnit.PERCENT),
-                h = Length(100f, LengthUnit.PERCENT),
-                viewBox = Rect(0f, 0f, 200f, 100f),
+                x = Length(value = 50f, unit = LengthUnit.PERCENT),
+                y = Length(value = 10f, unit = LengthUnit.PERCENT),
+                w = Length(value = 100f, unit = LengthUnit.PERCENT),
+                h = Length(value = 100f, unit = LengthUnit.PERCENT),
+                viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f),
             )
-        val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
-        assertEquals(Rect(100f, 10f, 200f, 100f), spec.region)
+        val spec = extractMasked(resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = alwaysLower))
+        assertEquals(expected = Rect(x = 100f, y = 10f, width = 200f, height = 100f), actual = spec.region)
     }
 
     @Test
     fun `userSpaceOnUse percentages without a viewport fall back to the masked element`() {
-        val full = Length(100f, LengthUnit.PERCENT)
-        val doc = docWithRegion(id = "m", x = Length(0f, LengthUnit.USER), y = Length(0f, LengthUnit.USER), w = full, h = full)
-        val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
-        assertEquals(Rect(0f, 0f, targetBounds.width, targetBounds.height), spec.region)
+        val full = Length(value = 100f, unit = LengthUnit.PERCENT)
+        val doc =
+            docWithRegion(
+                id = "m",
+                x = Length(value = 0f, unit = LengthUnit.USER),
+                y = Length(value = 0f, unit = LengthUnit.USER),
+                w = full,
+                h = full,
+            )
+        val spec = extractMasked(resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = alwaysLower))
+        assertEquals(
+            expected = Rect(x = 0f, y = 0f, width = targetBounds.width, height = targetBounds.height),
+            actual = spec.region,
+        )
     }
 
     /** @covers SVG11.14.4.04 */
@@ -160,11 +185,11 @@ class MaskResolutionUnitTest {
                 w = 80f,
                 h = 90f,
             )
-        val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
-        assertCloseTo(5f, spec.region.x, "explicit region.x")
-        assertCloseTo(10f, spec.region.y, "explicit region.y")
-        assertCloseTo(80f, spec.region.width, "explicit region.width")
-        assertCloseTo(90f, spec.region.height, "explicit region.height")
+        val spec = extractMasked(resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = alwaysLower))
+        assertCloseTo(expected = 5f, actual = spec.region.x, message = "explicit region.x")
+        assertCloseTo(expected = 10f, actual = spec.region.y, message = "explicit region.y")
+        assertCloseTo(expected = 80f, actual = spec.region.width, message = "explicit region.width")
+        assertCloseTo(expected = 90f, actual = spec.region.height, message = "explicit region.height")
     }
 
     // ---- T7: maskContentUnits=objectBoundingBox content CTM --------------------
@@ -183,18 +208,18 @@ class MaskResolutionUnitTest {
             }
         val doc = docWithMaskContentUnits(id = "m", maskContentUnits = MaskContentUnits.OBJECT_BOUNDING_BOX)
         // The resolve must produce Masked.
-        extractMasked(resolve(doc, MaskValue.Ref("m"), capturingLower))
-        assertEquals(1, capturedTransforms.size, "exactly one child must be lowered")
+        extractMasked(resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = capturingLower))
+        assertEquals(expected = 1, actual = capturedTransforms.size, message = "exactly one child must be lowered")
         val ctm = capturedTransforms.single()
         // The child's transform must incorporate scale(bw, bh) and translate(bx, by).
         val bw = targetBounds.width // 40f
         val bh = targetBounds.height // 60f
         val bx = targetBounds.x // 10f
         val by = targetBounds.y // 20f
-        assertCloseTo(bw, ctm.a, "CTM a (x-scale) must equal bbox width")
-        assertCloseTo(bh, ctm.d, "CTM d (y-scale) must equal bbox height")
-        assertCloseTo(bx, ctm.e, "CTM e (x-translate) must equal bbox x")
-        assertCloseTo(by, ctm.f, "CTM f (y-translate) must equal bbox y")
+        assertCloseTo(expected = bw, actual = ctm.a, message = "CTM a (x-scale) must equal bbox width")
+        assertCloseTo(expected = bh, actual = ctm.d, message = "CTM d (y-scale) must equal bbox height")
+        assertCloseTo(expected = bx, actual = ctm.e, message = "CTM e (x-translate) must equal bbox x")
+        assertCloseTo(expected = by, actual = ctm.f, message = "CTM f (y-translate) must equal bbox y")
     }
 
     // ---- T8: mask transform is IGNORED -----------------------------------------
@@ -209,10 +234,10 @@ class MaskResolutionUnitTest {
                 maskUnits = MaskUnits.OBJECT_BOUNDING_BOX,
                 transform = Affine.skewX(radians = (PI / 4).toFloat()),
             )
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
-        val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(mask)))
+        val spec = extractMasked(resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = alwaysLower))
         // Region must be the -10%..120% default of the target bbox, unaffected by skew.
-        assertRegionMatchesDefault(spec.region, targetBounds, "transform-ignored")
+        assertRegionMatchesDefault(region = spec.region, bbox = targetBounds, label = "transform-ignored")
     }
 
     // ---- T9: maskType flows into MaskSpec ---------------------------------------
@@ -220,8 +245,12 @@ class MaskResolutionUnitTest {
     @Test
     fun `luminance mask-type default flows into MaskSpec`() {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
-        val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
-        assertEquals(MaskType.LUMINANCE, spec.maskType, "default mask-type must be LUMINANCE")
+        val spec = extractMasked(resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = alwaysLower))
+        assertEquals(
+            expected = MaskType.LUMINANCE,
+            actual = spec.maskType,
+            message = "default mask-type must be LUMINANCE",
+        )
     }
 
     @Test
@@ -232,9 +261,13 @@ class MaskResolutionUnitTest {
                 id = "m",
                 style = Style(maskType = MaskType.ALPHA),
             )
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
-        val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
-        assertEquals(MaskType.ALPHA, spec.maskType, "mask-type=alpha must be reflected in MaskSpec")
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(mask)))
+        val spec = extractMasked(resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = alwaysLower))
+        assertEquals(
+            expected = MaskType.ALPHA,
+            actual = spec.maskType,
+            message = "mask-type=alpha must be reflected in MaskSpec",
+        )
     }
 
     // ---- T10: cycle guard -------------------------------------------------------
@@ -243,14 +276,18 @@ class MaskResolutionUnitTest {
     fun `a refId already in the visited set resolves to None without invoking the lowering`() {
         // Simulate a cycle: "m" is already in visited (a prior ancestor resolved it).
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
-        val scope = projectionTestScope(doc, visited = setOf("m"))
+        val scope = projectionTestScope(doc = doc, visited = setOf(element = "m"))
         val resolution =
             MaskProjection.project(
                 scope = scope,
-                mask = MaskValue.Ref("m"),
+                mask = MaskValue.Ref(id = "m"),
                 targetBounds = targetBounds,
             )
-        assertEquals(MaskResolution.None, resolution, "cycle in visited must short-circuit to None")
+        assertEquals(
+            expected = MaskResolution.None,
+            actual = resolution,
+            message = "cycle in visited must short-circuit to None",
+        )
     }
 
     @Test
@@ -260,16 +297,20 @@ class MaskResolutionUnitTest {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
         val scope =
             projectionTestScope(
-                doc,
+                doc = doc,
                 lower =
                     renderedLowering { _, visited ->
                         seenVisited += visited
                         stubPathLike()
                     },
             )
-        MaskProjection.project(scope = scope, mask = MaskValue.Ref("m"), targetBounds = targetBounds)
-        assertEquals(1, seenVisited.size, "the single mask child must be lowered exactly once")
-        assertTrue("m" in seenVisited.single(), "\"m\" must be in visited when children are lowered")
+        MaskProjection.project(scope = scope, mask = MaskValue.Ref(id = "m"), targetBounds = targetBounds)
+        assertEquals(
+            expected = 1,
+            actual = seenVisited.size,
+            message = "the single mask child must be lowered exactly once",
+        )
+        assertTrue(actual = "m" in seenVisited.single(), message = "\"m\" must be in visited when children are lowered")
     }
 
     // ---- T11: Hidden — empty mask -----------------------------------------------
@@ -279,23 +320,31 @@ class MaskResolutionUnitTest {
         // A mask with NO children — resolution must be Hidden so the masked element
         // renders nothing (fully-transparent coverage).
         val mask = Build.mask(children = persistentListOf(), id = "m")
-        val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
-        val scope = projectionTestScope(doc)
+        val doc = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(mask)))
+        val scope = projectionTestScope(doc = doc)
         val resolution =
             MaskProjection.project(
                 scope = scope,
-                mask = MaskValue.Ref("m"),
+                mask = MaskValue.Ref(id = "m"),
                 targetBounds = targetBounds,
             )
-        assertEquals(MaskResolution.Hidden, resolution, "empty mask must resolve to Hidden")
+        assertEquals(
+            expected = MaskResolution.Hidden,
+            actual = resolution,
+            message = "empty mask must resolve to Hidden",
+        )
     }
 
     @Test
     fun `a mask whose only child lowers to null resolves to Hidden`() {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
         val droppingLower = renderedLowering { _, _ -> null }
-        val resolution = resolve(doc, MaskValue.Ref("m"), droppingLower)
-        assertEquals(MaskResolution.Hidden, resolution, "all-null lowering must resolve to Hidden")
+        val resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "m"), lower = droppingLower)
+        assertEquals(
+            expected = MaskResolution.Hidden,
+            actual = resolution,
+            message = "all-null lowering must resolve to Hidden",
+        )
     }
 
     // ---- None: lenient corners (regression locks) --------------------------------
@@ -303,34 +352,34 @@ class MaskResolutionUnitTest {
     @Test
     fun `a null mask resolves to None without invoking the lowering`() {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
-        val scope = projectionTestScope(doc)
+        val scope = projectionTestScope(doc = doc)
         val resolution =
             MaskProjection.project(
                 scope = scope,
                 mask = null,
                 targetBounds = targetBounds,
             )
-        assertEquals(MaskResolution.None, resolution)
+        assertEquals(expected = MaskResolution.None, actual = resolution)
     }
 
     @Test
     fun `an explicit MaskValue None resolves to None without invoking the lowering`() {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
-        val scope = projectionTestScope(doc)
+        val scope = projectionTestScope(doc = doc)
         val resolution =
             MaskProjection.project(
                 scope = scope,
                 mask = MaskValue.None,
                 targetBounds = targetBounds,
             )
-        assertEquals(MaskResolution.None, resolution)
+        assertEquals(expected = MaskResolution.None, actual = resolution)
     }
 
     @Test
     fun `a Ref pointing at a missing id resolves to None`() {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
-        val resolution = resolve(doc, MaskValue.Ref("absent"), alwaysLower)
-        assertEquals(MaskResolution.None, resolution, "missing id is lenient-ignored")
+        val resolution = resolve(doc = doc, mask = MaskValue.Ref(id = "absent"), lower = alwaysLower)
+        assertEquals(expected = MaskResolution.None, actual = resolution, message = "missing id is lenient-ignored")
     }
 
     // ---- private helper: canonical resolve call --------------------------------
@@ -340,7 +389,7 @@ class MaskResolutionUnitTest {
         mask: MaskValue,
         lower: NodeLowering,
     ): MaskResolution {
-        val scope = projectionTestScope(doc, lower = lower)
+        val scope = projectionTestScope(doc = doc, lower = lower)
         return MaskProjection.project(scope = scope, mask = mask, targetBounds = targetBounds)
     }
 }
@@ -351,11 +400,11 @@ class MaskResolutionUnitTest {
 private fun extractMasked(resolution: MaskResolution): MaskSpec =
     when (resolution) {
         MaskResolution.None -> {
-            fail("expected MaskResolution.Masked but got None (stub still active — implement resolve)")
+            fail(message = "expected MaskResolution.Masked but got None (stub still active — implement resolve)")
         }
 
         MaskResolution.Hidden -> {
-            fail("expected MaskResolution.Masked but got Hidden")
+            fail(message = "expected MaskResolution.Masked but got Hidden")
         }
 
         is MaskResolution.Masked -> {
@@ -379,7 +428,7 @@ private fun docWithMaskUnits(
             persistentListOf()
         }
     val mask = Build.mask(children = children, id = id, maskUnits = maskUnits)
-    return Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
+    return Build.document(root = Build.svg(viewBox = null, children = persistentListOf(mask)))
 }
 
 /**
@@ -397,7 +446,7 @@ private fun docWithMaskContentUnits(
             id = id,
             maskContentUnits = maskContentUnits,
         )
-    return Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
+    return Build.document(root = Build.svg(viewBox = null, children = persistentListOf(mask)))
 }
 
 /** A document with a user-space mask and the authored region lengths, `null` for an absent one. */
@@ -420,7 +469,7 @@ private fun docWithRegion(
             width = w,
             height = h,
         )
-    return Build.document(Build.svg(viewBox = viewBox, children = persistentListOf(mask)))
+    return Build.document(root = Build.svg(viewBox = viewBox, children = persistentListOf(mask)))
 }
 
 /**
@@ -441,12 +490,12 @@ private fun docWithExplicitRegion(
             children = persistentListOf(child),
             id = id,
             maskUnits = maskUnits,
-            x = Length(x, LengthUnit.USER),
-            y = Length(y, LengthUnit.USER),
-            width = Length(w, LengthUnit.USER),
-            height = Length(h, LengthUnit.USER),
+            x = Length(value = x, unit = LengthUnit.USER),
+            y = Length(value = y, unit = LengthUnit.USER),
+            width = Length(value = w, unit = LengthUnit.USER),
+            height = Length(value = h, unit = LengthUnit.USER),
         )
-    return Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
+    return Build.document(root = Build.svg(viewBox = null, children = persistentListOf(mask)))
 }
 
 /** A minimal [PathLike] stub sufficient for lowering assertions. */
@@ -456,17 +505,18 @@ private fun stubPathLike(): PathLike =
         ctm = Affine.identity(),
         path =
             PathData(
-                persistentListOf(
-                    PathCommand.MoveTo(0f, 0f),
-                    PathCommand.LineTo(1f, 0f),
-                    PathCommand.LineTo(1f, 1f),
-                    PathCommand.Close,
-                ),
+                commands =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 0f, y = 0f),
+                        PathCommand.LineTo(x = 1f, y = 0f),
+                        PathCommand.LineTo(x = 1f, y = 1f),
+                        PathCommand.Close,
+                    ),
             ),
         fill = ResolvedPaint.None,
         fillRule = FillRule.NonZero,
         stroke = null,
-        bounds = Rect(0f, 0f, 1f, 1f),
+        bounds = Rect(x = 0f, y = 0f, width = 1f, height = 1f),
     )
 
 /** Assert [region] matches the SVG default -10%..120% outset of [bbox]. */
@@ -479,10 +529,10 @@ private fun assertRegionMatchesDefault(
     val expectedY = bbox.y - 0.1f * bbox.height
     val expectedW = 1.2f * bbox.width
     val expectedH = 1.2f * bbox.height
-    assertCloseTo(expectedX, region.x, "$label region.x")
-    assertCloseTo(expectedY, region.y, "$label region.y")
-    assertCloseTo(expectedW, region.width, "$label region.width")
-    assertCloseTo(expectedH, region.height, "$label region.height")
+    assertCloseTo(expected = expectedX, actual = region.x, message = "$label region.x")
+    assertCloseTo(expected = expectedY, actual = region.y, message = "$label region.y")
+    assertCloseTo(expected = expectedW, actual = region.width, message = "$label region.width")
+    assertCloseTo(expected = expectedH, actual = region.height, message = "$label region.height")
 }
 
 private fun assertCloseTo(
@@ -492,7 +542,7 @@ private fun assertCloseTo(
     tolerance: Float = 0.001f,
 ) {
     assertTrue(
-        abs(expected - actual) <= tolerance,
-        "$message: expected $expected ± $tolerance but got $actual",
+        actual = abs(x = expected - actual) <= tolerance,
+        message = "$message: expected $expected ± $tolerance but got $actual",
     )
 }

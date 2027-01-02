@@ -32,26 +32,38 @@ class OpacityCompositingRenderTest {
      */
     @Test
     fun `overlapping siblings under a translucent group do not double-darken`() {
-        val green = Paint.Solid(TestColors.GREEN)
+        val green = Paint.Solid(color = TestColors.GREEN)
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     g(style = Style(opacity = 0.5f)) {
                         circle(cx = 22f, cy = 32f, r = 16f, style = Style(fill = green))
                         circle(cx = 42f, cy = 32f, r = 16f, style = Style(fill = green))
                     }
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         val overlap = pixels[32, 32]
         val single = pixels[14, 32]
-        RenderTestSupport.assertChannelClose(0.5f, overlap.red, message = "red in the overlap region (single 0.5 composite)")
-        RenderTestSupport.assertChannelClose(1.0f, overlap.green, message = "green in the overlap region")
-        RenderTestSupport.assertChannelClose(0.5f, single.red, message = "red under one circle only")
         RenderTestSupport.assertChannelClose(
-            single.red,
-            overlap.red,
+            expected = 0.5f,
+            actual = overlap.red,
+            message = "red in the overlap region (single 0.5 composite)",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 1.0f,
+            actual = overlap.green,
+            message = "green in the overlap region",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 0.5f,
+            actual = single.red,
+            message = "red under one circle only",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = single.red,
+            actual = overlap.red,
             eps = 0.02f,
             message = "overlap must match single coverage — double-darkening means the group was not layered",
         )
@@ -69,7 +81,7 @@ class OpacityCompositingRenderTest {
     fun `filled and stroked leaf at half opacity composites as one group`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     rect(
                         x = 16f,
                         y = 16f,
@@ -77,31 +89,51 @@ class OpacityCompositingRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.BLUE),
-                                stroke = Paint.Solid(TestColors.RED),
+                                fill = Paint.Solid(color = TestColors.BLUE),
+                                stroke = Paint.Solid(color = TestColors.RED),
                                 strokeWidth = 8f,
                                 opacity = 0.5f,
                             ),
                     )
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Stroke band over the fill edge: pure red in-layer, then ×0.5 over white.
         val band = pixels[32, 18]
-        RenderTestSupport.assertChannelClose(1.0f, band.red, message = "red channel in the stroke band")
-        RenderTestSupport.assertChannelClose(0.5f, band.green, message = "green channel in the stroke band (white bleed only)")
         RenderTestSupport.assertChannelClose(
-            0.5f,
-            band.blue,
+            expected = 1.0f,
+            actual = band.red,
+            message = "red channel in the stroke band",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 0.5f,
+            actual = band.green,
+            message = "green channel in the stroke band (white bleed only)",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 0.5f,
+            actual = band.blue,
             message = "blue channel in the stroke band — fill must NOT bleed through the stroke",
         )
 
         // Interior: fill only — same result under either compositing model.
         val interior = pixels[32, 32]
-        RenderTestSupport.assertChannelClose(0.5f, interior.red, message = "red channel in the interior")
-        RenderTestSupport.assertChannelClose(0.5f, interior.green, message = "green channel in the interior")
-        RenderTestSupport.assertChannelClose(1.0f, interior.blue, message = "blue channel in the interior")
+        RenderTestSupport.assertChannelClose(
+            expected = 0.5f,
+            actual = interior.red,
+            message = "red channel in the interior",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 0.5f,
+            actual = interior.green,
+            message = "green channel in the interior",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 1.0f,
+            actual = interior.blue,
+            message = "blue channel in the interior",
+        )
     }
 
     /**
@@ -112,22 +144,22 @@ class OpacityCompositingRenderTest {
     fun `zero-opacity group renders nothing`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     g(style = Style(opacity = 0f)) {
                         circle(
                             cx = 32f,
                             cy = 32f,
                             r = 16f,
-                            style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                            style = Style(fill = Paint.Solid(color = TestColors.GREEN)),
                         )
                     }
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
         val px = pixels[32, 32]
         assertTrue(
-            px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
-            "expected untouched white background under a zero-opacity group, got $px",
+            actual = px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
+            message = "expected untouched white background under a zero-opacity group, got $px",
         )
     }
 
@@ -140,24 +172,36 @@ class OpacityCompositingRenderTest {
     fun `nested translucent groups stack layer alphas`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     g(style = Style(opacity = 0.5f)) {
                         g(style = Style(opacity = 0.5f)) {
                             circle(
                                 cx = 32f,
                                 cy = 32f,
                                 r = 16f,
-                                style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                                style = Style(fill = Paint.Solid(color = TestColors.GREEN)),
                             )
                         }
                     }
                 }
             }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc)
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc)
         val px = pixels[32, 32]
         // green at effective 0.25 over white: (0.75, 1.0, 0.75).
-        RenderTestSupport.assertChannelClose(0.75f, px.red, message = "red channel under nested 0.5 × 0.5 layers")
-        RenderTestSupport.assertChannelClose(1.0f, px.green, message = "green channel under nested layers")
-        RenderTestSupport.assertChannelClose(0.75f, px.blue, message = "blue channel under nested layers")
+        RenderTestSupport.assertChannelClose(
+            expected = 0.75f,
+            actual = px.red,
+            message = "red channel under nested 0.5 × 0.5 layers",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 1.0f,
+            actual = px.green,
+            message = "green channel under nested layers",
+        )
+        RenderTestSupport.assertChannelClose(
+            expected = 0.75f,
+            actual = px.blue,
+            message = "blue channel under nested layers",
+        )
     }
 }

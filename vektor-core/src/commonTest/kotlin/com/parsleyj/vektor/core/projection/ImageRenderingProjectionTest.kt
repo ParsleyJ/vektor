@@ -48,13 +48,14 @@ class ImageRenderingProjectionTest {
                     )
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val img = assertIs<ImageLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val img = assertIs<ImageLike>(value = root.children.single())
         assertEquals(
-            ImageRendering.Pixelated,
-            img.imageRendering,
-            "an <image> with imageRendering=Pixelated must project to an ImageLike with " +
-                "imageRendering=Pixelated; got ${img.imageRendering}",
+            expected = ImageRendering.Pixelated,
+            actual = img.imageRendering,
+            message =
+                "an <image> with imageRendering=Pixelated must project to an ImageLike with " +
+                    "imageRendering=Pixelated; got ${img.imageRendering}",
         )
     }
 
@@ -81,18 +82,19 @@ class ImageRenderingProjectionTest {
                     )
                 }
             }
-        val root = assertIs<Container>(pg(doc, null, NoopIssueSink).single())
-        val img = assertIs<ImageLike>(root.children.single())
+        val root = assertIs<Container>(value = pg(doc = doc, viewport = null, onIssue = NoopIssueSink).single())
+        val img = assertIs<ImageLike>(value = root.children.single())
         assertEquals(
-            ImageRendering.Smooth,
-            img.imageRendering,
-            "an <image> with no image-rendering must project to an ImageLike with " +
-                "imageRendering=Smooth (the initial value); got ${img.imageRendering}",
+            expected = ImageRendering.Smooth,
+            actual = img.imageRendering,
+            message =
+                "an <image> with no image-rendering must project to an ImageLike with " +
+                    "imageRendering=Smooth (the initial value); got ${img.imageRendering}",
         )
     }
 
     private fun resolvedRef(
         width: Int = 8,
         height: Int = 8,
-    ): ImageRef.Resolved = ImageRef.Resolved(StubImageKey, width, height)
+    ): ImageRef.Resolved = ImageRef.Resolved(key = StubImageKey, width = width, height = height)
 }

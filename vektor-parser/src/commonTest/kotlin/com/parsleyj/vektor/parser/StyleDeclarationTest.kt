@@ -18,9 +18,20 @@ class StyleDeclarationTest {
     fun `a style attribute and a rule split the same way`() =
         runTest {
             for (entry in SPLITS) {
-                val expected = style("<rect ${entry.value}/>")
-                assertEquals(expected, style("<rect style=\"${entry.key.replace("\"", "&quot;")}\"/>"), "inline ${entry.key}")
-                assertEquals(expected, style("<style><![CDATA[rect{${entry.key}}]]></style><rect/>"), "rule ${entry.key}")
+                val expected = style(body = "<rect ${entry.value}/>")
+                assertEquals(
+                    expected = expected,
+                    actual =
+                        style(
+                            body = "<rect style=\"${entry.key.replace(oldValue = "\"", newValue = "&quot;")}\"/>",
+                        ),
+                    message = "inline ${entry.key}",
+                )
+                assertEquals(
+                    expected = expected,
+                    actual = style(body = "<style><![CDATA[rect{${entry.key}}]]></style><rect/>"),
+                    message = "rule ${entry.key}",
+                )
             }
         }
 
@@ -28,15 +39,21 @@ class StyleDeclarationTest {
     fun `a line break ends a quote that was left open`() =
         runTest {
             val sheet = "rect{fill:red;cursor:'a\n;stroke:blue}rect{stroke-width:3}"
-            assertEquals(style("""<rect fill="red" stroke="blue" stroke-width="3"/>"""), style("<style>$sheet</style><rect/>"))
+            assertEquals(
+                expected = style(body = """<rect fill="red" stroke="blue" stroke-width="3"/>"""),
+                actual = style(body = "<style>$sheet</style><rect/>"),
+            )
         }
 
     @Test
     fun `a line break in a string of a style attribute is a space`() =
         runTest {
-            val expected = style("""<rect font-family="'Open  Sans'" fill="red" stroke="blue"/>""")
+            val expected = style(body = """<rect font-family="'Open  Sans'" fill="red" stroke="blue"/>""")
             for (lineBreak in listOf("\n", "\r\n", "\r", "\t")) {
-                assertEquals(expected, style("<rect style=\"font-family:'Open$lineBreak Sans';fill:red;stroke:blue\"/>"))
+                assertEquals(
+                    expected = expected,
+                    actual = style(body = "<rect style=\"font-family:'Open$lineBreak Sans';fill:red;stroke:blue\"/>"),
+                )
             }
         }
 
@@ -45,7 +62,10 @@ class StyleDeclarationTest {
         runTest {
             for (lineBreak in listOf("\n", "\r\n", "\r")) {
                 val sheet = "rect{cursor:'a\\$lineBreak;b';fill:red}"
-                assertEquals(style("""<rect fill="red"/>"""), style("<style>$sheet</style><rect/>"))
+                assertEquals(
+                    expected = style(body = """<rect fill="red"/>"""),
+                    actual = style(body = "<style>$sheet</style><rect/>"),
+                )
             }
         }
 
@@ -66,26 +86,43 @@ class StyleDeclarationTest {
                     """<style>#i{fill:blue !important}</style><rect id="i" style="fill:red!important;fill:blue"/>""",
                 )
             for (drawing in drawings) {
-                assertEquals(style("""<rect fill="red"/>"""), style(drawing), drawing)
+                assertEquals(
+                    expected = style(body = """<rect fill="red"/>"""),
+                    actual = style(body = drawing),
+                    message = drawing,
+                )
             }
             val moved =
-                rect("""<style>rect{x:9;transform:scale(9)}</style><rect style="x:3 !important;x:5;transform:scale(2) !important"/>""")
-            assertEquals(3f, moved.x)
-            assertEquals(rect("""<rect transform="scale(2)"/>""").transform, moved.transform)
+                rect(
+                    body = """<style>rect{x:9;transform:scale(9)}</style><rect style="x:3 !important;x:5;transform:scale(2) !important"/>""",
+                )
+            assertEquals(expected = 3f, actual = moved.x)
+            assertEquals(expected = rect(body = """<rect transform="scale(2)"/>""").transform, actual = moved.transform)
         }
 
     /** @covers SVG11.6.4.08 */
     @Test
     fun `an important value in a presentation attribute is invalid`() =
         runTest {
-            val result = VektorParser.parse("""<svg><rect fill="red !important"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><rect fill="red !important"/></svg>""")
             assertNull(
-                assertIs<SvgRect>(
-                    result.doc.root.children
-                        .single(),
-                ).style.fill,
+                actual =
+                    assertIs<SvgRect>(
+                        value =
+                            result.doc.root.children
+                                .single(),
+                    ).style.fill,
             )
-            assertEquals(listOf("""could not parse fill="red !important"; treating as unset"""), result.issues.map { it.message })
+            assertEquals(
+                expected =
+                    listOf(
+                        element = """could not parse fill="red !important"; treating as unset""",
+                    ),
+                actual =
+                    result.issues.map {
+                        it.message
+                    },
+            )
         }
 
     @Test
@@ -93,10 +130,10 @@ class StyleDeclarationTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg viewBox="0 0 9 9"><rect width="4" height="4" style="fill:#ff0000 !important;fill:blue"/></svg>""",
+                    xml = """<svg viewBox="0 0 9 9"><rect width="4" height="4" style="fill:#ff0000 !important;fill:blue"/></svg>""",
                 )
-            val written = writeSvg(result.doc).svg
-            assertTrue("fill=\"#ff0000\"" in written && "important" !in written, written)
+            val written = writeSvg(doc = result.doc).svg
+            assertTrue(actual = "fill=\"#ff0000\"" in written && "important" !in written, message = written)
         }
 
     @Test
@@ -113,13 +150,20 @@ class StyleDeclarationTest {
                 )
             for (sheet in sheets) {
                 val drawing = "<style><![CDATA[$sheet]]></style><rect/>"
-                assertEquals(listOf("unknown style property 'colour'; skipped"), messages(drawing), sheet)
-                assertEquals(Style(), style(drawing), sheet)
+                assertEquals(
+                    expected = listOf(element = "unknown style property 'colour'; skipped"),
+                    actual = messages(body = drawing),
+                    message = sheet,
+                )
+                assertEquals(expected = Style(), actual = style(body = drawing), message = sheet)
             }
             val value = "url('data:text/plain,a}rect{SECRET:1}')"
             assertEquals(
-                listOf("could not parse fill: url('data:text/plain (${value.length} characters); ignoring the declaration"),
-                messages("<style>rect{fill:$value}</style><rect/>"),
+                expected =
+                    listOf(
+                        element = "could not parse fill: url('data:text/plain (${value.length} characters); ignoring the declaration",
+                    ),
+                actual = messages(body = "<style>rect{fill:$value}</style><rect/>"),
             )
         }
 
@@ -128,8 +172,12 @@ class StyleDeclarationTest {
         runTest {
             val embedded = """data:image/svg+xml;utf8,&lt;svg style="fill:red;font-family:SECRET NAME;fill:url(#SECRET)"/>"""
             for (value in listOf("url('$embedded')", "url($embedded)", "url('$embedded;fill:url(#SECRET)')")) {
-                val drawing = """<text style="background:${value.replace("\"", "&quot;")}"/>"""
-                assertEquals(listOf("unknown style property 'background'; skipped"), messages(drawing), value)
+                val drawing = """<text style="background:${value.replace(oldValue = "\"", newValue = "&quot;")}"/>"""
+                assertEquals(
+                    expected = listOf(element = "unknown style property 'background'; skipped"),
+                    actual = messages(body = drawing),
+                    message = value,
+                )
             }
         }
 
@@ -146,9 +194,9 @@ class StyleDeclarationTest {
                     "could not parse fill: url(data:image/png (${uri.length} characters); ignoring the declaration",
                     "could not parse stroke: nope; ignoring the declaration",
                 )
-            assertEquals(expected, messages("""<rect style="$style"/>"""))
+            assertEquals(expected = expected, actual = messages(body = """<rect style="$style"/>"""))
             val embedded = "circle{fill:url('data:image/svg+xml;utf8,a{b:c}')}"
-            assertEquals(expected, messages("<style>$embedded rect{$style}</style><rect/>"))
+            assertEquals(expected = expected, actual = messages(body = "<style>$embedded rect{$style}</style><rect/>"))
         }
 
     @Test
@@ -163,23 +211,30 @@ class StyleDeclarationTest {
                 )
             for (style in styles) {
                 for (body in listOf("""<rect style="$style"/>""", "<style>rect{$style}</style><rect/>")) {
-                    val messages = messages(body)
-                    assertTrue(messages.isNotEmpty() && messages.none { "SECRET" in it }, "$body gives $messages")
+                    val messages = messages(body = body)
+                    assertTrue(
+                        actual = messages.isNotEmpty() && messages.none { "SECRET" in it },
+                        message = "$body gives $messages",
+                    )
                 }
             }
         }
 
-    private suspend fun messages(body: String): List<String> = VektorParser.parse("<svg>$body</svg>").issues.map { it.message }
+    private suspend fun messages(body: String): List<String> =
+        VektorParser.parse(xml = "<svg>$body</svg>").issues.map {
+            it.message
+        }
 
     private suspend fun rect(body: String): SvgRect =
         assertIs<SvgRect>(
-            VektorParser
-                .parse("<svg>$body</svg>")
-                .doc.root.children
-                .single(),
+            value =
+                VektorParser
+                    .parse(xml = "<svg>$body</svg>")
+                    .doc.root.children
+                    .single(),
         )
 
-    private suspend fun style(body: String): Style = rect(body).style
+    private suspend fun style(body: String): Style = rect(body = body).style
 }
 
 /** Style texts, and the attributes that set the same. */

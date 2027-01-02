@@ -15,7 +15,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The document's tree with every `NodeId` blanked: parses mint fresh ids (ADR-0027 §5). */
-internal fun SvgDocument.structure(): String = root.toString().replace(Regex("NodeId\\(raw=-?\\d+\\)"), "NodeId")
+internal fun SvgDocument.structure(): String =
+    root.toString().replace(regex = Regex(pattern = "NodeId\\(raw=-?\\d+\\)"), replacement = "NodeId")
 
 internal data class RoundTrip(
     val original: SvgDocument,
@@ -25,13 +26,13 @@ internal data class RoundTrip(
 
 /** Parse [xml], write it, and parse the output again. The drawing and the text of a second write must be the same. */
 internal suspend fun roundTrip(xml: String): RoundTrip {
-    val first = VektorParser.parse(xml).doc
-    val written = writeSvg(first)
-    assertEquals(emptyList(), written.issues, "unexpected writer issues")
-    val second = VektorParser.parse(written.svg).doc
-    assertEquals(first.drawing(), second.drawing(), written.svg)
-    assertEquals(written, writeSvg(second))
-    return RoundTrip(first, written.svg, second)
+    val first = VektorParser.parse(xml = xml).doc
+    val written = writeSvg(doc = first)
+    assertEquals(expected = emptyList(), actual = written.issues, message = "unexpected writer issues")
+    val second = VektorParser.parse(xml = written.svg).doc
+    assertEquals(expected = first.drawing(), actual = second.drawing(), message = written.svg)
+    assertEquals(expected = written, actual = writeSvg(doc = second))
+    return RoundTrip(original = first, written = written.svg, reparsed = second)
 }
 
 private val TEMPLATE =
@@ -71,25 +72,29 @@ class SvgWriterTest {
     @Test
     fun `a template parses back to an equal document`() =
         runTest {
-            val result = roundTrip(TEMPLATE)
-            assertEquals(result.original.structure(), result.reparsed.structure())
+            val result = roundTrip(xml = TEMPLATE)
+            assertEquals(expected = result.original.structure(), actual = result.reparsed.structure())
         }
 
     @Test
     fun `data attributes are written in document order`() =
         runTest {
-            val written = roundTrip("""<svg><rect id="r" data-z="1" data-a="2" data-m="3"/></svg>""").written
-            assertTrue("""data-z="1" data-a="2" data-m="3"""" in written, written)
+            val written = roundTrip(xml = """<svg><rect id="r" data-z="1" data-a="2" data-m="3"/></svg>""").written
+            assertTrue(actual = """data-z="1" data-a="2" data-m="3"""" in written, message = written)
         }
 
     @Test
     fun `a data attribute set through the edit API is written`() =
         runTest {
-            val doc = VektorParser.parse("""<svg><rect id="image-1" width="1" height="1" data-panel="1"/></svg>""").doc
-            val edited = doc.set("image-1", Attributes.data("panel"), "4")
-            val written = writeSvg(edited).svg
-            assertTrue("""data-panel="4"""" in written, written)
-            assertEquals(edited.structure(), VektorParser.parse(written).doc.structure())
+            val doc =
+                VektorParser
+                    .parse(
+                        xml = """<svg><rect id="image-1" width="1" height="1" data-panel="1"/></svg>""",
+                    ).doc
+            val edited = doc.set(svgId = "image-1", attr = Attributes.data(name = "panel"), value = "4")
+            val written = writeSvg(doc = edited).svg
+            assertTrue(actual = """data-panel="4"""" in written, message = written)
+            assertEquals(expected = edited.structure(), actual = VektorParser.parse(xml = written).doc.structure())
         }
 
     @Test
@@ -97,9 +102,13 @@ class SvgWriterTest {
         runTest {
             val written =
                 roundTrip(
-                    """<svg><g id="layer" transform="translate(10 20)" style="fill: #ff0000; stroke-width: 2"/></svg>""",
+                    xml = """<svg><g id="layer" transform="translate(10 20)" style="fill: #ff0000; stroke-width: 2"/></svg>""",
                 ).written
-            assertTrue("""<g id="layer" transform="matrix(1 0 0 1 10 20)" fill="#ff0000" stroke-width="2"/>""" in written, written)
+            assertTrue(
+                actual =
+                    """<g id="layer" transform="matrix(1 0 0 1 10 20)" fill="#ff0000" stroke-width="2"/>""" in written,
+                message = written,
+            )
         }
 
     @Test
@@ -107,18 +116,20 @@ class SvgWriterTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg viewBox="0 0 100 80">
+                    xml = """<svg viewBox="0 0 100 80">
                         <svg x="5" y="-3" width="50" height="40" viewBox="0 0 10 10">
                             <svg x="4" transform="translate(-4 2)" overflow="visible"><circle r="1"/></svg>
                         </svg>
                     </svg>""",
                 )
             assertTrue(
-                """<svg x="5" y="-3" width="50" height="40" viewBox="0 0 10 10"><svg y="2" overflow="visible">""" in result.written,
-                result.written,
+                actual =
+                    """<svg x="5" y="-3" width="50" height="40" viewBox="0 0 10 10"><svg y="2" overflow="visible">""" in
+                        result.written,
+                message = result.written,
             )
-            assertFalse("transform=" in result.written, result.written)
-            assertEquals(result.original.structure(), result.reparsed.structure())
+            assertFalse(actual = "transform=" in result.written, message = result.written)
+            assertEquals(expected = result.original.structure(), actual = result.reparsed.structure())
         }
 
     @Test
@@ -126,7 +137,7 @@ class SvgWriterTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg viewBox="0 0 100 80">
+                    xml = """<svg viewBox="0 0 100 80">
                         <mask id="m"><svg width="10" height="10" transform="scale(3)"><rect width="4" height="4"/></svg></mask>
                         <clipPath id="c"><circle r="10"/></clipPath>
                         <svg id="p" x="5" width="20" height="10" transform="scale(2)" overflow="visible"
@@ -138,21 +149,28 @@ class SvgWriterTest {
             val page =
                 """<g transform="matrix(2 0 0 2 10 0)"><svg id="p" width="20" height="10" """ +
                     """clip-path="url(#c)" mask="url(#m)" overflow="visible" data-page="front" data-note="a">"""
-            assertTrue(page in result.written, result.written)
-            assertTrue("""<mask id="m"><g transform="matrix(3 0 0 3 0 0)"><svg width="10" height="10">""" in result.written, result.written)
-            assertEquals(
-                "p",
-                result.reparsed.pages
-                    .single()
-                    .id,
+            assertTrue(actual = page in result.written, message = result.written)
+            assertTrue(
+                actual =
+                    """<mask id="m"><g transform="matrix(3 0 0 3 0 0)"><svg width="10" height="10">""" in result.written,
+                message = result.written,
             )
             assertEquals(
-                result.original
-                    .page("front")
-                    .root.viewBox,
-                result.reparsed
-                    .page("front")
-                    .root.viewBox,
+                expected = "p",
+                actual =
+                    result.reparsed.pages
+                        .single()
+                        .id,
+            )
+            assertEquals(
+                expected =
+                    result.original
+                        .page(key = "front")
+                        .root.viewBox,
+                actual =
+                    result.reparsed
+                        .page(key = "front")
+                        .root.viewBox,
             )
         }
 
@@ -161,12 +179,12 @@ class SvgWriterTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg fill-opacity="0.5" stroke-opacity="0.75">
+                    xml = """<svg fill-opacity="0.5" stroke-opacity="0.75">
                         <g><rect width="1" height="1" fill="#ff000033" stroke="rgba(0,255,0,0.5)" stroke-opacity="0.25"/></g>
                     </svg>""",
                 )
             val paint = """fill="#ff0000" stroke="#00ff00" fill-opacity="0.1" stroke-opacity="0.125""""
-            assertTrue(paint in result.written, result.written)
+            assertTrue(actual = paint in result.written, message = result.written)
         }
 
     @Test
@@ -174,7 +192,7 @@ class SvgWriterTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg><g fill="rgba(255, 0, 0, 0.5)" fill-opacity="0.5">
+                    xml = """<svg><g fill="rgba(255, 0, 0, 0.5)" fill-opacity="0.5">
                         <circle id="both" r="1"/>
                         <circle id="colour" r="1" fill="rgba(0, 0, 255, 0.25)"/>
                         <circle id="opaque" r="1" fill="lime"/>
@@ -188,7 +206,7 @@ class SvgWriterTest {
                     """<circle id="opaque" cx="0" cy="0" r="1" fill="#00ff00" fill-opacity="0.5"/>""" +
                     """<circle id="opacity" cx="0" cy="0" r="1" fill-opacity="0.125"/>""" +
                     """<text>a<tspan fill="#0000ff" fill-opacity="0.5">b</tspan></text></g>"""
-            assertTrue(group in result.written, result.written)
+            assertTrue(actual = group in result.written, message = result.written)
         }
 
     @Test
@@ -196,7 +214,7 @@ class SvgWriterTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg><defs><g id="used">
+                    xml = """<svg><defs><g id="used">
                             <circle id="inherits" r="1" fill="#ff000080"/>
                             <circle id="own" r="1" fill="rgba(255, 0, 0, 0.5)" fill-opacity="1"/>
                         </g>
@@ -220,7 +238,7 @@ class SvgWriterTest {
                 """<circle id="current" cx="0" cy="0" r="1" fill="currentColor" color="#ff000080"/>""",
                 """<circle id="fraction" cx="0" cy="0" r="1" fill="currentColor" color="rgba(127.5, 0, 0, 0.5)"/>""",
             )) {
-                assertTrue(element in result.written, "$element\n${result.written}")
+                assertTrue(actual = element in result.written, message = "$element\n${result.written}")
             }
         }
 
@@ -229,15 +247,15 @@ class SvgWriterTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">
+                    xml = """<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">
                         <g fill="currentColor" color="red"><rect width="50" height="50" color="blue"/></g>
                         <text fill="currentColor" color="red" y="40" x="55" font-size="40"><tspan color="blue">A</tspan></text>
                     </svg>""",
                 )
-            assertTrue("""fill="currentColor"""" in result.written, result.written)
-            assertTrue("""color="#ff0000"""" in result.written, result.written)
-            assertFalse("""fill="#ff0000"""" in result.written, result.written)
-            assertFalse("""fill="#0000ff"""" in result.written, result.written)
+            assertTrue(actual = """fill="currentColor"""" in result.written, message = result.written)
+            assertTrue(actual = """color="#ff0000"""" in result.written, message = result.written)
+            assertFalse(actual = """fill="#ff0000"""" in result.written, message = result.written)
+            assertFalse(actual = """fill="#0000ff"""" in result.written, message = result.written)
         }
 
     @Test
@@ -245,13 +263,16 @@ class SvgWriterTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg><linearGradient id="g"><stop offset="0" stop-color="rgba(50%, 0%, 0%, 0.5)" stop-opacity="0.5"/></linearGradient>
+                    xml = """<svg><linearGradient id="g"><stop offset="0" stop-color="rgba(50%, 0%, 0%, 0.5)" stop-opacity="0.5"/></linearGradient>
                         <circle r="1" fill="rgb(50%, 0%, 100%)" stroke="rgba(50%, 0%, 0%, 0.5)"/>
                     </svg>""",
                 )
             val circle = """r="1" fill="rgb(127.5, 0, 255)" stroke="rgb(127.5, 0, 0)" stroke-opacity="0.5"/>"""
-            assertTrue(circle in result.written, result.written)
-            assertTrue("""stop-color="rgb(127.5, 0, 0)" stop-opacity="0.25"""" in result.written, result.written)
+            assertTrue(actual = circle in result.written, message = result.written)
+            assertTrue(
+                actual = """stop-color="rgb(127.5, 0, 0)" stop-opacity="0.25"""" in result.written,
+                message = result.written,
+            )
         }
 
     @Test
@@ -259,13 +280,20 @@ class SvgWriterTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg viewBox="0 0 100 80"><svg id="a" width="9" height="9" transform="scale(2)"><circle r="1"/></svg>
+                    xml = """<svg viewBox="0 0 100 80"><svg id="a" width="9" height="9" transform="scale(2)"><circle r="1"/></svg>
                         <svg id="b" x="3" width="9" height="9"><circle r="1"/></svg><use href="#a" x="20"/><use href="#b" x="40"/>
                     </svg>""",
                 )
-            assertTrue("""<svg id="a" width="9" height="9" transform="matrix(2 0 0 2 0 0)">""" in result.written, result.written)
-            assertTrue("""<svg id="b" x="3" width="9" height="9">""" in result.written, result.written)
-            assertEquals(result.original.structure(), result.reparsed.structure())
+            assertTrue(
+                actual =
+                    """<svg id="a" width="9" height="9" transform="matrix(2 0 0 2 0 0)">""" in result.written,
+                message = result.written,
+            )
+            assertTrue(
+                actual = """<svg id="b" x="3" width="9" height="9">""" in result.written,
+                message = result.written,
+            )
+            assertEquals(expected = result.original.structure(), actual = result.reparsed.structure())
         }
 
     @Test
@@ -273,14 +301,20 @@ class SvgWriterTest {
         runTest {
             val result =
                 roundTrip(
-                    """<svg><radialGradient id="g" color="#11223344">
+                    xml = """<svg><radialGradient id="g" color="#11223344">
                         <stop offset="0" stop-color="#00ff0033" stop-opacity="0.5"/>
                         <stop offset="1" stop-color="currentColor"/>
                     </radialGradient></svg>""",
                 )
-            assertTrue("""stop-color="#00ff00" stop-opacity="0.1"""" in result.written, result.written)
-            assertTrue("""color="#11223344"""" in result.written, result.written)
-            assertTrue("""stop-color="currentColor" stop-opacity="1"""" in result.written, result.written)
+            assertTrue(
+                actual = """stop-color="#00ff00" stop-opacity="0.1"""" in result.written,
+                message = result.written,
+            )
+            assertTrue(actual = """color="#11223344"""" in result.written, message = result.written)
+            assertTrue(
+                actual = """stop-color="currentColor" stop-opacity="1"""" in result.written,
+                message = result.written,
+            )
         }
 
     @Test
@@ -288,14 +322,19 @@ class SvgWriterTest {
         runTest {
             val trip =
                 roundTrip(
-                    """<svg viewBox="0 0 100 50"><defs>""" +
-                        """<pattern id="p" x="5%" y="1" width="10" height="8" patternUnits="userSpaceOnUse" """ +
-                        """patternContentUnits="objectBoundingBox" patternTransform="rotate(30)">""" +
-                        """<g fill="red"><rect width="0.5" height="0.5"/><text y="1">a</text></g></pattern>""" +
-                        """<pattern id="q" href="#p" width="20"/><pattern id="empty"/></defs>""" +
-                        """<rect width="40" height="40" fill="url(#p) blue" stroke="url(#q)"/></svg>""",
+                    xml =
+                        """<svg viewBox="0 0 100 50"><defs>""" +
+                            """<pattern id="p" x="5%" y="1" width="10" height="8" patternUnits="userSpaceOnUse" """ +
+                            """patternContentUnits="objectBoundingBox" patternTransform="rotate(30)">""" +
+                            """<g fill="red"><rect width="0.5" height="0.5"/><text y="1">a</text></g></pattern>""" +
+                            """<pattern id="q" href="#p" width="20"/><pattern id="empty"/></defs>""" +
+                            """<rect width="40" height="40" fill="url(#p) blue" stroke="url(#q)"/></svg>""",
                 )
-            assertEquals(trip.original.structure(), trip.reparsed.structure(), trip.written)
+            assertEquals(
+                expected = trip.original.structure(),
+                actual = trip.reparsed.structure(),
+                message = trip.written,
+            )
         }
 
     @Test
@@ -303,12 +342,13 @@ class SvgWriterTest {
         runTest {
             val trip =
                 roundTrip(
-                    """<svg><defs fill="rgba(255,0,0,0.5)"><pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse">""" +
-                        """<rect width="2" height="2" fill-opacity="0.5"/></pattern></defs>""" +
-                        """<g fill-opacity="0.2"><rect width="9" height="9" fill="url(#p)"/></g></svg>""",
+                    xml =
+                        """<svg><defs fill="rgba(255,0,0,0.5)"><pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse">""" +
+                            """<rect width="2" height="2" fill-opacity="0.5"/></pattern></defs>""" +
+                            """<g fill-opacity="0.2"><rect width="9" height="9" fill="url(#p)"/></g></svg>""",
                 )
-            assertTrue("fill=\"#ff0000\" fill-opacity=\"0.5\"" in trip.written, trip.written)
-            assertTrue("fill-opacity=\"0.25\"" in trip.written, trip.written)
+            assertTrue(actual = "fill=\"#ff0000\" fill-opacity=\"0.5\"" in trip.written, message = trip.written)
+            assertTrue(actual = "fill-opacity=\"0.25\"" in trip.written, message = trip.written)
         }
 
     /** The copy takes the opacity of its `<use>`, so the target keeps the alpha in its colour. */
@@ -317,22 +357,23 @@ class SvgWriterTest {
         runTest {
             val trip =
                 roundTrip(
-                    """<svg><defs><rect id="r" width="2" height="2" fill="rgba(255,0,0,0.5)"/>""" +
-                        """<pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse">""" +
-                        """<use href="#r" fill-opacity="0.5"/></pattern></defs><rect width="9" height="9" fill="url(#p)"/></svg>""",
+                    xml =
+                        """<svg><defs><rect id="r" width="2" height="2" fill="rgba(255,0,0,0.5)"/>""" +
+                            """<pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse">""" +
+                            """<use href="#r" fill-opacity="0.5"/></pattern></defs><rect width="9" height="9" fill="url(#p)"/></svg>""",
                 )
-            assertTrue("fill=\"rgba(255, 0, 0, 0.5)\"" in trip.written, trip.written)
+            assertTrue(actual = "fill=\"rgba(255, 0, 0, 0.5)\"" in trip.written, message = trip.written)
         }
 
     @Test
     fun `special characters are escaped`() =
         runTest {
             val result =
-                roundTrip("""<svg><text data-q="a &lt; &quot;b&quot; &amp; c">x &lt; y &amp; z</text></svg>""")
+                roundTrip(xml = """<svg><text data-q="a &lt; &quot;b&quot; &amp; c">x &lt; y &amp; z</text></svg>""")
             val written = result.written
-            assertTrue("""data-q="a &lt; &quot;b&quot; &amp; c"""" in written, written)
-            assertTrue("x &lt; y &amp; z" in written, written)
-            assertEquals(result.original.structure(), result.reparsed.structure())
+            assertTrue(actual = """data-q="a &lt; &quot;b&quot; &amp; c"""" in written, message = written)
+            assertTrue(actual = "x &lt; y &amp; z" in written, message = written)
+            assertEquals(expected = result.original.structure(), actual = result.reparsed.structure())
         }
 
     @Test
@@ -341,14 +382,14 @@ class SvgWriterTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg><metadata id="about"><dc:title>x</dc:title></metadata><rect width="1" height="1"/></svg>""",
+                        xml = """<svg><metadata id="about"><dc:title>x</dc:title></metadata><rect width="1" height="1"/></svg>""",
                     ).doc
-            val result = writeSvg(doc)
-            assertFalse("metadata" in result.svg, result.svg)
-            assertTrue("<rect" in result.svg, result.svg)
+            val result = writeSvg(doc = doc)
+            assertFalse(actual = "metadata" in result.svg, message = result.svg)
+            assertTrue(actual = "<rect" in result.svg, message = result.svg)
             val issue = result.issues.single()
-            assertEquals(Severity.Warning, issue.severity)
-            assertTrue("<metadata id=\"about\">" in issue.message, issue.message)
+            assertEquals(expected = Severity.Warning, actual = issue.severity)
+            assertTrue(actual = "<metadata id=\"about\">" in issue.message, message = issue.message)
         }
 
     @Test
@@ -356,11 +397,16 @@ class SvgWriterTest {
         runTest {
             val trip =
                 roundTrip(
-                    """<svg><view id="v" viewBox="1 2 3 4" preserveAspectRatio="none"/><view id="plain"/>""" +
-                        """<solidColor id="c" solid-color="red" solid-opacity="0.5"/>""" +
-                        """<rect width="9" height="9" fill="url(#c)"/></svg>""",
+                    xml =
+                        """<svg><view id="v" viewBox="1 2 3 4" preserveAspectRatio="none"/><view id="plain"/>""" +
+                            """<solidColor id="c" solid-color="red" solid-opacity="0.5"/>""" +
+                            """<rect width="9" height="9" fill="url(#c)"/></svg>""",
                 )
-            assertEquals(trip.original.structure(), trip.reparsed.structure(), trip.written)
+            assertEquals(
+                expected = trip.original.structure(),
+                actual = trip.reparsed.structure(),
+                message = trip.written,
+            )
         }
 
     @Test
@@ -368,17 +414,21 @@ class SvgWriterTest {
         runTest {
             val trip =
                 roundTrip(
-                    """<svg><solidColor id="c" solid-color="rgba(255,0,0,0.5)" solid-opacity="0.5"/>""" +
-                        """<rect width="9" height="9" fill="url(#c)"/></svg>""",
+                    xml =
+                        """<svg><solidColor id="c" solid-color="rgba(255,0,0,0.5)" solid-opacity="0.5"/>""" +
+                            """<rect width="9" height="9" fill="url(#c)"/></svg>""",
                 )
-            assertTrue("solid-color=\"#ff0000\" solid-opacity=\"0.25\"" in trip.written, trip.written)
+            assertTrue(
+                actual = "solid-color=\"#ff0000\" solid-opacity=\"0.25\"" in trip.written,
+                message = trip.written,
+            )
         }
 
     @Test
     fun `arc rotations read back to the same radians`() =
         runTest {
-            val result = roundTrip("""<svg><path d="M0 0 A 5 3 19 0 1 10 0 A 5 3 41 1 0 20 0"/></svg>""")
-            assertEquals(result.original.structure(), result.reparsed.structure())
+            val result = roundTrip(xml = """<svg><path d="M0 0 A 5 3 19 0 1 10 0 A 5 3 41 1 0 20 0"/></svg>""")
+            assertEquals(expected = result.original.structure(), actual = result.reparsed.structure())
         }
 
     @Test
@@ -386,29 +436,38 @@ class SvgWriterTest {
         runTest {
             val doc =
                 VektorParser
-                    .parse("""<svg><rect id="r" width="1" height="1"/></svg>""")
+                    .parse(xml = """<svg><rect id="r" width="1" height="1"/></svg>""")
                     .doc
-                    .set("r", Attributes.data("note"), "a\nb\r\nc\rd\te")
-            val written = writeSvg(doc)
-            assertTrue("data-note=\"a&#10;b&#13;&#10;c&#13;d&#9;e\"" in written.svg, written.svg)
-            assertEquals(doc.structure(), VektorParser.parse(written.svg).doc.structure())
+                    .set(svgId = "r", attr = Attributes.data(name = "note"), value = "a\nb\r\nc\rd\te")
+            val written = writeSvg(doc = doc)
+            assertTrue(actual = "data-note=\"a&#10;b&#13;&#10;c&#13;d&#9;e\"" in written.svg, message = written.svg)
+            assertEquals(expected = doc.structure(), actual = VektorParser.parse(xml = written.svg).doc.structure())
         }
 
     @Test
     fun `an edit API data key that is not an XML name is reported and left out`() =
         runTest {
-            val doc = VektorParser.parse("""<svg><rect id="r" width="1" height="1"/></svg>""").doc.set("r", Attributes.data("a b"), "1")
-            val written = writeSvg(doc)
-            assertFalse("a b" in written.svg, written.svg)
+            val doc =
+                VektorParser
+                    .parse(
+                        xml = """<svg><rect id="r" width="1" height="1"/></svg>""",
+                    ).doc
+                    .set(svgId = "r", attr = Attributes.data(name = "a b"), value = "1")
+            val written = writeSvg(doc = doc)
+            assertFalse(actual = "a b" in written.svg, message = written.svg)
             assertTrue(
-                written.issues
-                    .single()
-                    .message
-                    .contains("data-a b"),
-                written.issues.toString(),
+                actual =
+                    written.issues
+                        .single()
+                        .message
+                        .contains(other = "data-a b"),
+                message = written.issues.toString(),
             )
-            val reparsed = VektorParser.parse(written.svg)
-            assertTrue(reparsed.issues.none { it.severity == Severity.Error }, reparsed.issues.toString())
+            val reparsed = VektorParser.parse(xml = written.svg)
+            assertTrue(
+                actual = reparsed.issues.none { it.severity == Severity.Error },
+                message = reparsed.issues.toString(),
+            )
         }
 
     @Test
@@ -417,14 +476,17 @@ class SvgWriterTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg><rect id="r" width="1" height="1"/></svg>""",
+                        xml = """<svg><rect id="r" width="1" height="1"/></svg>""",
                     ).doc
-                    .set("r", Attributes.data("q"), "x\u0001y")
-            val written = writeSvg(doc)
-            assertTrue("data-q=\"x\uFFFDy\"" in written.svg, written.svg)
-            assertEquals(1, written.issues.size, written.issues.toString())
-            val reparsed = VektorParser.parse(written.svg)
-            assertTrue(reparsed.issues.none { it.severity == Severity.Error }, reparsed.issues.toString())
+                    .set(svgId = "r", attr = Attributes.data(name = "q"), value = "x\u0001y")
+            val written = writeSvg(doc = doc)
+            assertTrue(actual = "data-q=\"x\uFFFDy\"" in written.svg, message = written.svg)
+            assertEquals(expected = 1, actual = written.issues.size, message = written.issues.toString())
+            val reparsed = VektorParser.parse(xml = written.svg)
+            assertTrue(
+                actual = reparsed.issues.none { it.severity == Severity.Error },
+                message = reparsed.issues.toString(),
+            )
         }
 
     @Test
@@ -441,10 +503,15 @@ class SvgWriterTest {
             for (attributes in own) {
                 val trip =
                     roundTrip(
-                        """<svg><defs><marker id="m" $attributes><path d="M0 0L1 1Z"/><text y="1">a</text></marker></defs>""" +
-                            """<g marker-mid="url(#m)"><path d="M0 0H9V9" marker-start="url(#m)" marker-end="url(#missing)"/></g></svg>""",
+                        xml =
+                            """<svg><defs><marker id="m" $attributes><path d="M0 0L1 1Z"/><text y="1">a</text></marker></defs>""" +
+                                """<g marker-mid="url(#m)"><path d="M0 0H9V9" marker-start="url(#m)" marker-end="url(#missing)"/></g></svg>""",
                     )
-                assertEquals(trip.original.structure(), trip.reparsed.structure(), trip.written)
+                assertEquals(
+                    expected = trip.original.structure(),
+                    actual = trip.reparsed.structure(),
+                    message = trip.written,
+                )
             }
         }
 
@@ -453,12 +520,16 @@ class SvgWriterTest {
     fun `a shape whose marker takes its colour keeps the alpha in it`() =
         runTest {
             val shape = """<g stroke="rgba(255,0,0,0.5)"><path d="M0 0H9" marker-end="url(#m)"/></g>"""
-            val markers = listOf("context-stroke", "blue").map { """<marker id="m"><path d="M0 0L1 1Z" fill="$it"/></marker>""" }
+            val markers =
+                listOf(
+                    "context-stroke",
+                    "blue",
+                ).map { """<marker id="m"><path d="M0 0L1 1Z" fill="$it"/></marker>""" }
 
-            val written = markers.map { roundTrip("<svg>$it$shape</svg>").written }
+            val written = markers.map { roundTrip(xml = "<svg>$it$shape</svg>").written }
 
-            assertTrue("stroke=\"rgba(255, 0, 0, 0.5)\"" in written.first(), written.first())
-            assertTrue("stroke=\"#ff0000\" stroke-opacity=\"0.5\"" in written.last(), written.last())
+            assertTrue(actual = "stroke=\"rgba(255, 0, 0, 0.5)\"" in written.first(), message = written.first())
+            assertTrue(actual = "stroke=\"#ff0000\" stroke-opacity=\"0.5\"" in written.last(), message = written.last())
         }
 
     @Test
@@ -467,8 +538,8 @@ class SvgWriterTest {
             val marker = """<g fill="context-stroke"><marker id="m"><path d="M0 0L1 1Z"/></marker></g>"""
             val shape = """<path d="M0 0H9" stroke="rgba(255,0,0,0.5)" marker-end="url(#m)"/>"""
 
-            val trip = roundTrip("<svg>$marker$shape</svg>")
+            val trip = roundTrip(xml = "<svg>$marker$shape</svg>")
 
-            assertTrue("stroke=\"rgba(255, 0, 0, 0.5)\"" in trip.written, trip.written)
+            assertTrue(actual = "stroke=\"rgba(255, 0, 0, 0.5)\"" in trip.written, message = trip.written)
         }
 }

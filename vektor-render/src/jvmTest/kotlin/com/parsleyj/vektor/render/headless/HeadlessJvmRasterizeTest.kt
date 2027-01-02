@@ -1,13 +1,12 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.render.toRasterPixelMap
-import com.parsleyj.vektor.ArgbColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
@@ -15,6 +14,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -39,11 +39,14 @@ class HeadlessJvmRasterizeTest {
     fun `rasterize returns a bitmap of the requested size`() {
         val bitmap =
             runBlocking {
-                VektorRasterizer.rasterize(SvgDocument.placeholder(), PixelSize(64, 64))
+                VektorRasterizer.rasterize(
+                    document = SvgDocument.placeholder(),
+                    size = PixelSize(width = 64, height = 64),
+                )
             }.bitmap
-        assertNotNull(bitmap, "rasterize returned null")
-        assertEquals(64, bitmap.size.width, "bitmap width mismatch")
-        assertEquals(64, bitmap.size.height, "bitmap height mismatch")
+        assertNotNull(actual = bitmap, message = "rasterize returned null")
+        assertEquals(expected = 64, actual = bitmap.size.width, message = "bitmap width mismatch")
+        assertEquals(expected = 64, actual = bitmap.size.height, message = "bitmap height mismatch")
     }
 
     @Test
@@ -51,7 +54,11 @@ class HeadlessJvmRasterizeTest {
         val doc = greenCircleDoc()
         val bitmap =
             runBlocking {
-                VektorRasterizer.rasterize(doc, PixelSize(100, 100), background = ArgbColor.WHITE)
+                VektorRasterizer.rasterize(
+                    document = doc,
+                    size = PixelSize(width = 100, height = 100),
+                    background = ArgbColor.WHITE,
+                )
             }.bitmap
         val pixels = bitmap.toRasterPixelMap()
 
@@ -59,15 +66,15 @@ class HeadlessJvmRasterizeTest {
         // anti-aliasing irrelevant this far from the edge).
         val centre = pixels[50, 50]
         assertTrue(
-            centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
-            "expected green at circle centre, got $centre",
+            actual = centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
+            message = "expected green at circle centre, got $centre",
         )
 
         // Far corner: background White.
         val corner = pixels[5, 5]
         assertTrue(
-            corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
-            "expected white background at corner, got $corner",
+            actual = corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
+            message = "expected white background at corner, got $corner",
         )
     }
 
@@ -75,19 +82,19 @@ class HeadlessJvmRasterizeTest {
     fun `rasterize does not load compose-runtime classes`() {
         for (sentinel in RUNTIME_SENTINELS) {
             assertFalse(
-                isClassLoaded(sentinel),
-                "$sentinel was already loaded before rasterize ran — test ordering problem?",
+                actual = isClassLoaded(name = sentinel),
+                message = "$sentinel was already loaded before rasterize ran — test ordering problem?",
             )
         }
 
         runBlocking {
-            VektorRasterizer.rasterize(SvgDocument.placeholder(), PixelSize(64, 64))
+            VektorRasterizer.rasterize(document = SvgDocument.placeholder(), size = PixelSize(width = 64, height = 64))
         }
 
         for (sentinel in RUNTIME_SENTINELS) {
             assertFalse(
-                isClassLoaded(sentinel),
-                "$sentinel was loaded during rasterize — compose-runtime leak",
+                actual = isClassLoaded(name = sentinel),
+                message = "$sentinel was loaded during rasterize — compose-runtime leak",
             )
         }
     }
@@ -95,12 +102,12 @@ class HeadlessJvmRasterizeTest {
 
 private fun greenCircleDoc(): SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
             circle(
                 cx = 50f,
                 cy = 50f,
                 r = 30f,
-                style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                style = Style(fill = Paint.Solid(color = TestColors.GREEN)),
             )
         }
     }
@@ -135,7 +142,7 @@ private fun isClassLoaded(name: String): Boolean {
             Thread.currentThread().contextClassLoader,
             ClassLoader.getSystemClassLoader(),
         )
-    val frontier = ArrayDeque(roots)
+    val frontier = ArrayDeque(elements = roots)
     while (frontier.isNotEmpty()) {
         val cl = frontier.removeFirst()
         if (!seen.add(cl)) {
@@ -144,7 +151,7 @@ private fun isClassLoaded(name: String): Boolean {
         if (findLoadedClassMethod.invoke(cl, name) != null) {
             return true
         }
-        cl.parent?.let { frontier.add(it) }
+        cl.parent?.let { frontier.add(element = it) }
     }
     return false
 }

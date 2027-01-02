@@ -106,7 +106,7 @@ internal const val FROST_TOOL_SHADER: String =
 internal fun GlassLensDemo() {
     val tools = remember { mutableStateListOf(*initialGlassTools().toTypedArray()) }
     val drifting = remember { mutableStateOf(value = true) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(key1 = Unit) {
         var start = 0L
         while (drifting.value) {
             withFrameNanos { time ->
@@ -120,32 +120,32 @@ internal fun GlassLensDemo() {
                         tools[index].copy(
                             center =
                                 Offset(
-                                    0.5f + DRIFT_X_AMPLITUDE * sin(seconds * DRIFT_X_SPEED),
-                                    0.5f + DRIFT_Y_AMPLITUDE * sin(seconds * DRIFT_Y_SPEED),
+                                    x = 0.5f + DRIFT_X_AMPLITUDE * sin(x = seconds * DRIFT_X_SPEED),
+                                    y = 0.5f + DRIFT_Y_AMPLITUDE * sin(x = seconds * DRIFT_Y_SPEED),
                                 ),
                         )
                 }
             }
         }
     }
-    val effects = remember { glassToolEffects(tools) }
+    val effects = remember { glassToolEffects(tools = tools) }
     Column {
         Vektor(
-            GLASS_LENS_DOCUMENT,
+            svg = GLASS_LENS_DOCUMENT,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .aspectRatio(LENS_ASPECT_RATIO)
-                    .pointerInput(Unit) {
+                    .aspectRatio(ratio = LENS_ASPECT_RATIO)
+                    .pointerInput(key1 = Unit) {
                         var selected: String? = null
                         detectDragGestures(
                             onDragStart = { point ->
                                 if (size.width > 0 && size.height > 0) {
                                     selected =
                                         hitTool(
-                                            tools,
-                                            Offset(point.x / size.width, point.y / size.height),
-                                            size.width.toFloat() / size.height,
+                                            tools = tools,
+                                            point = Offset(x = point.x / size.width, y = point.y / size.height),
+                                            aspectRatio = size.width.toFloat() / size.height,
                                         )?.effect
                                     if (selected == LENS_EFFECT) {
                                         drifting.value = false
@@ -157,18 +157,27 @@ internal fun GlassLensDemo() {
                         ) { change, delta ->
                             val index = tools.indexOfFirst { it.effect == selected }
                             if (index >= 0 && size.width > 0 && size.height > 0) {
-                                tools[index] = moveTool(tools[index], Offset(delta.x / size.width, delta.y / size.height))
+                                tools[index] =
+                                    moveTool(
+                                        tool = tools[index],
+                                        delta =
+                                            Offset(
+                                                x = delta.x / size.width,
+                                                y =
+                                                    delta.y / size.height,
+                                            ),
+                                    )
                                 change.consume()
                             }
                         }
                     },
             effects = effects,
         )
-        Text(LENS_LABEL)
-        Text(FROST_LABEL)
-        Text(MOSAIC_LABEL)
-        Text(RIPPLE_LABEL)
-        Text(LENS_CAPTION)
+        Text(text = LENS_LABEL)
+        Text(text = FROST_LABEL)
+        Text(text = MOSAIC_LABEL)
+        Text(text = RIPPLE_LABEL)
+        Text(text = LENS_CAPTION)
     }
 }
 

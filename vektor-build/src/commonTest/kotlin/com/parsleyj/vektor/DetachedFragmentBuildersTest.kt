@@ -35,8 +35,8 @@ import kotlin.test.assertTrue
  * appended to any surrounding scope.
  */
 class DetachedFragmentBuildersTest {
-    private val red = Color.Resolved(1f, 0f, 0f, 1f)
-    private val blue = Color.Resolved(0f, 0f, 1f, 1f)
+    private val red = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
+    private val blue = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)
 
     @Test
     fun `Build g returns a detached SvgG wrapping its block children`() {
@@ -45,13 +45,13 @@ class DetachedFragmentBuildersTest {
                 circle(cx = 1f, cy = 2f, r = 3f)
                 rect(x = 0f, y = 0f, width = 4f, height = 5f)
             }
-        assertNotNull(group.nodeId)
+        assertNotNull(actual = group.nodeId)
         assertEquals(
-            listOf("SvgCircle", "SvgRect"),
-            group.children.map { it::class.simpleName },
+            expected = listOf("SvgCircle", "SvgRect"),
+            actual = group.children.map { it::class.simpleName },
         )
-        assertIs<SvgCircle>(group.children[0])
-        assertIs<SvgRect>(group.children[1])
+        assertIs<SvgCircle>(value = group.children[0])
+        assertIs<SvgRect>(value = group.children[1])
     }
 
     @Test
@@ -60,35 +60,35 @@ class DetachedFragmentBuildersTest {
         val second = Build.g { circle(cx = 0f, cy = 0f, r = 1f) }
         // Two independent builds yield distinct identities — nothing shared,
         // nothing appended to a surrounding scope.
-        assertNotEquals(first.nodeId, second.nodeId)
+        assertNotEquals(illegal = first.nodeId, actual = second.nodeId)
     }
 
     @Test
     fun `Build defs returns a detached SvgDefs wrapping its block children`() {
         val defs = Build.defs { circle(cx = 0f, cy = 0f, r = 1f) }
-        assertEquals(listOf("SvgCircle"), defs.children.map { it::class.simpleName })
+        assertEquals(expected = listOf(element = "SvgCircle"), actual = defs.children.map { it::class.simpleName })
     }
 
     @Test
     fun `Build symbol returns a detached SvgSymbol wrapping its block children`() {
         val symbol = Build.symbol { circle(cx = 0f, cy = 0f, r = 1f) }
-        assertEquals(listOf("SvgCircle"), symbol.children.map { it::class.simpleName })
+        assertEquals(expected = listOf(element = "SvgCircle"), actual = symbol.children.map { it::class.simpleName })
     }
 
     @Test
     fun `Build clipPath returns a detached SvgClipPath wrapping its block children`() {
         val clip = Build.clipPath { rect(x = 0f, y = 0f, width = 4f, height = 5f) }
-        assertEquals(listOf("SvgRect"), clip.children.map { it::class.simpleName })
+        assertEquals(expected = listOf(element = "SvgRect"), actual = clip.children.map { it::class.simpleName })
     }
 
     @Test
     fun `Build svg returns a detached SvgSvg wrapping its block children`() {
         val root =
-            Build.svg(viewBox = Rect(0f, 0f, 50f, 50f)) {
+            Build.svg(viewBox = Rect(x = 0f, y = 0f, width = 50f, height = 50f)) {
                 circle(cx = 0f, cy = 0f, r = 1f)
             }
-        assertEquals(Rect(0f, 0f, 50f, 50f), root.viewBox)
-        assertEquals(listOf("SvgCircle"), root.children.map { it::class.simpleName })
+        assertEquals(expected = Rect(x = 0f, y = 0f, width = 50f, height = 50f), actual = root.viewBox)
+        assertEquals(expected = listOf(element = "SvgCircle"), actual = root.children.map { it::class.simpleName })
     }
 
     @Test
@@ -98,38 +98,38 @@ class DetachedFragmentBuildersTest {
                 +"hi"
                 tspan { +"x" }
             }
-        assertEquals(2, text.runs.size)
-        assertEquals("hi", assertIs<SvgTextRun.Text>(text.runs[0]).content)
-        val span = assertIs<SvgTextRun.Tspan>(text.runs[1])
-        assertEquals("x", assertIs<SvgTextRun.Text>(span.runs.single()).content)
+        assertEquals(expected = 2, actual = text.runs.size)
+        assertEquals(expected = "hi", actual = assertIs<SvgTextRun.Text>(value = text.runs[0]).content)
+        val span = assertIs<SvgTextRun.Tspan>(value = text.runs[1])
+        assertEquals(expected = "x", actual = assertIs<SvgTextRun.Text>(value = span.runs.single()).content)
     }
 
     @Test
     fun `Build linearGradient returns a detached gradient with the expected stops`() {
         val gradient =
             Build.linearGradient {
-                stop(0f, red)
-                stop(1f, blue)
+                stop(offset = 0f, color = red)
+                stop(offset = 1f, color = blue)
             }
-        assertEquals(2, gradient.stops.size)
-        assertEquals(0f, gradient.stops[0].offset)
-        assertEquals(red, gradient.stops[0].stopColor)
-        assertEquals(1f, gradient.stops[1].offset)
-        assertEquals(blue, gradient.stops[1].stopColor)
+        assertEquals(expected = 2, actual = gradient.stops.size)
+        assertEquals(expected = 0f, actual = gradient.stops[0].offset)
+        assertEquals(expected = red, actual = gradient.stops[0].stopColor)
+        assertEquals(expected = 1f, actual = gradient.stops[1].offset)
+        assertEquals(expected = blue, actual = gradient.stops[1].stopColor)
     }
 
     @Test
     fun `Build radialGradient returns a detached gradient with the expected stops`() {
         val gradient =
             Build.radialGradient {
-                stop(0f, red)
-                stop(1f, blue)
+                stop(offset = 0f, color = red)
+                stop(offset = 1f, color = blue)
             }
-        assertEquals(2, gradient.stops.size)
-        assertEquals(0f, gradient.stops[0].offset)
-        assertEquals(red, gradient.stops[0].stopColor)
-        assertEquals(1f, gradient.stops[1].offset)
-        assertEquals(blue, gradient.stops[1].stopColor)
+        assertEquals(expected = 2, actual = gradient.stops.size)
+        assertEquals(expected = 0f, actual = gradient.stops[0].offset)
+        assertEquals(expected = red, actual = gradient.stops[0].stopColor)
+        assertEquals(expected = 1f, actual = gradient.stops[1].offset)
+        assertEquals(expected = blue, actual = gradient.stops[1].stopColor)
     }
 
     @Test
@@ -138,64 +138,64 @@ class DetachedFragmentBuildersTest {
             Build.g {
                 g { circle(cx = 0f, cy = 0f, r = 1f) }
             }
-        val inner = assertIs<SvgG>(outer.children.single())
-        assertIs<SvgCircle>(inner.children.single())
+        val inner = assertIs<SvgG>(value = outer.children.single())
+        assertIs<SvgCircle>(value = inner.children.single())
     }
 
     @Test
     fun `Build g with an empty block yields empty children`() {
         val group = Build.g {}
-        assertTrue(group.children.isEmpty())
+        assertTrue(actual = group.children.isEmpty())
     }
 
     @Test
     fun `Build defs with an empty block yields empty children`() {
         val defs = Build.defs {}
-        assertTrue(defs.children.isEmpty())
+        assertTrue(actual = defs.children.isEmpty())
     }
 
     @Test
     fun `Build symbol with an empty block yields empty children`() {
         val symbol = Build.symbol {}
-        assertTrue(symbol.children.isEmpty())
+        assertTrue(actual = symbol.children.isEmpty())
     }
 
     @Test
     fun `Build clipPath with an empty block yields empty children`() {
         val clip = Build.clipPath {}
-        assertTrue(clip.children.isEmpty())
+        assertTrue(actual = clip.children.isEmpty())
     }
 
     @Test
     fun `Build svg with an empty block yields empty children`() {
-        val root = Build.svg(viewBox = Rect(0f, 0f, 50f, 50f)) {}
-        assertTrue(root.children.isEmpty())
+        val root = Build.svg(viewBox = Rect(x = 0f, y = 0f, width = 50f, height = 50f)) {}
+        assertTrue(actual = root.children.isEmpty())
     }
 
     @Test
     fun `doc append accepts a detached Build g fragment`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 10f, 10f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f)) {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f)
                 }
             }
         val targetId = doc.root.nodeId
-        val updated = doc.append(targetId, Build.g { circle(cx = 0f, cy = 0f, r = 1f) })
-        val newRoot = assertIs<SvgSvg>(updated.findById(targetId))
+        val updated = doc.append(parentId = targetId, child = Build.g { circle(cx = 0f, cy = 0f, r = 1f) })
+        val newRoot = assertIs<SvgSvg>(value = updated.findById(id = targetId))
         assertEquals(
-            listOf("SvgRect", "SvgG"),
-            newRoot.children.map { it::class.simpleName },
+            expected = listOf("SvgRect", "SvgG"),
+            actual = newRoot.children.map { it::class.simpleName },
         )
-        val appended = assertIs<SvgG>(newRoot.children[1])
-        assertIs<SvgCircle>(appended.children.single())
+        val appended = assertIs<SvgG>(value = newRoot.children[1])
+        assertIs<SvgCircle>(value = appended.children.single())
     }
 
     @Test
     fun `doc replace swaps in a detached Build svg fragment`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 10f, 10f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f)) {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f)
                 }
             }
@@ -205,12 +205,12 @@ class DetachedFragmentBuildersTest {
                 .single()
                 .nodeId
         val replacement =
-            Build.svg(viewBox = Rect(0f, 0f, 10f, 10f)) {
+            Build.svg(viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f)) {
                 circle(cx = 0f, cy = 0f, r = 1f)
             }
-        val updated = doc.replace(targetId, replacement)
-        val newRoot = assertIs<SvgSvg>(updated.findById(rootId))
-        val nestedSvg = assertIs<SvgSvg>(newRoot.children.single())
-        assertIs<SvgCircle>(nestedSvg.children.single())
+        val updated = doc.replace(nodeId = targetId, new = replacement)
+        val newRoot = assertIs<SvgSvg>(value = updated.findById(id = rootId))
+        val nestedSvg = assertIs<SvgSvg>(value = newRoot.children.single())
+        assertIs<SvgCircle>(value = nestedSvg.children.single())
     }
 }

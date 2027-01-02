@@ -32,32 +32,39 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class IssueMessageTest {
-    private val payload = "PRIVATE0".repeat(25_000)
-    private val longId = "id".repeat(30) + payload
+    private val payload = "PRIVATE0".repeat(n = 25_000)
+    private val longId = "id".repeat(n = 30) + payload
 
     @Test
     fun `missing use and paint references quote only a preview`() {
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 10f, 10f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f)) {
                 use(href = longId)
-                rect(x = 0f, y = 0f, width = 4f, height = 4f, style = Style(fill = Paint.Ref(longId)))
+                rect(x = 0f, y = 0f, width = 4f, height = 4f, style = Style(fill = Paint.Ref(id = longId)))
             }
-        val issues = buildList<SvgIssue> { VektorPipeline.renderTree(doc, onIssue = ::add) }
-        assertTrue(issues.any { "unresolved use" in it.message })
-        assertTrue(issues.any { "unresolved paint" in it.message })
-        assertBounded(issues)
+        val issues = buildList<SvgIssue> { VektorPipeline.renderTree(document = doc, onIssue = ::add) }
+        assertTrue(actual = issues.any { "unresolved use" in it.message })
+        assertTrue(actual = issues.any { "unresolved paint" in it.message })
+        assertBounded(issues = issues)
     }
 
     @Test
     fun `cycles and unusable gradients quote only a preview of the id`() {
-        val box = Rect(0f, 0f, 10f, 10f)
-        val size = Length(4f, LengthUnit.USER)
+        val box = Rect(x = 0f, y = 0f, width = 10f, height = 10f)
+        val size = Length(value = 4f, unit = LengthUnit.USER)
         val drawings =
             mapOf(
                 "is recursive" to
                     svgDoc(viewBox = box) {
-                        filter(id = "f", primitives = persistentListOf(feImage("#$longId")))
-                        rect(id = longId, x = 0f, y = 0f, width = 4f, height = 4f, style = Style(filter = FilterValue.Ref("f")))
+                        filter(id = "f", primitives = persistentListOf(feImage(href = "#$longId")))
+                        rect(
+                            id = longId,
+                            x = 0f,
+                            y = 0f,
+                            width = 4f,
+                            height = 4f,
+                            style = Style(filter = FilterValue.Ref(id = "f")),
+                        )
                     },
                 "marker cycle" to
                     svgDoc(viewBox = box) {
@@ -68,77 +75,90 @@ class IssueMessageTest {
                     },
                 "without a usable inverse" to
                     svgDoc(viewBox = box) {
-                        linearGradient(id = longId, gradientTransform = Affine.scale(0f, 0f)) {
-                            stop(0f, TestColors.RED)
-                            stop(1f, TestColors.BLUE)
+                        linearGradient(id = longId, gradientTransform = Affine.scale(sx = 0f, sy = 0f)) {
+                            stop(offset = 0f, color = TestColors.RED)
+                            stop(offset = 1f, color = TestColors.BLUE)
                         }
-                        rect(x = 0f, y = 0f, width = 4f, height = 4f, style = Style(fill = Paint.Ref(longId)))
+                        rect(x = 0f, y = 0f, width = 4f, height = 4f, style = Style(fill = Paint.Ref(id = longId)))
                     },
                 "negative radius" to
                     svgDoc(viewBox = box) {
-                        radialGradient(id = longId, r = Length(-1f, LengthUnit.USER)) {
-                            stop(0f, TestColors.RED)
-                            stop(1f, TestColors.BLUE)
+                        radialGradient(id = longId, r = Length(value = -1f, unit = LengthUnit.USER)) {
+                            stop(offset = 0f, color = TestColors.RED)
+                            stop(offset = 1f, color = TestColors.BLUE)
                         }
-                        rect(x = 0f, y = 0f, width = 4f, height = 4f, style = Style(fill = Paint.Ref(longId)))
+                        rect(x = 0f, y = 0f, width = 4f, height = 4f, style = Style(fill = Paint.Ref(id = longId)))
                     },
             )
         for (entry in drawings) {
-            val issues = buildList<SvgIssue> { VektorPipeline.renderTree(entry.value, onIssue = ::add) }
-            assertTrue(issues.any { entry.key in it.message }, "no issue with '${entry.key}'")
-            assertBounded(issues)
+            val issues = buildList<SvgIssue> { VektorPipeline.renderTree(document = entry.value, onIssue = ::add) }
+            assertTrue(actual = issues.any { entry.key in it.message }, message = "no issue with '${entry.key}'")
+            assertBounded(issues = issues)
         }
     }
 
     @Test
     fun `a use cycle lists the first ids and the last one each cut on its own`() {
-        val shown = "${longId.take(60)}… (${longId.length} characters)"
-        assertUseCycle("a -> $shown -> c -> a", listOf("a", longId, "c"))
-        assertUseCycle("a -> b -> … -> $shown -> a", listOf("a", "b", "c", "d", longId))
+        val shown = "${longId.take(n = 60)}… (${longId.length} characters)"
+        assertUseCycle(chain = "a -> $shown -> c -> a", ids = listOf("a", longId, "c"))
+        assertUseCycle(chain = "a -> b -> … -> $shown -> a", ids = listOf("a", "b", "c", "d", longId))
     }
 
     @Test
     fun `every kind of image that does not resolve quotes only a preview of its href`() =
         runTest {
             val href = "data:image/png,$payload"
-            val image = Build.image(href = ImageRef.Unresolved(href), x = 0f, y = 0f, width = 4f, height = 4f)
-            val size = Length(4f, LengthUnit.USER)
+            val image = Build.image(href = ImageRef.Unresolved(href = href), x = 0f, y = 0f, width = 4f, height = 4f)
+            val size = Length(value = 4f, unit = LengthUnit.USER)
             val doc =
                 svgDocOf(
                     image,
                     Build.pattern(id = "p", tile = persistentListOf(image), width = size, height = size),
-                    Build.filter(id = "f", primitives = persistentListOf(feImage(href))),
+                    Build.filter(id = "f", primitives = persistentListOf(feImage(href = href))),
                 )
             val decoder =
                 object : ImageDecoder {
                     override suspend fun decode(bytes: ByteArray): DecodedImage? = null
                 }
             val issues = mutableListOf<SvgIssue>()
-            loadAssets(doc, { null }, decoder) { issues += it }
-            assertEquals(3, issues.count { "did not resolve" in it.message })
-            assertBounded(issues)
+            loadAssets(doc = doc, resolver = { null }, decoder = decoder) { issues += it }
+            assertEquals(expected = 3, actual = issues.count { "did not resolve" in it.message })
+            assertBounded(issues = issues)
         }
 
     @Test
     fun `writer bounds element ids attribute names and invalid url targets without changing output ids`() {
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 10f, 10f)) {
-                rect(id = longId, x = 0f, y = 0f, width = 4f, height = 4f, style = Style(fill = Paint.Ref("bad data:,$payload")))
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f)) {
+                rect(
+                    id = longId,
+                    x = 0f,
+                    y = 0f,
+                    width = 4f,
+                    height = 4f,
+                    style = Style(fill = Paint.Ref(id = "bad data:,$payload")),
+                )
             }
-        val edited = doc.set(longId, Attributes.data("$longId×"), "1").set(longId, Attributes.data(longId), "\u0001")
-        val written = writeSvg(edited)
-        assertTrue(longId in written.svg)
-        assertTrue(written.issues.any { "target id" in it.message })
-        assertTrue(written.issues.any { "drops attribute" in it.message })
-        assertTrue(written.issues.any { "outside XML 1.0" in it.message })
-        assertBounded(written.issues)
+        val edited =
+            doc
+                .set(
+                    svgId = longId,
+                    attr = Attributes.data(name = "$longId×"),
+                    value = "1",
+                ).set(svgId = longId, attr = Attributes.data(name = longId), value = "\u0001")
+        val written = writeSvg(doc = edited)
+        assertTrue(actual = longId in written.svg)
+        assertTrue(actual = written.issues.any { "target id" in it.message })
+        assertTrue(actual = written.issues.any { "drops attribute" in it.message })
+        assertTrue(actual = written.issues.any { "outside XML 1.0" in it.message })
+        assertBounded(issues = written.issues)
     }
 
     private fun feImage(href: String) =
         FilterPrimitive.Image(
             href = href,
             preserveAspectRatio = PreserveAspectRatio.DEFAULT,
-            image = ImageRef.Unresolved(href),
+            image = ImageRef.Unresolved(href = href),
         )
 
     /** Draws groups with these [ids], each of which uses the next one and the last of which uses the first. */
@@ -155,14 +175,23 @@ class IssueMessageTest {
                 }
                 use(href = "#${ids.first()}")
             }
-        val messages = buildList<SvgIssue> { VektorPipeline.renderTree(doc, onIssue = ::add) }.map { it.message }
-        assertTrue("use cycle: $chain; dropping the repeating <use>" in messages, "got ${messages.map { it.take(400) }}")
+        val messages =
+            buildList<SvgIssue> {
+                VektorPipeline.renderTree(
+                    document = doc,
+                    onIssue = ::add,
+                )
+            }.map { it.message }
+        assertTrue(
+            actual = "use cycle: $chain; dropping the repeating <use>" in messages,
+            message = "got ${messages.map { it.take(n = 400) }}",
+        )
     }
 
     private fun assertBounded(issues: List<SvgIssue>) {
         for (issue in issues) {
-            assertTrue(issue.message.length <= 300, "warning has ${issue.message.length} characters")
-            assertTrue("PRIVATE" !in issue.message)
+            assertTrue(actual = issue.message.length <= 300, message = "warning has ${issue.message.length} characters")
+            assertTrue(actual = "PRIVATE" !in issue.message)
         }
     }
 }

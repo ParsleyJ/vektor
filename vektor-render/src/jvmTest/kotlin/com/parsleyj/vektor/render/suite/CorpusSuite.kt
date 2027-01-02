@@ -40,39 +40,51 @@ internal fun runCorpusSuite(
     label: String,
     enforceFloors: Boolean,
 ) {
-    require(root.exists()) {
+    require(value = root.exists()) {
         "$label corpus missing at $root (working dir = ${Path.of("").toAbsolutePath()})"
     }
-    val manifest = loadManifest(manifestPath)
-    val result = runSuite(root, manifest)
+    val manifest = loadManifest(path = manifestPath)
+    val result = runSuite(suiteRoot = root, manifest = manifest)
 
-    assertEquals(expectedCount, result.walked, "$label: expected $expectedCount fixtures walked")
     assertEquals(
-        expectedCount,
-        result.asserted,
-        "$label: every fixture must pair with a PNG, match its dimensions, and score; " +
-            "structural failures: ${result.failures}",
+        expected = expectedCount,
+        actual = result.walked,
+        message = "$label: expected $expectedCount fixtures walked",
+    )
+    assertEquals(
+        expected = expectedCount,
+        actual = result.asserted,
+        message =
+            "$label: every fixture must pair with a PNG, match its dimensions, and score; " +
+                "structural failures: ${result.failures}",
     )
 
     if (enforceFloors) {
-        assertTrue(result.passed, "$label: fixtures below SSIM floor: ${result.failures}")
+        assertTrue(actual = result.passed, message = "$label: fixtures below SSIM floor: ${result.failures}")
     } else {
         // Advisory: emit every fixture's measured VeKTor-vs-Chromium SSIM, worst margin
         // first, so a single CI run yields a ready-to-pin floor table.
         val table =
             result.scores
                 .sortedBy { it.score - it.floor }
-                .joinToString("\n  ") {
+                .joinToString(separator = "\n  ") {
                     val mark =
                         if (it.score < it.floor) {
                             "BELOW"
                         } else {
                             "ok   "
                         }
-                    String.format(Locale.ROOT, "%s  %6.2f  (floor %5.1f)  %s", mark, it.score, it.floor, it.relPath)
+                    String.format(
+                        locale = Locale.ROOT,
+                        format = "%s  %6.2f  (floor %5.1f)  %s",
+                        mark,
+                        it.score,
+                        it.floor,
+                        it.relPath,
+                    )
                 }
         println(
-            "[$label ADVISORY] measured SSIM vs Chromium oracle (floors provisional):\n  " + table,
+            message = "[$label ADVISORY] measured SSIM vs Chromium oracle (floors provisional):\n  " + table,
         )
     }
 }

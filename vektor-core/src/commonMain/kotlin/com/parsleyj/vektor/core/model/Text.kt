@@ -142,7 +142,7 @@ public sealed interface SvgTextRun {
      */
     public data class TextPath(
         val href: String,
-        val startOffset: Length = Length(0f, LengthUnit.USER),
+        val startOffset: Length = Length(value = 0f, unit = LengthUnit.USER),
         val runs: ImmutableList<SvgTextRun> = persistentListOf(),
         val style: Style = Style(),
     ) : SvgTextRun

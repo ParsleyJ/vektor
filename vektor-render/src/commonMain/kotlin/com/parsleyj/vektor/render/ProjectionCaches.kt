@@ -4,9 +4,9 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.core.InternalVektorApi
 import com.parsleyj.vektor.core.ProjectionCache
 import com.parsleyj.vektor.core.TextMeasureCache
-import com.parsleyj.vektor.core.InternalVektorApi
 import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
 import com.parsleyj.vektor.render.internal.outbound.RenderTextMeasureCache
 
@@ -20,8 +20,8 @@ public fun projectionCache(
     maxDocuments: Int = DEFAULT_MAX_DOCUMENTS,
     maxSubtrees: Int = DEFAULT_MAX_SUBTREES,
 ): ProjectionCache {
-    require(maxBytes >= 0 && maxDocuments >= 0 && maxSubtrees >= 0) { "Cache limits must be non-negative" }
-    return RenderProjectionCache(maxBytes, maxDocuments, maxSubtrees)
+    require(value = maxBytes >= 0 && maxDocuments >= 0 && maxSubtrees >= 0) { "Cache limits must be non-negative" }
+    return RenderProjectionCache(maxBytes = maxBytes, maxDocuments = maxDocuments, maxSubtrees = maxSubtrees)
 }
 
 /** Creates consumer-owned text measurement storage; the only way to create a [TextMeasureCache]. */
@@ -34,8 +34,8 @@ public fun TextMeasureCache.measurer(
     density: Density,
     direction: LayoutDirection,
 ): TextMeasurer {
-    require(this is RenderTextMeasureCache) {
+    require(value = this is RenderTextMeasureCache) {
         "textMeasureCache must come from the render module's textMeasureCache() factory"
     }
-    return this.measurer(resolver, density, direction)
+    return this.measurer(resolver = resolver, density = density, direction = direction)
 }

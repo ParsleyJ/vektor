@@ -1,18 +1,17 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.Insets
-import com.parsleyj.vektor.RasterImage
-import com.parsleyj.vektor.render.toRasterPixelMap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.Insets
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.RasterImage
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.rect
@@ -22,6 +21,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
@@ -63,18 +63,18 @@ class DensityPaddingRasterizeTest {
         val doc = greenCircleDoc()
         val bitmap =
             rasterizeWithDensityPadding(
-                doc,
-                IntSize(100, 100),
-                density = Density(1f),
-                padding = Insets(20f, 20f, 20f, 20f),
+                doc = doc,
+                size = IntSize(width = 100, height = 100),
+                density = Density(density = 1f),
+                padding = Insets(left = 20f, top = 20f, right = 20f, bottom = 20f),
             )
         val pixels = bitmap.toRasterPixelMap()
 
         // Bitmap dimensions must be unchanged by padding (padding shrinks the
         // fit rect, not the output bitmap).
         assertTrue(
-            pixels.width == 100 && pixels.height == 100,
-            "bitmap should remain 100×100 when padding is applied, got ${pixels.width}×${pixels.height}",
+            actual = pixels.width == 100 && pixels.height == 100,
+            message = "bitmap should remain 100×100 when padding is applied, got ${pixels.width}×${pixels.height}",
         )
 
         // Outer ring pixels must be background (white): sample left/right/top/bottom
@@ -92,8 +92,8 @@ class DensityPaddingRasterizeTest {
             val y = sample.second
             val px = pixels[x, y]
             assertTrue(
-                px.red > 0.85f && px.green > 0.85f && px.blue > 0.85f,
-                "outer ring pixel ($x, $y) should be white background, got $px",
+                actual = px.red > 0.85f && px.green > 0.85f && px.blue > 0.85f,
+                message = "outer ring pixel ($x, $y) should be white background, got $px",
             )
         }
 
@@ -103,15 +103,15 @@ class DensityPaddingRasterizeTest {
         // and must be white at padding=20 (circle shrinks to r≈18; |22-50|=28 > 18).
         val flaggedPx = pixels[22, 50]
         assertTrue(
-            flaggedPx.red > 0.85f && flaggedPx.green > 0.85f && flaggedPx.blue > 0.85f,
-            "pixel (22, 50) should be white background at padding=20 (was green at padding=0), got $flaggedPx",
+            actual = flaggedPx.red > 0.85f && flaggedPx.green > 0.85f && flaggedPx.blue > 0.85f,
+            message = "pixel (22, 50) should be white background at padding=20 (was green at padding=0), got $flaggedPx",
         )
 
         // The circle centre must remain green — the content is inset, not erased.
         val centrePx = pixels[50, 50]
         assertTrue(
-            centrePx.green > 0.5f && centrePx.red < 0.2f && centrePx.blue < 0.2f,
-            "circle centre (50, 50) should remain green at padding=20, got $centrePx",
+            actual = centrePx.green > 0.5f && centrePx.red < 0.2f && centrePx.blue < 0.2f,
+            message = "circle centre (50, 50) should remain green at padding=20, got $centrePx",
         )
     }
 
@@ -141,31 +141,31 @@ class DensityPaddingRasterizeTest {
         val doc = halfRectDoc()
         val bitmap =
             rasterizeWithDensityPadding(
-                doc,
-                IntSize(64, 64),
-                density = Density(2f),
+                doc = doc,
+                size = IntSize(width = 64, height = 64),
+                density = Density(density = 2f),
                 padding = Insets.ZERO,
             )
         val pixels = bitmap.toRasterPixelMap()
 
         // Bitmap must be 128×128 (logical 64×64 scaled by density=2).
         assertTrue(
-            pixels.width == 128 && pixels.height == 128,
-            "bitmap should be 128×128 at density=2, got ${pixels.width}×${pixels.height}",
+            actual = pixels.width == 128 && pixels.height == 128,
+            message = "bitmap should be 128×128 at density=2, got ${pixels.width}×${pixels.height}",
         )
 
         // Pixel inside the scaled red rect.
         val insidePx = pixels[40, 64]
         assertTrue(
-            insidePx.red > 0.5f && insidePx.green < 0.2f && insidePx.blue < 0.2f,
-            "expected red fill at (40, 64) inside the density-scaled rect, got $insidePx",
+            actual = insidePx.red > 0.5f && insidePx.green < 0.2f && insidePx.blue < 0.2f,
+            message = "expected red fill at (40, 64) inside the density-scaled rect, got $insidePx",
         )
 
         // Pixel outside the rect (right half).
         val outsidePx = pixels[90, 64]
         assertTrue(
-            outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
-            "expected white background at (90, 64) outside the density-scaled rect, got $outsidePx",
+            actual = outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
+            message = "expected white background at (90, 64) outside the density-scaled rect, got $outsidePx",
         )
     }
 
@@ -180,14 +180,14 @@ class DensityPaddingRasterizeTest {
     @Test
     fun `density 1 and zero padding is pixel-identical to default-args rasterize`() {
         val doc = greenCircleDoc()
-        val size = IntSize(100, 100)
+        val size = IntSize(width = 100, height = 100)
 
-        val withDefaults = rasterizeWithBackground(doc, size, Color.White)
+        val withDefaults = rasterizeWithBackground(doc = doc, size = size, background = Color.White)
         val withExplicit =
             rasterizeWithDensityPadding(
-                doc,
-                size,
-                density = Density(1f),
+                doc = doc,
+                size = size,
+                density = Density(density = 1f),
                 padding = Insets.ZERO,
             )
 
@@ -196,10 +196,12 @@ class DensityPaddingRasterizeTest {
 
         // Size must match.
         assertTrue(
-            defaultPixels.width == explicitPixels.width &&
-                defaultPixels.height == explicitPixels.height,
-            "bitmap dimensions differ: defaults=${defaultPixels.width}×${defaultPixels.height} " +
-                "explicit=${explicitPixels.width}×${explicitPixels.height}",
+            actual =
+                defaultPixels.width == explicitPixels.width &&
+                    defaultPixels.height == explicitPixels.height,
+            message =
+                "bitmap dimensions differ: defaults=${defaultPixels.width}×${defaultPixels.height} " +
+                    "explicit=${explicitPixels.width}×${explicitPixels.height}",
         )
 
         // Every pixel must be within channel tolerance (1e-4 is the
@@ -211,18 +213,18 @@ class DensityPaddingRasterizeTest {
                 val d = defaultPixels[x, y]
                 val e = explicitPixels[x, y]
                 RenderTestSupport.assertChannelClose(
-                    d.red,
-                    e.red,
+                    expected = d.red,
+                    actual = e.red,
                     message = "red channel mismatch at ($x, $y): default=${d.red} explicit=${e.red}",
                 )
                 RenderTestSupport.assertChannelClose(
-                    d.green,
-                    e.green,
+                    expected = d.green,
+                    actual = e.green,
                     message = "green channel mismatch at ($x, $y): default=${d.green} explicit=${e.green}",
                 )
                 RenderTestSupport.assertChannelClose(
-                    d.blue,
-                    e.blue,
+                    expected = d.blue,
+                    actual = e.blue,
                     message = "blue channel mismatch at ($x, $y): default=${d.blue} explicit=${e.blue}",
                 )
             }
@@ -244,20 +246,21 @@ class DensityPaddingRasterizeTest {
             runBlocking {
                 VektorRasterizer.rasterizeToPng(
                     document = doc,
-                    size = PixelSize(50, 50),
-                    density = com.parsleyj.vektor.Density(2f),
+                    size = PixelSize(width = 50, height = 50),
+                    density = com.parsleyj.vektor.Density(density = 2f),
                     background = ArgbColor.WHITE,
                 )
             }
 
-        assertTrue(pngBytes.isNotEmpty(), "rasterizeToPng should produce non-empty bytes")
-        val decoded = decodePngBytes(pngBytes)
+        assertTrue(actual = pngBytes.isNotEmpty(), message = "rasterizeToPng should produce non-empty bytes")
+        val decoded = decodePngBytes(bytes = pngBytes)
         val pixels = decoded.toPixelMap()
 
         assertTrue(
-            pixels.width == 100 && pixels.height == 100,
-            "decoded PNG should be 100×100 (logical 50×50 at density=2), " +
-                "got ${pixels.width}×${pixels.height}",
+            actual = pixels.width == 100 && pixels.height == 100,
+            message =
+                "decoded PNG should be 100×100 (logical 50×50 at density=2), " +
+                    "got ${pixels.width}×${pixels.height}",
         )
     }
 
@@ -282,25 +285,25 @@ class DensityPaddingRasterizeTest {
         val issues = mutableListOf<SvgIssue>()
         val bitmap =
             rasterizeWithDensityPadding(
-                doc,
-                IntSize(100, 100),
-                density = Density(1f),
-                padding = Insets(200f, 200f, 200f, 200f),
+                doc = doc,
+                size = IntSize(width = 100, height = 100),
+                density = Density(density = 1f),
+                padding = Insets(left = 200f, top = 200f, right = 200f, bottom = 200f),
                 onIssue = issues::add,
             )
         val pixels = bitmap.toRasterPixelMap()
 
         // Bitmap dimensions must be unchanged (padding does not resize output).
         assertTrue(
-            pixels.width == 100 && pixels.height == 100,
-            "bitmap should remain 100×100 even with over-padding, got ${pixels.width}×${pixels.height}",
+            actual = pixels.width == 100 && pixels.height == 100,
+            message = "bitmap should remain 100×100 even with over-padding, got ${pixels.width}×${pixels.height}",
         )
 
         // At least one Warning issue must have been delivered.
         val warnings = issues.filter { it.severity == com.parsleyj.vektor.core.Severity.Warning }
         assertTrue(
-            warnings.isNotEmpty(),
-            "expected at least one Severity.Warning issue when padding exceeds canvas, got issues=$issues",
+            actual = warnings.isNotEmpty(),
+            message = "expected at least one Severity.Warning issue when padding exceeds canvas, got issues=$issues",
         )
 
         // Every pixel must be background (white) — no content drawn.
@@ -308,8 +311,8 @@ class DensityPaddingRasterizeTest {
             for (x in 0 until pixels.width) {
                 val px = pixels[x, y]
                 assertTrue(
-                    px.red > 0.85f && px.green > 0.85f && px.blue > 0.85f,
-                    "pixel ($x, $y) should be white background in blank bitmap, got $px",
+                    actual = px.red > 0.85f && px.green > 0.85f && px.blue > 0.85f,
+                    message = "pixel ($x, $y) should be white background in blank bitmap, got $px",
                 )
             }
         }
@@ -335,23 +338,23 @@ class DensityPaddingRasterizeTest {
     fun `density 2 scales a document without a viewBox`() {
         val bitmap =
             rasterizeWithDensityPadding(
-                halfRectDoc(viewBox = null),
-                IntSize(64, 64),
-                density = Density(2f),
+                doc = halfRectDoc(viewBox = null),
+                size = IntSize(width = 64, height = 64),
+                density = Density(density = 2f),
                 padding = Insets.ZERO,
             )
         val pixels = bitmap.toRasterPixelMap()
 
         val insidePx = pixels[40, 64]
         assertTrue(
-            insidePx.red > 0.5f && insidePx.green < 0.2f && insidePx.blue < 0.2f,
-            "expected red fill at (40, 64) inside the density-scaled rect, got $insidePx",
+            actual = insidePx.red > 0.5f && insidePx.green < 0.2f && insidePx.blue < 0.2f,
+            message = "expected red fill at (40, 64) inside the density-scaled rect, got $insidePx",
         )
 
         val outsidePx = pixels[90, 64]
         assertTrue(
-            outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
-            "expected white background at (90, 64) outside the density-scaled rect, got $outsidePx",
+            actual = outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
+            message = "expected white background at (90, 64) outside the density-scaled rect, got $outsidePx",
         )
     }
 }
@@ -367,12 +370,12 @@ class DensityPaddingRasterizeTest {
  */
 private fun greenCircleDoc(): SvgDocument =
     Build.document {
-        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+        svg(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
             circle(
                 cx = 50f,
                 cy = 50f,
                 r = 30f,
-                style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                style = Style(fill = Paint.Solid(color = TestColors.GREEN)),
             )
         }
     }
@@ -382,7 +385,7 @@ private fun greenCircleDoc(): SvgDocument =
  * Used for T2 (density scaling), mirrors the fixture in DocumentFitTest. T6 passes a
  * `null` [viewBox] for the same shapes without one.
  */
-private fun halfRectDoc(viewBox: Rect? = Rect(0f, 0f, 64f, 64f)): SvgDocument =
+private fun halfRectDoc(viewBox: Rect? = Rect(x = 0f, y = 0f, width = 64f, height = 64f)): SvgDocument =
     Build.document {
         svg(viewBox = viewBox) {
             rect(
@@ -390,7 +393,7 @@ private fun halfRectDoc(viewBox: Rect? = Rect(0f, 0f, 64f, 64f)): SvgDocument =
                 y = 0f,
                 width = 32f,
                 height = 64f,
-                style = Style(fill = Paint.Solid(TestColors.RED)),
+                style = Style(fill = Paint.Solid(color = TestColors.RED)),
             )
         }
     }
@@ -412,8 +415,8 @@ private fun rasterizeWithDensityPadding(
     runBlocking {
         VektorRasterizer.rasterize(
             document = doc,
-            size = PixelSize(size.width, size.height),
-            density = com.parsleyj.vektor.Density(density.density),
+            size = PixelSize(width = size.width, height = size.height),
+            density = com.parsleyj.vektor.Density(density = density.density),
             background = ArgbColor.WHITE,
             padding = padding,
             onIssue = onIssue,
@@ -432,8 +435,8 @@ private fun rasterizeWithBackground(
     runBlocking {
         VektorRasterizer.rasterize(
             document = doc,
-            size = PixelSize(size.width, size.height),
-            background = ArgbColor((background).toArgb()),
+            size = PixelSize(width = size.width, height = size.height),
+            background = ArgbColor(argb = (background).toArgb()),
         )
     }.bitmap
 
@@ -445,6 +448,6 @@ private fun rasterizeWithBackground(
 private fun decodePngBytes(bytes: ByteArray): ImageBitmap {
     val image =
         ImageIO.read(ByteArrayInputStream(bytes))
-            ?: error("ImageIO could not decode PNG bytes (${bytes.size} B)")
+            ?: error(message = "ImageIO could not decode PNG bytes (${bytes.size} B)")
     return image.toComposeImageBitmap()
 }

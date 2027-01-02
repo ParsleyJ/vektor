@@ -13,75 +13,80 @@ class PathTranslatorTest {
     fun `translate produces a non-null Compose Path for a circle approximation`() {
         val pd =
             PathData(
-                persistentListOf(
-                    PathCommand.MoveTo(10f, 0f),
-                    PathCommand.CubicTo(10f, 5.52f, 5.52f, 10f, 0f, 10f),
-                    PathCommand.CubicTo(-5.52f, 10f, -10f, 5.52f, -10f, 0f),
-                    PathCommand.CubicTo(-10f, -5.52f, -5.52f, -10f, 0f, -10f),
-                    PathCommand.CubicTo(5.52f, -10f, 10f, -5.52f, 10f, 0f),
-                    PathCommand.Close,
-                ),
+                commands =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 10f, y = 0f),
+                        PathCommand.CubicTo(x1 = 10f, y1 = 5.52f, x2 = 5.52f, y2 = 10f, x = 0f, y = 10f),
+                        PathCommand.CubicTo(x1 = -5.52f, y1 = 10f, x2 = -10f, y2 = 5.52f, x = -10f, y = 0f),
+                        PathCommand.CubicTo(x1 = -10f, y1 = -5.52f, x2 = -5.52f, y2 = -10f, x = 0f, y = -10f),
+                        PathCommand.CubicTo(x1 = 5.52f, y1 = -10f, x2 = 10f, y2 = -5.52f, x = 10f, y = 0f),
+                        PathCommand.Close,
+                    ),
             )
-        val path = PathTranslator().translate(pd)
-        assertNotNull(path)
+        val path = PathTranslator().translate(data = pd)
+        assertNotNull(actual = path)
     }
 
     @Test
     fun `translate handles straight-edge paths (rect, polygon)`() {
         val pd =
             PathData(
-                persistentListOf(
-                    PathCommand.MoveTo(0f, 0f),
-                    PathCommand.LineTo(10f, 0f),
-                    PathCommand.LineTo(10f, 10f),
-                    PathCommand.LineTo(0f, 10f),
-                    PathCommand.Close,
-                ),
+                commands =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 0f, y = 0f),
+                        PathCommand.LineTo(x = 10f, y = 0f),
+                        PathCommand.LineTo(x = 10f, y = 10f),
+                        PathCommand.LineTo(x = 0f, y = 10f),
+                        PathCommand.Close,
+                    ),
             )
-        val path = PathTranslator().translate(pd)
-        assertNotNull(path)
+        val path = PathTranslator().translate(data = pd)
+        assertNotNull(actual = path)
     }
 
     @Test
     fun `cache hits when called twice with the same PathData`() {
         val pd =
             PathData(
-                persistentListOf(
-                    PathCommand.MoveTo(0f, 0f),
-                    PathCommand.CubicTo(1f, 1f, 2f, 2f, 3f, 3f),
-                    PathCommand.Close,
-                ),
+                commands =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 0f, y = 0f),
+                        PathCommand.CubicTo(x1 = 1f, y1 = 1f, x2 = 2f, y2 = 2f, x = 3f, y = 3f),
+                        PathCommand.Close,
+                    ),
             )
         val translator = PathTranslator()
-        val first = translator.translate(pd)
-        val second = translator.translate(pd)
+        val first = translator.translate(data = pd)
+        val second = translator.translate(data = pd)
         // Same PathData → same cached Compose Path instance.
-        assertSame(first, second)
+        assertSame(expected = first, actual = second)
     }
 
     @Test
     fun `structurally-equal but distinct PathData values share the cached Path`() {
         val a =
             PathData(
-                persistentListOf(
-                    PathCommand.MoveTo(5f, 5f),
-                    PathCommand.CubicTo(6f, 6f, 7f, 7f, 8f, 8f),
-                    PathCommand.Close,
-                ),
+                commands =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 5f, y = 5f),
+                        PathCommand.CubicTo(x1 = 6f, y1 = 6f, x2 = 7f, y2 = 7f, x = 8f, y = 8f),
+                        PathCommand.Close,
+                    ),
             )
         val b =
             PathData(
-                persistentListOf(
-                    PathCommand.MoveTo(5f, 5f),
-                    PathCommand.CubicTo(6f, 6f, 7f, 7f, 8f, 8f),
-                    PathCommand.Close,
-                ),
+                commands =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 5f, y = 5f),
+                        PathCommand.CubicTo(x1 = 6f, y1 = 6f, x2 = 7f, y2 = 7f, x = 8f, y = 8f),
+                        PathCommand.Close,
+                    ),
             )
         // Different instances, but data-class equality means the
         // structurally-keyed cache returns the same compiled Path.
         val translator = PathTranslator()
-        val pa = translator.translate(a)
-        val pb = translator.translate(b)
-        assertSame(pa, pb)
+        val pa = translator.translate(data = a)
+        val pb = translator.translate(data = b)
+        assertSame(expected = pa, actual = pb)
     }
 }

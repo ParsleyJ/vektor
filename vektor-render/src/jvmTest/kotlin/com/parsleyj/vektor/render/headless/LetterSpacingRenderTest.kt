@@ -51,7 +51,7 @@ class LetterSpacingRenderTest {
 
         val zeroSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -61,7 +61,7 @@ class LetterSpacingRenderTest {
             }
         val wideSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -72,17 +72,18 @@ class LetterSpacingRenderTest {
 
         val extentZero =
             RenderTestSupport
-                .rasterizeToPixels(zeroSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = zeroSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
         val extentSpaced =
             RenderTestSupport
-                .rasterizeToPixels(wideSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = wideSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
 
         assertTrue(
-            extentSpaced > extentZero,
-            "letter-spacing=20 must produce a strictly wider inked extent than letter-spacing=0; " +
-                "extentZero=$extentZero extentSpaced=$extentSpaced in y=$glyphY0..$glyphY1",
+            actual = extentSpaced > extentZero,
+            message =
+                "letter-spacing=20 must produce a strictly wider inked extent than letter-spacing=0; " +
+                    "extentZero=$extentZero extentSpaced=$extentSpaced in y=$glyphY0..$glyphY1",
         )
     }
 
@@ -109,7 +110,7 @@ class LetterSpacingRenderTest {
 
         val zeroSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f)) {
                         tspan(style = Style(letterSpacing = 0f)) { +"AA" }
                         tspan(style = Style()) { +"BB" }
@@ -118,7 +119,7 @@ class LetterSpacingRenderTest {
             }
         val wideSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f)) {
                         tspan(style = Style(letterSpacing = 20f)) { +"AA" }
                         tspan(style = Style()) { +"BB" }
@@ -126,17 +127,18 @@ class LetterSpacingRenderTest {
                 }
             }
 
-        val pxZero = RenderTestSupport.rasterizeToPixels(zeroSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-        val pxSpaced = RenderTestSupport.rasterizeToPixels(wideSpacingDoc, RenderTestSupport.WIDE_CANVAS)
+        val pxZero = RenderTestSupport.rasterizeToPixels(doc = zeroSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+        val pxSpaced = RenderTestSupport.rasterizeToPixels(doc = wideSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
 
         // Whole-line rightmost inked column for each render.
-        val rightmostZero = findRightmostInkedColumn(pxZero, x0, x1, glyphY0, glyphY1)
-        val rightmostSpaced = findRightmostInkedColumn(pxSpaced, x0, x1, glyphY0, glyphY1)
+        val rightmostZero = findRightmostInkedColumn(px = pxZero, x0 = x0, x1 = x1, y0 = glyphY0, y1 = glyphY1)
+        val rightmostSpaced = findRightmostInkedColumn(px = pxSpaced, x0 = x0, x1 = x1, y0 = glyphY0, y1 = glyphY1)
 
         assertTrue(
-            rightmostSpaced > rightmostZero,
-            "run 2 ('BB') must end further right when run 1 has letter-spacing=20; " +
-                "rightmostZero=$rightmostZero rightmostSpaced=$rightmostSpaced in x=$x0..$x1",
+            actual = rightmostSpaced > rightmostZero,
+            message =
+                "run 2 ('BB') must end further right when run 1 has letter-spacing=20; " +
+                    "rightmostZero=$rightmostZero rightmostSpaced=$rightmostSpaced in x=$x0..$x1",
         )
     }
 
@@ -158,7 +160,7 @@ class LetterSpacingRenderTest {
 
         val zeroSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -168,7 +170,7 @@ class LetterSpacingRenderTest {
             }
         val negSpacingDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -179,17 +181,18 @@ class LetterSpacingRenderTest {
 
         val extentZero =
             RenderTestSupport
-                .rasterizeToPixels(zeroSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = zeroSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
         val extentNeg =
             RenderTestSupport
-                .rasterizeToPixels(negSpacingDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkedExtent(x0, glyphY0, x1, glyphY1)
+                .rasterizeToPixels(doc = negSpacingDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkedExtent(x0 = x0, y0 = glyphY0, x1 = x1, y1 = glyphY1)
 
         assertTrue(
-            extentNeg < extentZero,
-            "letter-spacing=-3 must produce a strictly narrower inked extent than letter-spacing=0; " +
-                "extentZero=$extentZero extentNeg=$extentNeg in y=$glyphY0..$glyphY1",
+            actual = extentNeg < extentZero,
+            message =
+                "letter-spacing=-3 must produce a strictly narrower inked extent than letter-spacing=0; " +
+                    "extentZero=$extentZero extentNeg=$extentNeg in y=$glyphY0..$glyphY1",
         )
     }
 

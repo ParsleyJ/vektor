@@ -55,14 +55,14 @@ import kotlin.test.fail
 class RenderableWithCtmTest {
     // ---- shared test fixtures --------------------------------------------------
 
-    private val emptyPath = PathData(persistentListOf())
-    private val blackFill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
-    private val redFill = ResolvedPaint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
-    private val unitBox = Rect(0f, 0f, 1f, 1f)
-    private val otherBox = Rect(2f, 3f, 5f, 7f)
+    private val emptyPath = PathData(commands = persistentListOf())
+    private val blackFill = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f))
+    private val redFill = ResolvedPaint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f))
+    private val unitBox = Rect(x = 0f, y = 0f, width = 1f, height = 1f)
+    private val otherBox = Rect(x = 2f, y = 3f, width = 5f, height = 7f)
 
-    private val originalCtm = Affine.translate(10f, 20f)
-    private val newCtm = Affine.scale(3f, 3f)
+    private val originalCtm = Affine.translate(tx = 10f, ty = 20f)
+    private val newCtm = Affine.scale(sx = 3f, sy = 3f)
 
     // ---- PathLike --------------------------------------------------------------
 
@@ -81,14 +81,18 @@ class RenderableWithCtmTest {
                 clip = null,
             )
 
-        val result: Renderable = original.withCtm(newCtm)
+        val result: Renderable = original.withCtm(ctm = newCtm)
 
         // Narrow without `if (result is PathLike)` or `as?`.
         when (result) {
             is PathLike -> {
-                assertEquals(newCtm, result.ctm, "ctm must be replaced")
+                assertEquals(expected = newCtm, actual = result.ctm, message = "ctm must be replaced")
                 // Simplest field-by-field assertion: structural equality with only ctm changed.
-                assertEquals(original.copy(ctm = newCtm), result, "all fields except ctm must be preserved")
+                assertEquals(
+                    expected = original.copy(ctm = newCtm),
+                    actual = result,
+                    message = "all fields except ctm must be preserved",
+                )
             }
 
             is Container,
@@ -96,7 +100,7 @@ class RenderableWithCtmTest {
             is TextLike,
             is SlotMarker,
             -> {
-                fail("withCtm on PathLike must return PathLike, got ${result::class.simpleName}")
+                fail(message = "withCtm on PathLike must return PathLike, got ${result::class.simpleName}")
             }
         }
     }
@@ -108,7 +112,7 @@ class RenderableWithCtmTest {
         val child =
             PathLike(
                 nodeId = NodeId.mint(),
-                ctm = Affine.translate(1f, 2f),
+                ctm = Affine.translate(tx = 1f, ty = 2f),
                 path = emptyPath,
                 fill = redFill,
                 fillRule = FillRule.EvenOdd,
@@ -125,16 +129,24 @@ class RenderableWithCtmTest {
                 clip = null,
             )
 
-        val result: Renderable = original.withCtm(newCtm)
+        val result: Renderable = original.withCtm(ctm = newCtm)
 
         when (result) {
             is Container -> {
-                assertEquals(newCtm, result.ctm, "ctm must be replaced")
-                assertEquals(original.bounds, result.bounds, "bounds must be preserved")
-                assertEquals(original.opacity, result.opacity, "opacity must be preserved")
-                assertEquals(original.clip, result.clip, "clip must be preserved")
+                assertEquals(expected = newCtm, actual = result.ctm, message = "ctm must be replaced")
+                assertEquals(expected = original.bounds, actual = result.bounds, message = "bounds must be preserved")
+                assertEquals(
+                    expected = original.opacity,
+                    actual = result.opacity,
+                    message = "opacity must be preserved",
+                )
+                assertEquals(expected = original.clip, actual = result.clip, message = "clip must be preserved")
                 // Reference equality is load-bearing: withCtm must not rebuild the children list.
-                assertSame(original.children, result.children, "children ImmutableList must be the same instance")
+                assertSame(
+                    expected = original.children,
+                    actual = result.children,
+                    message = "children ImmutableList must be the same instance",
+                )
             }
 
             is PathLike,
@@ -142,7 +154,7 @@ class RenderableWithCtmTest {
             is TextLike,
             is SlotMarker,
             -> {
-                fail("withCtm on Container must return Container, got ${result::class.simpleName}")
+                fail(message = "withCtm on Container must return Container, got ${result::class.simpleName}")
             }
         }
     }
@@ -151,24 +163,28 @@ class RenderableWithCtmTest {
 
     @Test
     fun `ImageLike withCtm returns a copy with the new ctm and all other fields preserved`() {
-        val dst = Rect(5f, 10f, 100f, 80f)
+        val dst = Rect(x = 5f, y = 10f, width = 100f, height = 80f)
         val original =
             ImageLike(
                 nodeId = NodeId.mint(),
                 ctm = originalCtm,
-                source = ImageRef.Unresolved("about:blank"),
+                source = ImageRef.Unresolved(href = "about:blank"),
                 dst = dst,
                 fit = PreserveAspectRatio.DEFAULT,
                 opacity = 0.8f,
                 clip = null,
             )
 
-        val result: Renderable = original.withCtm(newCtm)
+        val result: Renderable = original.withCtm(ctm = newCtm)
 
         when (result) {
             is ImageLike -> {
-                assertEquals(newCtm, result.ctm, "ctm must be replaced")
-                assertEquals(original.copy(ctm = newCtm), result, "all fields except ctm must be preserved")
+                assertEquals(expected = newCtm, actual = result.ctm, message = "ctm must be replaced")
+                assertEquals(
+                    expected = original.copy(ctm = newCtm),
+                    actual = result,
+                    message = "all fields except ctm must be preserved",
+                )
             }
 
             is PathLike,
@@ -176,7 +192,7 @@ class RenderableWithCtmTest {
             is TextLike,
             is SlotMarker,
             -> {
-                fail("withCtm on ImageLike must return ImageLike, got ${result::class.simpleName}")
+                fail(message = "withCtm on ImageLike must return ImageLike, got ${result::class.simpleName}")
             }
         }
     }
@@ -185,7 +201,7 @@ class RenderableWithCtmTest {
 
     @Test
     fun `TextLike withCtm returns a copy with the new ctm and all other fields preserved`() {
-        val textBounds = Rect(-5f, -20f, 80f, 30f)
+        val textBounds = Rect(x = -5f, y = -20f, width = 80f, height = 30f)
         val run =
             ResolvedTextRun(
                 content = "hello",
@@ -196,14 +212,14 @@ class RenderableWithCtmTest {
                         fontWeight = 400,
                         fontStyle = FontStyle.NORMAL,
                         textAnchor = TextAnchor.START,
-                        fill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+                        fill = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
                     ),
             )
         val original =
             TextLike(
                 nodeId = NodeId.mint(),
                 ctm = originalCtm,
-                anchor = Point(10f, 30f),
+                anchor = Point(x = 10f, y = 30f),
                 runs = persistentListOf(run),
                 textAnchor = TextAnchor.MIDDLE,
                 localBounds = textBounds,
@@ -211,12 +227,16 @@ class RenderableWithCtmTest {
                 clip = null,
             )
 
-        val result: Renderable = original.withCtm(newCtm)
+        val result: Renderable = original.withCtm(ctm = newCtm)
 
         when (result) {
             is TextLike -> {
-                assertEquals(newCtm, result.ctm, "ctm must be replaced")
-                assertEquals(original.copy(ctm = newCtm), result, "all fields except ctm must be preserved")
+                assertEquals(expected = newCtm, actual = result.ctm, message = "ctm must be replaced")
+                assertEquals(
+                    expected = original.copy(ctm = newCtm),
+                    actual = result,
+                    message = "all fields except ctm must be preserved",
+                )
             }
 
             is PathLike,
@@ -224,7 +244,7 @@ class RenderableWithCtmTest {
             is ImageLike,
             is SlotMarker,
             -> {
-                fail("withCtm on TextLike must return TextLike, got ${result::class.simpleName}")
+                fail(message = "withCtm on TextLike must return TextLike, got ${result::class.simpleName}")
             }
         }
     }
@@ -249,12 +269,16 @@ class RenderableWithCtmTest {
                 underlyingKind = SlotUnderlyingKind.Geometry,
             )
 
-        val result: Renderable = original.withCtm(newCtm)
+        val result: Renderable = original.withCtm(ctm = newCtm)
 
         when (result) {
             is SlotMarker -> {
-                assertEquals(newCtm, result.ctm, "ctm must be replaced")
-                assertEquals(original.copy(ctm = newCtm), result, "all fields except ctm must be preserved")
+                assertEquals(expected = newCtm, actual = result.ctm, message = "ctm must be replaced")
+                assertEquals(
+                    expected = original.copy(ctm = newCtm),
+                    actual = result,
+                    message = "all fields except ctm must be preserved",
+                )
             }
 
             is PathLike,
@@ -262,7 +286,7 @@ class RenderableWithCtmTest {
             is ImageLike,
             is TextLike,
             -> {
-                fail("withCtm on SlotMarker must return SlotMarker, got ${result::class.simpleName}")
+                fail(message = "withCtm on SlotMarker must return SlotMarker, got ${result::class.simpleName}")
             }
         }
     }
@@ -289,7 +313,7 @@ class RenderableWithCtmTest {
                 cy = 0f,
                 r = 1f,
             )
-        val textBounds = Rect(-38f, -8f, 96f, 96f)
+        val textBounds = Rect(x = -38f, y = -8f, width = 96f, height = 96f)
 
         val variants: List<Renderable> =
             listOf(
@@ -311,13 +335,13 @@ class RenderableWithCtmTest {
                 ImageLike(
                     nodeId = NodeId.mint(),
                     ctm = originalCtm,
-                    source = ImageRef.Unresolved("about:blank"),
+                    source = ImageRef.Unresolved(href = "about:blank"),
                     dst = otherBox,
                 ),
                 TextLike(
                     nodeId = NodeId.mint(),
                     ctm = originalCtm,
-                    anchor = Point(0f, 0f),
+                    anchor = Point(x = 0f, y = 0f),
                     runs = persistentListOf(),
                     textAnchor = TextAnchor.START,
                     localBounds = textBounds,
@@ -332,17 +356,25 @@ class RenderableWithCtmTest {
             )
 
         // Mirror tree.map { it.withCtm(fit * it.ctm) } from RootFitToCanvas.
-        val fit = Affine.scale(2f, 2f)
-        val results: List<Renderable> = variants.map { it.withCtm(fit * it.ctm) }
+        val fit = Affine.scale(sx = 2f, sy = 2f)
+        val results: List<Renderable> = variants.map { it.withCtm(ctm = fit * it.ctm) }
 
-        assertEquals(variants.size, results.size, "result list must have same size as input")
+        assertEquals(
+            expected = variants.size,
+            actual = results.size,
+            message = "result list must have same size as input",
+        )
 
         for (i in variants.indices) {
             val r = variants[i]
             val result = results[i]
 
             val expectedCtm = fit * r.ctm
-            assertEquals(expectedCtm, result.ctm, "result[$i].ctm must equal fit * original.ctm")
+            assertEquals(
+                expected = expectedCtm,
+                actual = result.ctm,
+                message = "result[$i].ctm must equal fit * original.ctm",
+            )
 
             // Exhaustive when — no else — so adding a new sealed variant breaks here at compile time.
             when (r) {
@@ -355,7 +387,7 @@ class RenderableWithCtmTest {
                         is ImageLike,
                         is TextLike,
                         is SlotMarker,
-                        -> fail("withCtm on PathLike at index $i returned ${result::class.simpleName}")
+                        -> fail(message = "withCtm on PathLike at index $i returned ${result::class.simpleName}")
                     }
                 }
 
@@ -368,7 +400,7 @@ class RenderableWithCtmTest {
                         is ImageLike,
                         is TextLike,
                         is SlotMarker,
-                        -> fail("withCtm on Container at index $i returned ${result::class.simpleName}")
+                        -> fail(message = "withCtm on Container at index $i returned ${result::class.simpleName}")
                     }
                 }
 
@@ -381,7 +413,7 @@ class RenderableWithCtmTest {
                         is Container,
                         is TextLike,
                         is SlotMarker,
-                        -> fail("withCtm on ImageLike at index $i returned ${result::class.simpleName}")
+                        -> fail(message = "withCtm on ImageLike at index $i returned ${result::class.simpleName}")
                     }
                 }
 
@@ -394,7 +426,7 @@ class RenderableWithCtmTest {
                         is Container,
                         is ImageLike,
                         is SlotMarker,
-                        -> fail("withCtm on TextLike at index $i returned ${result::class.simpleName}")
+                        -> fail(message = "withCtm on TextLike at index $i returned ${result::class.simpleName}")
                     }
                 }
 
@@ -407,7 +439,7 @@ class RenderableWithCtmTest {
                         is Container,
                         is ImageLike,
                         is TextLike,
-                        -> fail("withCtm on SlotMarker at index $i returned ${result::class.simpleName}")
+                        -> fail(message = "withCtm on SlotMarker at index $i returned ${result::class.simpleName}")
                     }
                 }
             }

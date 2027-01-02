@@ -24,8 +24,8 @@ internal actual fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush =
             val stops = gradient.premultipliedStops()
             val skiaGradient =
                 skiaGradient(
-                    colors = Array(stops.size) { stops[it].color.toColor4f() },
-                    positions = FloatArray(stops.size) { stops[it].offset },
+                    colors = Array(size = stops.size) { stops[it].color.toColor4f() },
+                    positions = FloatArray(size = stops.size) { stops[it].offset },
                     tileMode = gradient.spread.toSkiaTileMode(),
                 )
             val localMatrix = gradient.transform.toMatrix33()
@@ -33,12 +33,12 @@ internal actual fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush =
                 when (gradient) {
                     is ResolvedPaint.Linear -> {
                         org.jetbrains.skia.Shader.makeLinearGradient(
-                            gradient.from.x,
-                            gradient.from.y,
-                            gradient.to.x,
-                            gradient.to.y,
-                            skiaGradient,
-                            localMatrix,
+                            x0 = gradient.from.x,
+                            y0 = gradient.from.y,
+                            x1 = gradient.to.x,
+                            y1 = gradient.to.y,
+                            gradient = skiaGradient,
+                            localMatrix = localMatrix,
                         )
                     }
 
@@ -48,11 +48,11 @@ internal actual fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush =
                                 when (gradient.focalRadius) {
                                     0f -> {
                                         org.jetbrains.skia.Shader.makeRadialGradient(
-                                            gradient.center.x,
-                                            gradient.center.y,
-                                            gradient.radius,
-                                            skiaGradient,
-                                            localMatrix,
+                                            x = gradient.center.x,
+                                            y = gradient.center.y,
+                                            radius = gradient.radius,
+                                            gradient = skiaGradient,
+                                            localMatrix = localMatrix,
                                         )
                                     }
 
@@ -60,14 +60,14 @@ internal actual fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush =
                                     // concentric two-point conical.
                                     else -> {
                                         org.jetbrains.skia.Shader.makeTwoPointConicalGradient(
-                                            gradient.center.x,
-                                            gradient.center.y,
-                                            gradient.focalRadius,
-                                            gradient.center.x,
-                                            gradient.center.y,
-                                            gradient.radius,
-                                            skiaGradient,
-                                            localMatrix,
+                                            x0 = gradient.center.x,
+                                            y0 = gradient.center.y,
+                                            startRadius = gradient.focalRadius,
+                                            x1 = gradient.center.x,
+                                            y1 = gradient.center.y,
+                                            endRadius = gradient.radius,
+                                            gradient = skiaGradient,
+                                            localMatrix = localMatrix,
                                         )
                                     }
                                 }
@@ -75,14 +75,14 @@ internal actual fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush =
 
                             else -> {
                                 org.jetbrains.skia.Shader.makeTwoPointConicalGradient(
-                                    focal.x,
-                                    focal.y,
-                                    gradient.focalRadius,
-                                    gradient.center.x,
-                                    gradient.center.y,
-                                    gradient.radius,
-                                    skiaGradient,
-                                    localMatrix,
+                                    x0 = focal.x,
+                                    y0 = focal.y,
+                                    startRadius = gradient.focalRadius,
+                                    x1 = gradient.center.x,
+                                    y1 = gradient.center.y,
+                                    endRadius = gradient.radius,
+                                    gradient = skiaGradient,
+                                    localMatrix = localMatrix,
                                 )
                             }
                         }
@@ -102,15 +102,16 @@ private fun skiaGradient(
     tileMode: FilterTileMode,
 ): Gradient =
     Gradient(
-        Gradient.Colors(colors, positions, tileMode, null),
-        Gradient.Interpolation(
-            Gradient.Interpolation.InPremul.YES,
-            Gradient.Interpolation.ColorSpace.SRGB,
-            Gradient.Interpolation.HueMethod.SHORTER,
-        ),
+        colors = Gradient.Colors(colors = colors, positions = positions, tileMode = tileMode, colorSpace = null),
+        interpolation =
+            Gradient.Interpolation(
+                inPremul = Gradient.Interpolation.InPremul.YES,
+                colorSpace = Gradient.Interpolation.ColorSpace.SRGB,
+                hueMethod = Gradient.Interpolation.HueMethod.SHORTER,
+            ),
     )
 
-private fun Color.Resolved.toColor4f(): Color4f = Color4f(r, g, b, a)
+private fun Color.Resolved.toColor4f(): Color4f = Color4f(r = r, g = g, b = b, a = a)
 
 private fun SpreadMethod.toSkiaTileMode(): FilterTileMode =
     when (this) {

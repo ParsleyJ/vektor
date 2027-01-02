@@ -39,49 +39,49 @@ class MarkerVertexWalkTest {
     @Test
     fun `markerVertices single horizontal line has 2 vertices`() {
         val vertices = lineH().markerVertices()
-        assertEquals(2, vertices.size, "M0,0 L10,0 must produce exactly 2 vertices")
+        assertEquals(expected = 2, actual = vertices.size, message = "M0,0 L10,0 must produce exactly 2 vertices")
     }
 
     @Test
     fun `markerVertices single horizontal line start vertex is at origin`() {
         val v0 = lineH().markerVertices()[0]
-        assertCloseTo(0f, v0.point.x, message = "v0.point.x")
-        assertCloseTo(0f, v0.point.y, message = "v0.point.y")
+        assertCloseTo(expected = 0f, actual = v0.point.x, message = "v0.point.x")
+        assertCloseTo(expected = 0f, actual = v0.point.y, message = "v0.point.y")
     }
 
     @Test
     fun `markerVertices single horizontal line end vertex is at 10 0`() {
         val v1 = lineH().markerVertices()[1]
-        assertCloseTo(10f, v1.point.x, message = "v1.point.x")
-        assertCloseTo(0f, v1.point.y, message = "v1.point.y")
+        assertCloseTo(expected = 10f, actual = v1.point.x, message = "v1.point.x")
+        assertCloseTo(expected = 0f, actual = v1.point.y, message = "v1.point.y")
     }
 
     @Test
     fun `markerVertices single horizontal line start vertex inDir is zero`() {
         // Subpath start: no segment feeds the vertex, so inDir must be the zero vector.
         val v0 = lineH().markerVertices()[0]
-        assertZero(v0.inDir, "v0.inDir must be zero at subpath start")
+        assertZero(raw = v0.inDir, label = "v0.inDir must be zero at subpath start")
     }
 
     @Test
     fun `markerVertices single horizontal line start vertex outDir points right`() {
         // The segment (0,0)→(10,0) leaves v0 in the +x direction.
         val v0 = lineH().markerVertices()[0]
-        assertDirCloseTo(1f, 0f, v0.outDir, "v0.outDir")
+        assertDirCloseTo(expectedX = 1f, expectedY = 0f, raw = v0.outDir, label = "v0.outDir")
     }
 
     @Test
     fun `markerVertices single horizontal line end vertex inDir points right`() {
         // The segment (0,0)→(10,0) arrives at v1 from the left.
         val v1 = lineH().markerVertices()[1]
-        assertDirCloseTo(1f, 0f, v1.inDir, "v1.inDir")
+        assertDirCloseTo(expectedX = 1f, expectedY = 0f, raw = v1.inDir, label = "v1.inDir")
     }
 
     @Test
     fun `markerVertices single horizontal line end vertex outDir is zero`() {
         // Subpath end: no segment leaves v1, so outDir must be the zero vector.
         val v1 = lineH().markerVertices()[1]
-        assertZero(v1.outDir, "v1.outDir must be zero at subpath end")
+        assertZero(raw = v1.outDir, label = "v1.outDir must be zero at subpath end")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -96,28 +96,32 @@ class MarkerVertexWalkTest {
     @Test
     fun `markerVertices L-path has 3 vertices`() {
         val vertices = lPath().markerVertices()
-        assertEquals(3, vertices.size, "M0,0 L10,0 L10,10 must produce exactly 3 vertices")
+        assertEquals(
+            expected = 3,
+            actual = vertices.size,
+            message = "M0,0 L10,0 L10,10 must produce exactly 3 vertices",
+        )
     }
 
     @Test
     fun `markerVertices L-path corner vertex has inDir pointing right`() {
         // The first segment (0,0)→(10,0) arrives at the corner in the +x direction.
         val v1 = lPath().markerVertices()[1]
-        assertDirCloseTo(1f, 0f, v1.inDir, "v1.inDir (corner, incoming)")
+        assertDirCloseTo(expectedX = 1f, expectedY = 0f, raw = v1.inDir, label = "v1.inDir (corner, incoming)")
     }
 
     @Test
     fun `markerVertices L-path corner vertex has outDir pointing down`() {
         // The second segment (10,0)→(10,10) leaves the corner in the +y direction.
         val v1 = lPath().markerVertices()[1]
-        assertDirCloseTo(0f, 1f, v1.outDir, "v1.outDir (corner, outgoing)")
+        assertDirCloseTo(expectedX = 0f, expectedY = 1f, raw = v1.outDir, label = "v1.outDir (corner, outgoing)")
     }
 
     @Test
     fun `markerVertices L-path corner vertex point is at 10 0`() {
         val v1 = lPath().markerVertices()[1]
-        assertCloseTo(10f, v1.point.x, message = "v1.point.x")
-        assertCloseTo(0f, v1.point.y, message = "v1.point.y")
+        assertCloseTo(expected = 10f, actual = v1.point.x, message = "v1.point.x")
+        assertCloseTo(expected = 0f, actual = v1.point.y, message = "v1.point.y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -136,40 +140,44 @@ class MarkerVertexWalkTest {
     @Test
     fun `markerVertices cubic has 2 vertices`() {
         val vertices = cubicPath().markerVertices()
-        assertEquals(2, vertices.size, "M0,0 C0,5 5,10 10,10 must produce exactly 2 vertices")
+        assertEquals(
+            expected = 2,
+            actual = vertices.size,
+            message = "M0,0 C0,5 5,10 10,10 must produce exactly 2 vertices",
+        )
     }
 
     @Test
     fun `markerVertices cubic start vertex inDir is zero`() {
         val v0 = cubicPath().markerVertices()[0]
-        assertZero(v0.inDir, "v0.inDir must be zero at subpath start")
+        assertZero(raw = v0.inDir, label = "v0.inDir must be zero at subpath start")
     }
 
     @Test
     fun `markerVertices cubic start vertex outDir reflects first control tangent`() {
         // Leaving tangent of cubic: P1 − P0 = (0,5) − (0,0) = (0,5) → dir(0,1).
         val v0 = cubicPath().markerVertices()[0]
-        assertDirCloseTo(0f, 1f, v0.outDir, "v0.outDir (cubic leaving tangent)")
+        assertDirCloseTo(expectedX = 0f, expectedY = 1f, raw = v0.outDir, label = "v0.outDir (cubic leaving tangent)")
     }
 
     @Test
     fun `markerVertices cubic end vertex outDir is zero`() {
         val v1 = cubicPath().markerVertices()[1]
-        assertZero(v1.outDir, "v1.outDir must be zero at subpath end")
+        assertZero(raw = v1.outDir, label = "v1.outDir must be zero at subpath end")
     }
 
     @Test
     fun `markerVertices cubic end vertex inDir reflects last control tangent`() {
         // Arriving tangent of cubic: P3 − P2 = (10,10) − (5,10) = (5,0) → dir(1,0).
         val v1 = cubicPath().markerVertices()[1]
-        assertDirCloseTo(1f, 0f, v1.inDir, "v1.inDir (cubic arriving tangent)")
+        assertDirCloseTo(expectedX = 1f, expectedY = 0f, raw = v1.inDir, label = "v1.inDir (cubic arriving tangent)")
     }
 
     @Test
     fun `markerVertices cubic end vertex point is at 10 10`() {
         val v1 = cubicPath().markerVertices()[1]
-        assertCloseTo(10f, v1.point.x, message = "v1.point.x")
-        assertCloseTo(10f, v1.point.y, message = "v1.point.y")
+        assertCloseTo(expected = 10f, actual = v1.point.x, message = "v1.point.x")
+        assertCloseTo(expected = 10f, actual = v1.point.y, message = "v1.point.y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -195,15 +203,21 @@ class MarkerVertexWalkTest {
     @Test
     fun `markerVertices closed line has at least 2 vertices`() {
         val vertices = closedLinePath().markerVertices()
-        assertTrue(vertices.size >= 2, "M0,0 L10,0 Z must produce at least 2 vertices; got ${vertices.size}")
+        assertTrue(
+            actual = vertices.size >= 2,
+            message = "M0,0 L10,0 Z must produce at least 2 vertices; got ${vertices.size}",
+        )
     }
 
     @Test
     fun `markerVertices closed line start vertex inDir is non-zero`() {
         // Z feeds the start vertex a closing chord, so its inDir must be non-zero.
         val v0 = closedLinePath().markerVertices()[0]
-        val mag = hypot(v0.inDir.x, v0.inDir.y)
-        assertFalse(mag == 0f, "closed subpath start vertex must have non-zero inDir from Z chord; got ${v0.inDir}")
+        val mag = hypot(x = v0.inDir.x, y = v0.inDir.y)
+        assertFalse(
+            actual = mag == 0f,
+            message = "closed subpath start vertex must have non-zero inDir from Z chord; got ${v0.inDir}",
+        )
     }
 
     /** @covers SVG11.11.6.4.05 */
@@ -211,7 +225,12 @@ class MarkerVertexWalkTest {
     fun `markerVertices closed line start vertex inDir reflects closing chord direction`() {
         // Closing chord: (10,0)→(0,0) = direction (−1,0).
         val v0 = closedLinePath().markerVertices()[0]
-        assertDirCloseTo(-1f, 0f, v0.inDir, "v0.inDir must reflect Z closing chord direction")
+        assertDirCloseTo(
+            expectedX = -1f,
+            expectedY = 0f,
+            raw = v0.inDir,
+            label = "v0.inDir must reflect Z closing chord direction",
+        )
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -227,7 +246,7 @@ class MarkerVertexWalkTest {
     @Test
     fun `markerVertices two subpaths has 4 vertices`() {
         val vertices = twoSubpaths().markerVertices()
-        assertEquals(4, vertices.size, "two-subpath path must produce 4 vertices")
+        assertEquals(expected = 4, actual = vertices.size, message = "two-subpath path must produce 4 vertices")
     }
 
     /** @covers SVG11.8.3.2.02 */
@@ -235,27 +254,27 @@ class MarkerVertexWalkTest {
     fun `markerVertices two subpaths second subpath start vertex inDir is zero`() {
         // M20,20 starts a new subpath: no segment feeds it.
         val v2 = twoSubpaths().markerVertices()[2]
-        assertZero(v2.inDir, "v2.inDir must be zero (new subpath start at M20,20)")
+        assertZero(raw = v2.inDir, label = "v2.inDir must be zero (new subpath start at M20,20)")
     }
 
     @Test
     fun `markerVertices two subpaths first subpath end vertex outDir is zero`() {
         // v1 at (10,0) is the final vertex of subpath 1: nothing leaves it.
         val v1 = twoSubpaths().markerVertices()[1]
-        assertZero(v1.outDir, "v1.outDir must be zero (subpath 1 end)")
+        assertZero(raw = v1.outDir, label = "v1.outDir must be zero (subpath 1 end)")
     }
 
     @Test
     fun `markerVertices two subpaths second subpath start point is at 20 20`() {
         val v2 = twoSubpaths().markerVertices()[2]
-        assertCloseTo(20f, v2.point.x, message = "v2.point.x")
-        assertCloseTo(20f, v2.point.y, message = "v2.point.y")
+        assertCloseTo(expected = 20f, actual = v2.point.x, message = "v2.point.x")
+        assertCloseTo(expected = 20f, actual = v2.point.y, message = "v2.point.y")
     }
 
     @Test
     fun `markerVertices two subpaths second subpath end vertex inDir points right`() {
         val v3 = twoSubpaths().markerVertices()[3]
-        assertDirCloseTo(1f, 0f, v3.inDir, "v3.inDir")
+        assertDirCloseTo(expectedX = 1f, expectedY = 0f, raw = v3.inDir, label = "v3.inDir")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -269,7 +288,7 @@ class MarkerVertexWalkTest {
     @Test
     fun `markerVertices zero-length segment has 2 vertices`() {
         val vertices = zeroLengthPath().markerVertices()
-        assertEquals(2, vertices.size, "M5,5 L5,5 must produce exactly 2 vertices")
+        assertEquals(expected = 2, actual = vertices.size, message = "M5,5 L5,5 must produce exactly 2 vertices")
     }
 
     @Test
@@ -277,10 +296,10 @@ class MarkerVertexWalkTest {
         val vertices = zeroLengthPath().markerVertices()
         for (idx in vertices.indices) {
             val v = vertices[idx]
-            assertFalse(v.inDir.x.isNaN(), "v$idx.inDir.x must not be NaN")
-            assertFalse(v.inDir.y.isNaN(), "v$idx.inDir.y must not be NaN")
-            assertFalse(v.outDir.x.isNaN(), "v$idx.outDir.x must not be NaN")
-            assertFalse(v.outDir.y.isNaN(), "v$idx.outDir.y must not be NaN")
+            assertFalse(actual = v.inDir.x.isNaN(), message = "v$idx.inDir.x must not be NaN")
+            assertFalse(actual = v.inDir.y.isNaN(), message = "v$idx.inDir.y must not be NaN")
+            assertFalse(actual = v.outDir.x.isNaN(), message = "v$idx.outDir.x must not be NaN")
+            assertFalse(actual = v.outDir.y.isNaN(), message = "v$idx.outDir.y must not be NaN")
         }
     }
 
@@ -291,8 +310,8 @@ class MarkerVertexWalkTest {
         val vertices = zeroLengthPath().markerVertices()
         for (idx in vertices.indices) {
             val v = vertices[idx]
-            assertZero(v.inDir, "v$idx.inDir must be zero on degenerate segment")
-            assertZero(v.outDir, "v$idx.outDir must be zero on degenerate segment")
+            assertZero(raw = v.inDir, label = "v$idx.inDir must be zero on degenerate segment")
+            assertZero(raw = v.outDir, label = "v$idx.outDir must be zero on degenerate segment")
         }
     }
 
@@ -301,8 +320,8 @@ class MarkerVertexWalkTest {
         val vertices = zeroLengthPath().markerVertices()
         for (idx in vertices.indices) {
             val v = vertices[idx]
-            assertCloseTo(5f, v.point.x, message = "v$idx.point.x")
-            assertCloseTo(5f, v.point.y, message = "v$idx.point.y")
+            assertCloseTo(expected = 5f, actual = v.point.x, message = "v$idx.point.x")
+            assertCloseTo(expected = 5f, actual = v.point.y, message = "v$idx.point.y")
         }
     }
 
@@ -311,36 +330,42 @@ class MarkerVertexWalkTest {
     // ─────────────────────────────────────────────────────────────────────────
 
     /** `M0,0 L10,0` */
-    private fun lineH(): PathData = PathData(persistentListOf(MoveTo(0f, 0f), LineTo(10f, 0f)))
+    private fun lineH(): PathData =
+        PathData(commands = persistentListOf(MoveTo(x = 0f, y = 0f), LineTo(x = 10f, y = 0f)))
 
     /** `M0,0 L10,0 L10,10` */
-    private fun lPath(): PathData = PathData(persistentListOf(MoveTo(0f, 0f), LineTo(10f, 0f), LineTo(10f, 10f)))
+    private fun lPath(): PathData =
+        PathData(commands = persistentListOf(MoveTo(x = 0f, y = 0f), LineTo(x = 10f, y = 0f), LineTo(x = 10f, y = 10f)))
 
     /** `M0,0 C0,5 5,10 10,10` */
     private fun cubicPath(): PathData =
         PathData(
-            persistentListOf(
-                MoveTo(0f, 0f),
-                CubicTo(x1 = 0f, y1 = 5f, x2 = 5f, y2 = 10f, x = 10f, y = 10f),
-            ),
+            commands =
+                persistentListOf(
+                    MoveTo(x = 0f, y = 0f),
+                    CubicTo(x1 = 0f, y1 = 5f, x2 = 5f, y2 = 10f, x = 10f, y = 10f),
+                ),
         )
 
     /** `M0,0 L10,0 Z` */
-    private fun closedLinePath(): PathData = PathData(persistentListOf(MoveTo(0f, 0f), LineTo(10f, 0f), Close))
+    private fun closedLinePath(): PathData =
+        PathData(commands = persistentListOf(MoveTo(x = 0f, y = 0f), LineTo(x = 10f, y = 0f), Close))
 
     /** `M0,0 L10,0 M20,20 L30,20` */
     private fun twoSubpaths(): PathData =
         PathData(
-            persistentListOf(
-                MoveTo(0f, 0f),
-                LineTo(10f, 0f),
-                MoveTo(20f, 20f),
-                LineTo(30f, 20f),
-            ),
+            commands =
+                persistentListOf(
+                    MoveTo(x = 0f, y = 0f),
+                    LineTo(x = 10f, y = 0f),
+                    MoveTo(x = 20f, y = 20f),
+                    LineTo(x = 30f, y = 20f),
+                ),
         )
 
     /** `M5,5 L5,5` — coincident endpoints */
-    private fun zeroLengthPath(): PathData = PathData(persistentListOf(MoveTo(5f, 5f), LineTo(5f, 5f)))
+    private fun zeroLengthPath(): PathData =
+        PathData(commands = persistentListOf(MoveTo(x = 5f, y = 5f), LineTo(x = 5f, y = 5f)))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -356,8 +381,8 @@ private fun assertZero(
     label: String,
 ) {
     assertTrue(
-        raw.x == 0f && raw.y == 0f,
-        "$label: expected zero vector but got (${raw.x}, ${raw.y})",
+        actual = raw.x == 0f && raw.y == 0f,
+        message = "$label: expected zero vector but got (${raw.x}, ${raw.y})",
     )
 }
 
@@ -376,10 +401,10 @@ private fun assertDirCloseTo(
     label: String,
     epsilon: Float = 1e-3f,
 ) {
-    val mag = hypot(raw.x, raw.y)
-    assertFalse(mag == 0f, "$label: raw direction is zero but a non-zero direction was expected")
+    val mag = hypot(x = raw.x, y = raw.y)
+    assertFalse(actual = mag == 0f, message = "$label: raw direction is zero but a non-zero direction was expected")
     val nx = raw.x / mag
     val ny = raw.y / mag
-    assertCloseTo(expectedX, nx, epsilon = epsilon, message = "$label.x (normalized)")
-    assertCloseTo(expectedY, ny, epsilon = epsilon, message = "$label.y (normalized)")
+    assertCloseTo(expected = expectedX, actual = nx, epsilon = epsilon, message = "$label.x (normalized)")
+    assertCloseTo(expected = expectedY, actual = ny, epsilon = epsilon, message = "$label.y (normalized)")
 }

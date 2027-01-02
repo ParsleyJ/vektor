@@ -17,10 +17,18 @@ class TextPathRenderTest {
         val text =
             """<text font-family="monospace" font-size="20" letter-spacing="200" rotate="90">""" +
                 """<textPath href="#p" startOffset="-100">F</textPath></text>"""
-        val pixels = RenderTestSupport.pixelsOf(defs + text)
-        assertEquals(0, pixels.inkIn(0, 0, pixels.width, pixels.height))
-        val visible = text.replace("""startOffset="-100"""", """startOffset="0"""")
-        assertEquals(0, RenderTestSupport.differingPixels(defs + visible, defs + """<g clip-path="url(#c)">$visible</g>"""))
+        val pixels = RenderTestSupport.pixelsOf(content = defs + text)
+        assertEquals(expected = 0, actual = pixels.inkIn(x0 = 0, y0 = 0, x1 = pixels.width, y1 = pixels.height))
+        val visible = text.replace(oldValue = """startOffset="-100"""", newValue = """startOffset="0"""")
+        assertEquals(
+            expected = 0,
+            actual =
+                RenderTestSupport.differingPixels(
+                    first = defs + visible,
+                    second =
+                        defs + """<g clip-path="url(#c)">$visible</g>""",
+                ),
+        )
     }
 
     /** @covers SVG11.10.4.04 */
@@ -29,7 +37,7 @@ class TextPathRenderTest {
         val straight = """<text font-family="monospace" font-size="40" x="100" y="100" rotate="90">F</text>"""
         val onPath =
             """<defs><path id="p" d="M100 100H300"/></defs><text font-family="monospace" font-size="40" rotate="90"><textPath href="#p">F</textPath></text>"""
-        assertEquals(0, RenderTestSupport.differingPixels(straight, onPath))
+        assertEquals(expected = 0, actual = RenderTestSupport.differingPixels(first = straight, second = onPath))
     }
 
     /** @covers SVG11.10.5.03 */
@@ -39,7 +47,11 @@ class TextPathRenderTest {
             val attributes = """font-family="monospace" font-size="30" rotate="0 90 180""""
             val straight = """<text $attributes x="100" y="100">$content</text>"""
             val onPath = """<defs><path id="p" d="M100 100H350"/></defs><text $attributes><textPath href="#p">$content</textPath></text>"""
-            assertEquals(0, RenderTestSupport.differingPixels(straight, onPath), content)
+            assertEquals(
+                expected = 0,
+                actual = RenderTestSupport.differingPixels(first = straight, second = onPath),
+                message = content,
+            )
         }
     }
 
@@ -48,11 +60,12 @@ class TextPathRenderTest {
         val path = """<defs><path id="p" d="M50 120 A100 100 0 0 1 250 120"/></defs>"""
         val text = """<text font-family="monospace" font-size="30" ROTATION><textPath href="#p">ABCD</textPath></text>"""
         assertEquals(
-            0,
-            RenderTestSupport.differingPixels(
-                path + text.replace("ROTATION", ""),
-                path + text.replace("ROTATION", """rotate="0""""),
-            ),
+            expected = 0,
+            actual =
+                RenderTestSupport.differingPixels(
+                    first = path + text.replace(oldValue = "ROTATION", newValue = ""),
+                    second = path + text.replace(oldValue = "ROTATION", newValue = """rotate="0""""),
+                ),
         )
     }
 
@@ -64,7 +77,15 @@ class TextPathRenderTest {
         val attributes = """font-family="monospace" font-size="40" fill="url(#g)" rotate="90""""
         val straight = """<text $attributes x="100" y="100">F</text>"""
         val onPath = """<text $attributes><textPath href="#p">F</textPath></text>"""
-        assertEquals(0, RenderTestSupport.differingPixels(gradient + straight, gradient + onPath))
+        assertEquals(
+            expected = 0,
+            actual =
+                RenderTestSupport.differingPixels(
+                    first = gradient + straight,
+                    second =
+                        gradient + onPath,
+                ),
+        )
     }
 
     /** @covers SVG11.10.5.02, SVG11.10.11.02, SVG11.10.13.3.02 */
@@ -74,10 +95,15 @@ class TextPathRenderTest {
             STRAIGHT_TEXTS.filter { case ->
                 val attributes = "font-family=\"monospace\" font-size=\"20\" y=\"100\" ${case.key}"
                 val onPath = "<text $attributes><textPath xlink:href=\"#line\">${case.value}</textPath></text>"
-                RenderTestSupport.differingPixels("<text $attributes>${case.value}</text>", LINE + onPath) != 0
+                RenderTestSupport.differingPixels(
+                    first = "<text $attributes>${case.value}</text>",
+                    second =
+                        LINE + onPath,
+                ) !=
+                    0
             }
 
-        assertEquals(emptyMap(), different)
+        assertEquals(expected = emptyMap(), actual = different)
     }
 
     /** @covers SVG11.10.13.2.01, SVG11.10.13.2.06 */
@@ -85,10 +111,14 @@ class TextPathRenderTest {
     fun `a path with a transform carries text as the path written out`() {
         val different =
             TRANSFORMED_PATHS.filter { case ->
-                RenderTestSupport.differingPixels(onPath(case.value), onPath(case.key)) != 0
+                RenderTestSupport.differingPixels(
+                    first = onPath(attributes = case.value),
+                    second = onPath(attributes = case.key),
+                ) !=
+                    0
             }
 
-        assertEquals(emptyMap(), different)
+        assertEquals(expected = emptyMap(), actual = different)
     }
 
     private fun onPath(attributes: String): String =

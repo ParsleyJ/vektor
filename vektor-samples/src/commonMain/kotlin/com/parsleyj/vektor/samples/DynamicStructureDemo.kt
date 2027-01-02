@@ -60,22 +60,22 @@ internal data class StackState(
 
 /** The initial stack: a static base rect beside a `<g>` holding [STACK_INITIAL_COUNT] circles. */
 internal fun buildStackState(): StackState {
-    val circles: List<SvgNode> = List(STACK_INITIAL_COUNT) { index -> stackCircle(index) }
+    val circles: List<SvgNode> = List(size = STACK_INITIAL_COUNT) { index -> stackCircle(index = index) }
     val base =
         Build.rect(
             x = STACK_BASE_X,
             y = STACK_BASE_Y,
             width = STACK_BASE_SIZE,
             height = STACK_BASE_SIZE,
-            style = Style(fill = Paint.Solid(color(STACK_BASE_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = STACK_BASE_CSS))),
         )
     val stack = Build.g(children = circles.toPersistentList())
     val root =
         Build.svg(
-            viewBox = Rect(0f, 0f, REACTIVE_VIEWBOX_SIZE, REACTIVE_VIEWBOX_SIZE),
+            viewBox = Rect(x = 0f, y = 0f, width = REACTIVE_VIEWBOX_SIZE, height = REACTIVE_VIEWBOX_SIZE),
             children = persistentListOf<SvgNode>(base, stack),
         )
-    val doc = Build.document(root)
+    val doc = Build.document(root = root)
     return StackState(
         edited = EditedDocument(previous = doc, current = doc),
         stackId = stack.nodeId,
@@ -87,9 +87,9 @@ internal fun buildStackState(): StackState {
 
 /** Appends a new circle to the top of the stack. */
 internal fun StackState.addCircle(): StackState {
-    val circle = stackCircle(nextIndex)
+    val circle = stackCircle(index = nextIndex)
     return copy(
-        edited = edited.edit { doc -> doc.append(stackId, circle) },
+        edited = edited.edit { doc -> doc.append(parentId = stackId, child = circle) },
         order = order + circle.nodeId,
         nextIndex = nextIndex + 1,
     )
@@ -108,8 +108,8 @@ internal fun StackState.removeLast(): StackState {
             selected
         }
     return copy(
-        edited = edited.edit { doc -> doc.remove(last) },
-        order = order.dropLast(1),
+        edited = edited.edit { doc -> doc.remove(nodeId = last) },
+        order = order.dropLast(n = 1),
         selected = nextSelected,
     )
 }
@@ -121,9 +121,9 @@ internal fun StackState.removeLast(): StackState {
  */
 internal fun StackState.bringToFront(): StackState {
     val id = selected ?: return this
-    val node = edited.current.findById(id) ?: return this
+    val node = edited.current.findById(id = id) ?: return this
     return copy(
-        edited = edited.edit { doc -> doc.remove(id).append(stackId, node) },
+        edited = edited.edit { doc -> doc.remove(nodeId = id).append(parentId = stackId, child = node) },
         order = order.filter { it != id } + id,
     )
 }
@@ -138,25 +138,25 @@ internal fun StackState.select(id: NodeId): StackState = copy(selected = id)
  */
 @Composable
 internal fun DynamicStructureDemo() {
-    var state by remember { mutableStateOf(buildStackState()) }
+    var state by remember { mutableStateOf(value = buildStackState()) }
     val doc: SvgDocument = state.edited.current
-    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
-        ReactiveCanvas(doc)
-        SvgSourceBox(doc)
-        Row(horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
-            Button(onClick = { state = state.addCircle() }) { Text(ADD_LABEL) }
-            OutlinedButton(onClick = { state = state.removeLast() }) { Text(REMOVE_LABEL) }
-            OutlinedButton(onClick = { state = state.bringToFront() }) { Text(FRONT_LABEL) }
+    Column(verticalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
+        ReactiveCanvas(doc = doc)
+        SvgSourceBox(document = doc)
+        Row(horizontalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
+            Button(onClick = { state = state.addCircle() }) { Text(text = ADD_LABEL) }
+            OutlinedButton(onClick = { state = state.removeLast() }) { Text(text = REMOVE_LABEL) }
+            OutlinedButton(onClick = { state = state.bringToFront() }) { Text(text = FRONT_LABEL) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
             state.order.forEachIndexed { index, id ->
                 SelectableChip(label = "$CIRCLE_LABEL ${index + 1}", selected = state.selected == id) {
-                    state = state.select(id)
+                    state = state.select(id = id)
                 }
             }
         }
         IdentityReadout(
-            shared = doc.sharedNodeCount(state.edited.previous),
+            shared = doc.sharedNodeCount(previous = state.edited.previous),
             total = doc.nodeList().size,
         )
         Text(text = "$NODE_COUNT_LABEL: ${doc.nodeList().size}", style = MaterialTheme.typography.bodySmall)
@@ -171,8 +171,8 @@ private fun stackCircle(index: Int): SvgCircle =
         r = STACK_CIRCLE_RADIUS,
         style =
             Style(
-                fill = Paint.Solid(color(STACK_CIRCLE_CSS)),
-                stroke = Paint.Solid(color(STACK_CIRCLE_STROKE_CSS)),
+                fill = Paint.Solid(color = color(css = STACK_CIRCLE_CSS)),
+                stroke = Paint.Solid(color = color(css = STACK_CIRCLE_STROKE_CSS)),
                 strokeWidth = STACK_CIRCLE_STROKE_WIDTH,
             ),
     )

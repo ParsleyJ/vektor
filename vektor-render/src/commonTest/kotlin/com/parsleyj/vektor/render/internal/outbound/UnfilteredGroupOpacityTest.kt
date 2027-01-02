@@ -45,7 +45,7 @@ class UnfilteredGroupOpacityTest {
     fun `an empty graph keeps the group opacity`() =
         runTest {
             awaitSkiaRuntime()
-            assertHalfOpacity("empty", FilterGraphSpec(persistentListOf()))
+            assertHalfOpacity(name = "empty", effect = FilterGraphSpec(nodes = persistentListOf()))
         }
 
     /** @covers SVG11.14.5.02 */
@@ -53,8 +53,11 @@ class UnfilteredGroupOpacityTest {
     fun `a primitive that a zero disables keeps the group opacity`() =
         runTest {
             awaitSkiaRuntime()
-            assertHalfOpacity("blur", graph(RenderEffectSpec.Blur(0f)))
-            assertHalfOpacity("morphology", graph(RenderEffectSpec.Morphology(MorphologyOperator.Erode, rx = 0f, ry = 1f)))
+            assertHalfOpacity(name = "blur", effect = graph(op = RenderEffectSpec.Blur(radius = 0f)))
+            assertHalfOpacity(
+                name = "morphology",
+                effect = graph(op = RenderEffectSpec.Morphology(operator = MorphologyOperator.Erode, rx = 0f, ry = 1f)),
+            )
         }
 
     /** @covers SVG11.14.5.02 */
@@ -62,7 +65,7 @@ class UnfilteredGroupOpacityTest {
     fun `a primitive that Android does not draw keeps the group opacity`() =
         runTest {
             awaitSkiaRuntime()
-            val identityTable = List(256) { it }.toPersistentList()
+            val identityTable = List(size = 256) { it }.toPersistentList()
             val identityKernel =
                 RenderEffectSpec.ConvolveMatrix(
                     orderX = 1,
@@ -76,37 +79,72 @@ class UnfilteredGroupOpacityTest {
                     preserveAlpha = false,
                     disabled = false,
                 )
-            assertHalfOpacity("merge", graph(RenderEffectSpec.Merge))
-            assertHalfOpacity("offset", graph(RenderEffectSpec.Offset(dx = 0f, dy = 0f)))
-            assertHalfOpacity("morphology", graph(RenderEffectSpec.Morphology(MorphologyOperator.Dilate, rx = 1f, ry = 1f)))
+            assertHalfOpacity(name = "merge", effect = graph(op = RenderEffectSpec.Merge))
+            assertHalfOpacity(name = "offset", effect = graph(op = RenderEffectSpec.Offset(dx = 0f, dy = 0f)))
             assertHalfOpacity(
-                "component transfer",
-                graph(RenderEffectSpec.ComponentTransfer(identityTable, identityTable, identityTable, identityTable)),
+                name = "morphology",
+                effect =
+                    graph(
+                        op = RenderEffectSpec.Morphology(operator = MorphologyOperator.Dilate, rx = 1f, ry = 1f),
+                    ),
             )
-            assertHalfOpacity("convolution", graph(identityKernel))
+            assertHalfOpacity(
+                name = "component transfer",
+                effect =
+                    graph(
+                        op =
+                            RenderEffectSpec.ComponentTransfer(
+                                tableR = identityTable,
+                                tableG = identityTable,
+                                tableB = identityTable,
+                                tableA = identityTable,
+                            ),
+                    ),
+            )
+            assertHalfOpacity(name = "convolution", effect = graph(op = identityKernel))
         }
 }
 
 private fun graph(op: RenderEffectSpec): FilterGraphSpec =
-    FilterGraphSpec(persistentListOf(FilterNodeSpec(op, persistentListOf(FilterInputSpec.SourceGraphic))))
+    FilterGraphSpec(
+        nodes = persistentListOf(FilterNodeSpec(op = op, inputs = persistentListOf(FilterInputSpec.SourceGraphic))),
+    )
 
 /** Two overlapping black bars at half opacity over white: one grey, also where they overlap. */
 private fun assertHalfOpacity(
     name: String,
     effect: FilterGraphSpec,
 ) {
-    val bitmap = ImageBitmap(WIDTH, HEIGHT)
-    val size = Size(WIDTH.toFloat(), HEIGHT.toFloat())
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), size) {
-        drawRect(Color.White)
-        val bounds = Rect(0f, 0f, size.width, size.height)
-        val pass = EffectPassContext(bounds, effect, EffectInputs(shaderEffectsOf(), {}, 0f), bounds, null)
-        renderWithEffect(this, pass, opacity = 0.5f, drawNodes = {}) {
-            drawRect(Color.Black, size = Size(8f, size.height))
-            drawRect(Color.Black, topLeft = Offset(4f, 0f), size = Size(8f, size.height))
+    val bitmap = ImageBitmap(width = WIDTH, height = HEIGHT)
+    val size = Size(width = WIDTH.toFloat(), height = HEIGHT.toFloat())
+    CanvasDrawScope().draw(
+        density = Density(density = 1f),
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = Canvas(image = bitmap),
+        size = size,
+    ) {
+        drawRect(color = Color.White)
+        val bounds = Rect(x = 0f, y = 0f, width = size.width, height = size.height)
+        val pass =
+            EffectPassContext(
+                bounds = bounds,
+                effect = effect,
+                inputs =
+                    EffectInputs(effects = shaderEffectsOf(), onIssue = {
+                    }, timeSeconds = 0f),
+                documentBounds = bounds,
+                backdrop = null,
+            )
+        renderWithEffect(scope = this, pass = pass, opacity = 0.5f, drawNodes = {}) {
+            drawRect(color = Color.Black, size = Size(width = 8f, height = size.height))
+            drawRect(
+                color = Color.Black,
+                topLeft = Offset(x = 4f, y = 0f),
+                size = Size(width = 8f, height = size.height),
+            )
         }
     }
     val pixels = bitmap.toPixelMap()
-    assertEquals(0.5f, pixels[2, 2].red, TOLERANCE, name)
-    assertEquals(pixels[2, 2], pixels[6, 2], "$name, overlap")
+    assertEquals(expected = 0.5f, actual = pixels[2, 2].red, absoluteTolerance = TOLERANCE, message = name)
+    assertEquals(expected = pixels[2, 2], actual = pixels[6, 2], message = "$name, overlap")
 }

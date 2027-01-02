@@ -68,7 +68,7 @@ class FeOffsetRenderTest {
     fun `feOffset does not clip content shifted toward the bounds edge`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     rect(
                         x = 40f,
                         y = 27f,
@@ -76,19 +76,20 @@ class FeOffsetRenderTest {
                         height = 10f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
+                                fill = Paint.Solid(color = TestColors.RED),
                                 filter =
                                     FilterValue.Inline(
-                                        persistentListOf(
-                                            FilterPrimitive.Offset(dx = 20f, dy = 0f),
-                                        ),
+                                        primitives =
+                                            persistentListOf(
+                                                FilterPrimitive.Offset(dx = 20f, dy = 0f),
+                                            ),
                                     ),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // x=62 is 2 pixels inside the shifted rect left edge (original x=40..50, shifted to
         // x=60..70, clipped by canvas at 64). x=62 is within the 64-wide canvas (indices 0..63).
@@ -96,14 +97,16 @@ class FeOffsetRenderTest {
         // the layer extended right by abs(dx)=20 makes (62,32) red.
         val sample = px[62, 32]
         assertTrue(
-            sample.red > 0.7f,
-            "feOffset clip test: pixel (62,32) must have high red (shifted rect present); " +
-                "got red=${sample.red} at $sample",
+            actual = sample.red > 0.7f,
+            message =
+                "feOffset clip test: pixel (62,32) must have high red (shifted rect present); " +
+                    "got red=${sample.red} at $sample",
         )
         assertTrue(
-            sample.green < 0.3f,
-            "feOffset clip test: pixel (62,32) must have low green (not white background); " +
-                "got green=${sample.green} at $sample",
+            actual = sample.green < 0.3f,
+            message =
+                "feOffset clip test: pixel (62,32) must have low green (not white background); " +
+                    "got green=${sample.green} at $sample",
         )
     }
 
@@ -121,7 +124,7 @@ class FeOffsetRenderTest {
     fun `feOffset with zero offset renders identically to no filter`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "zero-shift",
                         primitives =
@@ -136,24 +139,24 @@ class FeOffsetRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("zero-shift"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "zero-shift"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Centre of the rect (32,32) — must stay red with a zero offset.
         val centre = px[32, 32]
         assertTrue(
-            centre.red > 0.7f,
-            "zero-offset: centre pixel must remain red; got $centre",
+            actual = centre.red > 0.7f,
+            message = "zero-offset: centre pixel must remain red; got $centre",
         )
         assertTrue(
-            centre.green < 0.3f,
-            "zero-offset: centre pixel must have low green; got $centre",
+            actual = centre.green < 0.3f,
+            message = "zero-offset: centre pixel must have low green; got $centre",
         )
     }
 
@@ -173,7 +176,7 @@ class FeOffsetRenderTest {
     fun `feOffset shifts a filled rect to the offset location`() {
         val doc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                     filter(
                         id = "small-shift",
                         primitives =
@@ -188,27 +191,27 @@ class FeOffsetRenderTest {
                         height = 20f,
                         style =
                             Style(
-                                fill = Paint.Solid(TestColors.RED),
-                                filter = FilterValue.Ref("small-shift"),
+                                fill = Paint.Solid(color = TestColors.RED),
+                                filter = FilterValue.Ref(id = "small-shift"),
                             ),
                     )
                 }
             }
 
-        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc = doc)
 
         // Shifted rect occupies (15..35, 15..35); sample interior at (25,25).
         val shifted = px[25, 25]
         assertTrue(
-            shifted.red > 0.7f,
-            "small-shift: pixel (25,25) must be red (shifted rect interior); got $shifted",
+            actual = shifted.red > 0.7f,
+            message = "small-shift: pixel (25,25) must be red (shifted rect interior); got $shifted",
         )
         // Original position centre (15,15) minus the shift: rect started at (5,5)
         // so the original interior (10,10) should now be white (the rect moved away).
         val original = px[10, 10]
         assertTrue(
-            original.green > 0.7f,
-            "small-shift: pixel (10,10) must be near-white (rect shifted away); got $original",
+            actual = original.green > 0.7f,
+            message = "small-shift: pixel (10,10) must be near-white (rect shifted away); got $original",
         )
     }
 }

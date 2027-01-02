@@ -34,34 +34,34 @@ class PathTangentAtLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `tangentAtLength on horizontal line is 1 0 at t=0`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f))
-        val t = path.tangentAtLength(0f)
-        assertCloseTo(1f, t.x, epsilon = 1e-4f, message = "x at t=0")
-        assertCloseTo(0f, t.y, epsilon = 1e-4f, message = "y at t=0")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f))
+        val t = path.tangentAtLength(t = 0f)
+        assertCloseTo(expected = 1f, actual = t.x, epsilon = 1e-4f, message = "x at t=0")
+        assertCloseTo(expected = 0f, actual = t.y, epsilon = 1e-4f, message = "y at t=0")
     }
 
     @Test
     fun `tangentAtLength on horizontal line is 1 0 at t=0_5`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f))
-        val t = path.tangentAtLength(0.5f)
-        assertCloseTo(1f, t.x, epsilon = 1e-4f, message = "x at t=0.5")
-        assertCloseTo(0f, t.y, epsilon = 1e-4f, message = "y at t=0.5")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f))
+        val t = path.tangentAtLength(t = 0.5f)
+        assertCloseTo(expected = 1f, actual = t.x, epsilon = 1e-4f, message = "x at t=0.5")
+        assertCloseTo(expected = 0f, actual = t.y, epsilon = 1e-4f, message = "y at t=0.5")
     }
 
     @Test
     fun `tangentAtLength on horizontal line is 1 0 at t=1`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f))
-        val t = path.tangentAtLength(1f)
-        assertCloseTo(1f, t.x, epsilon = 1e-4f, message = "x at t=1")
-        assertCloseTo(0f, t.y, epsilon = 1e-4f, message = "y at t=1")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f))
+        val t = path.tangentAtLength(t = 1f)
+        assertCloseTo(expected = 1f, actual = t.x, epsilon = 1e-4f, message = "x at t=1")
+        assertCloseTo(expected = 0f, actual = t.y, epsilon = 1e-4f, message = "y at t=1")
     }
 
     @Test
     fun `tangentAtLength on horizontal line has unit magnitude`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f))
-        val t = path.tangentAtLength(0.5f)
-        val mag = hypot(t.x, t.y)
-        assertCloseTo(1f, mag, epsilon = 1e-4f, message = "magnitude")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f))
+        val t = path.tangentAtLength(t = 0.5f)
+        val mag = hypot(x = t.x, y = t.y)
+        assertCloseTo(expected = 1f, actual = mag, epsilon = 1e-4f, message = "magnitude")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -70,18 +70,18 @@ class PathTangentAtLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `tangentAtLength on vertical line is 0 1`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(0f, 10f))
-        val t = path.tangentAtLength(0.5f)
-        assertCloseTo(0f, t.x, epsilon = 1e-4f, message = "x")
-        assertCloseTo(1f, t.y, epsilon = 1e-4f, message = "y")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 0f, y = 10f))
+        val t = path.tangentAtLength(t = 0.5f)
+        assertCloseTo(expected = 0f, actual = t.x, epsilon = 1e-4f, message = "x")
+        assertCloseTo(expected = 1f, actual = t.y, epsilon = 1e-4f, message = "y")
     }
 
     @Test
     fun `tangentAtLength on vertical line has unit magnitude`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(0f, 10f))
-        val t = path.tangentAtLength(0.75f)
-        val mag = hypot(t.x, t.y)
-        assertCloseTo(1f, mag, epsilon = 1e-4f, message = "magnitude")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 0f, y = 10f))
+        val t = path.tangentAtLength(t = 0.75f)
+        val mag = hypot(x = t.x, y = t.y)
+        assertCloseTo(expected = 1f, actual = mag, epsilon = 1e-4f, message = "magnitude")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -90,19 +90,19 @@ class PathTangentAtLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `tangentAtLength on diagonal line is sqrt2 over 2 in both components`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 10f))
-        val t = path.tangentAtLength(0.5f)
-        val expected = sqrt(2f) / 2f
-        assertCloseTo(expected, t.x, epsilon = 1e-4f, message = "x")
-        assertCloseTo(expected, t.y, epsilon = 1e-4f, message = "y")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 10f))
+        val t = path.tangentAtLength(t = 0.5f)
+        val expected = sqrt(x = 2f) / 2f
+        assertCloseTo(expected = expected, actual = t.x, epsilon = 1e-4f, message = "x")
+        assertCloseTo(expected = expected, actual = t.y, epsilon = 1e-4f, message = "y")
     }
 
     @Test
     fun `tangentAtLength on diagonal line has unit magnitude`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 10f))
-        val t = path.tangentAtLength(0.5f)
-        val mag = hypot(t.x, t.y)
-        assertCloseTo(1f, mag, epsilon = 1e-4f, message = "magnitude")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 10f))
+        val t = path.tangentAtLength(t = 0.5f)
+        val mag = hypot(x = t.x, y = t.y)
+        assertCloseTo(expected = 1f, actual = mag, epsilon = 1e-4f, message = "magnitude")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -121,25 +121,25 @@ class PathTangentAtLengthTest {
     @Test
     fun `tangentAtLength on quarter-circle arc has unit magnitude at t=0`() {
         val path = quarterCircleArcPath()
-        val t = path.tangentAtLength(0f)
-        val mag = hypot(t.x, t.y)
-        assertCloseTo(1f, mag, epsilon = 1e-2f, message = "magnitude at t=0")
+        val t = path.tangentAtLength(t = 0f)
+        val mag = hypot(x = t.x, y = t.y)
+        assertCloseTo(expected = 1f, actual = mag, epsilon = 1e-2f, message = "magnitude at t=0")
     }
 
     @Test
     fun `tangentAtLength on quarter-circle arc has unit magnitude at t=0_5`() {
         val path = quarterCircleArcPath()
-        val t = path.tangentAtLength(0.5f)
-        val mag = hypot(t.x, t.y)
-        assertCloseTo(1f, mag, epsilon = 1e-2f, message = "magnitude at t=0.5")
+        val t = path.tangentAtLength(t = 0.5f)
+        val mag = hypot(x = t.x, y = t.y)
+        assertCloseTo(expected = 1f, actual = mag, epsilon = 1e-2f, message = "magnitude at t=0.5")
     }
 
     @Test
     fun `tangentAtLength on quarter-circle arc has unit magnitude at t=1`() {
         val path = quarterCircleArcPath()
-        val t = path.tangentAtLength(1f)
-        val mag = hypot(t.x, t.y)
-        assertCloseTo(1f, mag, epsilon = 1e-2f, message = "magnitude at t=1")
+        val t = path.tangentAtLength(t = 1f)
+        val mag = hypot(x = t.x, y = t.y)
+        assertCloseTo(expected = 1f, actual = mag, epsilon = 1e-2f, message = "magnitude at t=1")
     }
 
     @Test
@@ -147,10 +147,10 @@ class PathTangentAtLengthTest {
         // Arc from (0,10) to (10,0): quarter circle, sweep=true (CW in SVG y-down).
         // Tangent angle should shift by ~π/2 from t=0 to t=1.
         val path = quarterCircleArcPath()
-        val t0 = path.tangentAtLength(0f)
-        val t1 = path.tangentAtLength(1f)
-        val angle0 = atan2(t0.y, t0.x)
-        val angle1 = atan2(t1.y, t1.x)
+        val t0 = path.tangentAtLength(t = 0f)
+        val t1 = path.tangentAtLength(t = 1f)
+        val angle0 = atan2(y = t0.y, x = t0.x)
+        val angle1 = atan2(y = t1.y, x = t1.x)
         // Angular difference: allow ±1e-2f (arc sampling) around π/2.
         var diff = angle1 - angle0
         // Normalise diff to [-π, π] range.
@@ -160,7 +160,12 @@ class PathTangentAtLengthTest {
         while (diff < -PI.toFloat()) {
             diff += (2f * PI.toFloat())
         }
-        assertCloseTo((PI / 2.0).toFloat(), kotlin.math.abs(diff), epsilon = 1e-2f, message = "angle diff ≈ π/2")
+        assertCloseTo(
+            expected = (PI / 2.0).toFloat(),
+            actual = kotlin.math.abs(x = diff),
+            epsilon = 1e-2f,
+            message = "angle diff ≈ π/2",
+        )
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -169,41 +174,41 @@ class PathTangentAtLengthTest {
 
     @Test
     fun `tangentAtLength t=0 returns finite non-NaN values`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f))
-        val t = path.tangentAtLength(0f)
-        assertFalse(t.x.isNaN(), "x must not be NaN")
-        assertFalse(t.y.isNaN(), "y must not be NaN")
-        assertFalse(t.x.isInfinite(), "x must be finite")
-        assertFalse(t.y.isInfinite(), "y must be finite")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f))
+        val t = path.tangentAtLength(t = 0f)
+        assertFalse(actual = t.x.isNaN(), message = "x must not be NaN")
+        assertFalse(actual = t.y.isNaN(), message = "y must not be NaN")
+        assertFalse(actual = t.x.isInfinite(), message = "x must be finite")
+        assertFalse(actual = t.y.isInfinite(), message = "y must be finite")
     }
 
     @Test
     fun `tangentAtLength t=1 returns finite non-NaN values`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f))
-        val t = path.tangentAtLength(1f)
-        assertFalse(t.x.isNaN(), "x must not be NaN")
-        assertFalse(t.y.isNaN(), "y must not be NaN")
-        assertFalse(t.x.isInfinite(), "x must be finite")
-        assertFalse(t.y.isInfinite(), "y must be finite")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f))
+        val t = path.tangentAtLength(t = 1f)
+        assertFalse(actual = t.x.isNaN(), message = "x must not be NaN")
+        assertFalse(actual = t.y.isNaN(), message = "y must not be NaN")
+        assertFalse(actual = t.x.isInfinite(), message = "x must be finite")
+        assertFalse(actual = t.y.isInfinite(), message = "y must be finite")
     }
 
     @Test
     fun `tangentAtLength with t greater than 1 returns same direction as last segment`() {
         // Horizontal line: last segment direction is (1,0); clamped t>1 must match.
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f))
-        val tClamped = path.tangentAtLength(1.5f)
-        val tAtEnd = path.tangentAtLength(1f)
-        assertCloseTo(tAtEnd.x, tClamped.x, epsilon = 1e-4f, message = "x")
-        assertCloseTo(tAtEnd.y, tClamped.y, epsilon = 1e-4f, message = "y")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f))
+        val tClamped = path.tangentAtLength(t = 1.5f)
+        val tAtEnd = path.tangentAtLength(t = 1f)
+        assertCloseTo(expected = tAtEnd.x, actual = tClamped.x, epsilon = 1e-4f, message = "x")
+        assertCloseTo(expected = tAtEnd.y, actual = tClamped.y, epsilon = 1e-4f, message = "y")
     }
 
     @Test
     fun `tangentAtLength with t less than 0 is clamped to t=0 direction`() {
-        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f))
-        val tClamped = path.tangentAtLength(-0.5f)
-        val tAtStart = path.tangentAtLength(0f)
-        assertCloseTo(tAtStart.x, tClamped.x, epsilon = 1e-4f, message = "x")
-        assertCloseTo(tAtStart.y, tClamped.y, epsilon = 1e-4f, message = "y")
+        val path = pd(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f))
+        val tClamped = path.tangentAtLength(t = -0.5f)
+        val tAtStart = path.tangentAtLength(t = 0f)
+        assertCloseTo(expected = tAtStart.x, actual = tClamped.x, epsilon = 1e-4f, message = "x")
+        assertCloseTo(expected = tAtStart.y, actual = tClamped.y, epsilon = 1e-4f, message = "y")
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -221,14 +226,24 @@ class PathTangentAtLengthTest {
         // Corner at exactly t=0.5 (arc-length 10 of 20).
         val path =
             pd(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(10f, 0f),
-                PathCommand.LineTo(10f, 10f),
+                PathCommand.MoveTo(x = 0f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 0f),
+                PathCommand.LineTo(x = 10f, y = 10f),
             )
-        val t = path.tangentAtLength(0.5f)
+        val t = path.tangentAtLength(t = 0.5f)
         // Incoming chord is (0,0)→(10,0): direction (1,0).
-        assertCloseTo(1f, t.x, epsilon = 1e-4f, message = "x — must be incoming (1,0), not outgoing (0,1)")
-        assertCloseTo(0f, t.y, epsilon = 1e-4f, message = "y — must be incoming (1,0), not outgoing (0,1)")
+        assertCloseTo(
+            expected = 1f,
+            actual = t.x,
+            epsilon = 1e-4f,
+            message = "x — must be incoming (1,0), not outgoing (0,1)",
+        )
+        assertCloseTo(
+            expected = 0f,
+            actual = t.y,
+            epsilon = 1e-4f,
+            message = "y — must be incoming (1,0), not outgoing (0,1)",
+        )
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -238,16 +253,16 @@ class PathTangentAtLengthTest {
     // ─────────────────────────────────────────────────────────────────────────
     @Test
     fun `tangentAtLength on empty path returns SVG default 1 0`() {
-        val t = pd().tangentAtLength(0.5f)
-        assertCloseTo(1f, t.x, epsilon = 1e-4f, message = "x")
-        assertCloseTo(0f, t.y, epsilon = 1e-4f, message = "y")
+        val t = pd().tangentAtLength(t = 0.5f)
+        assertCloseTo(expected = 1f, actual = t.x, epsilon = 1e-4f, message = "x")
+        assertCloseTo(expected = 0f, actual = t.y, epsilon = 1e-4f, message = "y")
     }
 
     @Test
     fun `tangentAtLength on single MoveTo returns SVG default 1 0`() {
-        val t = pd(PathCommand.MoveTo(5f, 5f)).tangentAtLength(0.5f)
-        assertCloseTo(1f, t.x, epsilon = 1e-4f, message = "x")
-        assertCloseTo(0f, t.y, epsilon = 1e-4f, message = "y")
+        val t = pd(PathCommand.MoveTo(x = 5f, y = 5f)).tangentAtLength(t = 0.5f)
+        assertCloseTo(expected = 1f, actual = t.x, epsilon = 1e-4f, message = "x")
+        assertCloseTo(expected = 0f, actual = t.y, epsilon = 1e-4f, message = "y")
     }
 }
 
@@ -255,7 +270,7 @@ class PathTangentAtLengthTest {
 // Traces the arc from (0,10) to (10,0) with radius 10, sweep=true (CW).
 private fun quarterCircleArcPath(): PathData =
     pd(
-        PathCommand.MoveTo(0f, 10f),
+        PathCommand.MoveTo(x = 0f, y = 10f),
         PathCommand.ArcTo(
             rx = 10f,
             ry = 10f,
@@ -267,4 +282,4 @@ private fun quarterCircleArcPath(): PathData =
         ),
     )
 
-private fun pd(vararg cmds: PathCommand): PathData = PathData(persistentListOf(*cmds))
+private fun pd(vararg cmds: PathCommand): PathData = PathData(commands = persistentListOf(*cmds))

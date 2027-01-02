@@ -24,42 +24,42 @@ class LetterSpacingParseTest {
 
     @Test
     fun `normal maps to zero`() {
-        val result = parseSvgLetterSpacing("normal")
+        val result = parseSvgLetterSpacing(raw = "normal")
         assertEquals(
-            0f,
-            result,
-            "\"normal\" must coerce to 0f (the SVG initial/normal value); got $result",
+            expected = 0f,
+            actual = result,
+            message = "\"normal\" must coerce to 0f (the SVG initial/normal value); got $result",
         )
     }
 
     @Test
     fun `bare zero maps to zero`() {
-        val result = parseSvgLetterSpacing("0")
+        val result = parseSvgLetterSpacing(raw = "0")
         assertEquals(
-            0f,
-            result,
-            "\"0\" (unitless) must coerce to 0f; got $result",
+            expected = 0f,
+            actual = result,
+            message = "\"0\" (unitless) must coerce to 0f; got $result",
         )
     }
 
     @Test
     fun `positive unitless integer maps to itself in user units`() {
-        val result = parseSvgLetterSpacing("3")
+        val result = parseSvgLetterSpacing(raw = "3")
         assertEquals(
-            3f,
-            result,
-            "\"3\" (unitless) must coerce to 3f user units; got $result",
+            expected = 3f,
+            actual = result,
+            message = "\"3\" (unitless) must coerce to 3f user units; got $result",
         )
     }
 
     @Test
     fun `negative unitless integer is valid and maps to its negative user-unit value`() {
         // letter-spacing allows negative values per the SVG spec.
-        val result = parseSvgLetterSpacing("-3")
+        val result = parseSvgLetterSpacing(raw = "-3")
         assertEquals(
-            -3f,
-            result,
-            "\"-3\" (negative unitless) must coerce to -3f; got $result",
+            expected = -3f,
+            actual = result,
+            message = "\"-3\" (negative unitless) must coerce to -3f; got $result",
         )
     }
 
@@ -67,11 +67,11 @@ class LetterSpacingParseTest {
     fun `one mm resolves to approximately 3 point 78 user units`() {
         // 1 mm at CSS 96 dpi = 96 / 25.4 ≈ 3.7795 user units.
         // The tolerance covers float arithmetic across platforms.
-        val result = parseSvgLetterSpacing("1mm")
+        val result = parseSvgLetterSpacing(raw = "1mm")
         val expected = 96f / 25.4f // ≈ 3.7795
         assertEquals(
-            expected,
-            result ?: Float.NaN,
+            expected = expected,
+            actual = result ?: Float.NaN,
             absoluteTolerance = 0.01f,
             message = "\"1mm\" must resolve to ≈${expected}f user units (96/25.4); got $result",
         )
@@ -85,10 +85,10 @@ class LetterSpacingParseTest {
         // Note: the SVG spec says % resolves against font-size (not viewport); a
         // fully correct implementation would need the parent's resolved font size.
         // The parser approximates with 16 because the parser has no layout context.
-        val result = parseSvgLetterSpacing("5%")
+        val result = parseSvgLetterSpacing(raw = "5%")
         assertEquals(
-            0.8f,
-            result ?: Float.NaN,
+            expected = 0.8f,
+            actual = result ?: Float.NaN,
             absoluteTolerance = 0.01f,
             message = "\"5%\" must resolve to ≈0.8f (5/100 * 16, font-size base); got $result",
         )
@@ -96,20 +96,20 @@ class LetterSpacingParseTest {
 
     @Test
     fun `garbage input returns null`() {
-        val result = parseSvgLetterSpacing("abc")
-        assertNull(result, "\"abc\" is not a valid length; must return null; got $result")
+        val result = parseSvgLetterSpacing(raw = "abc")
+        assertNull(actual = result, message = "\"abc\" is not a valid length; must return null; got $result")
     }
 
     @Test
     fun `blank input returns null`() {
-        val result = parseSvgLetterSpacing("")
-        assertNull(result, "empty string must return null (unset); got $result")
+        val result = parseSvgLetterSpacing(raw = "")
+        assertNull(actual = result, message = "empty string must return null (unset); got $result")
     }
 
     @Test
     fun `whitespace-only input returns null`() {
-        val result = parseSvgLetterSpacing("   ")
-        assertNull(result, "whitespace-only string must return null (unset); got $result")
+        val result = parseSvgLetterSpacing(raw = "   ")
+        assertNull(actual = result, message = "whitespace-only string must return null (unset); got $result")
     }
 
     // =========================================================================
@@ -121,19 +121,20 @@ class LetterSpacingParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" letter-spacing="5">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" letter-spacing="5">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertEquals(
-                5f,
-                style.letterSpacing,
-                "presentation attribute letter-spacing=\"5\" must parse to 5f user units; " +
-                    "got ${style.letterSpacing}",
+                expected = 5f,
+                actual = style.letterSpacing,
+                message =
+                    "presentation attribute letter-spacing=\"5\" must parse to 5f user units; " +
+                        "got ${style.letterSpacing}",
             )
         }
 
@@ -147,19 +148,20 @@ class LetterSpacingParseTest {
             // style="" declaration: letter-spacing: 5 (user units)
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" style="letter-spacing:5">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" style="letter-spacing:5">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertEquals(
-                5f,
-                style.letterSpacing,
-                "style=\"letter-spacing:5\" must parse to 5f user units; " +
-                    "got ${style.letterSpacing}",
+                expected = 5f,
+                actual = style.letterSpacing,
+                message =
+                    "style=\"letter-spacing:5\" must parse to 5f user units; " +
+                        "got ${style.letterSpacing}",
             )
         }
 }

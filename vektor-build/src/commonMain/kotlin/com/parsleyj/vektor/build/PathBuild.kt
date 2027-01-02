@@ -37,7 +37,7 @@ public class PathScope internal constructor() {
         commands += command
     }
 
-    internal fun toPathData(): PathData = PathData(commands.toPersistentList())
+    internal fun toPathData(): PathData = PathData(commands = commands.toPersistentList())
 }
 
 /**
@@ -53,7 +53,7 @@ public fun moveTo(
     x: Float,
     y: Float,
 ) {
-    scope.append(PathCommand.MoveTo(x, y))
+    scope.append(command = PathCommand.MoveTo(x = x, y = y))
 }
 
 /**
@@ -70,7 +70,7 @@ public fun lineTo(
     x: Float,
     y: Float,
 ) {
-    scope.append(PathCommand.LineTo(x, y))
+    scope.append(command = PathCommand.LineTo(x = x, y = y))
 }
 
 /**
@@ -91,7 +91,7 @@ public fun cubicTo(
     x: Float,
     y: Float,
 ) {
-    scope.append(PathCommand.CubicTo(x1, y1, x2, y2, x, y))
+    scope.append(command = PathCommand.CubicTo(x1 = x1, y1 = y1, x2 = x2, y2 = y2, x = x, y = y))
 }
 
 /**
@@ -109,7 +109,7 @@ public fun quadTo(
     x: Float,
     y: Float,
 ) {
-    scope.append(PathCommand.QuadTo(x1, y1, x, y))
+    scope.append(command = PathCommand.QuadTo(x1 = x1, y1 = y1, x = x, y = y))
 }
 
 /**
@@ -133,7 +133,18 @@ public fun arcTo(
     x: Float,
     y: Float,
 ) {
-    scope.append(PathCommand.ArcTo(rx, ry, xAxisRotation, largeArc, sweep, x, y))
+    scope.append(
+        command =
+            PathCommand.ArcTo(
+                rx = rx,
+                ry = ry,
+                xAxisRotation = xAxisRotation,
+                largeArc = largeArc,
+                sweep = sweep,
+                x = x,
+                y = y,
+            ),
+    )
 }
 
 /**
@@ -145,5 +156,5 @@ public fun arcTo(
  */
 context(scope: PathScope)
 public fun close() {
-    scope.append(PathCommand.Close)
+    scope.append(command = PathCommand.Close)
 }

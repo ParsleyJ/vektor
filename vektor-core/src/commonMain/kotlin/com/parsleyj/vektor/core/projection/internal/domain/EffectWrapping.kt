@@ -51,7 +51,7 @@ internal object EffectWrapping {
         if (raw == null || mask == null) {
             return raw
         }
-        return withGlyphClip(raw.asGroup(style.resolved().mixBlendMode), mask)
+        return withGlyphClip(group = raw.asGroup(blendMode = style.resolved().mixBlendMode), mask = mask)
     }
 
     /** Put glyph coverage around a container, preserving its authored mask. */
@@ -120,8 +120,8 @@ internal object EffectWrapping {
             return raw
         }
         val hasEffect = style.filter != null || style.mask != null || effectName != null
-        return if (hasEffect || raw.needsGroupToBlend(style)) {
-            withEffects(style, raw, scope, effectName)
+        return if (hasEffect || raw.needsGroupToBlend(style = style)) {
+            withEffects(style = style, raw = raw, scope = scope, effectName = effectName)
         } else {
             raw
         }
@@ -150,20 +150,24 @@ internal object EffectWrapping {
         if (shape == null || !shape.visible || mode == ProjectionMode.ClipSilhouette || !style.hasMarkers) {
             return shape
         }
-        val markers = expandMarkers(style, shape.path, scope)
+        val markers = expandMarkers(style = style, shapePath = shape.path, scope = scope)
         if (markers.isEmpty()) {
             return shape
         }
         val part = shape.copy(ctm = Affine.identity(), opacity = 1f, clip = null, blendMode = BlendMode.Normal)
         val paintOrder = style.resolved().paintOrder
         val below = paintOrder.takeWhile { slot -> slot != PaintOrderSlot.MARKERS }
-        val above = paintOrder.drop(below.size + 1)
-        val children = (listOfNotNull(part.painting(below)) + markers + listOfNotNull(part.painting(above))).toPersistentList()
+        val above = paintOrder.drop(n = below.size + 1)
+        val children =
+            (
+                listOfNotNull(element = part.painting(slots = below)) + markers +
+                    listOfNotNull(element = part.painting(slots = above))
+            ).toPersistentList()
         return Container(
             nodeId = shape.nodeId,
             ctm = shape.ctm,
             children = children,
-            bounds = unionMappedBounds(children),
+            bounds = unionMappedBounds(children = children),
             opacity = shape.opacity,
             clip = shape.clip,
             blendMode = shape.blendMode,
@@ -181,26 +185,35 @@ internal object EffectWrapping {
         val referenceBounds = raw.objectBoundingBox() ?: raw.localBounds
         val effect =
             FilterProjection.appendShaderStep(
-                FilterProjection.project(
-                    scope,
-                    style.filter,
-                    subjectBounds = referenceBounds,
-                    currentColor = PaintProjection.projectColorForCurrentColor(resolved),
-                ),
-                effectName,
+                graph =
+                    FilterProjection.project(
+                        scope = scope,
+                        filter = style.filter,
+                        subjectBounds = referenceBounds,
+                        currentColor = PaintProjection.projectColorForCurrentColor(resolved = resolved),
+                    ),
+                effect = effectName,
             )
         val mask =
-            when (val resolution = MaskProjection.project(scope, style.mask, referenceBounds, fontSize = resolved.fontSize)) {
+            when (
+                val resolution =
+                    MaskProjection.project(
+                        scope = scope,
+                        mask = style.mask,
+                        targetBounds = referenceBounds,
+                        fontSize = resolved.fontSize,
+                    )
+            ) {
                 MaskProjection.MaskResolution.None -> null
                 MaskProjection.MaskResolution.Hidden -> return null
                 is MaskProjection.MaskResolution.Masked -> resolution.spec
             }
-        if (effect == null && mask == null && !raw.needsGroupToBlend(style)) {
+        if (effect == null && mask == null && !raw.needsGroupToBlend(style = style)) {
             return raw
         }
-        val group = raw.asGroup(resolved.mixBlendMode)
+        val group = raw.asGroup(blendMode = resolved.mixBlendMode)
         return group.copy(
-            bounds = effect?.let { FilterProjection.outsetBounds(group.bounds, it) } ?: group.bounds,
+            bounds = effect?.let { FilterProjection.outsetBounds(bounds = group.bounds, graph = it) } ?: group.bounds,
             mask = mask,
             effect = effect,
         )
@@ -238,14 +251,23 @@ internal object EffectWrapping {
         return syntheticNodes.mapNotNull { instance ->
             val renderable =
                 scope
-                    .inside(instance.viewport)
-                    .lower(instance.node, scope.visited + instance.markerId, ProjectionMode.Rendered)
-                    ?.withoutMarkerShaders()
+                    .inside(viewport = instance.viewport)
+                    .lower(
+                        node = instance.node,
+                        visited = scope.visited + instance.markerId,
+                        mode = ProjectionMode.Rendered,
+                    )?.withoutMarkerShaders()
             val clipBox = instance.clipBox
             if (clipBox != null && renderable is Container) {
                 val clipChild =
                     ClipChild(
-                        path = ShapeGeometry.sharpRectPath(clipBox.x, clipBox.y, clipBox.width, clipBox.height),
+                        path =
+                            ShapeGeometry.sharpRectPath(
+                                x = clipBox.x,
+                                y = clipBox.y,
+                                w = clipBox.width,
+                                h = clipBox.height,
+                            ),
                         ctm = Affine.identity(),
                         fillRule = FillRule.NonZero,
                     )
@@ -322,25 +344,30 @@ private fun Renderable.asGroup(blendMode: BlendMode): Container =
         }
 
         is PathLike -> {
-            groupOf(copy(ctm = Affine.identity(), opacity = 1f, clip = null, blendMode = BlendMode.Normal))
+            groupOf(content = copy(ctm = Affine.identity(), opacity = 1f, clip = null, blendMode = BlendMode.Normal))
                 .copy(ctm = ctm, opacity = opacity, clip = clip, blendMode = this.blendMode)
         }
 
         is ImageLike -> {
-            groupOf(copy(ctm = Affine.identity(), opacity = 1f, clip = null))
+            groupOf(content = copy(ctm = Affine.identity(), opacity = 1f, clip = null))
                 .copy(ctm = ctm, opacity = opacity, clip = clip, blendMode = blendMode)
         }
 
         is TextLike -> {
-            groupOf(copy(ctm = Affine.identity(), opacity = 1f, clip = null))
+            groupOf(content = copy(ctm = Affine.identity(), opacity = 1f, clip = null))
                 .copy(ctm = ctm, opacity = opacity, clip = clip, blendMode = blendMode)
         }
 
         // Slots are put into the finished tree: no element projects to one.
         is SlotMarker -> {
-            groupOf(this)
+            groupOf(content = this)
         }
     }
 
 private fun groupOf(content: Renderable): Container =
-    Container(nodeId = content.nodeId, ctm = Affine.identity(), children = persistentListOf(content), bounds = content.localBounds)
+    Container(
+        nodeId = content.nodeId,
+        ctm = Affine.identity(),
+        children = persistentListOf(content),
+        bounds = content.localBounds,
+    )

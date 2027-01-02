@@ -62,13 +62,14 @@ class LetterSpacingCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertEquals(
-            0f,
-            ResolvedStyle(child.style).letterSpacing,
-            "ResolvedStyle must default unset letterSpacing to 0f; " +
-                "got ${ResolvedStyle(child.style).letterSpacing}",
+            expected = 0f,
+            actual = ResolvedStyle(style = child.style).letterSpacing,
+            message =
+                "ResolvedStyle must default unset letterSpacing to 0f; " +
+                    "got ${ResolvedStyle(style = child.style).letterSpacing}",
         )
     }
 
@@ -86,13 +87,14 @@ class LetterSpacingCascadeTest {
                     text(x = 0f, y = 0f, style = Style(letterSpacing = 10f)) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertEquals(
-            10f,
-            child.style.letterSpacing,
-            "own letterSpacing=10f must win over parent letterSpacing=3f; " +
-                "got ${child.style.letterSpacing}",
+            expected = 10f,
+            actual = child.style.letterSpacing,
+            message =
+                "own letterSpacing=10f must win over parent letterSpacing=3f; " +
+                    "got ${child.style.letterSpacing}",
         )
     }
 
@@ -111,12 +113,12 @@ class LetterSpacingCascadeTest {
                     text(x = 0f, y = 0f, style = Style()) { +"hi" }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = assertIs<SvgText>(out.root.children.single())
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = assertIs<SvgText>(value = out.root.children.single())
         assertEquals(
-            5f,
-            child.style.letterSpacing,
-            "text must inherit letterSpacing=5f from parent svg; got ${child.style.letterSpacing}",
+            expected = 5f,
+            actual = child.style.letterSpacing,
+            message = "text must inherit letterSpacing=5f from parent svg; got ${child.style.letterSpacing}",
         )
     }
 
@@ -133,10 +135,11 @@ class LetterSpacingCascadeTest {
         // If the resolved layer were to ignore or reset the field this would fail.
         val style = Style(letterSpacing = 7f)
         assertEquals(
-            7f,
-            ResolvedStyle(style).letterSpacing,
-            "ResolvedStyle must return the own letterSpacing=7f unchanged; " +
-                "got ${ResolvedStyle(style).letterSpacing}",
+            expected = 7f,
+            actual = ResolvedStyle(style = style).letterSpacing,
+            message =
+                "ResolvedStyle must return the own letterSpacing=7f unchanged; " +
+                    "got ${ResolvedStyle(style = style).letterSpacing}",
         )
     }
 
@@ -152,16 +155,23 @@ class LetterSpacingCascadeTest {
             persistentListOf(
                 SvgTextRun.Tspan(
                     style = Style(letterSpacing = 10f),
-                    runs = persistentListOf(SvgTextRun.Text("spaced")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "spaced")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size, "one tspan run must flatten to one resolved run")
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = Style.INITIAL,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size, message = "one tspan run must flatten to one resolved run")
         assertEquals(
-            10f,
-            out.single().style.letterSpacing,
-            "tspan letterSpacing=10f must fold into the run's ResolvedTextStyle; " +
-                "got ${out.single().style.letterSpacing}",
+            expected = 10f,
+            actual = out.single().style.letterSpacing,
+            message =
+                "tspan letterSpacing=10f must fold into the run's ResolvedTextStyle; " +
+                    "got ${out.single().style.letterSpacing}",
         )
     }
 
@@ -173,16 +183,23 @@ class LetterSpacingCascadeTest {
             persistentListOf(
                 SvgTextRun.Tspan(
                     style = Style(),
-                    runs = persistentListOf(SvgTextRun.Text("inherited")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "inherited")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size)
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = parentStyle,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size)
         assertEquals(
-            3f,
-            out.single().style.letterSpacing,
-            "unset tspan must inherit parent's letterSpacing=3f via foldRunStyle; " +
-                "got ${out.single().style.letterSpacing}",
+            expected = 3f,
+            actual = out.single().style.letterSpacing,
+            message =
+                "unset tspan must inherit parent's letterSpacing=3f via foldRunStyle; " +
+                    "got ${out.single().style.letterSpacing}",
         )
     }
 
@@ -194,30 +211,44 @@ class LetterSpacingCascadeTest {
             persistentListOf(
                 SvgTextRun.Tspan(
                     style = Style(letterSpacing = 10f),
-                    runs = persistentListOf(SvgTextRun.Text("override")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "override")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size)
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = parentStyle,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size)
         assertEquals(
-            10f,
-            out.single().style.letterSpacing,
-            "tspan own letterSpacing=10f must win over parent=3f via foldRunStyle; " +
-                "got ${out.single().style.letterSpacing}",
+            expected = 10f,
+            actual = out.single().style.letterSpacing,
+            message =
+                "tspan own letterSpacing=10f must win over parent=3f via foldRunStyle; " +
+                    "got ${out.single().style.letterSpacing}",
         )
     }
 
     @Test
     fun `unset run in unset text resolves to 0f on the run via INITIAL seeding`() {
         // INITIAL seeds letterSpacing=0f; foldRunStyle propagates it.
-        val runs = persistentListOf(SvgTextRun.Text("plain"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(1, out.size)
+        val runs = persistentListOf(SvgTextRun.Text(content = "plain"))
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = Style.INITIAL,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 1, actual = out.size)
         assertEquals(
-            0f,
-            out.single().style.letterSpacing,
-            "a run with no spacing anywhere must carry 0f (from INITIAL seed); " +
-                "got ${out.single().style.letterSpacing}",
+            expected = 0f,
+            actual = out.single().style.letterSpacing,
+            message =
+                "a run with no spacing anywhere must carry 0f (from INITIAL seed); " +
+                    "got ${out.single().style.letterSpacing}",
         )
     }
 
@@ -230,24 +261,30 @@ class LetterSpacingCascadeTest {
             persistentListOf(
                 SvgTextRun.Tspan(
                     style = Style(letterSpacing = 10f),
-                    runs = persistentListOf(SvgTextRun.Text("wide")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "wide")),
                 ),
                 SvgTextRun.Tspan(
                     style = Style(),
-                    runs = persistentListOf(SvgTextRun.Text("normal")),
+                    runs = persistentListOf(SvgTextRun.Text(content = "normal")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
-        assertEquals(2, out.size, "two tspan runs must flatten to two resolved runs")
+        val out =
+            TextFlattening.flatten(
+                runs = runs,
+                rootStyle = parentStyle,
+                doc = SvgDocument.placeholder(),
+                onIssue = NoopIssueSink,
+            )
+        assertEquals(expected = 2, actual = out.size, message = "two tspan runs must flatten to two resolved runs")
         assertEquals(
-            10f,
-            out[0].style.letterSpacing,
-            "first tspan own letterSpacing=10f; got ${out[0].style.letterSpacing}",
+            expected = 10f,
+            actual = out[0].style.letterSpacing,
+            message = "first tspan own letterSpacing=10f; got ${out[0].style.letterSpacing}",
         )
         assertEquals(
-            3f,
-            out[1].style.letterSpacing,
-            "second tspan inherits parent letterSpacing=3f; got ${out[1].style.letterSpacing}",
+            expected = 3f,
+            actual = out[1].style.letterSpacing,
+            message = "second tspan inherits parent letterSpacing=3f; got ${out[1].style.letterSpacing}",
         )
     }
 }

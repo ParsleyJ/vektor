@@ -33,7 +33,7 @@ class PresentationAttributesParseTest {
         runTest {
             val style =
                 parseRectStyle(
-                    """<rect width="1" height="1"
+                    svgBody = """<rect width="1" height="1"
                stroke="blue"
                stroke-width="3"
                stroke-linecap="round"
@@ -51,31 +51,31 @@ class PresentationAttributesParseTest {
                 )
 
             // fill
-            assertIs<Paint.Solid>(style.fill)
+            assertIs<Paint.Solid>(value = style.fill)
             // stroke
-            assertIs<Paint.Solid>(style.stroke)
+            assertIs<Paint.Solid>(value = style.stroke)
             // stroke-width
-            assertEquals(3f, style.strokeWidth)
+            assertEquals(expected = 3f, actual = style.strokeWidth)
             // stroke-linecap
-            assertEquals(StrokeLineCap.Round, style.strokeLineCap)
+            assertEquals(expected = StrokeLineCap.Round, actual = style.strokeLineCap)
             // stroke-linejoin
-            assertEquals(StrokeLineJoin.Bevel, style.strokeLineJoin)
+            assertEquals(expected = StrokeLineJoin.Bevel, actual = style.strokeLineJoin)
             // stroke-miterlimit
-            assertEquals(2f, style.strokeMiterLimit)
+            assertEquals(expected = 2f, actual = style.strokeMiterLimit)
             // stroke-dasharray
-            assertEquals(persistentListOf(4f, 2f), style.strokeDashArray)
+            assertEquals(expected = persistentListOf(4f, 2f), actual = style.strokeDashArray)
             // stroke-dashoffset
-            assertEquals(1f, style.strokeDashOffset)
+            assertEquals(expected = 1f, actual = style.strokeDashOffset)
             // fill-opacity
-            assertEquals(0.5f, style.fillOpacity)
+            assertEquals(expected = 0.5f, actual = style.fillOpacity)
             // stroke-opacity
-            assertEquals(0.6f, style.strokeOpacity)
+            assertEquals(expected = 0.6f, actual = style.strokeOpacity)
             // opacity
-            assertEquals(0.7f, style.opacity)
+            assertEquals(expected = 0.7f, actual = style.opacity)
             // fill-rule
-            assertEquals(FillRule.EvenOdd, style.fillRule)
+            assertEquals(expected = FillRule.EvenOdd, actual = style.fillRule)
             // color
-            assertNotNull(style.color)
+            assertNotNull(actual = style.color)
         }
 
     /** @covers SVG11.6.4.05 */
@@ -84,11 +84,11 @@ class PresentationAttributesParseTest {
         runTest {
             // The CSS cascade: a style-attribute declaration outranks a
             // presentation attribute on the same property.
-            val style = parseCircleStyle("""<circle r="1" fill="red" style="fill: blue"/>""")
-            val fill = style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
+            val style = parseCircleStyle(svgBody = """<circle r="1" fill="red" style="fill: blue"/>""")
+            val fill = style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
             // The color must be blue (0, 0, 1) not red (1, 0, 0).
-            assertEquals(Color.Resolved(0f, 0f, 1f, 1f), fill.color)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f), actual = fill.color)
         }
 
     // =========================================================================
@@ -98,10 +98,10 @@ class PresentationAttributesParseTest {
     @Test
     fun `last declaration in a style attribute wins for duplicate properties`() =
         runTest {
-            val style = parseCircleStyle("""<circle r="1" style="fill: red; fill: blue"/>""")
-            val fill = style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(0f, 0f, 1f, 1f), fill.color)
+            val style = parseCircleStyle(svgBody = """<circle r="1" style="fill: red; fill: blue"/>""")
+            val fill = style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f), actual = fill.color)
         }
 
     // =========================================================================
@@ -114,35 +114,35 @@ class PresentationAttributesParseTest {
         runTest {
             val style =
                 parseCircleStyle(
-                    """<circle r="1" style="fill: red; stroke-width: 5; opacity: 0.8"/>""",
+                    svgBody = """<circle r="1" style="fill: red; stroke-width: 5; opacity: 0.8"/>""",
                 )
-            assertIs<Paint.Solid>(style.fill)
-            assertEquals(5f, style.strokeWidth)
-            assertEquals(0.8f, style.opacity)
+            assertIs<Paint.Solid>(value = style.fill)
+            assertEquals(expected = 5f, actual = style.strokeWidth)
+            assertEquals(expected = 0.8f, actual = style.opacity)
         }
 
     @Test
     fun `unknown property in style attribute records a warning and leaves other props intact`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle r="1" style="foo: bar; fill: blue"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><circle r="1" style="foo: bar; fill: blue"/></svg>""")
             val circle = result.doc.root.children[0] as SvgCircle
             // Unknown "foo" must warn.
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning },
-                "expected a warning for unknown property 'foo'; issues: ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Warning },
+                message = "expected a warning for unknown property 'foo'; issues: ${result.issues}",
             )
             // Known "fill: blue" must still be applied.
-            val fill = circle.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(0f, 0f, 1f, 1f), fill.color)
+            val fill = circle.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f), actual = fill.color)
         }
 
     @Test
     fun `fill inherit as presentation attribute leaves fill unset`() =
         runTest {
-            val style = parseCircleStyle("""<circle r="1" fill="inherit"/>""")
+            val style = parseCircleStyle(svgBody = """<circle r="1" fill="inherit"/>""")
             // 'inherit' is the lowercase keyword; it maps to null so the cascade applies.
-            assertNull(style.fill)
+            assertNull(actual = style.fill)
         }
 
     // =========================================================================
@@ -152,8 +152,8 @@ class PresentationAttributesParseTest {
     @Test
     fun `stroke inherit in style declaration leaves stroke unset`() =
         runTest {
-            val style = parseCircleStyle("""<circle r="1" style="stroke: inherit"/>""")
-            assertNull(style.stroke)
+            val style = parseCircleStyle(svgBody = """<circle r="1" style="stroke: inherit"/>""")
+            assertNull(actual = style.stroke)
         }
 
     // =========================================================================
@@ -163,38 +163,38 @@ class PresentationAttributesParseTest {
     @Test
     fun `Inherit with capital I is the inherit keyword`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle r="1" fill="Inherit"/></svg>""")
-            assertEquals(emptyList(), result.issues)
-            assertNull(assertIs<SvgCircle>(result.doc.root.children[0]).style.fill)
+            val result = VektorParser.parse(xml = """<svg><circle r="1" fill="Inherit"/></svg>""")
+            assertEquals(expected = emptyList(), actual = result.issues)
+            assertNull(actual = assertIs<SvgCircle>(value = result.doc.root.children[0]).style.fill)
         }
 
     @Test
     fun `url with fallback in fill attribute captures the fallback paint`() =
         runTest {
-            val result = VektorParser.parse("""<svg><rect width="1" height="1" fill="url(#g) red"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><rect width="1" height="1" fill="url(#g) red"/></svg>""")
             val rect = result.doc.root.children[0] as SvgRect
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Ref>(fill)
-            assertEquals("g", fill.id)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Ref>(value = fill)
+            assertEquals(expected = "g", actual = fill.id)
             // The trailing fallback color is captured (honored at paint resolution
             // when the server paints nothing), not dropped with a warning.
-            assertIs<Paint.Solid>(fill.fallback)
+            assertIs<Paint.Solid>(value = fill.fallback)
             assertTrue(
-                result.issues.none { it.severity == Severity.Warning },
-                "no fallback warning expected now that fallbacks are honored; issues: ${result.issues}",
+                actual = result.issues.none { it.severity == Severity.Warning },
+                message = "no fallback warning expected now that fallbacks are honored; issues: ${result.issues}",
             )
         }
 
     @Test
     fun `stroke-width in percent records a warning and leaves strokeWidth unset`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle r="1" stroke-width="2%"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><circle r="1" stroke-width="2%"/></svg>""")
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning },
-                "expected a warning for unsupported unit '%'; issues: ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Warning },
+                message = "expected a warning for unsupported unit '%'; issues: ${result.issues}",
             )
             val circle = result.doc.root.children[0] as SvgCircle
-            assertNull(circle.style.strokeWidth)
+            assertNull(actual = circle.style.strokeWidth)
         }
 
     // =========================================================================
@@ -204,13 +204,13 @@ class PresentationAttributesParseTest {
     @Test
     fun `stroke-dasharray with negative element records a warning and leaves it unset`() =
         runTest {
-            val result = VektorParser.parse("""<svg><circle r="1" stroke-dasharray="4 -2"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><circle r="1" stroke-dasharray="4 -2"/></svg>""")
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning },
-                "expected a warning for negative dash value; issues: ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Warning },
+                message = "expected a warning for negative dash value; issues: ${result.issues}",
             )
             val circle = result.doc.root.children[0] as SvgCircle
-            assertNull(circle.style.strokeDashArray)
+            assertNull(actual = circle.style.strokeDashArray)
         }
 
     // =========================================================================
@@ -221,29 +221,29 @@ class PresentationAttributesParseTest {
     fun `absent presentation attributes leave all Style fields null`() =
         runTest {
             // A bare circle with no style attributes at all must have all fields null.
-            val style = parseCircleStyle("""<circle cx="0" cy="0" r="1"/>""")
-            assertNull(style.fill)
-            assertNull(style.stroke)
-            assertNull(style.strokeWidth)
-            assertNull(style.strokeLineCap)
-            assertNull(style.strokeLineJoin)
-            assertNull(style.strokeMiterLimit)
-            assertNull(style.strokeDashArray)
-            assertNull(style.strokeDashOffset)
-            assertNull(style.fillOpacity)
-            assertNull(style.strokeOpacity)
-            assertNull(style.opacity)
-            assertNull(style.fillRule)
-            assertNull(style.color)
+            val style = parseCircleStyle(svgBody = """<circle cx="0" cy="0" r="1"/>""")
+            assertNull(actual = style.fill)
+            assertNull(actual = style.stroke)
+            assertNull(actual = style.strokeWidth)
+            assertNull(actual = style.strokeLineCap)
+            assertNull(actual = style.strokeLineJoin)
+            assertNull(actual = style.strokeMiterLimit)
+            assertNull(actual = style.strokeDashArray)
+            assertNull(actual = style.strokeDashOffset)
+            assertNull(actual = style.fillOpacity)
+            assertNull(actual = style.strokeOpacity)
+            assertNull(actual = style.opacity)
+            assertNull(actual = style.fillRule)
+            assertNull(actual = style.color)
         }
 
     @Test
     fun `fill red named color still parses correctly`() =
         runTest {
-            val style = parseCircleStyle("""<circle r="1" fill="red"/>""")
-            val fill = style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+            val style = parseCircleStyle(svgBody = """<circle r="1" fill="red"/>""")
+            val fill = style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // =========================================================================
@@ -253,8 +253,8 @@ class PresentationAttributesParseTest {
     @Test
     fun `fill none still parses to Paint None`() =
         runTest {
-            val style = parseCircleStyle("""<circle r="1" fill="none"/>""")
-            assertEquals(Paint.None, style.fill)
+            val style = parseCircleStyle(svgBody = """<circle r="1" fill="none"/>""")
+            assertEquals(expected = Paint.None, actual = style.fill)
         }
 
     // =========================================================================
@@ -264,15 +264,15 @@ class PresentationAttributesParseTest {
     @Test
     fun `fill currentColor still parses to Paint CurrentColor`() =
         runTest {
-            val style = parseCircleStyle("""<circle r="1" fill="currentColor"/>""")
-            assertEquals(Paint.CurrentColor, style.fill)
+            val style = parseCircleStyle(svgBody = """<circle r="1" fill="currentColor"/>""")
+            assertEquals(expected = Paint.CurrentColor, actual = style.fill)
         }
 
     @Test
     fun `absent fill still leaves fill as null`() =
         runTest {
-            val style = parseCircleStyle("""<circle r="1"/>""")
-            assertNull(style.fill)
+            val style = parseCircleStyle(svgBody = """<circle r="1"/>""")
+            assertNull(actual = style.fill)
         }
 
     @Test
@@ -284,30 +284,33 @@ class PresentationAttributesParseTest {
             // inheritance source would vanish.
             val result =
                 VektorParser.parse(
-                    """<svg fill="red" color="#0000ff" stroke-width="2"><circle r="1"/></svg>""",
+                    xml = """<svg fill="red" color="#0000ff" stroke-width="2"><circle r="1"/></svg>""",
                 )
             val rootStyle = result.doc.root.style
-            assertEquals(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), rootStyle.fill)
-            assertEquals(Color.Resolved(0f, 0f, 1f, 1f), rootStyle.color)
-            assertEquals(2f, rootStyle.strokeWidth)
+            assertEquals(
+                expected = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)),
+                actual = rootStyle.fill,
+            )
+            assertEquals(expected = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f), actual = rootStyle.color)
+            assertEquals(expected = 2f, actual = rootStyle.strokeWidth)
         }
 
     private suspend fun parseCircleStyle(svgBody: String): com.parsleyj.vektor.core.style.Style {
-        val result = VektorParser.parse("<svg>$svgBody</svg>")
+        val result = VektorParser.parse(xml = "<svg>$svgBody</svg>")
         assertEquals(
-            1,
-            result.doc.root.children.size,
-            "expected one child; issues: ${result.issues}",
+            expected = 1,
+            actual = result.doc.root.children.size,
+            message = "expected one child; issues: ${result.issues}",
         )
         return (result.doc.root.children[0] as SvgCircle).style
     }
 
     private suspend fun parseRectStyle(svgBody: String): com.parsleyj.vektor.core.style.Style {
-        val result = VektorParser.parse("<svg>$svgBody</svg>")
+        val result = VektorParser.parse(xml = "<svg>$svgBody</svg>")
         assertEquals(
-            1,
-            result.doc.root.children.size,
-            "expected one child; issues: ${result.issues}",
+            expected = 1,
+            actual = result.doc.root.children.size,
+            message = "expected one child; issues: ${result.issues}",
         )
         return (result.doc.root.children[0] as SvgRect).style
     }

@@ -29,7 +29,7 @@ public fun asContainer(node: Renderable): Container =
         is ImageLike,
         is TextLike,
         is SlotMarker,
-        -> fail("expected Container, got ${node::class.simpleName}")
+        -> fail(message = "expected Container, got ${node::class.simpleName}")
     }
 
 /**
@@ -46,7 +46,7 @@ public fun asPathLike(node: Renderable): PathLike =
         is ImageLike,
         is TextLike,
         is SlotMarker,
-        -> fail("expected PathLike, got ${node::class.simpleName}")
+        -> fail(message = "expected PathLike, got ${node::class.simpleName}")
     }
 
 /**
@@ -63,7 +63,7 @@ public fun asImageLike(node: Renderable): ImageLike =
         is PathLike,
         is TextLike,
         is SlotMarker,
-        -> fail("expected ImageLike, got ${node::class.simpleName}")
+        -> fail(message = "expected ImageLike, got ${node::class.simpleName}")
     }
 
 /**
@@ -80,7 +80,7 @@ public fun asTextLike(node: Renderable): TextLike =
         is PathLike,
         is ImageLike,
         is SlotMarker,
-        -> fail("expected TextLike, got ${node::class.simpleName}")
+        -> fail(message = "expected TextLike, got ${node::class.simpleName}")
     }
 
 /**
@@ -97,5 +97,5 @@ public fun asSlotMarker(node: Renderable): SlotMarker =
         is PathLike,
         is ImageLike,
         is TextLike,
-        -> fail("expected SlotMarker, got ${node::class.simpleName}")
+        -> fail(message = "expected SlotMarker, got ${node::class.simpleName}")
     }

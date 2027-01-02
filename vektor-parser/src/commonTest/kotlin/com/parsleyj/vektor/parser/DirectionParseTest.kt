@@ -27,31 +27,31 @@ class DirectionParseTest {
 
     @Test
     fun `ltr maps to LTR`() {
-        val result = parseSvgDirection("ltr")
+        val result = parseSvgDirection(raw = "ltr")
         assertEquals(
-            Direction.LTR,
-            result,
-            "\"ltr\" must coerce to Direction.LTR; got $result",
+            expected = Direction.LTR,
+            actual = result,
+            message = "\"ltr\" must coerce to Direction.LTR; got $result",
         )
     }
 
     @Test
     fun `rtl maps to RTL`() {
-        val result = parseSvgDirection("rtl")
+        val result = parseSvgDirection(raw = "rtl")
         assertEquals(
-            Direction.RTL,
-            result,
-            "\"rtl\" must coerce to Direction.RTL; got $result",
+            expected = Direction.RTL,
+            actual = result,
+            message = "\"rtl\" must coerce to Direction.RTL; got $result",
         )
     }
 
     @Test
     fun `RTL uppercase is case insensitive`() {
-        val result = parseSvgDirection("RTL")
+        val result = parseSvgDirection(raw = "RTL")
         assertEquals(
-            Direction.RTL,
-            result,
-            "\"RTL\" must be treated case-insensitively; got $result",
+            expected = Direction.RTL,
+            actual = result,
+            message = "\"RTL\" must be treated case-insensitively; got $result",
         )
     }
 
@@ -61,28 +61,28 @@ class DirectionParseTest {
 
     @Test
     fun `blank yields null`() {
-        val result = parseSvgDirection("")
+        val result = parseSvgDirection(raw = "")
         assertNull(
-            result,
-            "blank input must return null (unset handled by cascade initial value); got $result",
+            actual = result,
+            message = "blank input must return null (unset handled by cascade initial value); got $result",
         )
     }
 
     @Test
     fun `inherit yields null`() {
-        val result = parseSvgDirection("inherit")
+        val result = parseSvgDirection(raw = "inherit")
         assertNull(
-            result,
-            "\"inherit\" must return null (handled by cascade plumbing); got $result",
+            actual = result,
+            message = "\"inherit\" must return null (handled by cascade plumbing); got $result",
         )
     }
 
     @Test
     fun `garbage yields null`() {
-        val result = parseSvgDirection("diagonal")
+        val result = parseSvgDirection(raw = "diagonal")
         assertNull(
-            result,
-            "\"diagonal\" is not a valid direction keyword and must return null; got $result",
+            actual = result,
+            message = "\"diagonal\" is not a valid direction keyword and must return null; got $result",
         )
     }
 
@@ -95,19 +95,20 @@ class DirectionParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" direction="rtl">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" direction="rtl">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertEquals(
-                Direction.RTL,
-                style.direction,
-                "presentation attribute direction=\"rtl\" must parse to Direction.RTL; " +
-                    "got ${style.direction}",
+                expected = Direction.RTL,
+                actual = style.direction,
+                message =
+                    "presentation attribute direction=\"rtl\" must parse to Direction.RTL; " +
+                        "got ${style.direction}",
             )
         }
 
@@ -120,19 +121,20 @@ class DirectionParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><text x="0" y="0" style="direction:rtl">Hi</text></svg>""",
+                    xml = """<svg><text x="0" y="0" style="direction:rtl">Hi</text></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgText>(result.doc.root.children[0]).style
+            val style = assertIs<SvgText>(value = result.doc.root.children[0]).style
             assertEquals(
-                Direction.RTL,
-                style.direction,
-                "style=\"direction:rtl\" must parse to Direction.RTL; " +
-                    "got ${style.direction}",
+                expected = Direction.RTL,
+                actual = style.direction,
+                message =
+                    "style=\"direction:rtl\" must parse to Direction.RTL; " +
+                        "got ${style.direction}",
             )
         }
 }

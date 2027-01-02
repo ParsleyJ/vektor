@@ -50,42 +50,71 @@ class SlotTextTest {
             var seen = Constraints()
             setContent {
                 PixelRow {
-                    Box(Modifier.size(CANVAS_DP.dp).testTag("slotted").background(Color.White)) {
-                        Vektor(svg = TEMPLATE, modifier = Modifier.fillMaxSize(), viewState = viewState, fontResolver = slotted) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(
+                                    size = CANVAS_DP.dp,
+                                ).testTag(tag = "slotted")
+                                .background(color = Color.White),
+                    ) {
+                        Vektor(
+                            svg = TEMPLATE,
+                            modifier = Modifier.fillMaxSize(),
+                            viewState = viewState,
+                            fontResolver = slotted,
+                        ) {
                             Slot(
                                 key = "text",
-                                placement = SlotPlacement.Element("tile"),
-                                geometry = { SlotGeometry(BOX, rotationDegrees = ROTATION_DEGREES) },
+                                placement = SlotPlacement.Element(id = "tile"),
+                                geometry = { SlotGeometry(box = BOX, rotationDegrees = ROTATION_DEGREES) },
                             ) {
                                 BasicText(
-                                    "Slot text",
-                                    Modifier.layout { measurable, constraints ->
-                                        seen = constraints
-                                        val placeable = measurable.measure(constraints)
-                                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                                    },
+                                    text = "Slot text",
+                                    modifier =
+                                        Modifier.layout { measurable, constraints ->
+                                            seen = constraints
+                                            val placeable = measurable.measure(constraints = constraints)
+                                            layout(
+                                                width = placeable.width,
+                                                height = placeable.height,
+                                            ) { placeable.place(x = 0, y = 0) }
+                                        },
                                 )
                             }
                         }
                     }
-                    Box(Modifier.size(CANVAS_DP.dp)) {
+                    Box(modifier = Modifier.size(size = CANVAS_DP.dp)) {
                         Vektor(svg = TEMPLATE, modifier = Modifier.fillMaxSize(), fontResolver = bare)
                     }
                 }
             }
             for (zoom in listOf(1f, ZOOM)) {
-                viewState.viewTransform = Affine.scale(zoom, zoom)
+                viewState.viewTransform = Affine.scale(sx = zoom, sy = zoom)
                 waitForIdle()
                 val width = (BOX.width * zoom).roundToInt()
                 val height = (BOX.height * zoom).roundToInt()
-                assertEquals(Constraints.fixed(width, height), seen, "fixed on-screen constraints at zoom $zoom")
+                assertEquals(
+                    expected = Constraints.fixed(width = width, height = height),
+                    actual = seen,
+                    message = "fixed on-screen constraints at zoom $zoom",
+                )
             }
             val darkPixels =
-                pixels("slotted").let { px ->
-                    (0 until px.height).sumOf { y -> (0 until px.width).count { x -> px[x, y].red < DARK && px[x, y].green < DARK } }
+                pixels(tag = "slotted").let { px ->
+                    (0 until px.height).sumOf { y ->
+                        (0 until px.width).count { x ->
+                            px[x, y].red < DARK &&
+                                px[x, y].green < DARK
+                        }
+                    }
                 }
-            assertTrue(darkPixels > 0, "the slot's text painted")
-            assertEquals(bare.families.toSet(), slotted.families.toSet(), "the slot asked the resolver for no font")
+            assertTrue(actual = darkPixels > 0, message = "the slot's text painted")
+            assertEquals(
+                expected = bare.families.toSet(),
+                actual = slotted.families.toSet(),
+                message = "the slot asked the resolver for no font",
+            )
         }
 
     /**
@@ -98,19 +127,36 @@ class SlotTextTest {
             val resolver = RecordingResolver()
             setContent {
                 PixelRow {
-                    Box(Modifier.size(CANVAS_DP.dp).testTag("slotted").background(Color.White)) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(
+                                    size = CANVAS_DP.dp,
+                                ).testTag(tag = "slotted")
+                                .background(color = Color.White),
+                    ) {
                         Vektor(svg = TEMPLATE, modifier = Modifier.fillMaxSize(), fontResolver = resolver) {
-                            Slot("text", SlotPlacement.Element("tile")) { Fill(SlotBlue) }
+                            Slot(
+                                key = "text",
+                                placement = SlotPlacement.Element(id = "tile"),
+                            ) { Fill(color = SlotBlue) }
                         }
                     }
-                    Box(Modifier.size(CANVAS_DP.dp).testTag("bare").background(Color.White)) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(
+                                    size = CANVAS_DP.dp,
+                                ).testTag(tag = "bare")
+                                .background(color = Color.White),
+                    ) {
                         Vektor(svg = TEMPLATE, modifier = Modifier.fillMaxSize(), fontResolver = resolver)
                     }
                 }
             }
             waitForIdle()
-            val slotted = pixels("slotted")
-            val bare = pixels("bare")
+            val slotted = pixels(tag = "slotted")
+            val bare = pixels(tag = "bare")
             var compared = 0
             for (y in 0 until slotted.height) {
                 for (x in 0 until slotted.width) {
@@ -118,19 +164,26 @@ class SlotTextTest {
                         x in (BOX.x - MARGIN).toInt()..(BOX.x + BOX.width + MARGIN).toInt() &&
                             y in (BOX.y - MARGIN).toInt()..(BOX.y + BOX.height + MARGIN).toInt()
                     if (!inRegion) {
-                        assertEquals(bare[x, y], slotted[x, y], "pixel ($x, $y) outside the slot region")
+                        assertEquals(
+                            expected = bare[x, y],
+                            actual = slotted[x, y],
+                            message = "pixel ($x, $y) outside the slot region",
+                        )
                         compared++
                     }
                 }
             }
-            assertTrue(compared > slotted.width * slotted.height / 2, "most of the canvas was compared")
+            assertTrue(
+                actual = compared > slotted.width * slotted.height / 2,
+                message = "most of the canvas was compared",
+            )
         }
 }
 
 /** A row in which a dp is a pixel on every device, so the numbers of the template are pixels. */
 @Composable
 private fun PixelRow(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalDensity provides Density(1f)) {
+    CompositionLocalProvider(value = LocalDensity provides Density(density = 1f)) {
         Row { content() }
     }
 }
@@ -153,7 +206,7 @@ private const val ZOOM = 2f
 private const val ROTATION_DEGREES = 20f
 private const val MARGIN = 2f
 private const val DARK = 0.5f
-private val BOX: Rect = Rect(50f, 50f, 40f, 30f)
+private val BOX: Rect = Rect(x = 50f, y = 50f, width = 40f, height = 30f)
 
 private const val TEMPLATE: String =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">""" +

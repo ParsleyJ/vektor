@@ -24,7 +24,7 @@ import kotlin.math.max
 import kotlin.test.assertTrue
 
 /** The slot content colour the pixel tests paint; the same as `SLOT_HEX`. */
-internal val SlotBlue: Color = Color(0xFF0000FF)
+internal val SlotBlue: Color = Color(color = 0xFF0000FF)
 
 /** [SlotBlue] as an SVG colour, for the template-shape reference documents. */
 internal const val SLOT_HEX: String = "#0000ff"
@@ -41,11 +41,11 @@ internal fun SlottedCanvas(
     svg: String,
     tag: String,
     clipping: SlotClipping = SlotClipping.Template,
-    content: @Composable () -> Unit = { Box(Modifier.fillMaxSize().background(SlotBlue)) },
+    content: @Composable () -> Unit = { Box(modifier = Modifier.fillMaxSize().background(color = SlotBlue)) },
 ) {
-    Box(Modifier.size(CANVAS_DP.dp).testTag(tag).background(Color.White)) {
+    Box(modifier = Modifier.size(size = CANVAS_DP.dp).testTag(tag = tag).background(color = Color.White)) {
         Vektor(svg = svg, modifier = Modifier.fillMaxSize()) {
-            Slot(key = "tile", placement = SlotPlacement.Element("tile"), clipping = clipping, content = content)
+            Slot(key = "tile", placement = SlotPlacement.Element(id = "tile"), clipping = clipping, content = content)
         }
     }
 }
@@ -56,7 +56,7 @@ internal fun TemplateCanvas(
     svg: String,
     tag: String,
 ) {
-    Box(Modifier.size(CANVAS_DP.dp).testTag(tag).background(Color.White)) {
+    Box(modifier = Modifier.size(size = CANVAS_DP.dp).testTag(tag = tag).background(color = Color.White)) {
         Vektor(svg = svg, modifier = Modifier.fillMaxSize())
     }
 }
@@ -72,8 +72,8 @@ internal fun ComposeUiTest.mountParity(
 ) {
     setContent {
         Row {
-            SlottedCanvas(slotted, "slotted")
-            TemplateCanvas(reference, "reference")
+            SlottedCanvas(svg = slotted, tag = "slotted")
+            TemplateCanvas(svg = reference, tag = "reference")
         }
     }
     waitForIdle()
@@ -81,7 +81,7 @@ internal fun ComposeUiTest.mountParity(
 
 /** The pixels of the node tagged [tag]. */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.pixels(tag: String): PixelMap = onNodeWithTag(tag).captureToImage().toPixelMap()
+internal fun ComposeUiTest.pixels(tag: String): PixelMap = onNodeWithTag(testTag = tag).captureToImage().toPixelMap()
 
 /** The pixel at viewBox point ([x], [y]) of a 100×100-viewBox capture. */
 internal fun PixelMap.at(
@@ -93,7 +93,19 @@ internal fun PixelMap.at(
 internal fun channelDelta(
     a: Color,
     b: Color,
-): Float = max(max(abs(a.red - b.red), abs(a.green - b.green)), max(abs(a.blue - b.blue), abs(a.alpha - b.alpha)))
+): Float =
+    max(
+        a = max(a = abs(x = a.red - b.red), b = abs(x = a.green - b.green)),
+        b =
+            max(
+                a = abs(x = a.blue - b.blue),
+                b =
+                    abs(
+                        x =
+                            a.alpha - b.alpha,
+                    ),
+            ),
+    )
 
 /** Asserts that the pixel at ([x], [y]) is [expected] within [tolerance] per channel. */
 internal fun PixelMap.assertColorAt(
@@ -103,8 +115,11 @@ internal fun PixelMap.assertColorAt(
     tolerance: Float,
     what: String,
 ) {
-    val actual = at(x, y)
-    assertTrue(channelDelta(actual, expected) <= tolerance, "$what at ($x, $y): expected $expected, got $actual")
+    val actual = at(x = x, y = y)
+    assertTrue(
+        actual = channelDelta(a = actual, b = expected) <= tolerance,
+        message = "$what at ($x, $y): expected $expected, got $actual",
+    )
 }
 
 /**
@@ -116,19 +131,22 @@ internal fun assertParity(
     reference: PixelMap,
     what: String,
 ) {
-    assertTrue(slotted.width == reference.width && slotted.height == reference.height, "$what: capture sizes differ")
+    assertTrue(
+        actual = slotted.width == reference.width && slotted.height == reference.height,
+        message = "$what: capture sizes differ",
+    )
     var close = 0
     var worst = 0f
     for (y in 0 until slotted.height) {
         for (x in 0 until slotted.width) {
-            val delta = channelDelta(slotted[x, y], reference[x, y])
+            val delta = channelDelta(a = slotted[x, y], b = reference[x, y])
             if (delta <= 3f / 255f) {
                 close++
             }
-            worst = max(worst, delta)
+            worst = max(a = worst, b = delta)
         }
     }
     val total = slotted.width * slotted.height
-    assertTrue(close >= total * 0.995f, "$what: only $close of $total pixels within 3/255")
-    assertTrue(worst <= 32f / 255f, "$what: worst channel delta ${worst * 255f}/255")
+    assertTrue(actual = close >= total * 0.995f, message = "$what: only $close of $total pixels within 3/255")
+    assertTrue(actual = worst <= 32f / 255f, message = "$what: worst channel delta ${worst * 255f}/255")
 }

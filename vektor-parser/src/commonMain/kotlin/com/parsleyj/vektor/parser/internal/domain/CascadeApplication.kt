@@ -42,19 +42,19 @@ internal fun applyCascadeUpdates(
     root: SvgSvg,
     updates: List<NodeCascadeUpdate>,
 ): SvgSvg {
-    var current = Build.document(root)
+    var current = Build.document(root = root)
     for (update in updates) {
         when (update) {
             is NodeCascadeUpdate.StyleChange -> {
-                current = current.set(update.nodeId, Attributes.Style, update.style)
+                current = current.set(id = update.nodeId, attr = Attributes.Style, value = update.style)
             }
 
             is NodeCascadeUpdate.TransformChange -> {
-                current = current.set(update.nodeId, Attributes.Transform, update.transform)
+                current = current.set(id = update.nodeId, attr = Attributes.Transform, value = update.transform)
             }
 
             is NodeCascadeUpdate.GeometryChange -> {
-                current = applyGeometryCascadeUpdate(current, update)
+                current = applyGeometryCascadeUpdate(doc = current, update = update)
             }
         }
     }
@@ -72,9 +72,11 @@ private fun applyGeometryCascadeUpdate(
 ): SvgDocument {
     var current = doc
     for (geometry in update.geometry) {
-        val found = current.findById(update.nodeId) ?: break
+        val found = current.findById(id = update.nodeId) ?: break
         when (found) {
-            is SvgStylable -> current = applyGeometryCssToDoc(current, update.nodeId, found, geometry)
+            is SvgStylable ->
+                current =
+                    applyGeometryCssToDoc(doc = current, nodeId = update.nodeId, node = found, geometry = geometry)
 
             is SvgFilter,
             is SvgGradient,
@@ -106,27 +108,27 @@ private fun applyGeometryCssToDoc(
 ): SvgDocument =
     when (node) {
         is SvgRect -> {
-            applyRectGeometryToDoc(doc, nodeId, geometry)
+            applyRectGeometryToDoc(doc = doc, nodeId = nodeId, geometry = geometry)
         }
 
         is SvgCircle -> {
-            applyCircleGeometryToDoc(doc, nodeId, geometry)
+            applyCircleGeometryToDoc(doc = doc, nodeId = nodeId, geometry = geometry)
         }
 
         is SvgEllipse -> {
-            applyEllipseGeometryToDoc(doc, nodeId, geometry)
+            applyEllipseGeometryToDoc(doc = doc, nodeId = nodeId, geometry = geometry)
         }
 
         is SvgLine -> {
-            applyLineGeometryToDoc(doc, nodeId, geometry)
+            applyLineGeometryToDoc(doc = doc, nodeId = nodeId, geometry = geometry)
         }
 
         is SvgImage -> {
-            applyImageGeometryToDoc(doc, nodeId, geometry)
+            applyImageGeometryToDoc(doc = doc, nodeId = nodeId, geometry = geometry)
         }
 
         is SvgUse -> {
-            applyUseGeometryToDoc(doc, nodeId, geometry)
+            applyUseGeometryToDoc(doc = doc, nodeId = nodeId, geometry = geometry)
         }
 
         // Non-geometry shapes and containers — no geometry properties apply.
@@ -154,17 +156,17 @@ private fun applyRectGeometryToDoc(
     geometry: GeometryUpdate,
 ): SvgDocument =
     when (geometry) {
-        is GeometryUpdate.X -> doc.set(nodeId, SvgRect.X, geometry.value)
+        is GeometryUpdate.X -> doc.set(id = nodeId, attr = SvgRect.X, value = geometry.value)
 
-        is GeometryUpdate.Y -> doc.set(nodeId, SvgRect.Y, geometry.value)
+        is GeometryUpdate.Y -> doc.set(id = nodeId, attr = SvgRect.Y, value = geometry.value)
 
-        is GeometryUpdate.Width -> doc.set(nodeId, SvgRect.Width, geometry.value ?: 0f)
+        is GeometryUpdate.Width -> doc.set(id = nodeId, attr = SvgRect.Width, value = geometry.value ?: 0f)
 
-        is GeometryUpdate.Height -> doc.set(nodeId, SvgRect.Height, geometry.value ?: 0f)
+        is GeometryUpdate.Height -> doc.set(id = nodeId, attr = SvgRect.Height, value = geometry.value ?: 0f)
 
-        is GeometryUpdate.Rx -> doc.set(nodeId, SvgRect.Rx, geometry.value)
+        is GeometryUpdate.Rx -> doc.set(id = nodeId, attr = SvgRect.Rx, value = geometry.value)
 
-        is GeometryUpdate.Ry -> doc.set(nodeId, SvgRect.Ry, geometry.value)
+        is GeometryUpdate.Ry -> doc.set(id = nodeId, attr = SvgRect.Ry, value = geometry.value)
 
         is GeometryUpdate.Cx,
         is GeometryUpdate.Cy,
@@ -183,11 +185,11 @@ private fun applyCircleGeometryToDoc(
     geometry: GeometryUpdate,
 ): SvgDocument =
     when (geometry) {
-        is GeometryUpdate.Cx -> doc.set(nodeId, SvgCircle.Cx, geometry.value)
+        is GeometryUpdate.Cx -> doc.set(id = nodeId, attr = SvgCircle.Cx, value = geometry.value)
 
-        is GeometryUpdate.Cy -> doc.set(nodeId, SvgCircle.Cy, geometry.value)
+        is GeometryUpdate.Cy -> doc.set(id = nodeId, attr = SvgCircle.Cy, value = geometry.value)
 
-        is GeometryUpdate.R -> doc.set(nodeId, SvgCircle.R, geometry.value)
+        is GeometryUpdate.R -> doc.set(id = nodeId, attr = SvgCircle.R, value = geometry.value)
 
         is GeometryUpdate.X,
         is GeometryUpdate.Y,
@@ -213,13 +215,13 @@ private fun applyEllipseGeometryToDoc(
     geometry: GeometryUpdate,
 ): SvgDocument =
     when (geometry) {
-        is GeometryUpdate.Cx -> doc.set(nodeId, SvgEllipse.Cx, geometry.value)
+        is GeometryUpdate.Cx -> doc.set(id = nodeId, attr = SvgEllipse.Cx, value = geometry.value)
 
-        is GeometryUpdate.Cy -> doc.set(nodeId, SvgEllipse.Cy, geometry.value)
+        is GeometryUpdate.Cy -> doc.set(id = nodeId, attr = SvgEllipse.Cy, value = geometry.value)
 
-        is GeometryUpdate.Rx -> doc.set(nodeId, SvgEllipse.Rx, geometry.value)
+        is GeometryUpdate.Rx -> doc.set(id = nodeId, attr = SvgEllipse.Rx, value = geometry.value)
 
-        is GeometryUpdate.Ry -> doc.set(nodeId, SvgEllipse.Ry, geometry.value)
+        is GeometryUpdate.Ry -> doc.set(id = nodeId, attr = SvgEllipse.Ry, value = geometry.value)
 
         is GeometryUpdate.X,
         is GeometryUpdate.Y,
@@ -240,13 +242,13 @@ private fun applyLineGeometryToDoc(
     geometry: GeometryUpdate,
 ): SvgDocument =
     when (geometry) {
-        is GeometryUpdate.X1 -> doc.set(nodeId, SvgLine.X1, geometry.value)
+        is GeometryUpdate.X1 -> doc.set(id = nodeId, attr = SvgLine.X1, value = geometry.value)
 
-        is GeometryUpdate.Y1 -> doc.set(nodeId, SvgLine.Y1, geometry.value)
+        is GeometryUpdate.Y1 -> doc.set(id = nodeId, attr = SvgLine.Y1, value = geometry.value)
 
-        is GeometryUpdate.X2 -> doc.set(nodeId, SvgLine.X2, geometry.value)
+        is GeometryUpdate.X2 -> doc.set(id = nodeId, attr = SvgLine.X2, value = geometry.value)
 
-        is GeometryUpdate.Y2 -> doc.set(nodeId, SvgLine.Y2, geometry.value)
+        is GeometryUpdate.Y2 -> doc.set(id = nodeId, attr = SvgLine.Y2, value = geometry.value)
 
         is GeometryUpdate.X,
         is GeometryUpdate.Y,
@@ -267,13 +269,13 @@ private fun applyImageGeometryToDoc(
     geometry: GeometryUpdate,
 ): SvgDocument =
     when (geometry) {
-        is GeometryUpdate.X -> doc.set(nodeId, SvgImage.X, geometry.value)
+        is GeometryUpdate.X -> doc.set(id = nodeId, attr = SvgImage.X, value = geometry.value)
 
-        is GeometryUpdate.Y -> doc.set(nodeId, SvgImage.Y, geometry.value)
+        is GeometryUpdate.Y -> doc.set(id = nodeId, attr = SvgImage.Y, value = geometry.value)
 
-        is GeometryUpdate.Width -> doc.set(nodeId, SvgImage.Width, geometry.value)
+        is GeometryUpdate.Width -> doc.set(id = nodeId, attr = SvgImage.Width, value = geometry.value)
 
-        is GeometryUpdate.Height -> doc.set(nodeId, SvgImage.Height, geometry.value)
+        is GeometryUpdate.Height -> doc.set(id = nodeId, attr = SvgImage.Height, value = geometry.value)
 
         is GeometryUpdate.Rx,
         is GeometryUpdate.Ry,
@@ -294,9 +296,9 @@ private fun applyUseGeometryToDoc(
     geometry: GeometryUpdate,
 ): SvgDocument =
     when (geometry) {
-        is GeometryUpdate.X -> doc.set(nodeId, SvgUse.X, geometry.value)
+        is GeometryUpdate.X -> doc.set(id = nodeId, attr = SvgUse.X, value = geometry.value)
 
-        is GeometryUpdate.Y -> doc.set(nodeId, SvgUse.Y, geometry.value)
+        is GeometryUpdate.Y -> doc.set(id = nodeId, attr = SvgUse.Y, value = geometry.value)
 
         is GeometryUpdate.Width,
         is GeometryUpdate.Height,

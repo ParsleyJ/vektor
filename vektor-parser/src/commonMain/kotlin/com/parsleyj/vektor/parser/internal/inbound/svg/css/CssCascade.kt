@@ -22,16 +22,16 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.issueFragment
 private fun specificityOf(selector: CssSelector): Specificity =
     when (selector) {
         is CssSelector.Compound -> {
-            specificityOfCompound(selector.compound)
+            specificityOfCompound(selector = selector.compound)
         }
 
         is CssSelector.Complex -> {
-            val leftSpec = specificityOf(selector.left)
-            val rightSpec = specificityOfCompound(selector.right)
+            val leftSpec = specificityOf(selector = selector.left)
+            val rightSpec = specificityOfCompound(selector = selector.right)
             Specificity(
-                leftSpec.ids + rightSpec.ids,
-                leftSpec.classes + rightSpec.classes,
-                leftSpec.types + rightSpec.types,
+                ids = leftSpec.ids + rightSpec.ids,
+                classes = leftSpec.classes + rightSpec.classes,
+                types = leftSpec.types + rightSpec.types,
             )
         }
     }
@@ -44,7 +44,7 @@ private fun specificityOf(selector: CssSelector): Specificity =
 private fun specificityOfCompound(selector: CssCompoundSelector): Specificity {
     val acc = SpecificityAccumulator()
     for (part in selector.parts) {
-        acc.accumulate(part)
+        acc.accumulate(part = part)
     }
     return acc.build()
 }
@@ -78,7 +78,7 @@ private class SpecificityAccumulator {
         }
     }
 
-    fun build(): Specificity = Specificity(ids, classes, types)
+    fun build(): Specificity = Specificity(ids = ids, classes = classes, types = types)
 }
 
 /** Whether [selector] matches the element in [context]. */
@@ -87,8 +87,8 @@ private fun matches(
     context: ElementContext,
 ): Boolean =
     when (selector) {
-        is CssSelector.Compound -> matchesCompound(selector.compound, context)
-        is CssSelector.Complex -> matchesSteps(selector, context)
+        is CssSelector.Compound -> matchesCompound(compound = selector.compound, element = context)
+        is CssSelector.Complex -> matchesSteps(selector = selector, context = context)
     }
 
 /**
@@ -108,7 +108,7 @@ private fun matchesSteps(
     var descendantStep: CssSelector? = null
     var descendantAncestor: ElementContext? = null
     while (true) {
-        if (element != null && matchesCompound(lastCompoundOf(step), element)) {
+        if (element != null && matchesCompound(compound = lastCompoundOf(selector = step), element = element)) {
             val passed =
                 when (step) {
                     is CssSelector.Compound -> return true
@@ -161,8 +161,8 @@ private fun matchesCompound(
                 is TypeSelector -> part.tag == key.tag
                 is ClassSelector -> part.className in key.classes
                 is IdSelector -> part.id == key.svgId
-                is AttributeSelector -> key.rawAttributes[part.attr]?.let(part::matchesValue) == true
-                is PseudoClassSelector -> matchesPseudoClass(part, element)
+                is AttributeSelector -> key.rawAttributes[part.attr]?.let(block = part::matchesValue) == true
+                is PseudoClassSelector -> matchesPseudoClass(selector = part, element = element)
             }
         if (!partMatches) {
             return false
@@ -218,11 +218,12 @@ internal fun cascadedDeclarations(
     context: ElementContext,
 ): List<CascadedDeclaration> =
     rules
-        .filter { matches(it.selector, context) }
-        .map { MatchedRule(it, specificityOf(it.selector)) }
-        .sortedWith(compareBy({ it.specificity }, { it.rule.sourceOrder }))
-        .flatMap { matched -> matched.rule.declarations.map { CascadedDeclaration(it, isInline = false) } }
-        .plus(context.key.inlineDeclarations.map { CascadedDeclaration(it, isInline = true) })
+        .filter { matches(selector = it.selector, context = context) }
+        .map { MatchedRule(rule = it, specificity = specificityOf(selector = it.selector)) }
+        .sortedWith(comparator = compareBy({ it.specificity }, { it.rule.sourceOrder }))
+        .flatMap { matched ->
+            matched.rule.declarations.map { CascadedDeclaration(declaration = it, isInline = false) }
+        }.plus(elements = context.key.inlineDeclarations.map { CascadedDeclaration(declaration = it, isInline = true) })
         .sortedBy { it.declaration.important }
 
 /**
@@ -248,22 +249,28 @@ internal fun matchAndMerge(
     warn: (String) -> Unit,
 ): CascadeResult? {
     val key = context.key
-    val declarations = cascadedDeclarations(rules, context)
-    if (declarations.all { it.isInline && !isNodeLevelProperty(it.declaration.property, key.tag) }) {
+    val declarations = cascadedDeclarations(rules = rules, context = context)
+    if (declarations.all { it.isInline && !isNodeLevelProperty(property = it.declaration.property, tag = key.tag) }) {
         return null
     }
     val sizes =
         FontSizes(
-            ofElement = { fontSizeOf(context, rules) },
-            ofParent = { context.parent?.let { fontSizeOf(it, rules) } ?: DEFAULT_FONT_SIZE },
+            ofElement = { fontSizeOf(context = context, rules = rules) },
+            ofParent = { context.parent?.let { fontSizeOf(context = it, rules = rules) } ?: DEFAULT_FONT_SIZE },
             ofViewport = { context.viewport },
         )
-    val folder = DeclarationFolder(key.presentationStyle, key.tag, reader, sizes)
+    val folder = DeclarationFolder(style = key.presentationStyle, tag = key.tag, reader = reader, sizes = sizes)
     for (cascaded in declarations) {
         val property = cascaded.declaration.property
         when {
-            cascaded.isInline -> folder.fold(cascaded.declaration, warn = {})
-            property !in NODE_LEVEL_CSS_PROPERTIES || isNodeLevelProperty(property, key.tag) -> folder.fold(cascaded.declaration, warn)
+            cascaded.isInline -> folder.fold(declaration = cascaded.declaration, warn = {})
+
+            property !in NODE_LEVEL_CSS_PROPERTIES ||
+                isNodeLevelProperty(
+                    property = property,
+                    tag = key.tag,
+                )
+            -> folder.fold(declaration = cascaded.declaration, warn = warn)
         }
     }
     return folder.result()
@@ -293,19 +300,35 @@ internal class DeclarationFolder(
         warn: (message: String) -> Unit,
     ) {
         val property = declaration.property
-        if (reader.lookupStyleHandler(property) == null && !isNodeLevelProperty(property, tag)) {
-            warn("unknown style property '${issueFragment(property, declaration.followsDataUri)}'; skipped")
+        if (reader.lookupStyleHandler(cssName = property) == null &&
+            !isNodeLevelProperty(property = property, tag = tag)
+        ) {
+            warn(
+                "unknown style property '${issueFragment(
+                    piece = property,
+                    followsDataUri = declaration.followsDataUri,
+                )}'; skipped",
+            )
         } else {
-            when (val value = declaration.valueBy(reader, sizes)) {
+            when (val value = declaration.valueBy(reader = reader, sizes = sizes)) {
                 is DeclaredValue.StyleChange -> style = value.applyTo(style)
+
                 is DeclaredValue.Transform -> transform = value.transform
+
                 is DeclaredValue.Geometry -> geometry[property] = value.update
-                is DeclaredValue.Unreadable -> warnUnreadable(declaration, value.reason, warn)
+
+                is DeclaredValue.Unreadable ->
+                    warnUnreadable(
+                        declaration = declaration,
+                        reason = value.reason,
+                        warn = warn,
+                    )
             }
         }
     }
 
-    internal fun result(): CascadeResult = CascadeResult(style, transform, geometry.values.filterNotNull())
+    internal fun result(): CascadeResult =
+        CascadeResult(style = style, transform = transform, geometry = geometry.values.filterNotNull())
 }
 
 /** Report to [warn] that the value of a [declaration] cannot be read, for this [reason][DeclaredValue.Unreadable.reason]. */
@@ -314,7 +337,7 @@ internal fun warnUnreadable(
     reason: String,
     warn: (message: String) -> Unit,
 ) {
-    val value = issueFragment(declaration.value, declaration.followsDataUri)
+    val value = issueFragment(piece = declaration.value, followsDataUri = declaration.followsDataUri)
     val end =
         if (declaration.followsDataUri) {
             ""

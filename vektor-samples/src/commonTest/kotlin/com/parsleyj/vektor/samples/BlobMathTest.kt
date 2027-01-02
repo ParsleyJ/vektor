@@ -13,10 +13,10 @@ private const val TEST_DELTA = 0.001f
 class BlobMathTest {
     @Test
     fun blob_path_is_a_closed_loop_of_one_cubic_per_anchor() {
-        val path = blobPathData(1.3f).commands
-        assertIs<PathCommand.MoveTo>(path.first())
-        assertEquals(PathCommand.Close, path.last())
-        assertEquals(BLOB_ANCHOR_COUNT, path.count { it is PathCommand.CubicTo })
+        val path = blobPathData(phase = 1.3f).commands
+        assertIs<PathCommand.MoveTo>(value = path.first())
+        assertEquals(expected = PathCommand.Close, actual = path.last())
+        assertEquals(expected = BLOB_ANCHOR_COUNT, actual = path.count { it is PathCommand.CubicTo })
     }
 
     @Test
@@ -24,11 +24,14 @@ class BlobMathTest {
         val maxRadius = BLOB_BASE_RADIUS + BLOB_WOBBLE_AMPLITUDE
         val minRadius = BLOB_BASE_RADIUS - BLOB_WOBBLE_AMPLITUDE
         for (step in 0..20) {
-            blobAnchors(step * 0.25f).forEach { anchor ->
+            blobAnchors(phase = step * 0.25f).forEach { anchor ->
                 val dx = anchor.x - ANIMATED_CANVAS_CENTRE
                 val dy = anchor.y - ANIMATED_CANVAS_CENTRE
-                val radius = sqrt(dx * dx + dy * dy)
-                assertTrue(radius <= maxRadius + TEST_DELTA && radius >= minRadius - TEST_DELTA, "radius $radius")
+                val radius = sqrt(x = dx * dx + dy * dy)
+                assertTrue(
+                    actual = radius <= maxRadius + TEST_DELTA && radius >= minRadius - TEST_DELTA,
+                    message = "radius $radius",
+                )
             }
         }
     }

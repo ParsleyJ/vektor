@@ -24,9 +24,16 @@ class FeImageLargeRegionTest {
               </pattern>
             </defs><g transform="scale(1,8)"><rect width="40" height="40" fill="url(#outer)"/></g></svg>
             """
-        val pixels = RenderTestSupport.rasterizeToPixels(runBlocking { VektorParser.parse(svg) }.doc, IntSize(40, 320))
+        val pixels =
+            RenderTestSupport.rasterizeToPixels(
+                doc =
+                    runBlocking {
+                        VektorParser.parse(xml = svg)
+                    }.doc,
+                size = IntSize(width = 40, height = 320),
+            )
         for (y in 20..31) {
-            assertEquals(listOf(Color.Black, Color.White)[y % 2], pixels[20, y], "row $y")
+            assertEquals(expected = listOf(Color.Black, Color.White)[y % 2], actual = pixels[20, y], message = "row $y")
         }
     }
 
@@ -48,9 +55,20 @@ class FeImageLargeRegionTest {
               <g transform="scale(1,4)"><rect width="96" height="24" filter="url(#f)"/></g>
             </svg>
             """
-        val pixels = RenderTestSupport.rasterizeToPixels(runBlocking { VektorParser.parse(svg) }.doc, IntSize(96, 96))
+        val pixels =
+            RenderTestSupport.rasterizeToPixels(
+                doc =
+                    runBlocking {
+                        VektorParser.parse(xml = svg)
+                    }.doc,
+                size = IntSize(width = 96, height = 96),
+            )
         for (row in 0 until 96) {
-            assertEquals(listOf(Color.Red, Color.Blue)[row % 2], pixels[48, row], "row $row")
+            assertEquals(
+                expected = listOf(Color.Red, Color.Blue)[row % 2],
+                actual = pixels[48, row],
+                message = "row $row",
+            )
         }
     }
 
@@ -62,16 +80,28 @@ class FeImageLargeRegionTest {
             """<svg viewBox="0 0 200 200"><rect id="r" x="10" y="10" width="5" height="5" fill="#f00"/>
             <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><feImage href="#r"/></filter>
             <g transform="scale(10)"><rect width="1000" height="1000" filter="url(#f)"/></g></svg>"""
-        val pixels = RenderTestSupport.rasterizeToPixels(runBlocking { VektorParser.parse(svg) }.doc, IntSize(200, 200))
+        val pixels =
+            RenderTestSupport.rasterizeToPixels(
+                doc =
+                    runBlocking {
+                        VektorParser.parse(xml = svg)
+                    }.doc,
+                size = IntSize(width = 200, height = 200),
+            )
 
-        assertEquals(Color.Red, pixels[125, 125])
-        assertEquals(Color.White, pixels[90, 90])
-        assertEquals(Color.White, pixels[160, 160])
+        assertEquals(expected = Color.Red, actual = pixels[125, 125])
+        assertEquals(expected = Color.White, actual = pixels[90, 90])
+        assertEquals(expected = Color.White, actual = pixels[160, 160])
     }
 
     @Test
     fun `an element drawn by feImage is sharp under a turn and under a scale in one direction`() {
-        for (transform in listOf("scale(20)", "rotate(90) translate(0 -200) scale(20)", "scale(1 20)", "scale(-20 20) translate(-10 0)")) {
+        for (transform in listOf(
+            "scale(20)",
+            "rotate(90) translate(0 -200) scale(20)",
+            "scale(1 20)",
+            "scale(-20 20) translate(-10 0)",
+        )) {
             val size =
                 if ("1 20" in transform) {
                     200
@@ -82,10 +112,19 @@ class FeImageLargeRegionTest {
                 """<svg viewBox="0 0 200 200"><rect id="r" x="${size * 3 / 10f}" y="3.03" width="${size * 4 / 10f}" height="4" fill="#f00"/>
                 <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="$size" height="10"><feImage href="#r"/></filter>
                 <g transform="$transform"><rect width="$size" height="10" filter="url(#f)"/></g></svg>"""
-            val pixels = RenderTestSupport.rasterizeToPixels(runBlocking { VektorParser.parse(svg) }.doc, IntSize(200, 200))
-            val blended = (0 until 200).count { pixels[100, it].isBlended() } + (0 until 200).count { pixels[it, 100].isBlended() }
-            assertEquals(Color.Red, pixels[100, 100], transform)
-            assertTrue(blended <= 8, "$transform: $blended blended pixels on two lines")
+            val pixels =
+                RenderTestSupport.rasterizeToPixels(
+                    doc =
+                        runBlocking {
+                            VektorParser.parse(xml = svg)
+                        }.doc,
+                    size = IntSize(width = 200, height = 200),
+                )
+            val blended =
+                (0 until 200).count { pixels[100, it].isBlended() } +
+                    (0 until 200).count { pixels[it, 100].isBlended() }
+            assertEquals(expected = Color.Red, actual = pixels[100, 100], message = transform)
+            assertTrue(actual = blended <= 8, message = "$transform: $blended blended pixels on two lines")
         }
     }
 

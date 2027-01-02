@@ -12,6 +12,6 @@ public value class Density(
     /** Factory helpers for [Density]. */
     public companion object {
         /** One logical unit per pixel. */
-        public val DEFAULT: Density = Density(1f)
+        public val DEFAULT: Density = Density(density = 1f)
     }
 }

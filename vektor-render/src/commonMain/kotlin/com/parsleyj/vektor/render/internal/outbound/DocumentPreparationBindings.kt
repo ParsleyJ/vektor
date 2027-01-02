@@ -2,9 +2,9 @@ package com.parsleyj.vektor.render.internal.outbound
 
 import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.ProjectionCache
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.core.ProjectionCache
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.DroppedEffectReporter
@@ -19,7 +19,14 @@ internal class PipelineTreeProjector(
         document: SvgDocument,
         budget: CreationBudget,
         onIssue: (SvgIssue) -> Unit,
-    ): List<Renderable> = pipeline.renderTree(document, viewport = null, budget, IssueSink(onIssue), cache)
+    ): List<Renderable> =
+        pipeline.renderTree(
+            document = document,
+            viewport = null,
+            budget = budget,
+            issues = IssueSink(function = onIssue),
+            projectionCache = cache,
+        )
 }
 
 /** [DroppedEffectReporter] over this platform's [reportDroppedEffectPrimitives]. */
@@ -28,6 +35,6 @@ internal object PlatformDroppedEffectReporter : DroppedEffectReporter {
         tree: List<Renderable>,
         onIssue: (SvgIssue) -> Unit,
     ) {
-        reportDroppedEffectPrimitives(tree, onIssue)
+        reportDroppedEffectPrimitives(tree = tree, onIssue = onIssue)
     }
 }

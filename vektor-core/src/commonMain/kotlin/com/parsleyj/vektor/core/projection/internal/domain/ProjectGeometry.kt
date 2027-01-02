@@ -146,12 +146,20 @@ internal class BasicShapesProjectGeometry(
     private val lowering =
         NodeLowering { node, ctx, parentCtm, visited, mode ->
             when (mode) {
-                ProjectionMode.Rendered -> project(node, ctx, parentCtm, visited)
-                ProjectionMode.ClipSilhouette -> projectNode(node, ctx, parentCtm, visited, mode)
+                ProjectionMode.Rendered -> project(node = node, ctx = ctx, parentCtm = parentCtm, visited = visited)
+
+                ProjectionMode.ClipSilhouette ->
+                    projectNode(
+                        node = node,
+                        ctx = ctx,
+                        parentCtm = parentCtm,
+                        visited = visited,
+                        mode = mode,
+                    )
             }
         }
 
-    override fun withCache(cache: SubtreeMemo): ProjectGeometry = BasicShapesProjectGeometry(cache)
+    override fun withCache(cache: SubtreeMemo): ProjectGeometry = BasicShapesProjectGeometry(cache = cache)
 
     override fun invoke(
         doc: SvgDocument,
@@ -159,27 +167,29 @@ internal class BasicShapesProjectGeometry(
         onIssue: IssueSink,
     ): List<Renderable> =
         listOfNotNull(
-            project(
-                doc.root,
-                ProjectionContext(
-                    doc = doc,
-                    issues = onIssue,
-                    defsEpoch = computeDefsEpochForDoc(doc),
-                    // Quantise ONCE here so the bucket is the same operand used
-                    // BOTH as the cache-key axis AND as the cull intersect rect
-                    // null viewport → the stable None sentinel; a
-                    // viewport → an outward-rounded Cell (bucket ⊇ viewport,
-                    // so the bucket never wrongly culls a node in-viewport).
-                    viewportBucket = ViewportCulling.bucketFor(viewport),
+            element =
+                project(
+                    node = doc.root,
+                    ctx =
+                        ProjectionContext(
+                            doc = doc,
+                            issues = onIssue,
+                            defsEpoch = computeDefsEpochForDoc(doc = doc),
+                            // Quantise ONCE here so the bucket is the same operand used
+                            // BOTH as the cache-key axis AND as the cull intersect rect
+                            // null viewport → the stable None sentinel; a
+                            // viewport → an outward-rounded Cell (bucket ⊇ viewport,
+                            // so the bucket never wrongly culls a node in-viewport).
+                            viewportBucket = ViewportCulling.bucketFor(viewport = viewport),
+                        ),
+                    // The accumulated CTM starts with the root's own transform; each
+                    // container multiplies in its child's node-local transform.
+                    // Used for the cull test and the non-scaling stroke width —
+                    // never stored on a Renderable, so the toCanvas/render
+                    // contract is untouched.
+                    parentCtm = ctmOf(node = doc.root, viewport = rootViewportOf(root = doc.root)),
+                    visited = emptySet(),
                 ),
-                // The accumulated CTM starts with the root's own transform; each
-                // container multiplies in its child's node-local transform.
-                // Used for the cull test and the non-scaling stroke width —
-                // never stored on a Renderable, so the toCanvas/render
-                // contract is untouched.
-                ctmOf(doc.root, rootViewportOf(doc.root)),
-                emptySet(),
-            ),
         )
 
     /**
@@ -198,13 +208,20 @@ internal class BasicShapesProjectGeometry(
         references: ReferenceResolution,
     ): List<Renderable> {
         val ctx =
-            ProjectionContext(references.doc, references.onIssue, defsEpoch = DefsEpoch(emptyList()), ViewportBucket.None, viewport)
+            ProjectionContext(
+                doc = references.doc,
+                issues = references.onIssue,
+                defsEpoch = DefsEpoch(nodes = emptyList()),
+                viewportBucket = ViewportBucket.None,
+                viewport = viewport,
+            )
         // Tile coordinates start at (0,0). For bounding-box units the box origin
         // is already in ResolvedPaint.Pattern.transform; adding it here would
         // shift the children a second time and could clip the entire tile.
         return tile
-            .mapNotNull { child -> project(child, ctx, contentCtm * child.transform, references.visited) }
-            .map { child -> child.withCtm(contentCtm * child.ctm) }
+            .mapNotNull { child ->
+                project(node = child, ctx = ctx, parentCtm = contentCtm * child.transform, visited = references.visited)
+            }.map { child -> child.withCtm(ctm = contentCtm * child.ctm) }
     }
 
     /**
@@ -226,8 +243,8 @@ internal class BasicShapesProjectGeometry(
         visited: Set<String>,
     ): Renderable? =
         when {
-            visited.isNotEmpty() || ctx.pictureParts.includes(node) -> {
-                projectUncached(node, ctx, parentCtm, visited)
+            visited.isNotEmpty() || ctx.pictureParts.includes(node = node) -> {
+                projectUncached(node = node, ctx = ctx, parentCtm = parentCtm, visited = visited)
             }
 
             else -> {
@@ -238,20 +255,21 @@ internal class BasicShapesProjectGeometry(
                 // reads it (cull or non-scaling stroke), so an ancestor
                 // transform edit still reuses unchanged descendants otherwise.
                 cache.getOrComputeNullable(
-                    ProjectionKey(
-                        subtree = node,
-                        defsEpoch = ctx.defsEpoch,
-                        viewportBucket = ctx.viewportBucket,
-                        parentCtm =
-                            if (ctx.readsParentCtm) {
-                                parentCtm
-                            } else {
-                                null
-                            },
-                        viewport = ctx.viewport,
-                    ),
-                    ctx.onIssue,
-                ) { projectUncached(node, ctx, parentCtm, emptySet()) }
+                    key =
+                        ProjectionKey(
+                            subtree = node,
+                            defsEpoch = ctx.defsEpoch,
+                            viewportBucket = ctx.viewportBucket,
+                            parentCtm =
+                                if (ctx.readsParentCtm) {
+                                    parentCtm
+                                } else {
+                                    null
+                                },
+                            viewport = ctx.viewport,
+                        ),
+                    issues = ctx.onIssue,
+                ) { projectUncached(node = node, ctx = ctx, parentCtm = parentCtm, visited = emptySet()) }
             }
         }
 
@@ -274,16 +292,23 @@ internal class BasicShapesProjectGeometry(
         when (val bucket = ctx.viewportBucket) {
             // No viewport supplied: no cull gate, exactly today's behaviour.
             ViewportBucket.None -> {
-                projectNode(node, ctx, parentCtm, visited)
+                projectNode(node = node, ctx = ctx, parentCtm = parentCtm, visited = visited)
             }
 
             // Viewport active: gate on the bucket before the expensive body.
             is ViewportBucket.Cell -> {
-                if (ViewportCulling.isCulled(node, parentCtm, bucket)) {
+                if (ViewportCulling.isCulled(node = node, parentCtm = parentCtm, bucket = bucket)) {
                     return null
                 }
-                val drawn = projectNode(node, ctx, parentCtm, visited)
-                if (drawn != null && ViewportCulling.isMarkedShapeCulled(node, drawn, parentCtm, bucket)) {
+                val drawn = projectNode(node = node, ctx = ctx, parentCtm = parentCtm, visited = visited)
+                if (drawn != null &&
+                    ViewportCulling.isMarkedShapeCulled(
+                        node = node,
+                        drawn = drawn,
+                        parentCtm = parentCtm,
+                        bucket = bucket,
+                    )
+                ) {
                     null
                 } else {
                     drawn
@@ -311,7 +336,8 @@ internal class BasicShapesProjectGeometry(
         if (node is SvgStylable && node.style.resolved().display == Display.None) {
             return null
         }
-        val scope = ProjectionScope(ctx, parentCtm, visited, lowering, mode)
+        val scope =
+            ProjectionScope(ctx = ctx, parentCtm = parentCtm, visited = visited, lowering = lowering, mode = mode)
         return when (node) {
             // Definitional nodes: their content is reached only through
             // reference resolution (clip-path, filter, href) and never
@@ -344,12 +370,14 @@ internal class BasicShapesProjectGeometry(
             // empty output that made the stage order tribal knowledge.
             is SvgUse -> {
                 ctx.onIssue.report(
-                    SvgIssue(
-                        Severity.Warning,
-                        "un-expanded <use> reached projection (renders nothing); " +
-                            "ExpandUses must run before ProjectGeometry — renderTree() does",
-                        null,
-                    ),
+                    issue =
+                        SvgIssue(
+                            severity = Severity.Warning,
+                            message =
+                                "un-expanded <use> reached projection (renders nothing); " +
+                                    "ExpandUses must run before ProjectGeometry — renderTree() does",
+                            source = null,
+                        ),
                 )
                 null
             }
@@ -361,13 +389,20 @@ internal class BasicShapesProjectGeometry(
                 // child's node-local transform, in child-to-root order
                 // (Affine.times applies the right operand first). The stored
                 // Renderable.ctm stays node-local — this product is never stored.
-                val inside = ctx.inside(viewportInside(node, ctx.viewport))
+                val inside = ctx.inside(viewport = viewportInside(node = node, around = ctx.viewport))
                 val group = node.asGroupOrNull()
-                val frame = group?.let(::nestedSvgFrame)
+                val frame = group?.let(block = ::nestedSvgFrame)
                 val projectedChildren =
                     node.children.mapNotNull { child ->
-                        val drawn = child.withoutCopyGroup(inside.viewport)
-                        project(drawn, inside, parentCtm * (frame?.fit ?: Affine.identity()) * ctmOf(drawn, inside.viewport), visited)
+                        val drawn = child.withoutCopyGroup(viewport = inside.viewport)
+                        project(
+                            node = drawn,
+                            ctx = inside,
+                            parentCtm =
+                                parentCtm * (frame?.fit ?: Affine.identity()) *
+                                    ctmOf(node = drawn, viewport = inside.viewport),
+                            visited = visited,
+                        )
                     }
                 // Prune empty containers under an active viewport: all children
                 // culled → the subtree has nothing to render. On the no-cull
@@ -380,17 +415,20 @@ internal class BasicShapesProjectGeometry(
                     }
                 }
                 if (group != null && frame != null &&
-                    (group.style.filter != null || group.style.clipPath != null || group.style.mask != null || group.effect != null)
+                    (
+                        group.style.filter != null || group.style.clipPath != null || group.style.mask != null ||
+                            group.effect != null
+                    )
                 ) {
-                    nestedSvgWithEffects(group, frame, projectedChildren, scope)
+                    nestedSvgWithEffects(node = group, frame = frame, children = projectedChildren, scope = scope)
                 } else {
                     val content =
                         if (group != null && frame != null) {
-                            nestedSvgContent(group, frame, projectedChildren)
+                            nestedSvgContent(node = group, frame = frame, children = projectedChildren)
                         } else {
                             projectedChildren
                         }
-                    ContainerProjection.container(node, content, scope)
+                    ContainerProjection.container(node = node, children = content, scope = scope)
                 }
             }
 
@@ -398,53 +436,109 @@ internal class BasicShapesProjectGeometry(
             // builder produces their geometry; the wrap-and-marker tail is
             // shared, in projectShapeLeaf.
             is SvgCircle -> {
-                projectShapeLeaf(node.style, ShapeProjection.circle(node, scope), scope, mode, node.effect)
+                projectShapeLeaf(
+                    style = node.style,
+                    geometry = ShapeProjection.circle(node = node, scope = scope),
+                    scope = scope,
+                    mode = mode,
+                    effectName = node.effect,
+                )
             }
 
             is SvgRect -> {
-                projectShapeLeaf(node.style, ShapeProjection.rect(node, scope), scope, mode, node.effect)
+                projectShapeLeaf(
+                    style = node.style,
+                    geometry = ShapeProjection.rect(node = node, scope = scope),
+                    scope = scope,
+                    mode = mode,
+                    effectName = node.effect,
+                )
             }
 
             is SvgEllipse -> {
-                projectShapeLeaf(node.style, ShapeProjection.ellipse(node, scope), scope, mode, node.effect)
+                projectShapeLeaf(
+                    style = node.style,
+                    geometry = ShapeProjection.ellipse(node = node, scope = scope),
+                    scope = scope,
+                    mode = mode,
+                    effectName = node.effect,
+                )
             }
 
             is SvgLine -> {
-                projectShapeLeaf(node.style, ShapeProjection.line(node, scope), scope, mode, node.effect)
+                projectShapeLeaf(
+                    style = node.style,
+                    geometry = ShapeProjection.line(node = node, scope = scope),
+                    scope = scope,
+                    mode = mode,
+                    effectName = node.effect,
+                )
             }
 
             is SvgPolygon -> {
                 projectShapeLeaf(
-                    node.style,
-                    ShapeProjection.pointChain(node, node.points, node.style, closed = true, scope),
-                    scope,
-                    mode,
-                    node.effect,
+                    style = node.style,
+                    geometry =
+                        ShapeProjection.pointChain(
+                            node = node,
+                            points = node.points,
+                            style = node.style,
+                            closed = true,
+                            scope = scope,
+                        ),
+                    scope = scope,
+                    mode = mode,
+                    effectName = node.effect,
                 )
             }
 
             is SvgPolyline -> {
                 projectShapeLeaf(
-                    node.style,
-                    ShapeProjection.pointChain(node, node.points, node.style, closed = false, scope),
-                    scope,
-                    mode,
-                    node.effect,
+                    style = node.style,
+                    geometry =
+                        ShapeProjection.pointChain(
+                            node = node,
+                            points = node.points,
+                            style = node.style,
+                            closed = false,
+                            scope = scope,
+                        ),
+                    scope = scope,
+                    mode = mode,
+                    effectName = node.effect,
                 )
             }
 
             is SvgPath -> {
-                projectShapeLeaf(node.style, ShapeProjection.path(node, scope), scope, mode, node.effect)
+                projectShapeLeaf(
+                    style = node.style,
+                    geometry = ShapeProjection.path(node = node, scope = scope),
+                    scope = scope,
+                    mode = mode,
+                    effectName = node.effect,
+                )
             }
 
             // <image> and <text> take the same post-effects wrap but carry no
             // path geometry, so no marker expansion applies to them.
             is SvgImage -> {
-                projectLeaf(node.style, ImageProjection.image(node, scope), scope, mode, node.effect)
+                projectLeaf(
+                    style = node.style,
+                    geometry = ImageProjection.image(node = node, scope = scope),
+                    scope = scope,
+                    mode = mode,
+                    effectName = node.effect,
+                )
             }
 
             is SvgText -> {
-                projectLeaf(node.style, projectText(node, scope), scope, mode, node.effect)
+                projectLeaf(
+                    style = node.style,
+                    geometry = projectText(node = node, scope = scope),
+                    scope = scope,
+                    mode = mode,
+                    effectName = node.effect,
+                )
             }
 
             // A11y nodes never render — parse-only, reachable via walk().
@@ -500,12 +594,12 @@ private fun projectShapeLeaf(
     val rendered =
         EffectWrapping.wrap(
             style = style,
-            raw = EffectWrapping.withMarkers(geometry.node, style, scope, mode),
+            raw = EffectWrapping.withMarkers(shape = geometry.node, style = style, scope = scope, mode = mode),
             scope = scope,
             mode = mode,
             effectName = effectName,
         )
-    return EffectWrapping.withGlyphClip(rendered, geometry.clipMask, style)
+    return EffectWrapping.withGlyphClip(raw = rendered, mask = geometry.clipMask, style = style)
 }
 
 private fun projectLeaf(
@@ -519,9 +613,16 @@ private fun projectLeaf(
         return null
     }
     return EffectWrapping.withGlyphClip(
-        EffectWrapping.wrap(style, geometry.node, scope, mode, effectName),
-        geometry.clipMask,
-        style,
+        raw =
+            EffectWrapping.wrap(
+                style = style,
+                raw = geometry.node,
+                scope = scope,
+                mode = mode,
+                effectName = effectName,
+            ),
+        mask = geometry.clipMask,
+        style = style,
     )
 }
 
@@ -556,30 +657,49 @@ private fun projectText(
     scope: ProjectionScope,
 ): ProjectedLeaf<TextLike>? {
     val paints =
-        TextPaints(scope.doc, scope.onIssue, scope.visited, scope.parentCtm, scope.mode, scope.ctx.viewportLookup) {
+        TextPaints(
+            doc = scope.doc,
+            onIssue = scope.onIssue,
+            visited = scope.visited,
+            parentCtm = scope.parentCtm,
+            mode = scope.mode,
+            viewportMemo = scope.ctx.viewportLookup,
+        ) {
             val unpainted =
                 TextFlattening.flatten(
-                    node,
-                    scope.doc,
-                    NoopIssueSink,
-                    paints = TextPaints(scope.doc, NoopIssueSink, viewportMemo = scope.ctx.viewportLookup),
+                    text = node,
+                    doc = scope.doc,
+                    onIssue = NoopIssueSink,
+                    paints =
+                        TextPaints(
+                            doc = scope.doc,
+                            onIssue = NoopIssueSink,
+                            viewportMemo = scope.ctx.viewportLookup,
+                        ),
                     viewport = scope.viewport,
                 )
-            boundsOf(node, unpainted).reference
+            boundsOf(node = node, flattened = unpainted).reference
         }
-    val flattened = TextFlattening.flatten(node, scope.doc, scope.onIssue, paints, scope.viewport)
+    val flattened =
+        TextFlattening.flatten(
+            text = node,
+            doc = scope.doc,
+            onIssue = scope.onIssue,
+            paints = paints,
+            viewport = scope.viewport,
+        )
     val runs = flattened.runs
     if (runs.isEmpty()) {
         return null
     }
     val resolved = node.style.resolved()
-    val bounds = boundsOf(node, flattened)
+    val bounds = boundsOf(node = node, flattened = flattened)
     val clip =
         ClipProjection.project(
-            scope,
-            node.style.clipPath,
-            bounds.reference,
-            strokeWidth = effectiveStrokeWidth(node.style),
+            scope = scope,
+            clipPath = node.style.clipPath,
+            targetBounds = bounds.reference,
+            strokeWidth = effectiveStrokeWidth(style = node.style),
             fontSize = resolved.fontSize,
         )
     if (clip == ClipProjection.ClipResolution.Hidden) {
@@ -588,12 +708,12 @@ private fun projectText(
     val text =
         TextLike(
             nodeId = node.nodeId,
-            ctm = pivotedCtm(node.style, node.transform, scope.viewport),
-            anchor = Point(node.x, node.y),
+            ctm = pivotedCtm(style = node.style, nodeTransform = node.transform, viewport = scope.viewport),
+            anchor = Point(x = node.x, y = node.y),
             runs = runs.toPersistentList(),
             textAnchor = resolved.textAnchor,
             writingMode = resolved.writingMode,
-            localBounds = ShapeGeometry.outset(bounds.layer, runs.maxOf(::outlineReach)),
+            localBounds = ShapeGeometry.outset(rect = bounds.layer, d = runs.maxOf(selector = ::outlineReach)),
             opacity =
                 if (scope.mode == ProjectionMode.ClipSilhouette) {
                     1f
@@ -603,20 +723,27 @@ private fun projectText(
             clip = clip.definition,
             lengthGroups = flattened.lengthGroups.toPersistentList(),
         )
-    return ProjectedLeaf(text, clip.mask)
+    return ProjectedLeaf(node = text, clipMask = clip.mask)
 }
 
 private fun boundsOf(
     node: SvgText,
     flattened: TextFlattening.FlattenedText,
-): TextBounds = estimatedTextBounds(Point(node.x, node.y), flattened.runs, flattened.lengthGroups, node.style.resolved().writingMode)
+): TextBounds =
+    estimatedTextBounds(
+        anchor = Point(x = node.x, y = node.y),
+        runs = flattened.runs,
+        lengthGroups = flattened.lengthGroups,
+        writingMode = node.style.resolved().writingMode,
+    )
 
 /** How far the outlines of [run] and of its lines reach out of its letters at most. */
 private fun outlineReach(run: ResolvedTextRun): Float =
     maxOf(
-        outlineReach(run.style.stroke),
-        run.style.textDecoration.paints
-            .maxOfOrNull { outlineReach(it.stroke) } ?: 0f,
+        a = outlineReach(stroke = run.style.stroke),
+        b =
+            run.style.textDecoration.paints
+                .maxOfOrNull { outlineReach(stroke = it.stroke) } ?: 0f,
     )
 
 private fun outlineReach(stroke: ResolvedStroke?): Float {
@@ -624,7 +751,7 @@ private fun outlineReach(stroke: ResolvedStroke?): Float {
         return 0f
     }
     return when (stroke.lineJoin) {
-        StrokeLineJoin.Miter -> stroke.width / 2f * maxOf(1f, stroke.miterLimit)
+        StrokeLineJoin.Miter -> stroke.width / 2f * maxOf(a = 1f, b = stroke.miterLimit)
 
         StrokeLineJoin.Round,
         StrokeLineJoin.Bevel,

@@ -37,24 +37,30 @@ class ResvgSuiteTest {
     @Test
     fun `harness walks resvg-suite and asserts nothing when manifest is empty`() {
         val suiteRoot = RESVG_SUITE_ROOT
-        val manifest = loadManifest(MANIFEST_PATH)
+        val manifest = loadManifest(path = MANIFEST_PATH)
 
-        val result = runSuite(suiteRoot, manifest, fontResolver = resvgRasterFontResolver)
+        val result = runSuite(suiteRoot = suiteRoot, manifest = manifest, fontResolver = resvgRasterFontResolver)
 
-        assertTrue(result.walked > 0, "expected to find resvg-suite fixtures; walked=${result.walked}")
-        assertTrue(result.passed, "manifest is empty but harness reported failures: ${result.failures}")
+        assertTrue(
+            actual = result.walked > 0,
+            message = "expected to find resvg-suite fixtures; walked=${result.walked}",
+        )
+        assertTrue(
+            actual = result.passed,
+            message = "manifest is empty but harness reported failures: ${result.failures}",
+        )
     }
 
     @Test
     fun `missing suite root fails loud with submodule init hint`() {
         val ex =
             assertFailsWith<IllegalArgumentException> {
-                runSuite(Path.of("test-resources/resvg-suite-does-not-exist"), Manifest.EMPTY)
+                runSuite(suiteRoot = Path.of("test-resources/resvg-suite-does-not-exist"), manifest = Manifest.EMPTY)
             }
-        val message = ex.message.let(::assertNotNull)
+        val message = ex.message.let(block = ::assertNotNull)
         assertTrue(
-            message.contains("git submodule update --init"),
-            "expected submodule-init hint, got: $message",
+            actual = message.contains(other = "git submodule update --init"),
+            message = "expected submodule-init hint, got: $message",
         )
     }
 
@@ -72,20 +78,26 @@ class ResvgSuiteTest {
         // Floor of 100.5 is impossible — SSIM is in [0, 100].
         val impossiblyTightManifest =
             Manifest(
-                mapOf(
-                    "shapes/rect/rounded-rect.svg" to EntryPolicy.Pass(score = IMPOSSIBLE_FLOOR),
-                ),
+                entries =
+                    mapOf(
+                        pair = "shapes/rect/rounded-rect.svg" to EntryPolicy.Pass(score = IMPOSSIBLE_FLOOR),
+                    ),
             )
 
-        val result = runSuite(RESVG_SUITE_ROOT, impossiblyTightManifest, fontResolver = resvgRasterFontResolver)
+        val result =
+            runSuite(
+                suiteRoot = RESVG_SUITE_ROOT,
+                manifest = impossiblyTightManifest,
+                fontResolver = resvgRasterFontResolver,
+            )
 
         assertFalse(
-            result.passed,
-            "a floor above the live score must make the suite fail (oracle bites)",
+            actual = result.passed,
+            message = "a floor above the live score must make the suite fail (oracle bites)",
         )
         assertTrue(
-            result.failures.any { "shapes/rect/rounded-rect.svg" in it },
-            "expected failure to name shapes/rect/rounded-rect.svg; failures: ${result.failures}",
+            actual = result.failures.any { "shapes/rect/rounded-rect.svg" in it },
+            message = "expected failure to name shapes/rect/rounded-rect.svg; failures: ${result.failures}",
         )
     }
 
@@ -101,7 +113,7 @@ class ResvgSuiteTest {
      */
     @Test
     fun `manifest exercises the per_target text_heavy path with at least one real entry`() {
-        val manifest = loadManifest(MANIFEST_PATH)
+        val manifest = loadManifest(path = MANIFEST_PATH)
 
         val richTextHeavyEntries =
             manifest.entries.values
@@ -109,9 +121,10 @@ class ResvgSuiteTest {
                 .filter { it.textHeavy && it.perTarget.isNotEmpty() }
 
         assertTrue(
-            richTextHeavyEntries.isNotEmpty(),
-            "expected at least one text_heavy entry with per_target overrides in expected.toml; " +
-                "the rich-entry path must not be dead",
+            actual = richTextHeavyEntries.isNotEmpty(),
+            message =
+                "expected at least one text_heavy entry with per_target overrides in expected.toml; " +
+                    "the rich-entry path must not be dead",
         )
     }
 
@@ -121,7 +134,7 @@ class ResvgSuiteTest {
         // test-resources/.
         private val RESVG_SUITE_ROOT: Path =
             Path.of("test-resources/resvg-suite/tests").also { root ->
-                require(root.exists()) {
+                require(value = root.exists()) {
                     "resvg-suite submodule not initialized at $root; run `git submodule update --init --recursive`"
                 }
             }

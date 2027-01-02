@@ -55,38 +55,64 @@ internal fun shaderFilter(
 ): ImageFilter? {
     val effect = pass.effects.entries[op.effect]
     if (effect == null) {
-        pass.onIssue(SvgIssue(Severity.Warning, "unknown shader effect '${op.effect}'", null))
+        pass.onIssue(
+            SvgIssue(severity = Severity.Warning, message = "unknown shader effect '${op.effect}'", source = null),
+        )
         return input
     }
     val runtimeEffect =
         try {
-            synchronized(shaderCacheLock) {
-                shaderCache.getOrPut(effect.program) { RuntimeEffect.makeForShader(effect.program) }
+            synchronized(lock = shaderCacheLock) {
+                shaderCache.getOrPut(key = effect.program) { RuntimeEffect.makeForShader(sksl = effect.program) }
             }
         } catch (failure: RuntimeException) {
-            pass.onIssue(SvgIssue(Severity.Warning, "shader compile error: ${failure.message}", null))
+            pass.onIssue(
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "shader compile error: ${failure.message}",
+                    source = null,
+                ),
+            )
             return input
         }
-    return RuntimeShaderBuilder(runtimeEffect).use { builder ->
-        builder.uniform(SHADER_BOX, pass.bounds.x, pass.bounds.y, pass.bounds.width, pass.bounds.height)
+    return RuntimeShaderBuilder(effect = runtimeEffect).use { builder ->
+        builder.uniform(
+            name = SHADER_BOX,
+            value1 = pass.bounds.x,
+            value2 = pass.bounds.y,
+            value3 = pass.bounds.width,
+            value4 = pass.bounds.height,
+        )
         val matrix = localToDevice.mat
-        val xScale = canvasAxisScale(matrix[0], matrix[SKEW_Y_INDEX])
-        val yScale = canvasAxisScale(matrix[1], matrix[SCALE_Y_INDEX])
-        builder.uniform(SHADER_PIXEL_RATIO, sqrt(xScale * shaderScale.x * yScale * shaderScale.y))
-        builder.uniform(SHADER_TIME, pass.timeSeconds)
-        effect.uniforms(SkikoUniformScope(pass.documentBounds, builder, pass.timeSeconds))
+        val xScale = canvasAxisScale(a = matrix[0], b = matrix[SKEW_Y_INDEX])
+        val yScale = canvasAxisScale(a = matrix[1], b = matrix[SCALE_Y_INDEX])
+        builder.uniform(name = SHADER_PIXEL_RATIO, value = sqrt(x = xScale * shaderScale.x * yScale * shaderScale.y))
+        builder.uniform(name = SHADER_TIME, value = pass.timeSeconds)
+        effect.uniforms(
+            SkikoUniformScope(bounds = pass.documentBounds, builder = builder, timeSeconds = pass.timeSeconds),
+        )
         // The backdrop child binds only when the program declares it AND a
         // root's snapshot reached this reader; otherwise it stays unbound and
         // evaluates as transparent, exactly as before backdrop roots landed.
         val backdropFilter = pass.backdrop?.filter
         try {
-            if (backdropFilter != null && declaresBackdrop(effect.program)) {
-                bindBackdrop(builder, input, backdropFilter, shaderScale)
+            if (backdropFilter != null && declaresBackdrop(program = effect.program)) {
+                bindBackdrop(builder = builder, input = input, backdrop = backdropFilter, scale = shaderScale)
             } else {
-                ImageFilter.makeRuntimeShader(builder, SHADER_CONTENT, input)
+                ImageFilter.makeRuntimeShader(
+                    runtimeShaderBuilder = builder,
+                    shaderName = SHADER_CONTENT,
+                    input = input,
+                )
             }
         } catch (failure: RuntimeException) {
-            pass.onIssue(SvgIssue(Severity.Warning, "shader effect cannot bind its inputs: ${failure.message}", null))
+            pass.onIssue(
+                SvgIssue(
+                    severity = Severity.Warning,
+                    message = "shader effect cannot bind its inputs: ${failure.message}",
+                    source = null,
+                ),
+            )
             input
         }
     }
@@ -99,11 +125,24 @@ private fun bindBackdrop(
     scale: ShaderLayerScale,
 ): ImageFilter {
     if (scale.x == 1f && scale.y == 1f) {
-        return ImageFilter.makeRuntimeShader(builder, arrayOf(SHADER_CONTENT, SHADER_BACKDROP), arrayOf(input, backdrop))
+        return ImageFilter.makeRuntimeShader(
+            runtimeShaderBuilder = builder,
+            shaderNames = arrayOf(SHADER_CONTENT, SHADER_BACKDROP),
+            inputs = arrayOf(input, backdrop),
+        )
     }
-    return ImageFilter.makeMatrixTransform(Matrix33.makeScale(scale.x, scale.y), SamplingMode.LINEAR, backdrop).use {
-        ImageFilter.makeRuntimeShader(builder, arrayOf(SHADER_CONTENT, SHADER_BACKDROP), arrayOf(input, it))
-    }
+    return ImageFilter
+        .makeMatrixTransform(
+            matrix = Matrix33.makeScale(sx = scale.x, sy = scale.y),
+            mode = SamplingMode.LINEAR,
+            input = backdrop,
+        ).use {
+            ImageFilter.makeRuntimeShader(
+                runtimeShaderBuilder = builder,
+                shaderNames = arrayOf(SHADER_CONTENT, SHADER_BACKDROP),
+                inputs = arrayOf(input, it),
+            )
+        }
 }
 
 private val shaderCacheLock = SynchronizedObject()
@@ -117,20 +156,20 @@ private class SkikoUniformScope(
     override fun uniform(
         name: String,
         value: Float,
-    ) = builder.uniform(name, value)
+    ) = builder.uniform(name = name, value = value)
 
     override fun uniform(
         name: String,
         x: Float,
         y: Float,
-    ) = builder.uniform(name, x, y)
+    ) = builder.uniform(name = name, value1 = x, value2 = y)
 
     override fun uniform(
         name: String,
         x: Float,
         y: Float,
         z: Float,
-    ) = builder.uniform(name, x, y, z)
+    ) = builder.uniform(name = name, value1 = x, value2 = y, value3 = z)
 
     override fun uniform(
         name: String,
@@ -138,10 +177,10 @@ private class SkikoUniformScope(
         y: Float,
         z: Float,
         w: Float,
-    ) = builder.uniform(name, x, y, z, w)
+    ) = builder.uniform(name = name, value1 = x, value2 = y, value3 = z, value4 = w)
 
     override fun uniform(
         name: String,
         value: Int,
-    ) = builder.uniform(name, value)
+    ) = builder.uniform(name = name, value = value)
 }

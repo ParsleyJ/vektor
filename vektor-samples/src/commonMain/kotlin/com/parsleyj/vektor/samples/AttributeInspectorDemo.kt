@@ -93,7 +93,7 @@ internal fun buildInspectorDocument(): SvgDocument {
             width = INSPECT_RECT_WIDTH,
             height = INSPECT_RECT_HEIGHT,
             rx = INSPECT_RECT_RX,
-            style = Style(fill = Paint.Solid(color(INSPECT_RECT_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = INSPECT_RECT_CSS))),
             id = INSPECT_RECT_ID,
         )
     val circle =
@@ -101,15 +101,15 @@ internal fun buildInspectorDocument(): SvgDocument {
             cx = INSPECT_CIRCLE_CX,
             cy = INSPECT_CIRCLE_CY,
             r = INSPECT_CIRCLE_R,
-            style = Style(fill = Paint.Solid(color(INSPECT_CIRCLE_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = INSPECT_CIRCLE_CSS))),
             id = INSPECT_CIRCLE_ID,
         )
     val root =
         Build.svg(
-            viewBox = Rect(0f, 0f, REACTIVE_VIEWBOX_SIZE, REACTIVE_VIEWBOX_SIZE),
+            viewBox = Rect(x = 0f, y = 0f, width = REACTIVE_VIEWBOX_SIZE, height = REACTIVE_VIEWBOX_SIZE),
             children = persistentListOf<SvgNode>(rect, circle),
         )
-    return Build.document(root)
+    return Build.document(root = root)
 }
 
 /**
@@ -119,21 +119,21 @@ internal fun buildInspectorDocument(): SvgDocument {
 @Composable
 internal fun AttributeInspectorDemo() {
     val initial = remember { buildInspectorDocument() }
-    var doc by remember { mutableStateOf(initial) }
+    var doc by remember { mutableStateOf(value = initial) }
     val shapes = remember { inspectedShapes() }
-    var focused by remember { mutableStateOf(0) }
+    var focused by remember { mutableStateOf(value = 0) }
     val shape = shapes[focused]
-    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp),
+            horizontalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            ReactiveCanvas(doc, modifier = Modifier.weight(1f))
+            ReactiveCanvas(doc = doc, modifier = Modifier.weight(weight = 1f))
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(INSPECT_COLUMN_GAP_DP.dp),
+                modifier = Modifier.weight(weight = 1f),
+                verticalArrangement = Arrangement.spacedBy(space = INSPECT_COLUMN_GAP_DP.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(INSPECT_FIELD_GAP_DP.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(space = INSPECT_FIELD_GAP_DP.dp)) {
                     shapes.forEachIndexed { index, candidate ->
                         SelectableChip(label = candidate.label, selected = index == focused) { focused = index }
                     }
@@ -147,7 +147,7 @@ internal fun AttributeInspectorDemo() {
                 }
             }
         }
-        SvgSourceBox(doc)
+        SvgSourceBox(document = doc)
     }
 }
 
@@ -158,7 +158,7 @@ private fun InspectorNumberField(
     value: Float,
     onNumber: (Float) -> Unit,
 ) {
-    var text by remember(field.label) { mutableStateOf(formatTenths(value)) }
+    var text by remember(key1 = field.label) { mutableStateOf(value = formatTenths(value = value)) }
     OutlinedTextField(
         value = text,
         onValueChange = { typed ->
@@ -168,7 +168,7 @@ private fun InspectorNumberField(
                 onNumber(number)
             }
         },
-        label = { Text(field.label) },
+        label = { Text(text = field.label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.fillMaxWidth(),
@@ -184,10 +184,10 @@ private fun rectFields(): List<InspectorField> =
         lensField(label = LABEL_HEIGHT, id = INSPECT_RECT_ID, attr = SvgRect.Height),
         InspectorField(
             label = LABEL_RX,
-            read = { doc -> doc.get(INSPECT_RECT_ID, SvgRect.Rx) ?: 0f },
-            write = { doc, value -> doc.set(INSPECT_RECT_ID, SvgRect.Rx, value) },
+            read = { doc -> doc.get(svgId = INSPECT_RECT_ID, attr = SvgRect.Rx) ?: 0f },
+            write = { doc, value -> doc.set(svgId = INSPECT_RECT_ID, attr = SvgRect.Rx, value = value) },
         ),
-        opacityField(INSPECT_RECT_ID),
+        opacityField(id = INSPECT_RECT_ID),
     )
 
 /** The editable fields of the inspector's circle. */
@@ -196,7 +196,7 @@ private fun circleFields(): List<InspectorField> =
         lensField(label = LABEL_CX, id = INSPECT_CIRCLE_ID, attr = SvgCircle.Cx),
         lensField(label = LABEL_CY, id = INSPECT_CIRCLE_ID, attr = SvgCircle.Cy),
         lensField(label = LABEL_R, id = INSPECT_CIRCLE_ID, attr = SvgCircle.R),
-        opacityField(INSPECT_CIRCLE_ID),
+        opacityField(id = INSPECT_CIRCLE_ID),
     )
 
 /** A field backed by a typed `Float` lens on the node with SVG id [id]. */
@@ -207,14 +207,23 @@ private fun <N : SvgNode> lensField(
 ): InspectorField =
     InspectorField(
         label = label,
-        read = { doc -> doc.get(id, attr) },
-        write = { doc, value -> doc.set(id, attr, value) },
+        read = { doc -> doc.get(svgId = id, attr = attr) },
+        write = { doc, value -> doc.set(svgId = id, attr = attr, value = value) },
     )
 
 /** The element `opacity` of the node with SVG id [id], read and written through its style. */
 private fun opacityField(id: String): InspectorField =
     InspectorField(
         label = LABEL_OPACITY,
-        read = { doc -> doc.get(id, Attributes.Style).opacity ?: OPAQUE_ALPHA },
-        write = { doc, value -> doc.set(id, Attributes.Style, doc.get(id, Attributes.Style).copy(opacity = value)) },
+        read = { doc -> doc.get(svgId = id, attr = Attributes.Style).opacity ?: OPAQUE_ALPHA },
+        write = {
+            doc,
+            value,
+            ->
+            doc.set(
+                svgId = id,
+                attr = Attributes.Style,
+                value = doc.get(svgId = id, attr = Attributes.Style).copy(opacity = value),
+            )
+        },
     )

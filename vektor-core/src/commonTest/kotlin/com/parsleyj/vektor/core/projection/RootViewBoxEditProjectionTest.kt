@@ -48,19 +48,53 @@ class RootViewBoxEditProjectionTest {
     @Test
     fun `a root viewBox edit re-derives the pivot of an unchanged child`() {
         val pivoted =
-            Style(transformOrigin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Percent(0.5f)))
+            Style(
+                transformOrigin =
+                    TransformOrigin(
+                        x = OriginComponent.Percent(fraction = 0.5f),
+                        y = OriginComponent.Percent(fraction = 0.5f),
+                    ),
+            )
         val doc =
-            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            svgDoc(viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f)) {
                 g(id = GROUP_ID) {
-                    circle(cx = 20f, cy = 20f, r = 5f, style = pivoted, transform = Affine.scale(2f, 2f), id = EDITED_ID)
+                    circle(
+                        cx = 20f,
+                        cy = 20f,
+                        r = 5f,
+                        style = pivoted,
+                        transform = Affine.scale(sx = 2f, sy = 2f),
+                        id = EDITED_ID,
+                    )
                 }
             }
-        val edit = ProjectionEdit(doc, doc.set(doc.root.nodeId, SvgSvg.ViewBox, Rect(0f, 0f, 200f, 200f)))
-        val projection = projectEdit(edit)
-        val child = edit.nodeId(EDITED_ID)
-        assertNotEquals(projection.before(child), projection.reference(child), "the edit must move the pivot")
-        assertEquals(projection.reference(child), projection.after(child), "cached child vs no-memo reference")
-        assertEquals(projection.reference, projection.after, "cached re-projection vs no-memo reference")
+        val edit =
+            ProjectionEdit(
+                before = doc,
+                after =
+                    doc.set(
+                        id = doc.root.nodeId,
+                        attr = SvgSvg.ViewBox,
+                        value = Rect(x = 0f, y = 0f, width = 200f, height = 200f),
+                    ),
+            )
+        val projection = projectEdit(edit = edit)
+        val child = edit.nodeId(svgId = EDITED_ID)
+        assertNotEquals(
+            illegal = projection.before(nodeId = child),
+            actual = projection.reference(nodeId = child),
+            message = "the edit must move the pivot",
+        )
+        assertEquals(
+            expected = projection.reference(nodeId = child),
+            actual = projection.after(nodeId = child),
+            message = "cached child vs no-memo reference",
+        )
+        assertEquals(
+            expected = projection.reference,
+            actual = projection.after,
+            message = "cached re-projection vs no-memo reference",
+        )
     }
 
     @Test
@@ -71,42 +105,82 @@ class RootViewBoxEditProjectionTest {
     @Test
     fun `an edit of only the viewBox of a nested svg re-derives the pivots of definitions used outside it`() {
         val content = persistentListOf(pivotedRect(id = null))
-        assertFollowsNestedViewBox(Build.clipPath(content, id = "clip"), Style(clipPath = ClipPathValue.Ref("clip")), SIBLING_ID)
-        assertFollowsNestedViewBox(Build.marker(content, id = "marker"), Style(markerStart = "marker"), SIBLING_ID)
+        assertFollowsNestedViewBox(
+            definition = Build.clipPath(children = content, id = "clip"),
+            reference = Style(clipPath = ClipPathValue.Ref(id = "clip")),
+            changed = SIBLING_ID,
+        )
+        assertFollowsNestedViewBox(
+            definition = Build.marker(children = content, id = "marker"),
+            reference = Style(markerStart = "marker"),
+            changed = SIBLING_ID,
+        )
     }
 
     @Test
     fun `a root viewBox edit re-derives a mask region in percentages`() {
-        val full = Length(100f, LengthUnit.PERCENT)
+        val full = Length(value = 100f, unit = LengthUnit.PERCENT)
         val doc =
             svgDocOf(
                 Build.mask(
-                    children = persistentListOf(Build.rect(0f, 0f, 500f, 500f, style = Style(fill = Paint.Solid(TestColors.WHITE)))),
+                    children =
+                        persistentListOf(
+                            Build.rect(
+                                x = 0f,
+                                y = 0f,
+                                width = 500f,
+                                height = 500f,
+                                style = Style(fill = Paint.Solid(color = TestColors.WHITE)),
+                            ),
+                        ),
                     id = "m",
                     maskUnits = MaskUnits.USER_SPACE_ON_USE,
-                    x = Length(0f, LengthUnit.USER),
-                    y = Length(0f, LengthUnit.USER),
+                    x = Length(value = 0f, unit = LengthUnit.USER),
+                    y = Length(value = 0f, unit = LengthUnit.USER),
                     width = full,
                     height = full,
                 ),
-                Build.circle(cx = 60f, cy = 60f, r = 5f, style = Style(mask = MaskValue.Ref("m")), id = EDITED_ID),
-                viewBox = Rect(0f, 0f, 100f, 100f),
+                Build.circle(cx = 60f, cy = 60f, r = 5f, style = Style(mask = MaskValue.Ref(id = "m")), id = EDITED_ID),
+                viewBox = Rect(x = 0f, y = 0f, width = 100f, height = 100f),
             )
-        val projection = projectEdit(ProjectionEdit(doc, doc.set(doc.root.nodeId, SvgSvg.ViewBox, Rect(0f, 0f, 200f, 300f))))
-        val masked = assertIs<Container>(projection.after(doc.node(EDITED_ID).nodeId))
-        assertEquals(Rect(0f, 0f, 200f, 300f), masked.mask?.region)
-        assertEquals(projection.reference, projection.after, "cached re-projection vs no-memo reference")
+        val projection =
+            projectEdit(
+                edit =
+                    ProjectionEdit(
+                        before = doc,
+                        after =
+                            doc.set(
+                                id = doc.root.nodeId,
+                                attr = SvgSvg.ViewBox,
+                                value = Rect(x = 0f, y = 0f, width = 200f, height = 300f),
+                            ),
+                    ),
+            )
+        val masked = assertIs<Container>(value = projection.after(nodeId = doc.node(svgId = EDITED_ID).nodeId))
+        assertEquals(expected = Rect(x = 0f, y = 0f, width = 200f, height = 300f), actual = masked.mask?.region)
+        assertEquals(
+            expected = projection.reference,
+            actual = projection.after,
+            message = "cached re-projection vs no-memo reference",
+        )
     }
 }
 
 private fun pivotedRect(id: String?): SvgRect =
     Build.rect(
-        0f,
-        0f,
-        5f,
-        5f,
-        style = Style(transformOrigin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Percent(0.5f))),
-        transform = Affine.scale(2f, 2f),
+        x = 0f,
+        y = 0f,
+        width = 5f,
+        height = 5f,
+        style =
+            Style(
+                transformOrigin =
+                    TransformOrigin(
+                        x = OriginComponent.Percent(fraction = 0.5f),
+                        y = OriginComponent.Percent(fraction = 0.5f),
+                    ),
+            ),
+        transform = Affine.scale(sx = 2f, sy = 2f),
         id = id,
     )
 
@@ -122,21 +196,44 @@ private fun assertFollowsNestedViewBox(
     val doc =
         svgDocOf(
             Build.viewportG(
-                persistentListOf(Build.g((listOf(pivotedRect(EDITED_ID)) + listOfNotNull(definition)).toPersistentList())),
-                NestedSvgViewport(Size(50f, 40f), Rect(0f, 0f, 50f, 40f), PreserveAspectRatio.DEFAULT, sizeAuthored = true),
+                children =
+                    persistentListOf(
+                        Build.g(
+                            children =
+                                (
+                                    listOf(element = pivotedRect(id = EDITED_ID)) +
+                                        listOfNotNull(element = definition)
+                                ).toPersistentList(),
+                        ),
+                    ),
+                viewport =
+                    NestedSvgViewport(
+                        size = Size(width = 50f, height = 40f),
+                        viewBox = Rect(x = 0f, y = 0f, width = 50f, height = 40f),
+                        preserveAspectRatio = PreserveAspectRatio.DEFAULT,
+                        sizeAuthored = true,
+                    ),
                 id = GROUP_ID,
             ),
-            Build.line(0f, 0f, 50f, 50f, style = reference, id = SIBLING_ID),
-            viewBox = Rect(0f, 0f, 200f, 200f),
+            Build.line(x1 = 0f, y1 = 0f, x2 = 50f, y2 = 50f, style = reference, id = SIBLING_ID),
+            viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 200f),
         )
-    val nested = doc.nodeAs<SvgG>(GROUP_ID)
-    val wider = nested.copy(viewport = nested.viewport?.copy(viewBox = Rect(0f, 0f, 80f, 60f)))
-    val edit = ProjectionEdit(doc, doc.replace(nested.nodeId, wider))
-    val projection = projectEdit(edit)
-    val node = edit.nodeId(changed)
-    val expected = projection.reference(node).let(::assertNotNull).matrices()
-    assertNotEquals(projection.before(node).let(::assertNotNull).matrices(), expected, "the edit must move the pivot")
-    assertEquals(expected, projection.after(node).let(::assertNotNull).matrices(), "cached vs no-memo reference")
+    val nested = doc.nodeAs<SvgG>(svgId = GROUP_ID)
+    val wider = nested.copy(viewport = nested.viewport?.copy(viewBox = Rect(x = 0f, y = 0f, width = 80f, height = 60f)))
+    val edit = ProjectionEdit(before = doc, after = doc.replace(nodeId = nested.nodeId, new = wider))
+    val projection = projectEdit(edit = edit)
+    val node = edit.nodeId(svgId = changed)
+    val expected = projection.reference(nodeId = node).let(block = ::assertNotNull).matrices()
+    assertNotEquals(
+        illegal = projection.before(nodeId = node).let(block = ::assertNotNull).matrices(),
+        actual = expected,
+        message = "the edit must move the pivot",
+    )
+    assertEquals(
+        expected = expected,
+        actual = projection.after(nodeId = node).let(block = ::assertNotNull).matrices(),
+        message = "cached vs no-memo reference",
+    )
 }
 
 /**
@@ -146,17 +243,17 @@ private fun assertFollowsNestedViewBox(
 private fun Renderable.matrices(): List<Affine> =
     when (this) {
         is Container -> {
-            listOf(ctm) + children.flatMap { it.matrices() }
+            listOf(element = ctm) + children.flatMap { it.matrices() }
         }
 
         is PathLike -> {
-            listOf(ctm) + clip?.children.orEmpty().map { it.ctm }
+            listOf(element = ctm) + clip?.children.orEmpty().map { it.ctm }
         }
 
         is ImageLike,
         is TextLike,
         is SlotMarker,
         -> {
-            listOf(ctm)
+            listOf(element = ctm)
         }
     }

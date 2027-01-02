@@ -39,13 +39,13 @@ internal fun rootElement(
     root: SvgSvg,
     scope: WriteScope,
 ): XmlNode.Element {
-    val svg = containerElement(withStatedOrigin(root), scope)
+    val svg = containerElement(node = withStatedOrigin(root = root), scope = scope)
     val namespaces =
         buildList {
-            add(XmlAttribute("xmlns", SVG_NS))
-            add(XmlAttribute("xmlns:xlink", XLINK_NS))
-            if (subtreeCarriesEffect(root)) {
-                add(XmlAttribute("xmlns:vk", VEKTOR_NS))
+            add(element = XmlAttribute(name = "xmlns", value = SVG_NS))
+            add(element = XmlAttribute(name = "xmlns:xlink", value = XLINK_NS))
+            if (subtreeCarriesEffect(node = root)) {
+                add(element = XmlAttribute(name = "xmlns:vk", value = VEKTOR_NS))
             }
         }
     return svg.copy(attributes = namespaces + svg.attributes)
@@ -57,7 +57,7 @@ internal fun rootElement(
  * `vk:effect` never has an unbound prefix.
  */
 private fun subtreeCarriesEffect(node: SvgNode): Boolean =
-    node.asStylableOrNull()?.effect != null || node.writtenChildren().any(::subtreeCarriesEffect)
+    node.asStylableOrNull()?.effect != null || node.writtenChildren().any(predicate = ::subtreeCarriesEffect)
 
 /**
  * The child nodes the writer emits inside [this] node: a container's
@@ -108,17 +108,18 @@ private fun svgElement(
     scope: WriteScope,
 ): XmlNode.Element =
     element(
-        SVG_ELEMENT,
-        svg,
-        scope,
-        buildList {
-            attr("width", svg.width?.let(::length))
-            attr("height", svg.height?.let(::length))
-            attr("viewBox", svg.viewBox?.let(::viewBox))
-            attr("preserveAspectRatio", preserveAspectRatio(svg.preserveAspectRatio))
-        },
-        svg.style,
-        children(svg.children, scope),
+        name = SVG_ELEMENT,
+        node = svg,
+        scope = scope,
+        attributes =
+            buildList {
+                attr(name = "width", value = svg.width?.let(block = ::length))
+                attr(name = "height", value = svg.height?.let(block = ::length))
+                attr(name = "viewBox", value = svg.viewBox?.let(block = ::viewBox))
+                attr(name = "preserveAspectRatio", value = preserveAspectRatio(par = svg.preserveAspectRatio))
+            },
+        style = svg.style,
+        children = children(nodes = svg.children, scope = scope),
     )
 
 /** One model node as an element, or null when it is unsupported (reported, ADR-0027 §2). */
@@ -126,8 +127,8 @@ internal fun writeNode(
     node: SvgNode,
     parentScope: WriteScope,
 ): XmlNode.Element? {
-    val scope = parentScope.at(node)
-    return when (val placed = originInMatrix(node, scope.viewport)) {
+    val scope = parentScope.at(node = node)
+    return when (val placed = originInMatrix(node = node, viewport = scope.viewport)) {
         is SvgSvg,
         is SvgG,
         is SvgDefs,
@@ -141,7 +142,7 @@ internal fun writeNode(
         is SvgPattern,
         is SvgSolidColor,
         -> {
-            containerElement(placed, scope)
+            containerElement(node = placed, scope = scope)
         }
 
         is SvgCircle,
@@ -157,12 +158,12 @@ internal fun writeNode(
         is SvgFilter,
         is SvgView,
         -> {
-            leafElement(placed, scope)
+            leafElement(node = placed, scope = scope)
         }
 
         // Its content is kept as text whose prefixes may be declared outside of it.
         is SvgMetadata -> {
-            scope.unsupported(METADATA_ELEMENT, placed.id, "is not supported; element dropped")
+            scope.unsupported(element = METADATA_ELEMENT, id = placed.id, what = "is not supported; element dropped")
             null
         }
     }
@@ -173,29 +174,37 @@ private fun containerElement(
     scope: WriteScope,
 ): XmlNode.Element =
     when (node) {
-        is SvgSvg -> svgElement(node, scope)
+        is SvgSvg -> svgElement(svg = node, scope = scope)
 
-        is SvgG -> groupElement(node, scope)
+        is SvgG -> groupElement(g = node, scope = scope)
 
-        is SvgDefs -> element("defs", node, scope, emptyList(), node.style, children(node.children, scope))
+        is SvgDefs ->
+            element(
+                name = "defs",
+                node = node,
+                scope = scope,
+                attributes = emptyList(),
+                style = node.style,
+                children = children(nodes = node.children, scope = scope),
+            )
 
-        is SvgSymbol -> symbolElement(node, scope)
+        is SvgSymbol -> symbolElement(s = node, scope = scope)
 
-        is SvgClipPath -> clipPathElement(node, scope)
+        is SvgClipPath -> clipPathElement(c = node, scope = scope)
 
-        is SvgMask -> maskElement(node, scope)
+        is SvgMask -> maskElement(m = node, scope = scope)
 
-        is SvgMarker -> markerElement(node, scope)
+        is SvgMarker -> markerElement(m = node, scope = scope)
 
-        is SvgUse -> useElement(node, scope)
+        is SvgUse -> useElement(u = node, scope = scope)
 
-        is SvgText -> textElement(node, scope)
+        is SvgText -> textElement(t = node, scope = scope)
 
-        is SvgGradient -> gradientElement(node, scope)
+        is SvgGradient -> gradientElement(g = node, scope = scope)
 
-        is SvgPattern -> patternElement(node, scope)
+        is SvgPattern -> patternElement(p = node, scope = scope)
 
-        is SvgSolidColor -> solidColorElement(node, scope)
+        is SvgSolidColor -> solidColorElement(s = node, scope = scope)
 
         is SvgCircle,
         is SvgRect,
@@ -210,7 +219,7 @@ private fun containerElement(
         is SvgMetadata,
         is SvgFilter,
         is SvgView,
-        -> error("not a container: ${node::class}")
+        -> error(message = "not a container: ${node::class}")
     }
 
 private fun leafElement(
@@ -218,29 +227,66 @@ private fun leafElement(
     scope: WriteScope,
 ): XmlNode.Element? =
     when (node) {
-        is SvgCircle -> circleElement(node, scope)
+        is SvgCircle -> circleElement(c = node, scope = scope)
 
-        is SvgRect -> rectElement(node, scope)
+        is SvgRect -> rectElement(r = node, scope = scope)
 
-        is SvgEllipse -> ellipseElement(node, scope)
+        is SvgEllipse -> ellipseElement(e = node, scope = scope)
 
-        is SvgLine -> lineElement(node, scope)
+        is SvgLine -> lineElement(l = node, scope = scope)
 
-        is SvgPolygon -> element("polygon", node, scope, listOf(XmlAttribute("points", points(node.points))), node.style)
+        is SvgPolygon ->
+            element(
+                name = "polygon",
+                node = node,
+                scope = scope,
+                attributes = listOf(element = XmlAttribute(name = "points", value = points(ps = node.points))),
+                style = node.style,
+            )
 
-        is SvgPolyline -> element("polyline", node, scope, listOf(XmlAttribute("points", points(node.points))), node.style)
+        is SvgPolyline ->
+            element(
+                name = "polyline",
+                node = node,
+                scope = scope,
+                attributes = listOf(element = XmlAttribute(name = "points", value = points(ps = node.points))),
+                style = node.style,
+            )
 
-        is SvgPath -> element("path", node, scope, listOf(XmlAttribute("d", pathData(node.d))), node.style)
+        is SvgPath ->
+            element(
+                name = "path",
+                node = node,
+                scope = scope,
+                attributes = listOf(element = XmlAttribute(name = "d", value = pathData(d = node.d))),
+                style = node.style,
+            )
 
-        is SvgImage -> imageElement(node, scope)
+        is SvgImage -> imageElement(img = node, scope = scope)
 
-        is SvgTitle -> element("title", node, scope, emptyList(), null, listOf(XmlNode.Text(node.text)))
+        is SvgTitle ->
+            element(
+                name = "title",
+                node = node,
+                scope = scope,
+                attributes = emptyList(),
+                style = null,
+                children = listOf(element = XmlNode.Text(content = node.text)),
+            )
 
-        is SvgDesc -> element("desc", node, scope, emptyList(), null, listOf(XmlNode.Text(node.text)))
+        is SvgDesc ->
+            element(
+                name = "desc",
+                node = node,
+                scope = scope,
+                attributes = emptyList(),
+                style = null,
+                children = listOf(element = XmlNode.Text(content = node.text)),
+            )
 
-        is SvgFilter -> filterElement(node, scope)
+        is SvgFilter -> filterElement(f = node, scope = scope)
 
-        is SvgView -> viewElement(node, scope)
+        is SvgView -> viewElement(v = node, scope = scope)
 
         is SvgSvg,
         is SvgG,
@@ -255,13 +301,13 @@ private fun leafElement(
         is SvgMarker,
         is SvgPattern,
         is SvgSolidColor,
-        -> error("not a leaf: ${node::class}")
+        -> error(message = "not a leaf: ${node::class}")
     }
 
 internal fun children(
     nodes: List<SvgNode>,
     scope: WriteScope,
-): List<XmlNode> = nodes.mapNotNull { writeNode(it, scope) }
+): List<XmlNode> = nodes.mapNotNull { writeNode(node = it, parentScope = scope) }
 
 /**
  * Assemble an element in the ADR-0027 §4 attribute order: `id`, the
@@ -278,29 +324,37 @@ internal fun element(
 ): XmlNode.Element {
     val all =
         buildList {
-            attr(ID_ATTRIBUTE, node.id)
-            addAll(attributes)
-            attr("transform", transform(node.transform))
-            attr("vk:effect", node.asStylableOrNull()?.effect)
-            style?.let { addAll(styleAttributes(it) { what -> scope.unsupported(name, node.id, what) }) }
-            node.data.forEach { attr("$DATA_ATTRIBUTE_PREFIX${it.key}", it.value) }
+            attr(name = ID_ATTRIBUTE, value = node.id)
+            addAll(elements = attributes)
+            attr(name = "transform", value = transform(a = node.transform))
+            attr(name = "vk:effect", value = node.asStylableOrNull()?.effect)
+            style?.let {
+                addAll(
+                    elements =
+                        styleAttributes(
+                            style = it,
+                        ) { what -> scope.unsupported(element = name, id = node.id, what = what) },
+                )
+            }
+            node.data.forEach { attr(name = "$DATA_ATTRIBUTE_PREFIX${it.key}", value = it.value) }
         }
-    return XmlNode.Element(name, all, children)
+    return XmlNode.Element(name = name, attributes = all, children = children)
 }
 
 private fun groupElement(
     g: SvgG,
     scope: WriteScope,
 ): XmlNode.Element =
-    g.viewport?.let { nestedSvgElement(g, it, scope) } ?: element(
-        if (g.href == null) {
-            GROUP_ELEMENT
-        } else {
-            ANCHOR_ELEMENT
-        },
-        g,
-        scope,
-        buildList { attr(XLINK_HREF_ATTRIBUTE, g.href) },
-        g.style,
-        children(g.children, scope.inside(g)),
+    g.viewport?.let { nestedSvgElement(g = g, viewport = it, scope = scope) } ?: element(
+        name =
+            if (g.href == null) {
+                GROUP_ELEMENT
+            } else {
+                ANCHOR_ELEMENT
+            },
+        node = g,
+        scope = scope,
+        attributes = buildList { attr(name = XLINK_HREF_ATTRIBUTE, value = g.href) },
+        style = g.style,
+        children = children(nodes = g.children, scope = scope.inside(node = g)),
     )

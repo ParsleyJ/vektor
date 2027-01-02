@@ -50,14 +50,14 @@ internal fun buildPanZoomDocument(): SvgDocument {
             viewBox = fullViewBox(),
             children = persistentListOf(gridGroup(), circle(), rect(), triangle(), ellipse(), rotatedRect()),
         )
-    return Build.document(root)
+    return Build.document(root = root)
 }
 
 /** A group of evenly spaced thin lines covering the viewBox in both directions. */
 private fun gridGroup(): SvgNode {
     val gridStyle =
         Style(
-            stroke = Paint.Solid(color(GRID_CSS)),
+            stroke = Paint.Solid(color = color(css = GRID_CSS)),
             strokeWidth = GRID_STROKE_WIDTH,
         )
     val step = REACTIVE_VIEWBOX_SIZE / GRID_DIVISIONS
@@ -65,30 +65,32 @@ private fun gridGroup(): SvgNode {
         (0..GRID_DIVISIONS).flatMap { index ->
             val offset = index * step
             listOf(
-                Build.line(0f, offset, REACTIVE_VIEWBOX_SIZE, offset, style = gridStyle),
-                Build.line(offset, 0f, offset, REACTIVE_VIEWBOX_SIZE, style = gridStyle),
+                Build.line(x1 = 0f, y1 = offset, x2 = REACTIVE_VIEWBOX_SIZE, y2 = offset, style = gridStyle),
+                Build.line(x1 = offset, y1 = 0f, x2 = offset, y2 = REACTIVE_VIEWBOX_SIZE, style = gridStyle),
             )
         }
     return Build.g(children = lines.toPersistentList())
 }
 
-private fun circle(): SvgNode = Build.circle(cx = CIRCLE_CX, cy = CIRCLE_CY, r = CIRCLE_R, style = solid(CIRCLE_CSS))
+private fun circle(): SvgNode =
+    Build.circle(cx = CIRCLE_CX, cy = CIRCLE_CY, r = CIRCLE_R, style = solid(css = CIRCLE_CSS))
 
-private fun rect(): SvgNode = Build.rect(x = RECT_X, y = RECT_Y, width = RECT_WIDTH, height = RECT_HEIGHT, style = solid(RECT_CSS))
+private fun rect(): SvgNode =
+    Build.rect(x = RECT_X, y = RECT_Y, width = RECT_WIDTH, height = RECT_HEIGHT, style = solid(css = RECT_CSS))
 
 private fun triangle(): SvgNode =
     Build.polygon(
         points =
             persistentListOf(
-                Point(TRIANGLE_LEFT_X, TRIANGLE_BASE_Y),
-                Point(TRIANGLE_RIGHT_X, TRIANGLE_BASE_Y),
-                Point(TRIANGLE_TIP_X, TRIANGLE_TIP_Y),
+                Point(x = TRIANGLE_LEFT_X, y = TRIANGLE_BASE_Y),
+                Point(x = TRIANGLE_RIGHT_X, y = TRIANGLE_BASE_Y),
+                Point(x = TRIANGLE_TIP_X, y = TRIANGLE_TIP_Y),
             ),
-        style = solid(TRIANGLE_CSS),
+        style = solid(css = TRIANGLE_CSS),
     )
 
 private fun ellipse(): SvgNode =
-    Build.ellipse(cx = ELLIPSE_CX, cy = ELLIPSE_CY, rx = ELLIPSE_RX, ry = ELLIPSE_RY, style = solid(ELLIPSE_CSS))
+    Build.ellipse(cx = ELLIPSE_CX, cy = ELLIPSE_CY, rx = ELLIPSE_RX, ry = ELLIPSE_RY, style = solid(css = ELLIPSE_CSS))
 
 /** A small square turned about its own centre, so the scene has a non-axis-aligned edge. */
 private fun rotatedRect(): SvgNode {
@@ -99,9 +101,9 @@ private fun rotatedRect(): SvgNode {
         y = ROTATED_RECT_Y,
         width = ROTATED_RECT_SIZE,
         height = ROTATED_RECT_SIZE,
-        style = solid(RECT_CSS),
-        transform = Affine.rotate(ROTATED_RECT_TURN_RADIANS, centre, middle),
+        style = solid(css = RECT_CSS),
+        transform = Affine.rotate(radians = ROTATED_RECT_TURN_RADIANS, cx = centre, cy = middle),
     )
 }
 
-private fun solid(css: String): Style = Style(fill = Paint.Solid(color(css)))
+private fun solid(css: String): Style = Style(fill = Paint.Solid(color = color(css = css)))

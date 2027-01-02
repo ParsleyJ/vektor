@@ -50,13 +50,13 @@ class BaselineShiftRenderTest {
 
         val baselineDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                     text(x = 10f, y = 50f, style = Style(fontSize = 24f)) { +"O" }
                 }
             }
         val superDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                     text(x = 10f, y = 50f, style = Style(fontSize = 24f)) {
                         tspan(style = Style(baselineShift = BaselineShift.Super)) { +"O" }
                     }
@@ -65,24 +65,27 @@ class BaselineShiftRenderTest {
 
         val pxBase =
             RenderTestSupport.rasterizeToPixels(
-                baselineDoc,
-                androidx.compose.ui.unit
-                    .IntSize(200, 100),
+                doc = baselineDoc,
+                size =
+                    androidx.compose.ui.unit
+                        .IntSize(width = 200, height = 100),
             )
         val pxSuper =
             RenderTestSupport.rasterizeToPixels(
-                superDoc,
-                androidx.compose.ui.unit
-                    .IntSize(200, 100),
+                doc = superDoc,
+                size =
+                    androidx.compose.ui.unit
+                        .IntSize(width = 200, height = 100),
             )
 
-        val baseTop = pxBase.topInkedRow(glyphX0, scanY0, glyphX1, scanY1)
-        val superTop = pxSuper.topInkedRow(glyphX0, scanY0, glyphX1, scanY1)
+        val baseTop = pxBase.topInkedRow(x0 = glyphX0, y0 = scanY0, x1 = glyphX1, y1 = scanY1)
+        val superTop = pxSuper.topInkedRow(x0 = glyphX0, y0 = scanY0, x1 = glyphX1, y1 = scanY1)
 
         assertTrue(
-            superTop < baseTop,
-            "super baseline-shift must raise the glyph: superTop ($superTop) must be " +
-                "strictly less than baseTop ($baseTop)",
+            actual = superTop < baseTop,
+            message =
+                "super baseline-shift must raise the glyph: superTop ($superTop) must be " +
+                    "strictly less than baseTop ($baseTop)",
         )
     }
 
@@ -97,39 +100,42 @@ class BaselineShiftRenderTest {
 
         val baselineDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                     text(x = 10f, y = 50f, style = Style(fontSize = 24f)) { +"O" }
                 }
             }
         val raisedDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                     text(x = 10f, y = 50f, style = Style(fontSize = 24f)) {
-                        tspan(style = Style(baselineShift = BaselineShift.Length(12f))) { +"O" }
+                        tspan(style = Style(baselineShift = BaselineShift.Length(userUnits = 12f))) { +"O" }
                     }
                 }
             }
 
         val pxBase =
             RenderTestSupport.rasterizeToPixels(
-                baselineDoc,
-                androidx.compose.ui.unit
-                    .IntSize(200, 100),
+                doc = baselineDoc,
+                size =
+                    androidx.compose.ui.unit
+                        .IntSize(width = 200, height = 100),
             )
         val pxRaised =
             RenderTestSupport.rasterizeToPixels(
-                raisedDoc,
-                androidx.compose.ui.unit
-                    .IntSize(200, 100),
+                doc = raisedDoc,
+                size =
+                    androidx.compose.ui.unit
+                        .IntSize(width = 200, height = 100),
             )
 
-        val baseTop = pxBase.topInkedRow(glyphX0, scanY0, glyphX1, scanY1)
-        val raisedTop = pxRaised.topInkedRow(glyphX0, scanY0, glyphX1, scanY1)
+        val baseTop = pxBase.topInkedRow(x0 = glyphX0, y0 = scanY0, x1 = glyphX1, y1 = scanY1)
+        val raisedTop = pxRaised.topInkedRow(x0 = glyphX0, y0 = scanY0, x1 = glyphX1, y1 = scanY1)
 
         assertTrue(
-            raisedTop < baseTop,
-            "Length(12f) baseline-shift must raise the glyph: raisedTop ($raisedTop) must be " +
-                "strictly less than baseTop ($baseTop)",
+            actual = raisedTop < baseTop,
+            message =
+                "Length(12f) baseline-shift must raise the glyph: raisedTop ($raisedTop) must be " +
+                    "strictly less than baseTop ($baseTop)",
         )
     }
 
@@ -146,13 +152,13 @@ class BaselineShiftRenderTest {
 
         val baselineDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                     text(x = 10f, y = 50f, style = Style(fontSize = 24f)) { +"O" }
                 }
             }
         val subDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                     text(x = 10f, y = 50f, style = Style(fontSize = 24f)) {
                         tspan(style = Style(baselineShift = BaselineShift.Sub)) { +"O" }
                     }
@@ -161,24 +167,27 @@ class BaselineShiftRenderTest {
 
         val pxBase =
             RenderTestSupport.rasterizeToPixels(
-                baselineDoc,
-                androidx.compose.ui.unit
-                    .IntSize(200, 100),
+                doc = baselineDoc,
+                size =
+                    androidx.compose.ui.unit
+                        .IntSize(width = 200, height = 100),
             )
         val pxSub =
             RenderTestSupport.rasterizeToPixels(
-                subDoc,
-                androidx.compose.ui.unit
-                    .IntSize(200, 100),
+                doc = subDoc,
+                size =
+                    androidx.compose.ui.unit
+                        .IntSize(width = 200, height = 100),
             )
 
-        val baseTop = pxBase.topInkedRow(glyphX0, scanY0, glyphX1, scanY1)
-        val subTop = pxSub.topInkedRow(glyphX0, scanY0, glyphX1, scanY1)
+        val baseTop = pxBase.topInkedRow(x0 = glyphX0, y0 = scanY0, x1 = glyphX1, y1 = scanY1)
+        val subTop = pxSub.topInkedRow(x0 = glyphX0, y0 = scanY0, x1 = glyphX1, y1 = scanY1)
 
         assertTrue(
-            subTop > baseTop,
-            "sub baseline-shift must lower the glyph: subTop ($subTop) must be " +
-                "strictly greater than baseTop ($baseTop)",
+            actual = subTop > baseTop,
+            message =
+                "sub baseline-shift must lower the glyph: subTop ($subTop) must be " +
+                    "strictly greater than baseTop ($baseTop)",
         )
     }
 
@@ -198,7 +207,7 @@ class BaselineShiftRenderTest {
 
         val singleSuperDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                     text(x = 10f, y = 50f, style = Style(fontSize = 16f)) {
                         tspan(style = Style(baselineShift = BaselineShift.Super)) { +"O" }
                     }
@@ -206,7 +215,7 @@ class BaselineShiftRenderTest {
             }
         val doubleSuperDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                     text(x = 10f, y = 50f, style = Style(fontSize = 16f)) {
                         tspan(style = Style(baselineShift = BaselineShift.Super)) {
                             tspan(style = Style(baselineShift = BaselineShift.Super)) { +"O" }
@@ -217,24 +226,27 @@ class BaselineShiftRenderTest {
 
         val pxSingle =
             RenderTestSupport.rasterizeToPixels(
-                singleSuperDoc,
-                androidx.compose.ui.unit
-                    .IntSize(200, 100),
+                doc = singleSuperDoc,
+                size =
+                    androidx.compose.ui.unit
+                        .IntSize(width = 200, height = 100),
             )
         val pxDouble =
             RenderTestSupport.rasterizeToPixels(
-                doubleSuperDoc,
-                androidx.compose.ui.unit
-                    .IntSize(200, 100),
+                doc = doubleSuperDoc,
+                size =
+                    androidx.compose.ui.unit
+                        .IntSize(width = 200, height = 100),
             )
 
-        val singleTop = pxSingle.topInkedRow(glyphX0, scanY0, glyphX1, scanY1)
-        val doubleTop = pxDouble.topInkedRow(glyphX0, scanY0, glyphX1, scanY1)
+        val singleTop = pxSingle.topInkedRow(x0 = glyphX0, y0 = scanY0, x1 = glyphX1, y1 = scanY1)
+        val doubleTop = pxDouble.topInkedRow(x0 = glyphX0, y0 = scanY0, x1 = glyphX1, y1 = scanY1)
 
         assertTrue(
-            doubleTop < singleTop,
-            "doubly-nested super must sit higher than singly-nested super: " +
-                "doubleTop ($doubleTop) must be strictly less than singleTop ($singleTop)",
+            actual = doubleTop < singleTop,
+            message =
+                "doubly-nested super must sit higher than singly-nested super: " +
+                    "doubleTop ($doubleTop) must be strictly less than singleTop ($singleTop)",
         )
     }
 
@@ -257,40 +269,43 @@ class BaselineShiftRenderTest {
 
         val baselineDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                     text(x = 10f, y = 50f, style = Style(fontSize = 24f)) { +"Hello" }
                 }
             }
         val shiftedDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 100f)) {
                     text(x = 10f, y = 50f, style = Style(fontSize = 24f)) {
-                        tspan(style = Style(baselineShift = BaselineShift.Length(12f))) { +"Hello" }
+                        tspan(style = Style(baselineShift = BaselineShift.Length(userUnits = 12f))) { +"Hello" }
                     }
                 }
             }
 
         val pxBase =
             RenderTestSupport.rasterizeToPixels(
-                baselineDoc,
-                androidx.compose.ui.unit
-                    .IntSize(200, 100),
+                doc = baselineDoc,
+                size =
+                    androidx.compose.ui.unit
+                        .IntSize(width = 200, height = 100),
             )
         val pxShifted =
             RenderTestSupport.rasterizeToPixels(
-                shiftedDoc,
-                androidx.compose.ui.unit
-                    .IntSize(200, 100),
+                doc = shiftedDoc,
+                size =
+                    androidx.compose.ui.unit
+                        .IntSize(width = 200, height = 100),
             )
 
-        val extentBase = pxBase.inkedExtent(x0, y0, x1, y1)
-        val extentShifted = pxShifted.inkedExtent(x0, y0, x1, y1)
+        val extentBase = pxBase.inkedExtent(x0 = x0, y0 = y0, x1 = x1, y1 = y1)
+        val extentShifted = pxShifted.inkedExtent(x0 = x0, y0 = y0, x1 = x1, y1 = y1)
 
         // Allow a 1-pixel rounding tolerance on the extent comparison.
         assertTrue(
-            kotlin.math.abs(extentShifted - extentBase) <= 1,
-            "baseline-shift must not alter horizontal advance: " +
-                "extentBase=$extentBase extentShifted=$extentShifted (tolerance ±1px)",
+            actual = kotlin.math.abs(n = extentShifted - extentBase) <= 1,
+            message =
+                "baseline-shift must not alter horizontal advance: " +
+                    "extentBase=$extentBase extentShifted=$extentShifted (tolerance ±1px)",
         )
     }
 

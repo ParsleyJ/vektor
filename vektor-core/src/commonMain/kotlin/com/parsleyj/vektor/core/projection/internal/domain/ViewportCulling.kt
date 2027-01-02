@@ -72,7 +72,7 @@ internal object ViewportCulling {
      * cull operand, and quantising twice would risk them disagreeing.
      */
     internal fun bucketFor(viewport: Rect?): ViewportBucket =
-        viewport?.let { ViewportBucket.Cell(quantiseViewport(it)) } ?: ViewportBucket.None
+        viewport?.let { ViewportBucket.Cell(rect = quantiseViewport(viewport = it)) } ?: ViewportBucket.None
 
     /**
      * The viewport-cull decision: `true` when [node]'s mapped bounds fall
@@ -102,8 +102,8 @@ internal object ViewportCulling {
         if (node is SvgStylable && node.style.hasMarkers) {
             return false
         }
-        val localBound = nodeCullBound(node) ?: return false
-        return parentCtm.apply(localBound).intersect(bucket.rect) == null
+        val localBound = nodeCullBound(node = node) ?: return false
+        return parentCtm.apply(r = localBound).intersect(other = bucket.rect) == null
     }
 
     /**
@@ -118,17 +118,19 @@ internal object ViewportCulling {
         parentCtm: Affine,
         bucket: ViewportBucket.Cell,
     ): Boolean {
-        if (node !is SvgStylable || !node.style.hasMarkers || nodeCullBound(node) == null || holdsText(drawn)) {
+        if (node !is SvgStylable || !node.style.hasMarkers || nodeCullBound(node = node) == null ||
+            holdsText(node = drawn)
+        ) {
             return false
         }
-        return parentCtm.apply(drawn.localBounds).intersect(bucket.rect) == null
+        return parentCtm.apply(r = drawn.localBounds).intersect(other = bucket.rect) == null
     }
 }
 
 /** Whether [node] is or holds a text. */
 private fun holdsText(node: Renderable): Boolean =
     when (node) {
-        is Container -> node.children.any(::holdsText)
+        is Container -> node.children.any(predicate = ::holdsText)
 
         is TextLike -> true
 
@@ -166,11 +168,11 @@ private fun quantiseViewport(
     viewport: Rect,
     cell: Float = VIEWPORT_CELL_SIZE,
 ): Rect {
-    val x = floor(viewport.x / cell) * cell
-    val y = floor(viewport.y / cell) * cell
-    val right = ceil(viewport.right / cell) * cell
-    val bottom = ceil(viewport.bottom / cell) * cell
-    return Rect(x, y, right - x, bottom - y)
+    val x = floor(x = viewport.x / cell) * cell
+    val y = floor(x = viewport.y / cell) * cell
+    val right = ceil(x = viewport.right / cell) * cell
+    val bottom = ceil(x = viewport.bottom / cell) * cell
+    return Rect(x = x, y = y, width = right - x, height = bottom - y)
 }
 
 /**
@@ -189,21 +191,21 @@ private fun quantiseViewport(
  */
 private fun nodeCullBound(node: SvgNode): Rect? =
     when (node) {
-        is SvgCircle -> circleCullBound(node)
+        is SvgCircle -> circleCullBound(node = node)
 
-        is SvgRect -> rectCullBound(node)
+        is SvgRect -> rectCullBound(node = node)
 
-        is SvgEllipse -> ellipseCullBound(node)
+        is SvgEllipse -> ellipseCullBound(node = node)
 
-        is SvgLine -> lineCullBound(node)
+        is SvgLine -> lineCullBound(node = node)
 
-        is SvgPolygon -> strokedBound(pointsGeometryBound(node.points), node.style)
+        is SvgPolygon -> strokedBound(bound = pointsGeometryBound(points = node.points), style = node.style)
 
-        is SvgPolyline -> strokedBound(pointsGeometryBound(node.points), node.style)
+        is SvgPolyline -> strokedBound(bound = pointsGeometryBound(points = node.points), style = node.style)
 
-        is SvgPath -> strokedBound(pathBounds(node.d), node.style)
+        is SvgPath -> strokedBound(bound = pathBounds(data = node.d), style = node.style)
 
-        is SvgImage -> imageCullBound(node)
+        is SvgImage -> imageCullBound(node = node)
 
         // Everything below has no cheap pre-projection bound, so the gate stays
         // conservative and never culls it:
@@ -241,13 +243,14 @@ private fun nodeCullBound(node: SvgNode): Rect? =
  */
 private fun lineCullBound(node: SvgLine): Rect =
     outsetBoundForStroke(
-        Rect(
-            minOf(node.x1, node.x2),
-            minOf(node.y1, node.y2),
-            abs(node.x2 - node.x1),
-            abs(node.y2 - node.y1),
-        ),
-        node.style,
+        bound =
+            Rect(
+                x = minOf(a = node.x1, b = node.x2),
+                y = minOf(a = node.y1, b = node.y2),
+                width = abs(x = node.x2 - node.x1),
+                height = abs(x = node.y2 - node.y1),
+            ),
+        style = node.style,
     )
 
 /**
@@ -259,8 +262,8 @@ private fun circleCullBound(node: SvgCircle): Rect? {
         return null
     }
     return outsetBoundForStroke(
-        Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
-        node.style,
+        bound = Rect(x = node.cx - node.r, y = node.cy - node.r, width = 2f * node.r, height = 2f * node.r),
+        style = node.style,
     )
 }
 
@@ -273,7 +276,10 @@ private fun rectCullBound(node: SvgRect): Rect? {
     if (node.width <= 0f || node.height <= 0f) {
         return null
     }
-    return outsetBoundForStroke(Rect(node.x, node.y, node.width, node.height), node.style)
+    return outsetBoundForStroke(
+        bound = Rect(x = node.x, y = node.y, width = node.width, height = node.height),
+        style = node.style,
+    )
 }
 
 /**
@@ -282,12 +288,15 @@ private fun rectCullBound(node: SvgRect): Rect? {
  * ellipses render at all.
  */
 private fun ellipseCullBound(node: SvgEllipse): Rect? {
-    val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry)
-    val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx)
+    val rx = ShapeGeometry.mirroredEllipseRadius(value = node.rx, fallback = node.ry)
+    val ry = ShapeGeometry.mirroredEllipseRadius(value = node.ry, fallback = node.rx)
     if (rx == null || ry == null || rx <= 0f || ry <= 0f) {
         return null
     }
-    return outsetBoundForStroke(Rect(node.cx - rx, node.cy - ry, 2f * rx, 2f * ry), node.style)
+    return outsetBoundForStroke(
+        bound = Rect(x = node.cx - rx, y = node.cy - ry, width = 2f * rx, height = 2f * ry),
+        style = node.style,
+    )
 }
 
 /**
@@ -299,7 +308,7 @@ private fun ellipseCullBound(node: SvgEllipse): Rect? {
 private fun imageCullBound(node: SvgImage): Rect? {
     val w = node.width ?: return null
     val h = node.height ?: return null
-    return Rect(node.x, node.y, w, h)
+    return Rect(x = node.x, y = node.y, width = w, height = h)
 }
 
 /**
@@ -310,7 +319,7 @@ private fun imageCullBound(node: SvgImage): Rect? {
 private fun strokedBound(
     bound: Rect?,
     style: Style,
-): Rect? = bound?.let { outsetBoundForStroke(it, style) }
+): Rect? = bound?.let { outsetBoundForStroke(bound = it, style = style) }
 
 /**
  * Apply stroke-width outset to [bound] when [style] has a visible stroke,
@@ -327,10 +336,10 @@ private fun outsetBoundForStroke(
     bound: Rect,
     style: Style,
 ): Rect {
-    val halfWidth = effectiveStrokeWidth(style) / 2f
+    val halfWidth = effectiveStrokeWidth(style = style) / 2f
     return if (halfWidth <= 0f) {
         bound
     } else {
-        ShapeGeometry.outset(bound, halfWidth)
+        ShapeGeometry.outset(rect = bound, d = halfWidth)
     }
 }

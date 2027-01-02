@@ -64,14 +64,14 @@ public class ShaderEffects internal constructor(
         }
 }
 
-private val EMPTY_SHADER_EFFECTS = ShaderEffects(emptyMap())
+private val EMPTY_SHADER_EFFECTS = ShaderEffects(entries = emptyMap())
 
 /** Creates a registry from [entries]; later entries replace earlier entries with the same name. Empty means no effects. */
 public fun shaderEffectsOf(vararg entries: ShaderEffectEntry): ShaderEffects =
     if (entries.isEmpty()) {
         EMPTY_SHADER_EFFECTS
     } else {
-        ShaderEffects(entries.associate { it.name to it.effect })
+        ShaderEffects(entries = entries.associate { it.name to it.effect })
     }
 
 /**

@@ -15,27 +15,39 @@ import kotlin.test.assertEquals
 class BuildDslParityTest {
     @Test
     fun `the twin set is exactly the DslTwin factories`() {
-        assertEquals(TWINS.sorted(), builders().map { it.name }.sorted())
+        assertEquals(expected = TWINS.sorted(), actual = builders().map { it.name }.sorted())
     }
 
     @Test
     fun `the detached set is exactly the DetachedBlock factories`() {
-        assertEquals(DETACHED.sorted(), detachedForms().map { it.name }.sorted())
+        assertEquals(expected = DETACHED.sorted(), actual = detachedForms().map { it.name }.sorted())
     }
 
     @Test
     fun `every detached form is its list factory with the list swapped for a block`() {
         val factories = Build::class.java.declaredMethods.filter { Modifier.isPublic(it.modifiers) }
-        val missing = detachedForms().filter { d -> factories.none { f -> detachedFrom(d, f) } }
-        assertEquals(emptyList(), missing.map(::describe), "detached forms with no matching list factory")
+        val missing = detachedForms().filter { d -> factories.none { f -> detachedFrom(detached = d, factory = f) } }
+        assertEquals(
+            expected = emptyList(),
+            actual = missing.map(transform = ::describe),
+            message = "detached forms with no matching list factory",
+        )
     }
 
     @Test
     fun `every ContainerScope builder mirrors a Build factory or detached form`() {
         val factories = Build::class.java.declaredMethods.filter { Modifier.isPublic(it.modifiers) }
         // Both twins and detached forms carry one leading JVM parameter (scope / Build receiver).
-        val missing = builders().filter { b -> factories.none { f -> mirrors(b, f) } && detachedForms().none { d -> sameShape(b, d) } }
-        assertEquals(emptyList(), missing.map(::describe), "DSL builders with no matching Build factory")
+        val missing =
+            builders().filter { b ->
+                factories.none { f -> mirrors(builder = b, factory = f) } &&
+                    detachedForms().none { d -> sameShape(builder = b, detached = d) }
+            }
+        assertEquals(
+            expected = emptyList(),
+            actual = missing.map(transform = ::describe),
+            message = "DSL builders with no matching Build factory",
+        )
     }
 }
 
@@ -86,7 +98,7 @@ private fun detachedFrom(
         dParams.first() == Build::class.java &&
         fParams.indices.any { listIndex ->
             fParams[listIndex] == ImmutableList::class.java &&
-                dParams.drop(1).dropLast(1) == fParams.filterIndexed { i, _ -> i != listIndex }
+                dParams.drop(n = 1).dropLast(n = 1) == fParams.filterIndexed { i, _ -> i != listIndex }
         }
 }
 
@@ -105,7 +117,7 @@ private fun mirrors(
 ): Boolean =
     builder.name == factory.name &&
         builder.returnType == factory.returnType &&
-        builder.parameterTypes.drop(1) == factory.parameterTypes.toList()
+        builder.parameterTypes.drop(n = 1) == factory.parameterTypes.toList()
 
 private fun sameShape(
     builder: Method,
@@ -113,6 +125,6 @@ private fun sameShape(
 ): Boolean =
     builder.name == detached.name &&
         builder.returnType == detached.returnType &&
-        builder.parameterTypes.drop(1) == detached.parameterTypes.drop(1)
+        builder.parameterTypes.drop(n = 1) == detached.parameterTypes.drop(n = 1)
 
 private fun describe(m: Method): String = "${m.name}(${m.parameterTypes.joinToString { it.simpleName }})"

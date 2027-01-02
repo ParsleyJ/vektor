@@ -39,15 +39,15 @@ internal fun PlaybackFrames(
     playing: Boolean,
     onFrame: (Float) -> Unit,
 ) {
-    val latestOnFrame by rememberUpdatedState(onFrame)
-    LaunchedEffect(playing) {
+    val latestOnFrame by rememberUpdatedState(newValue = onFrame)
+    LaunchedEffect(key1 = playing) {
         if (!playing) {
             return@LaunchedEffect
         }
         var previous = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
-            latestOnFrame(clampFrameDelta((now - previous) / NANOS_PER_SECOND))
+            latestOnFrame(clampFrameDelta(seconds = (now - previous) / NANOS_PER_SECOND))
             previous = now
         }
     }
@@ -60,8 +60,8 @@ internal fun AnimatedCanvas(doc: SvgDocument) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(ANIMATED_CANVAS_HEIGHT_DP.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outline),
+                .height(height = ANIMATED_CANVAS_HEIGHT_DP.dp)
+                .border(width = 1.dp, color = MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
         Vektor(document = doc, modifier = Modifier.fillMaxSize())
@@ -81,7 +81,7 @@ internal fun PlayPauseButton(
             PLAY_LABEL
         }
     Button(onClick = onToggle) {
-        Text(label)
+        Text(text = label)
     }
 }
 
@@ -89,7 +89,8 @@ internal fun PlayPauseButton(
  * Clamps a raw frame delta to `[0, MAX_FRAME_DELTA_SECONDS]`, so a stalled
  * frame (backgrounded tab, first frame after a pause) cannot jump the phase.
  */
-internal fun clampFrameDelta(seconds: Float): Float = seconds.coerceIn(0f, MAX_FRAME_DELTA_SECONDS)
+internal fun clampFrameDelta(seconds: Float): Float =
+    seconds.coerceIn(minimumValue = 0f, maximumValue = MAX_FRAME_DELTA_SECONDS)
 
 /** Advances the simulated [phase] by [deltaSeconds] scaled by [speed]. */
 internal fun advancePhase(

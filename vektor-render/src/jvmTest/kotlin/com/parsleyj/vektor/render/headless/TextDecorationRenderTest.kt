@@ -58,13 +58,13 @@ class TextDecorationRenderTest {
 
         val noDecoDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"Mmm" }
                 }
             }
         val underlineDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -82,17 +82,18 @@ class TextDecorationRenderTest {
                 }
             }
 
-        val noDecoPx = RenderTestSupport.rasterizeToPixels(noDecoDoc, RenderTestSupport.WIDE_CANVAS)
-        val underlinePx = RenderTestSupport.rasterizeToPixels(underlineDoc, RenderTestSupport.WIDE_CANVAS)
-        val noDecoInk = noDecoPx.inkIn(x0, belowBaselineY0, x1, belowBaselineY1)
-        val underlineInk = underlinePx.inkIn(x0, belowBaselineY0, x1, belowBaselineY1)
+        val noDecoPx = RenderTestSupport.rasterizeToPixels(doc = noDecoDoc, size = RenderTestSupport.WIDE_CANVAS)
+        val underlinePx = RenderTestSupport.rasterizeToPixels(doc = underlineDoc, size = RenderTestSupport.WIDE_CANVAS)
+        val noDecoInk = noDecoPx.inkIn(x0 = x0, y0 = belowBaselineY0, x1 = x1, y1 = belowBaselineY1)
+        val underlineInk = underlinePx.inkIn(x0 = x0, y0 = belowBaselineY0, x1 = x1, y1 = belowBaselineY1)
 
         assertTrue(
-            underlineInk > noDecoInk + 10,
-            "underlined text must have significantly more ink below the baseline than undecorated text; " +
-                "undecorated=$noDecoInk underlined=$underlineInk in y=$belowBaselineY0..$belowBaselineY1\n" +
-                "noDeco rows:     ${noDecoPx.rowProfile(x0, 36, x1, 59)}\n" +
-                "underlined rows: ${underlinePx.rowProfile(x0, 36, x1, 59)}",
+            actual = underlineInk > noDecoInk + 10,
+            message =
+                "underlined text must have significantly more ink below the baseline than undecorated text; " +
+                    "undecorated=$noDecoInk underlined=$underlineInk in y=$belowBaselineY0..$belowBaselineY1\n" +
+                    "noDeco rows:     ${noDecoPx.rowProfile(x0 = x0, y0 = 36, x1 = x1, y1 = 59)}\n" +
+                    "underlined rows: ${underlinePx.rowProfile(x0 = x0, y0 = 36, x1 = x1, y1 = 59)}",
         )
     }
 
@@ -113,13 +114,13 @@ class TextDecorationRenderTest {
 
         val noDecoDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"MMMM" }
                 }
             }
         val lineThroughDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -139,17 +140,18 @@ class TextDecorationRenderTest {
 
         val noDecoInk =
             RenderTestSupport
-                .rasterizeToPixels(noDecoDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkIn(x0, stripeY0, x1, stripeY1)
+                .rasterizeToPixels(doc = noDecoDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkIn(x0 = x0, y0 = stripeY0, x1 = x1, y1 = stripeY1)
         val lineThroughInk =
             RenderTestSupport
-                .rasterizeToPixels(lineThroughDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkIn(x0, stripeY0, x1, stripeY1)
+                .rasterizeToPixels(doc = lineThroughDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkIn(x0 = x0, y0 = stripeY0, x1 = x1, y1 = stripeY1)
 
         assertTrue(
-            lineThroughInk > noDecoInk + 10,
-            "line-through text must have significantly more horizontal ink at mid-glyph than undecorated; " +
-                "undecorated=$noDecoInk lineThrough=$lineThroughInk in y=$stripeY0..$stripeY1",
+            actual = lineThroughInk > noDecoInk + 10,
+            message =
+                "line-through text must have significantly more horizontal ink at mid-glyph than undecorated; " +
+                    "undecorated=$noDecoInk lineThrough=$lineThroughInk in y=$stripeY0..$stripeY1",
         )
     }
 
@@ -168,13 +170,13 @@ class TextDecorationRenderTest {
 
         val noDecoDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"Mmm" }
                 }
             }
         val overlineDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -194,22 +196,24 @@ class TextDecorationRenderTest {
 
         val noDecoInk =
             RenderTestSupport
-                .rasterizeToPixels(noDecoDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkIn(x0, aboveGlyphY0, x1, aboveGlyphY1)
+                .rasterizeToPixels(doc = noDecoDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkIn(x0 = x0, y0 = aboveGlyphY0, x1 = x1, y1 = aboveGlyphY1)
         val overlineInk =
             RenderTestSupport
-                .rasterizeToPixels(overlineDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkIn(x0, aboveGlyphY0, x1, aboveGlyphY1)
+                .rasterizeToPixels(doc = overlineDoc, size = RenderTestSupport.WIDE_CANVAS)
+                .inkIn(x0 = x0, y0 = aboveGlyphY0, x1 = x1, y1 = aboveGlyphY1)
 
         assertTrue(
-            noDecoInk == 0,
-            "without overline there must be zero ink above the ascender band " +
-                "(y=$aboveGlyphY0..$aboveGlyphY1); got noDecoInk=$noDecoInk",
+            actual = noDecoInk == 0,
+            message =
+                "without overline there must be zero ink above the ascender band " +
+                    "(y=$aboveGlyphY0..$aboveGlyphY1); got noDecoInk=$noDecoInk",
         )
         assertTrue(
-            overlineInk > 5,
-            "overlined text must have ink above the ascender (y=$aboveGlyphY0..$aboveGlyphY1); " +
-                "got $overlineInk",
+            actual = overlineInk > 5,
+            message =
+                "overlined text must have ink above the ascender (y=$aboveGlyphY0..$aboveGlyphY1); " +
+                    "got $overlineInk",
         )
     }
 
@@ -234,13 +238,13 @@ class TextDecorationRenderTest {
 
         val noDecoDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"MMMM" }
                 }
             }
         val combinedDoc =
             Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                svg(viewBox = Rect(x = 0f, y = 0f, width = 200f, height = 60f)) {
                     text(
                         x = 10f,
                         y = 40f,
@@ -258,26 +262,28 @@ class TextDecorationRenderTest {
                 }
             }
 
-        val noDecoPx = RenderTestSupport.rasterizeToPixels(noDecoDoc, RenderTestSupport.WIDE_CANVAS)
-        val px = RenderTestSupport.rasterizeToPixels(combinedDoc, RenderTestSupport.WIDE_CANVAS)
-        val noDecoBelowInk = noDecoPx.inkIn(x0, underlineY0, x1, underlineY1)
-        val noDecoMidInk = noDecoPx.inkIn(x0, lineThroughY0, x1, lineThroughY1)
-        val belowInk = px.inkIn(x0, underlineY0, x1, underlineY1)
-        val midInk = px.inkIn(x0, lineThroughY0, x1, lineThroughY1)
+        val noDecoPx = RenderTestSupport.rasterizeToPixels(doc = noDecoDoc, size = RenderTestSupport.WIDE_CANVAS)
+        val px = RenderTestSupport.rasterizeToPixels(doc = combinedDoc, size = RenderTestSupport.WIDE_CANVAS)
+        val noDecoBelowInk = noDecoPx.inkIn(x0 = x0, y0 = underlineY0, x1 = x1, y1 = underlineY1)
+        val noDecoMidInk = noDecoPx.inkIn(x0 = x0, y0 = lineThroughY0, x1 = x1, y1 = lineThroughY1)
+        val belowInk = px.inkIn(x0 = x0, y0 = underlineY0, x1 = x1, y1 = underlineY1)
+        val midInk = px.inkIn(x0 = x0, y0 = lineThroughY0, x1 = x1, y1 = lineThroughY1)
 
         assertTrue(
-            belowInk > noDecoBelowInk + 10,
-            "combined underline+lineThrough must have significantly more ink below the baseline " +
-                "(underline band) than undecorated text; undecorated=$noDecoBelowInk " +
-                "combined=$belowInk in y=$underlineY0..$underlineY1\n" +
-                "noDeco rows:   ${noDecoPx.rowProfile(x0, 36, x1, 59)}\n" +
-                "combined rows: ${px.rowProfile(x0, 36, x1, 59)}",
+            actual = belowInk > noDecoBelowInk + 10,
+            message =
+                "combined underline+lineThrough must have significantly more ink below the baseline " +
+                    "(underline band) than undecorated text; undecorated=$noDecoBelowInk " +
+                    "combined=$belowInk in y=$underlineY0..$underlineY1\n" +
+                    "noDeco rows:   ${noDecoPx.rowProfile(x0 = x0, y0 = 36, x1 = x1, y1 = 59)}\n" +
+                    "combined rows: ${px.rowProfile(x0 = x0, y0 = 36, x1 = x1, y1 = 59)}",
         )
         assertTrue(
-            midInk > noDecoMidInk + 10,
-            "combined underline+lineThrough must have significantly more ink at mid-glyph " +
-                "(line-through band) than undecorated text; undecorated=$noDecoMidInk " +
-                "combined=$midInk in y=$lineThroughY0..$lineThroughY1",
+            actual = midInk > noDecoMidInk + 10,
+            message =
+                "combined underline+lineThrough must have significantly more ink at mid-glyph " +
+                    "(line-through band) than undecorated text; undecorated=$noDecoMidInk " +
+                    "combined=$midInk in y=$lineThroughY0..$lineThroughY1",
         )
     }
 
@@ -290,20 +296,22 @@ class TextDecorationRenderTest {
         val large = """<text x="40" y="100" font-size="40" text-decoration="overline">...</text>"""
         val small = """<g transform="scale(20)"><text x="2" y="5" font-size="2" text-decoration="overline">...</text></g>"""
 
-        assertEquals(0, RenderTestSupport.differingPixels(large, small))
+        assertEquals(expected = 0, actual = RenderTestSupport.differingPixels(first = large, second = small))
     }
 
     @Test
     fun `the lines have the colour of their text`() {
         val decorated = """text-decoration="underline overline line-through" font-size="40">Same words</text>"""
         val pixels =
-            RenderTestSupport.pixelsOf("""<text x="20" y="60" fill="#ff0000" $decorated<text x="20" y="140" fill="#00ff00" $decorated""")
+            RenderTestSupport.pixelsOf(
+                content = """<text x="20" y="60" fill="#ff0000" $decorated<text x="20" y="140" fill="#00ff00" $decorated""",
+            )
         val dark =
             (0 until pixels.height).sumOf { y ->
                 (0 until pixels.width).count { x -> pixels[x, y].red + pixels[x, y].green < DARK }
             }
 
-        assertEquals(0, dark)
+        assertEquals(expected = 0, actual = dark)
     }
 
     /** Count pixels in [x0..x1) × [y0..y1) darker than 0.5 luma. */
@@ -340,7 +348,8 @@ class TextDecorationRenderTest {
         y0: Int,
         x1: Int,
         y1: Int,
-    ): String = (y0 until y1).joinToString(" ") { y -> "y=$y:${inkIn(x0, y, x1, y + 1)}" }
+    ): String =
+        (y0 until y1).joinToString(separator = " ") { y -> "y=$y:${inkIn(x0 = x0, y0 = y, x1 = x1, y1 = y + 1)}" }
 }
 
 /** A pixel of pure red, of pure green or of the background is lighter in the two channels together. */

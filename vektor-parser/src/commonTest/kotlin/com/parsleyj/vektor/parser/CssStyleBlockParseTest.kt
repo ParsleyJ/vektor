@@ -36,13 +36,13 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect{fill:red}</style><rect width="1" height="1"/></svg>""",
+                    xml = """<svg><style>rect{fill:red}</style><rect width="1" height="1"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = parsedRect(result, childIndex = 0)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -54,18 +54,19 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>.a{fill:red}</style>""" +
-                        """<rect class="a" width="1" height="1"/>""" +
-                        """<rect width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg><style>.a{fill:red}</style>""" +
+                            """<rect class="a" width="1" height="1"/>""" +
+                            """<rect width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
             val first = result.doc.root.children[0] as SvgRect
             val second = result.doc.root.children[1] as SvgRect
-            val fill = first.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
-            assertNull(second.style.fill)
+            val fill = first.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = fill.color)
+            assertNull(actual = second.style.fill)
         }
 
     // -------------------------------------------------------------------------
@@ -77,13 +78,13 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>#x{fill:red}</style><rect id="x" width="1" height="1"/></svg>""",
+                    xml = """<svg><style>#x{fill:red}</style><rect id="x" width="1" height="1"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = parsedRect(result, childIndex = 0)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -97,16 +98,17 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>#x{fill:green} rect{fill:red}</style>""" +
-                        """<rect id="x" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>#x{fill:green} rect{fill:red}</style>""" +
+                            """<rect id="x" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = parsedRect(result, childIndex = 0)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -121,17 +123,18 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>.a{fill:red} .b{fill:green}</style>""" +
-                        """<rect class="a b" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>.a{fill:red} .b{fill:green}</style>""" +
+                            """<rect class="a b" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = parsedRect(result, childIndex = 0)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
             // green wins — later rule at equal class specificity
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -145,16 +148,17 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>rect{fill:red !important} #x{fill:orange}</style>""" +
-                        """<rect id="x" style="fill:blue" fill="green" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>rect{fill:red !important} #x{fill:orange}</style>""" +
+                            """<rect id="x" style="fill:blue" fill="green" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = parsedRect(result, childIndex = 0)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -166,16 +170,17 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>.a{fill:red}</style>""" +
-                        """<rect class="a" style="fill:blue" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>.a{fill:red}</style>""" +
+                            """<rect class="a" style="fill:blue" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = parsedRect(result, childIndex = 0)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(0f, 0f, 1f, 1f), fill.color)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f), actual = fill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -188,16 +193,17 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>.a{fill:red}</style>""" +
-                        """<rect class="a" fill="green" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>.a{fill:red}</style>""" +
+                            """<rect class="a" fill="green" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = parsedRect(result, childIndex = 0)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -210,21 +216,22 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>rect,.a{fill:red}</style>""" +
-                        """<rect width="1" height="1"/>""" +
-                        """<circle class="a" r="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>rect,.a{fill:red}</style>""" +
+                            """<rect width="1" height="1"/>""" +
+                            """<circle class="a" r="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
             val rect = result.doc.root.children[0] as SvgRect
             val circle = result.doc.root.children[1] as SvgCircle
-            val rectFill = rect.style.fill.let(::assertNotNull)
-            val circleFill = circle.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(rectFill)
-            assertIs<Paint.Solid>(circleFill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), rectFill.color)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), circleFill.color)
+            val rectFill = rect.style.fill.let(block = ::assertNotNull)
+            val circleFill = circle.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = rectFill)
+            assertIs<Paint.Solid>(value = circleFill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = rectFill.color)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = circleFill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -239,23 +246,24 @@ class CssStyleBlockParseTest {
             // default was flipped to Inline).
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect{fill:red}</style><rect width="1" height="1"/></svg>""",
+                    xml = """<svg><style>rect{fill:red}</style><rect width="1" height="1"/></svg>""",
                     css = CssPolicy.None,
                 )
             // The <style> block must be treated as unknown and skipped.
             assertTrue(
-                result.issues.any { it.severity == Severity.Info && "style" in it.message },
-                "expected an Info issue mentioning the skipped <style> element; " +
-                    "issues: ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Info && "style" in it.message },
+                message =
+                    "expected an Info issue mentioning the skipped <style> element; " +
+                        "issues: ${result.issues}",
             )
             // The rect must not have had CSS applied.
             val rect =
                 result.doc.root.children
                     .firstOrNull { it is SvgRect } as? SvgRect
-            assertNotNull(rect, "expected a SvgRect child in the tree")
+            assertNotNull(actual = rect, message = "expected a SvgRect child in the tree")
             assertNull(
-                rect.style.fill,
-                "fill must be unset when CssPolicy.None is active; got ${rect.style.fill}",
+                actual = rect.style.fill,
+                message = "fill must be unset when CssPolicy.None is active; got ${rect.style.fill}",
             )
         }
 
@@ -269,17 +277,18 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>rect{fill:red} .b { ; broken } @media screen {}</style>""" +
-                        """<rect width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>rect{fill:red} .b { ; broken } @media screen {}</style>""" +
+                            """<rect width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
             // Must not throw — we simply assert here; an exception would fail the test.
-            val rect = parsedRect(result, childIndex = 0)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -292,13 +301,13 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    "<svg><style><![CDATA[rect{fill:red}]]></style><rect width=\"1\" height=\"1\"/></svg>",
+                    xml = "<svg><style><![CDATA[rect{fill:red}]]></style><rect width=\"1\" height=\"1\"/></svg>",
                     css = CssPolicy.Inline,
                 )
-            val rect = parsedRect(result, childIndex = 0)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -311,19 +320,20 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<rect class="a" width="1" height="1"/>""" +
-                        """<style>.a{fill:red}</style>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<rect class="a" width="1" height="1"/>""" +
+                            """<style>.a{fill:red}</style>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
             val rect =
                 result.doc.root.children
                     .firstOrNull { it is SvgRect } as? SvgRect
-            assertNotNull(rect, "expected a SvgRect child in the tree")
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+            assertNotNull(actual = rect, message = "expected a SvgRect child in the tree")
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // -------------------------------------------------------------------------
@@ -336,18 +346,19 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>rect{stroke:blue;stroke-width:3;fill-rule:evenodd}</style>""" +
-                        """<rect width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>rect{stroke:blue;stroke-width:3;fill-rule:evenodd}</style>""" +
+                            """<rect width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = parsedRect(result, childIndex = 0)
-            val stroke = rect.style.stroke.let(::assertNotNull)
-            assertIs<Paint.Solid>(stroke)
-            assertEquals(Color.Resolved(0f, 0f, 1f, 1f), stroke.color)
-            assertEquals(3f, rect.style.strokeWidth)
-            assertEquals(FillRule.EvenOdd, rect.style.fillRule)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val stroke = rect.style.stroke.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = stroke)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f), actual = stroke.color)
+            assertEquals(expected = 3f, actual = rect.style.strokeWidth)
+            assertEquals(expected = FillRule.EvenOdd, actual = rect.style.fillRule)
         }
 
     // -------------------------------------------------------------------------
@@ -360,21 +371,23 @@ class CssStyleBlockParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>rect{frobnicate:7;fill:red}</style>""" +
-                        """<rect width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>rect{frobnicate:7;fill:red}</style>""" +
+                            """<rect width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning },
-                "expected a Warning issue for unknown CSS property 'frobnicate'; " +
-                    "issues: ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Warning },
+                message =
+                    "expected a Warning issue for unknown CSS property 'frobnicate'; " +
+                        "issues: ${result.issues}",
             )
-            val rect = parsedRect(result, childIndex = 0)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+            val rect = parsedRect(result = result, childIndex = 0)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f), actual = fill.color)
         }
 }
 
@@ -392,9 +405,10 @@ private fun parsedRect(
 ): SvgRect {
     val children = result.doc.root.children
     assertTrue(
-        children.size > childIndex,
-        "expected at least ${childIndex + 1} child(ren); got ${children.size}; " +
-            "issues: ${result.issues}",
+        actual = children.size > childIndex,
+        message =
+            "expected at least ${childIndex + 1} child(ren); got ${children.size}; " +
+                "issues: ${result.issues}",
     )
     return children[childIndex] as SvgRect
 }

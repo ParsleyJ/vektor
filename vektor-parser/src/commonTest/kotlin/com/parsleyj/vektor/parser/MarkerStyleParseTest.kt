@@ -27,9 +27,10 @@ class MarkerStyleParseTest {
     @Test
     fun `explicit none survives writing and reparsing`() =
         runTest {
-            val result = roundTrip("""<svg><g marker="url(#m)"><rect width="10" height="10" marker="none"/></g></svg>""")
+            val result =
+                roundTrip(xml = """<svg><g marker="url(#m)"><rect width="10" height="10" marker="none"/></g></svg>""")
             for (name in listOf("marker-start", "marker-mid", "marker-end")) {
-                assertTrue("""$name="none"""" in result.written, result.written)
+                assertTrue(actual = """$name="none"""" in result.written, message = result.written)
             }
         }
 
@@ -50,13 +51,17 @@ class MarkerStyleParseTest {
                 val expected = case.second
                 val result =
                     VektorParser.parse(
-                        """<svg><style>.target { marker: none } #winner { marker-start: url(#m) }</style><rect width="10" height="10" $attributes/></svg>""",
+                        xml = """<svg><style>.target { marker: none } #winner { marker-start: url(#m) }</style><rect width="10" height="10" $attributes/></svg>""",
                     )
                 val rect =
                     result.doc.root.children
                         .filterIsInstance<SvgRect>()
                         .single()
-                assertEquals(expected, listOf(rect.style.markerStart, rect.style.markerMid, rect.style.markerEnd), attributes)
+                assertEquals(
+                    expected = expected,
+                    actual = listOf(rect.style.markerStart, rect.style.markerMid, rect.style.markerEnd),
+                    message = attributes,
+                )
             }
         }
 
@@ -69,26 +74,27 @@ class MarkerStyleParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" marker-start="url(#m)"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" marker-start="url(#m)"/></svg>""",
                 )
             val rect =
                 assertIs<SvgRect>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the rect; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the rect; issues: ${result.issues}",
                 )
             assertEquals(
-                "m",
-                rect.style.markerStart,
-                "marker-start url(#m) must store bare id 'm'; got ${rect.style.markerStart}",
+                expected = "m",
+                actual = rect.style.markerStart,
+                message = "marker-start url(#m) must store bare id 'm'; got ${rect.style.markerStart}",
             )
             assertNull(
-                rect.style.markerMid,
-                "markerMid must be null when only marker-start is set; got ${rect.style.markerMid}",
+                actual = rect.style.markerMid,
+                message = "markerMid must be null when only marker-start is set; got ${rect.style.markerMid}",
             )
             assertNull(
-                rect.style.markerEnd,
-                "markerEnd must be null when only marker-start is set; got ${rect.style.markerEnd}",
+                actual = rect.style.markerEnd,
+                message = "markerEnd must be null when only marker-start is set; got ${rect.style.markerEnd}",
             )
         }
 
@@ -101,28 +107,29 @@ class MarkerStyleParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" marker="url(#m)"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" marker="url(#m)"/></svg>""",
                 )
             val rect =
                 assertIs<SvgRect>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the rect; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the rect; issues: ${result.issues}",
                 )
             assertEquals(
-                "m",
-                rect.style.markerStart,
-                "shorthand url(#m) must set markerStart to 'm'; got ${rect.style.markerStart}",
+                expected = "m",
+                actual = rect.style.markerStart,
+                message = "shorthand url(#m) must set markerStart to 'm'; got ${rect.style.markerStart}",
             )
             assertEquals(
-                "m",
-                rect.style.markerMid,
-                "shorthand url(#m) must set markerMid to 'm'; got ${rect.style.markerMid}",
+                expected = "m",
+                actual = rect.style.markerMid,
+                message = "shorthand url(#m) must set markerMid to 'm'; got ${rect.style.markerMid}",
             )
             assertEquals(
-                "m",
-                rect.style.markerEnd,
-                "shorthand url(#m) must set markerEnd to 'm'; got ${rect.style.markerEnd}",
+                expected = "m",
+                actual = rect.style.markerEnd,
+                message = "shorthand url(#m) must set markerEnd to 'm'; got ${rect.style.markerEnd}",
             )
         }
 
@@ -135,18 +142,19 @@ class MarkerStyleParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" marker-end="none"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" marker-end="none"/></svg>""",
                 )
             val rect =
                 assertIs<SvgRect>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the rect; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the rect; issues: ${result.issues}",
                 )
             assertEquals(
-                "",
-                rect.style.markerEnd,
-                "marker-end='none' must override an inherited marker",
+                expected = "",
+                actual = rect.style.markerEnd,
+                message = "marker-end='none' must override an inherited marker",
             )
         }
 
@@ -159,19 +167,23 @@ class MarkerStyleParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" style="marker-start:url(#m)"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" style="marker-start:url(#m)"/></svg>""",
                 )
             val rect =
                 assertIs<SvgRect>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the rect; issues: ${result.issues}",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the rect; issues: ${result.issues}",
                 )
             assertEquals(
-                "m",
-                rect.style.markerStart,
-                "style=\"marker-start:url(#m)\" must store bare id 'm'; got ${rect.style.markerStart}",
+                expected = "m",
+                actual = rect.style.markerStart,
+                message = "style=\"marker-start:url(#m)\" must store bare id 'm'; got ${rect.style.markerStart}",
             )
-            assertTrue(result.issues.isEmpty(), "no issues expected on a clean parse; got ${result.issues}")
+            assertTrue(
+                actual = result.issues.isEmpty(),
+                message = "no issues expected on a clean parse; got ${result.issues}",
+            )
         }
 }

@@ -18,128 +18,143 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-private val red = Color.Resolved(1f, 0f, 0f, 1f)
-private val blue = Color.Resolved(0f, 0f, 1f, 1f)
+private val red = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
+private val blue = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f)
 
 class StyleScopeTest {
     @Test
     fun `empty style block equals a default Style`() {
-        assertEquals(Style(), style {})
+        assertEquals(expected = Style(), actual = style {})
     }
 
     @Test
     fun `fill accepts a Paint directly`() {
-        assertEquals(Paint.Solid(red), style { fill(Paint.Solid(red)) }.fill)
+        assertEquals(
+            expected = Paint.Solid(color = red),
+            actual = style { fill(paint = Paint.Solid(color = red)) }.fill,
+        )
     }
 
     @Test
     fun `fill auto-wraps a Color into Paint Solid`() {
-        assertEquals(Paint.Solid(red), style { fill(red) }.fill)
+        assertEquals(expected = Paint.Solid(color = red), actual = style { fill(color = red) }.fill)
     }
 
     @Test
     fun `stroke accepts Paint None`() {
-        assertEquals(Paint.None, style { stroke(Paint.None) }.stroke)
+        assertEquals(expected = Paint.None, actual = style { stroke(paint = Paint.None) }.stroke)
     }
 
     @Test
     fun `stroke auto-wraps a Color into Paint Solid`() {
-        assertEquals(Paint.Solid(blue), style { stroke(blue) }.stroke)
+        assertEquals(expected = Paint.Solid(color = blue), actual = style { stroke(color = blue) }.stroke)
     }
 
     @Test
     fun `strokeWidth sets its field`() {
-        assertEquals(2f, style { strokeWidth(2f) }.strokeWidth)
+        assertEquals(expected = 2f, actual = style { strokeWidth(value = 2f) }.strokeWidth)
     }
 
     @Test
     fun `strokeLineCap sets its field`() {
-        assertEquals(StrokeLineCap.Round, style { strokeLineCap(StrokeLineCap.Round) }.strokeLineCap)
+        assertEquals(
+            expected = StrokeLineCap.Round,
+            actual =
+                style {
+                    strokeLineCap(value = StrokeLineCap.Round)
+                }.strokeLineCap,
+        )
     }
 
     @Test
     fun `strokeLineJoin sets its field`() {
-        assertEquals(StrokeLineJoin.Bevel, style { strokeLineJoin(StrokeLineJoin.Bevel) }.strokeLineJoin)
+        assertEquals(
+            expected = StrokeLineJoin.Bevel,
+            actual =
+                style {
+                    strokeLineJoin(value = StrokeLineJoin.Bevel)
+                }.strokeLineJoin,
+        )
     }
 
     @Test
     fun `strokeMiterLimit sets its field`() {
-        assertEquals(8f, style { strokeMiterLimit(8f) }.strokeMiterLimit)
+        assertEquals(expected = 8f, actual = style { strokeMiterLimit(value = 8f) }.strokeMiterLimit)
     }
 
     @Test
     fun `strokeDashArray collects its vararg into an immutable list`() {
-        assertEquals(persistentListOf(4f, 2f), style { strokeDashArray(4f, 2f) }.strokeDashArray)
+        assertEquals(expected = persistentListOf(4f, 2f), actual = style { strokeDashArray(4f, 2f) }.strokeDashArray)
     }
 
     @Test
     fun `strokeDashOffset sets its field`() {
-        assertEquals(3f, style { strokeDashOffset(3f) }.strokeDashOffset)
+        assertEquals(expected = 3f, actual = style { strokeDashOffset(value = 3f) }.strokeDashOffset)
     }
 
     @Test
     fun `fillOpacity sets its field`() {
-        assertEquals(0.5f, style { fillOpacity(0.5f) }.fillOpacity)
+        assertEquals(expected = 0.5f, actual = style { fillOpacity(value = 0.5f) }.fillOpacity)
     }
 
     @Test
     fun `strokeOpacity sets its field`() {
-        assertEquals(0.25f, style { strokeOpacity(0.25f) }.strokeOpacity)
+        assertEquals(expected = 0.25f, actual = style { strokeOpacity(value = 0.25f) }.strokeOpacity)
     }
 
     @Test
     fun `opacity sets its field`() {
-        assertEquals(0.75f, style { opacity(0.75f) }.opacity)
+        assertEquals(expected = 0.75f, actual = style { opacity(value = 0.75f) }.opacity)
     }
 
     @Test
     fun `fillRule sets its field`() {
-        assertEquals(FillRule.EvenOdd, style { fillRule(FillRule.EvenOdd) }.fillRule)
+        assertEquals(expected = FillRule.EvenOdd, actual = style { fillRule(value = FillRule.EvenOdd) }.fillRule)
     }
 
     @Test
     fun `color sets its field`() {
-        assertEquals(blue, style { color(blue) }.color)
+        assertEquals(expected = blue, actual = style { color(value = blue) }.color)
     }
 
     @Test
     fun `clipPath sets its field`() {
-        assertEquals(ClipPathValue.Ref("clip1"), style { clipPath("clip1") }.clipPath)
+        assertEquals(expected = ClipPathValue.Ref(id = "clip1"), actual = style { clipPath(value = "clip1") }.clipPath)
     }
 
     @Test
     fun `clipRule sets its field`() {
-        assertEquals(FillRule.EvenOdd, style { clipRule(FillRule.EvenOdd) }.clipRule)
+        assertEquals(expected = FillRule.EvenOdd, actual = style { clipRule(value = FillRule.EvenOdd) }.clipRule)
     }
 
     @Test
     fun `filter sets its field`() {
-        assertEquals(FilterValue.Ref("blur1"), style { filter("blur1") }.filter)
+        assertEquals(expected = FilterValue.Ref(id = "blur1"), actual = style { filter(value = "blur1") }.filter)
     }
 
     @Test
     fun `fontFamily sets its field`() {
-        assertEquals("serif", style { fontFamily("serif") }.fontFamily)
+        assertEquals(expected = "serif", actual = style { fontFamily(value = "serif") }.fontFamily)
     }
 
     @Test
     fun `fontSize sets its field`() {
-        assertEquals(18f, style { fontSize(18f) }.fontSize)
+        assertEquals(expected = 18f, actual = style { fontSize(value = 18f) }.fontSize)
     }
 
     @Test
     fun `fontWeight sets its field`() {
-        assertEquals(700, style { fontWeight(700) }.fontWeight)
+        assertEquals(expected = 700, actual = style { fontWeight(value = 700) }.fontWeight)
     }
 
     @Test
     fun `fontStyle sets its field`() {
-        assertEquals(FontStyle.ITALIC, style { fontStyle(FontStyle.ITALIC) }.fontStyle)
+        assertEquals(expected = FontStyle.ITALIC, actual = style { fontStyle(value = FontStyle.ITALIC) }.fontStyle)
     }
 
     @Test
     fun `textAnchor sets its field`() {
-        assertEquals(TextAnchor.MIDDLE, style { textAnchor(TextAnchor.MIDDLE) }.textAnchor)
+        assertEquals(expected = TextAnchor.MIDDLE, actual = style { textAnchor(value = TextAnchor.MIDDLE) }.textAnchor)
     }
 
     // The presentation-property descriptor table: paintOrder and vectorEffect
@@ -147,46 +162,60 @@ class StyleScopeTest {
     @Test
     fun `paintOrder collects its vararg into an immutable list`() {
         assertEquals(
-            persistentListOf(PaintOrderSlot.MARKERS, PaintOrderSlot.FILL, PaintOrderSlot.STROKE),
-            style { paintOrder(PaintOrderSlot.MARKERS, PaintOrderSlot.FILL, PaintOrderSlot.STROKE) }.paintOrder,
+            expected = persistentListOf(PaintOrderSlot.MARKERS, PaintOrderSlot.FILL, PaintOrderSlot.STROKE),
+            actual =
+                style {
+                    paintOrder(
+                        PaintOrderSlot.MARKERS,
+                        PaintOrderSlot.FILL,
+                        PaintOrderSlot.STROKE,
+                    )
+                }.paintOrder,
         )
     }
 
     @Test
     fun `vectorEffect sets its field`() {
-        assertEquals(VectorEffect.NonScalingStroke, style { vectorEffect(VectorEffect.NonScalingStroke) }.vectorEffect)
+        assertEquals(
+            expected = VectorEffect.NonScalingStroke,
+            actual =
+                style {
+                    vectorEffect(value = VectorEffect.NonScalingStroke)
+                }.vectorEffect,
+        )
     }
 
     @Test
     fun `composition sets every named field and leaves the rest null`() {
         val s =
             style {
-                fill(red)
-                strokeWidth(2f)
-                strokeLineCap(StrokeLineCap.Round)
+                fill(color = red)
+                strokeWidth(value = 2f)
+                strokeLineCap(value = StrokeLineCap.Round)
             }
-        assertEquals(Paint.Solid(red), s.fill)
-        assertEquals(2f, s.strokeWidth)
-        assertEquals(StrokeLineCap.Round, s.strokeLineCap)
-        assertNull(s.stroke)
-        assertNull(s.fillRule)
-        assertNull(s.fontFamily)
+        assertEquals(expected = Paint.Solid(color = red), actual = s.fill)
+        assertEquals(expected = 2f, actual = s.strokeWidth)
+        assertEquals(expected = StrokeLineCap.Round, actual = s.strokeLineCap)
+        assertNull(actual = s.stroke)
+        assertNull(actual = s.fillRule)
+        assertNull(actual = s.fontFamily)
     }
 
     @Test
     fun `the last write to a field wins`() {
         assertEquals(
-            Paint.Solid(blue),
-            style {
-                fill(red)
-                fill(blue)
-            }.fill,
+            expected = Paint.Solid(color = blue),
+            actual =
+                style {
+                    fill(color = red)
+                    fill(color = blue)
+                }.fill,
         )
     }
 
     @Test
     fun `a style value block drops into an unchanged style parameter`() {
-        val circle = Build.circle(0f, 0f, 5f, style = style { fill(red) })
-        assertEquals(Paint.Solid(red), circle.style.fill)
+        val circle = Build.circle(cx = 0f, cy = 0f, r = 5f, style = style { fill(color = red) })
+        assertEquals(expected = Paint.Solid(color = red), actual = circle.style.fill)
     }
 }

@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -9,6 +8,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.geometry.Affine
@@ -45,7 +45,9 @@ class AndroidEffectTest {
     fun `a drop shadow is as soft as a blur`() =
         runTest {
             val filter = """<feDropShadow dx="300" dy="0" stdDeviation="10" flood-color="#000"/>"""
-            onBothCanvases("""${filter(filter)}<rect x="-500" y="-300" width="300" height="800" filter="url(#f)"/>""") { name, picture ->
+            onBothCanvases(
+                """${filter(filter)}<rect x="-500" y="-300" width="300" height="800" filter="url(#f)"/>""",
+            ) { name, picture ->
                 assertEdge(name, picture, sigma = 10)
             }
         }
@@ -55,7 +57,9 @@ class AndroidEffectTest {
         runTest {
             val filter = """<filter id="f" filterUnits="userSpaceOnUse" x="-300" y="-300" width="400" height="800">
                 <feGaussianBlur stdDeviation="10"/></filter>"""
-            onBothCanvases("""$filter<rect x="-600" y="-300" width="1200" height="800" filter="url(#f)"/>""") { name, picture ->
+            onBothCanvases(
+                """$filter<rect x="-600" y="-300" width="1200" height="800" filter="url(#f)"/>""",
+            ) { name, picture ->
                 assertEquals(EDGE_COVERAGE[1], picture.coverage(SIDE / 2 - 1), 0.04, name)
                 assertEquals(EDGE_COVERAGE[0], picture.coverage(SIDE / 2 - 10), 0.04, name)
                 assertEquals(0.0, picture.coverage(SIDE / 2), name)
@@ -67,7 +71,9 @@ class AndroidEffectTest {
         runTest {
             val filter = """<filter id="f" filterUnits="userSpaceOnUse" x="-600" y="-300" width="700" height="800">
                 <feDropShadow dx="300" dy="0" stdDeviation="10" flood-color="#000"/></filter>"""
-            onBothCanvases("""$filter<rect x="-210" y="-300" width="20" height="800" filter="url(#f)"/>""") { name, picture ->
+            onBothCanvases(
+                """$filter<rect x="-210" y="-300" width="20" height="800" filter="url(#f)"/>""",
+            ) { name, picture ->
                 // The middle of a bar two sigmas wide.
                 assertEquals(0.683, picture.coverage(SIDE / 2 - 1), 0.04, name)
             }
@@ -78,7 +84,9 @@ class AndroidEffectTest {
         runTest {
             val filter = """<filter id="f" filterUnits="userSpaceOnUse" x="-200" y="-300" width="700" height="800">
                 <feDropShadow dx="300" dy="0" stdDeviation="10" flood-color="#000"/></filter>"""
-            onBothCanvases("""$filter<rect x="-600" y="-300" width="500" height="800" filter="url(#f)"/>""") { name, picture ->
+            onBothCanvases(
+                """$filter<rect x="-600" y="-300" width="500" height="800" filter="url(#f)"/>""",
+            ) { name, picture ->
                 assertEquals(EDGE_COVERAGE[1], picture.coverage(SIDE / 2), 0.04, name)
                 assertEquals(EDGE_COVERAGE[2], picture.coverage(SIDE / 2 - 10), 0.04, name)
             }
@@ -88,7 +96,9 @@ class AndroidEffectTest {
     fun `a shadow without a blur has a hard edge`() =
         runTest {
             val filter = """<feDropShadow dx="300" dy="0" stdDeviation="0" flood-color="#000"/>"""
-            onBothCanvases("""${filter(filter)}<rect x="-500" y="-300" width="300" height="800" filter="url(#f)"/>""") { name, picture ->
+            onBothCanvases(
+                """${filter(filter)}<rect x="-500" y="-300" width="300" height="800" filter="url(#f)"/>""",
+            ) { name, picture ->
                 assertEquals(1.0, picture.coverage(SIDE / 2 - 1), 0.01, name)
                 assertEquals(0.0, picture.coverage(SIDE / 2), 0.01, name)
             }
@@ -98,7 +108,9 @@ class AndroidEffectTest {
     fun `a primitive that Android leaves out does not cut the element`() =
         runTest {
             val filter = """<feOffset dx="100" x="100" y="0" width="100" height="200"/>"""
-            onBothCanvases("""${filter(filter)}<rect x="10" y="70" width="60" height="60" filter="url(#f)"/>""") { name, picture ->
+            onBothCanvases(
+                """${filter(filter)}<rect x="10" y="70" width="60" height="60" filter="url(#f)"/>""",
+            ) { name, picture ->
                 assertEquals(listOf(0.0, 1.0, 1.0, 0.0), listOf(9, 10, 69, 70).map { picture.coverage(it) }, name)
             }
         }
@@ -126,7 +138,9 @@ class AndroidEffectTest {
     fun `a colour matrix acts before the opacity`() =
         runTest {
             val filter = """<feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 0  0 0 0 0 0  0 0 0 2 0"/>"""
-            onBothCanvases("""${filter(filter)}<rect width="$SIDE" height="$SIDE" opacity=".5" filter="url(#f)"/>""") { name, picture ->
+            onBothCanvases(
+                """${filter(filter)}<rect width="$SIDE" height="$SIDE" opacity=".5" filter="url(#f)"/>""",
+            ) { name, picture ->
                 val pixel = picture.getPixel(SIDE / 2, SIDE / 2)
                 assertEquals(LEVELS, AndroidColor.red(pixel), name)
                 assertEquals(LEVELS / 2.0, AndroidColor.alpha(pixel).toDouble(), 2.0, name)
@@ -139,7 +153,9 @@ class AndroidEffectTest {
             for (zoom in listOf(1, 3)) {
                 val mask = """<mask id="m" maskUnits="userSpaceOnUse" $LARGE_REGION><rect width="100" height="800" fill="#fff"/></mask>"""
                 val shape = """<g mask="url(#m)"><rect x="-300" y="-300" width="900" height="900"/></g>"""
-                onBothCanvases("""$mask<g transform="scale($zoom) translate(${100 / zoom - 100} 0)">$shape</g>""") { name, picture ->
+                onBothCanvases(
+                    """$mask<g transform="scale($zoom) translate(${100 / zoom - 100} 0)">$shape</g>""",
+                ) { name, picture ->
                     assertEquals(1.0, picture.coverage(100 / zoom * zoom - 2), "$name, inside at zoom $zoom")
                     assertEquals(0.0, picture.coverage(100 / zoom * zoom + 1), "$name, outside at zoom $zoom")
                 }
@@ -150,7 +166,9 @@ class AndroidEffectTest {
     fun `a blur in a region far larger than the canvas spreads by its standard deviation`() =
         runTest {
             val filter = """<filter id="f" filterUnits="userSpaceOnUse" $LARGE_REGION><feGaussianBlur stdDeviation="10"/></filter>"""
-            onBothCanvases("""$filter<rect x="-300" y="-300" width="400" height="800" filter="url(#f)"/>""") { name, picture ->
+            onBothCanvases(
+                """$filter<rect x="-300" y="-300" width="400" height="800" filter="url(#f)"/>""",
+            ) { name, picture ->
                 assertEdge(name, picture, sigma = 10)
             }
         }
@@ -161,7 +179,9 @@ class AndroidEffectTest {
             val filter =
                 """<filter id="f" filterUnits="userSpaceOnUse" $LARGE_REGION>
                 <feDropShadow dx="300" dy="0" stdDeviation="10" flood-color="#000"/></filter>"""
-            onBothCanvases("""$filter<rect x="-500" y="-300" width="300" height="800" filter="url(#f)"/>""") { name, picture ->
+            onBothCanvases(
+                """$filter<rect x="-500" y="-300" width="300" height="800" filter="url(#f)"/>""",
+            ) { name, picture ->
                 assertEdge(name, picture, sigma = 10)
             }
         }
@@ -200,12 +220,28 @@ private suspend fun onBothCanvases(
     content: String,
     check: (String, Bitmap) -> Unit,
 ) {
-    val doc = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $SIDE $SIDE">$content</svg>""").doc
-    check("software", VektorRasterizer.rasterize(doc, PixelSize(SIDE, SIDE)).bitmap.toComposeBitmap().asAndroidBitmap())
+    val doc =
+        VektorParser
+            .parse(
+                """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $SIDE $SIDE">$content</svg>""",
+            ).doc
+    check(
+        "software",
+        VektorRasterizer
+            .rasterize(doc, PixelSize(SIDE, SIDE))
+            .bitmap
+            .toComposeBitmap()
+            .asAndroidBitmap(),
+    )
     val prepared = VektorRasterizer.prepareSvgUnloaded(doc)
     val picture =
         hardwarePicture { canvas ->
-            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(canvas), Size(SIDE.toFloat(), SIDE.toFloat())) {
+            CanvasDrawScope().draw(
+                Density(1f),
+                LayoutDirection.Ltr,
+                Canvas(canvas),
+                Size(SIDE.toFloat(), SIDE.toFloat()),
+            ) {
                 prepared.draw(this, Affine.identity(), testTextMeasurer())
             }
         }

@@ -46,14 +46,15 @@ internal object ShapeGeometry {
         val kx = rx * KAPPA
         val ky = ry * KAPPA
         return PathData(
-            persistentListOf(
-                PathCommand.MoveTo(cx + rx, cy),
-                PathCommand.CubicTo(cx + rx, cy + ky, cx + kx, cy + ry, cx, cy + ry),
-                PathCommand.CubicTo(cx - kx, cy + ry, cx - rx, cy + ky, cx - rx, cy),
-                PathCommand.CubicTo(cx - rx, cy - ky, cx - kx, cy - ry, cx, cy - ry),
-                PathCommand.CubicTo(cx + kx, cy - ry, cx + rx, cy - ky, cx + rx, cy),
-                PathCommand.Close,
-            ),
+            commands =
+                persistentListOf(
+                    PathCommand.MoveTo(x = cx + rx, y = cy),
+                    PathCommand.CubicTo(x1 = cx + rx, y1 = cy + ky, x2 = cx + kx, y2 = cy + ry, x = cx, y = cy + ry),
+                    PathCommand.CubicTo(x1 = cx - kx, y1 = cy + ry, x2 = cx - rx, y2 = cy + ky, x = cx - rx, y = cy),
+                    PathCommand.CubicTo(x1 = cx - rx, y1 = cy - ky, x2 = cx - kx, y2 = cy - ry, x = cx, y = cy - ry),
+                    PathCommand.CubicTo(x1 = cx + kx, y1 = cy - ry, x2 = cx + rx, y2 = cy - ky, x = cx + rx, y = cy),
+                    PathCommand.Close,
+                ),
         )
     }
 
@@ -67,13 +68,14 @@ internal object ShapeGeometry {
         h: Float,
     ): PathData =
         PathData(
-            persistentListOf(
-                PathCommand.MoveTo(x, y),
-                PathCommand.LineTo(x + w, y),
-                PathCommand.LineTo(x + w, y + h),
-                PathCommand.LineTo(x, y + h),
-                PathCommand.Close,
-            ),
+            commands =
+                persistentListOf(
+                    PathCommand.MoveTo(x = x, y = y),
+                    PathCommand.LineTo(x = x + w, y = y),
+                    PathCommand.LineTo(x = x + w, y = y + h),
+                    PathCommand.LineTo(x = x, y = y + h),
+                    PathCommand.Close,
+                ),
         )
 
     /**
@@ -93,18 +95,41 @@ internal object ShapeGeometry {
         val right = rect.right
         val bottom = rect.bottom
         return PathData(
-            persistentListOf(
-                PathCommand.MoveTo(x + rx, y),
-                PathCommand.LineTo(right - rx, y),
-                PathCommand.CubicTo(right - rx + kx, y, right, y + ry - ky, right, y + ry),
-                PathCommand.LineTo(right, bottom - ry),
-                PathCommand.CubicTo(right, bottom - ry + ky, right - rx + kx, bottom, right - rx, bottom),
-                PathCommand.LineTo(x + rx, bottom),
-                PathCommand.CubicTo(x + rx - kx, bottom, x, bottom - ry + ky, x, bottom - ry),
-                PathCommand.LineTo(x, y + ry),
-                PathCommand.CubicTo(x, y + ry - ky, x + rx - kx, y, x + rx, y),
-                PathCommand.Close,
-            ),
+            commands =
+                persistentListOf(
+                    PathCommand.MoveTo(x = x + rx, y = y),
+                    PathCommand.LineTo(x = right - rx, y = y),
+                    PathCommand.CubicTo(
+                        x1 = right - rx + kx,
+                        y1 = y,
+                        x2 = right,
+                        y2 = y + ry - ky,
+                        x = right,
+                        y =
+                            y + ry,
+                    ),
+                    PathCommand.LineTo(x = right, y = bottom - ry),
+                    PathCommand.CubicTo(
+                        x1 = right,
+                        y1 = bottom - ry + ky,
+                        x2 = right - rx + kx,
+                        y2 = bottom,
+                        x = right - rx,
+                        y = bottom,
+                    ),
+                    PathCommand.LineTo(x = x + rx, y = bottom),
+                    PathCommand.CubicTo(
+                        x1 = x + rx - kx,
+                        y1 = bottom,
+                        x2 = x,
+                        y2 = bottom - ry + ky,
+                        x = x,
+                        y = bottom - ry,
+                    ),
+                    PathCommand.LineTo(x = x, y = y + ry),
+                    PathCommand.CubicTo(x1 = x, y1 = y + ry - ky, x2 = x + rx - kx, y2 = y, x = x + rx, y = y),
+                    PathCommand.Close,
+                ),
         )
     }
 
@@ -138,7 +163,7 @@ internal object ShapeGeometry {
     internal fun outset(
         rect: Rect,
         d: Float,
-    ): Rect = Rect(rect.x - d, rect.y - d, rect.width + 2f * d, rect.height + 2f * d)
+    ): Rect = Rect(x = rect.x - d, y = rect.y - d, width = rect.width + 2f * d, height = rect.height + 2f * d)
 
     /**
      * The stroke-aware bounding box for [path]: a half-width outset of
@@ -168,13 +193,19 @@ internal object ShapeGeometry {
         miterLimit: Float,
     ): Rect {
         val hw = width / 2f
-        val envelope = outset(geometryBounds, hw)
+        val envelope = outset(rect = geometryBounds, d = hw)
         return when (lineJoin) {
             StrokeLineJoin.Round,
             StrokeLineJoin.Bevel,
             -> envelope
 
-            StrokeLineJoin.Miter -> miterAwareStrokeBounds(path, envelope, hw, miterLimit)
+            StrokeLineJoin.Miter ->
+                miterAwareStrokeBounds(
+                    path = path,
+                    envelope = envelope,
+                    hw = hw,
+                    miterLimit = miterLimit,
+                )
         }
     }
 }
@@ -190,10 +221,10 @@ private fun miterAwareStrokeBounds(
     hw: Float,
     miterLimit: Float,
 ): Rect {
-    val acc = MiterAccumulator(envelope)
+    val acc = MiterAccumulator(initial = envelope)
     val walker = JoinWalker()
     for (cmd in path.commands) {
-        walker.advance(cmd, hw, miterLimit, acc)
+        walker.advance(cmd = cmd, hw = hw, miterLimit = miterLimit, acc = acc)
     }
     return acc.toRect()
 }
@@ -228,7 +259,7 @@ private class MiterAccumulator(
         }
     }
 
-    fun toRect(): Rect = Rect(minX, minY, maxX - minX, maxY - minY)
+    fun toRect(): Rect = Rect(x = minX, y = minY, width = maxX - minX, height = maxY - minY)
 }
 
 /**
@@ -265,12 +296,22 @@ private class JoinWalker {
             }
 
             is PathCommand.LineTo -> {
-                val tangent = lineEndTangent(cx, cy, cmd.x, cmd.y)
+                val tangent = lineEndTangent(x0 = cx, y0 = cy, x1 = cmd.x, y1 = cmd.y)
                 if (tangent != null) {
                     val tx = tangent.first
                     val ty = tangent.second
                     if (hasPrevTangent) {
-                        processMiterJoin(cx, cy, prevTangentX, prevTangentY, tx, ty, hw, miterLimit, acc)
+                        processMiterJoin(
+                            vx = cx,
+                            vy = cy,
+                            inTx = prevTangentX,
+                            inTy = prevTangentY,
+                            outTx = tx,
+                            outTy = ty,
+                            hw = hw,
+                            miterLimit = miterLimit,
+                            acc = acc,
+                        )
                     }
                     prevTangentX = tx
                     prevTangentY = ty
@@ -281,15 +322,36 @@ private class JoinWalker {
             }
 
             is PathCommand.CubicTo -> {
-                val startTangent = cubicStartTangent(cx, cy, cmd.x1, cmd.y1, cmd.x, cmd.y)
+                val startTangent =
+                    cubicStartTangent(p0x = cx, p0y = cy, p1x = cmd.x1, p1y = cmd.y1, p3x = cmd.x, p3y = cmd.y)
                 if (startTangent != null) {
                     val stx = startTangent.first
                     val sty = startTangent.second
                     if (hasPrevTangent) {
-                        processMiterJoin(cx, cy, prevTangentX, prevTangentY, stx, sty, hw, miterLimit, acc)
+                        processMiterJoin(
+                            vx = cx,
+                            vy = cy,
+                            inTx = prevTangentX,
+                            inTy = prevTangentY,
+                            outTx = stx,
+                            outTy = sty,
+                            hw = hw,
+                            miterLimit = miterLimit,
+                            acc = acc,
+                        )
                     }
                     // End tangent of cubic is direction from P2 to P3 (with fallback)
-                    val endTangent = cubicEndTangent(cx, cy, cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y)
+                    val endTangent =
+                        cubicEndTangent(
+                            p0x = cx,
+                            p0y = cy,
+                            p1x = cmd.x1,
+                            p1y = cmd.y1,
+                            p2x = cmd.x2,
+                            p2y = cmd.y2,
+                            p3x = cmd.x,
+                            p3y = cmd.y,
+                        )
                     if (endTangent != null) {
                         val etx = endTangent.first
                         val ety = endTangent.second
@@ -305,14 +367,24 @@ private class JoinWalker {
             }
 
             is PathCommand.QuadTo -> {
-                val startTangent = quadStartTangent(cx, cy, cmd.x1, cmd.y1)
+                val startTangent = quadStartTangent(p0x = cx, p0y = cy, p1x = cmd.x1, p1y = cmd.y1)
                 if (startTangent != null) {
                     val stx = startTangent.first
                     val sty = startTangent.second
                     if (hasPrevTangent) {
-                        processMiterJoin(cx, cy, prevTangentX, prevTangentY, stx, sty, hw, miterLimit, acc)
+                        processMiterJoin(
+                            vx = cx,
+                            vy = cy,
+                            inTx = prevTangentX,
+                            inTy = prevTangentY,
+                            outTx = stx,
+                            outTy = sty,
+                            hw = hw,
+                            miterLimit = miterLimit,
+                            acc = acc,
+                        )
                     }
-                    val endTangent = quadEndTangent(cmd.x1, cmd.y1, cmd.x, cmd.y)
+                    val endTangent = quadEndTangent(p1x = cmd.x1, p1y = cmd.y1, p2x = cmd.x, p2y = cmd.y)
                     if (endTangent != null) {
                         val etx = endTangent.first
                         val ety = endTangent.second
@@ -328,24 +400,34 @@ private class JoinWalker {
             }
 
             is PathCommand.ArcTo -> {
-                val arcCenter = arcCenterParameterization(cx, cy, cmd)
+                val arcCenter = arcCenterParameterization(x0 = cx, y0 = cy, arc = cmd)
                 val startTangent =
                     if (arcCenter != null) {
-                        arcStartTangent(arcCenter)
+                        arcStartTangent(center = arcCenter)
                     } else {
-                        lineEndTangent(cx, cy, cmd.x, cmd.y)
+                        lineEndTangent(x0 = cx, y0 = cy, x1 = cmd.x, y1 = cmd.y)
                     }
                 if (startTangent != null) {
                     val stx = startTangent.first
                     val sty = startTangent.second
                     if (hasPrevTangent) {
-                        processMiterJoin(cx, cy, prevTangentX, prevTangentY, stx, sty, hw, miterLimit, acc)
+                        processMiterJoin(
+                            vx = cx,
+                            vy = cy,
+                            inTx = prevTangentX,
+                            inTy = prevTangentY,
+                            outTx = stx,
+                            outTy = sty,
+                            hw = hw,
+                            miterLimit = miterLimit,
+                            acc = acc,
+                        )
                     }
                     val endTangent =
                         if (arcCenter != null) {
-                            arcEndTangent(arcCenter)
+                            arcEndTangent(center = arcCenter)
                         } else {
-                            lineEndTangent(cx, cy, cmd.x, cmd.y)
+                            lineEndTangent(x0 = cx, y0 = cy, x1 = cmd.x, y1 = cmd.y)
                         }
                     if (endTangent != null) {
                         val etx = endTangent.first
@@ -363,11 +445,21 @@ private class JoinWalker {
 
             PathCommand.Close -> {
                 // Closing join: the segment from current point back to subpath start
-                val closeTangent = lineEndTangent(cx, cy, sx, sy)
+                val closeTangent = lineEndTangent(x0 = cx, y0 = cy, x1 = sx, y1 = sy)
                 if (closeTangent != null && hasPrevTangent) {
                     val closeTx = closeTangent.first
                     val closeTy = closeTangent.second
-                    processMiterJoin(cx, cy, prevTangentX, prevTangentY, closeTx, closeTy, hw, miterLimit, acc)
+                    processMiterJoin(
+                        vx = cx,
+                        vy = cy,
+                        inTx = prevTangentX,
+                        inTy = prevTangentY,
+                        outTx = closeTx,
+                        outTy = closeTy,
+                        hw = hw,
+                        miterLimit = miterLimit,
+                        acc = acc,
+                    )
                 }
                 cx = sx
                 cy = sy
@@ -404,7 +496,7 @@ private fun processMiterJoin(
     // This bisects the miter (outer) side of the join regardless of CW/CCW winding.
     val bisX = inTy + outTy
     val bisY = -(inTx + outTx)
-    val bisLen = sqrt(bisX * bisX + bisY * bisY)
+    val bisLen = sqrt(x = bisX * bisX + bisY * bisY)
     if (bisLen < EPSILON_JOIN_DEGENERATE) {
         return
     } // near-straight join — no miter spike
@@ -428,7 +520,7 @@ private fun processMiterJoin(
     val tipDist = hw * miterRatio
     val bisUnitX = bisX / bisLen
     val bisUnitY = bisY / bisLen
-    acc.unionPoint(vx + tipDist * bisUnitX, vy + tipDist * bisUnitY)
+    acc.unionPoint(x = vx + tipDist * bisUnitX, y = vy + tipDist * bisUnitY)
 }
 
 /**
@@ -443,7 +535,7 @@ private fun lineEndTangent(
 ): Pair<Float, Float>? {
     val dx = x1 - x0
     val dy = y1 - y0
-    val len = sqrt(dx * dx + dy * dy)
+    val len = sqrt(x = dx * dx + dy * dy)
     if (len < EPSILON_NEAR_ZERO) {
         return null
     }
@@ -468,7 +560,7 @@ private fun cubicStartTangent(
         dx = p3x - p0x
         dy = p3y - p0y
     }
-    val len = sqrt(dx * dx + dy * dy)
+    val len = sqrt(x = dx * dx + dy * dy)
     if (len < EPSILON_NEAR_ZERO) {
         return null
     }
@@ -499,7 +591,7 @@ private fun cubicEndTangent(
         dx = p3x - p0x
         dy = p3y - p0y
     }
-    val len = sqrt(dx * dx + dy * dy)
+    val len = sqrt(x = dx * dx + dy * dy)
     if (len < EPSILON_NEAR_ZERO) {
         return null
     }
@@ -517,7 +609,7 @@ private fun quadStartTangent(
 ): Pair<Float, Float>? {
     val dx = p1x - p0x
     val dy = p1y - p0y
-    val len = sqrt(dx * dx + dy * dy)
+    val len = sqrt(x = dx * dx + dy * dy)
     if (len < EPSILON_NEAR_ZERO) {
         return null
     }
@@ -535,7 +627,7 @@ private fun quadEndTangent(
 ): Pair<Float, Float>? {
     val dx = p2x - p1x
     val dy = p2y - p1y
-    val len = sqrt(dx * dx + dy * dy)
+    val len = sqrt(x = dx * dx + dy * dy)
     if (len < EPSILON_NEAR_ZERO) {
         return null
     }
@@ -557,7 +649,7 @@ private fun arcStartTangent(center: ArcCenter): Pair<Float, Float>? {
         } else {
             -1f
         }
-    return arcTangentAt(center, theta, sign)
+    return arcTangentAt(center = center, theta = theta, sign = sign)
 }
 
 /**
@@ -571,7 +663,7 @@ private fun arcEndTangent(center: ArcCenter): Pair<Float, Float>? {
         } else {
             -1f
         }
-    return arcTangentAt(center, theta, sign)
+    return arcTangentAt(center = center, theta = theta, sign = sign)
 }
 
 private fun arcTangentAt(
@@ -579,9 +671,9 @@ private fun arcTangentAt(
     theta: Float,
     sign: Float,
 ): Pair<Float, Float>? {
-    val dx = sign * (-center.rx * sin(theta) * center.cosPhi - center.ry * cos(theta) * center.sinPhi)
-    val dy = sign * (-center.rx * sin(theta) * center.sinPhi + center.ry * cos(theta) * center.cosPhi)
-    val len = sqrt(dx * dx + dy * dy)
+    val dx = sign * (-center.rx * sin(x = theta) * center.cosPhi - center.ry * cos(x = theta) * center.sinPhi)
+    val dy = sign * (-center.rx * sin(x = theta) * center.sinPhi + center.ry * cos(x = theta) * center.cosPhi)
+    val len = sqrt(x = dx * dx + dy * dy)
     if (len < EPSILON_NEAR_ZERO) {
         return null
     }

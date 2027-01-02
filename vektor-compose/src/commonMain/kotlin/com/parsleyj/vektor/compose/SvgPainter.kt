@@ -11,9 +11,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
@@ -28,8 +28,8 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ProjectionCache
-import com.parsleyj.vektor.core.TextMeasureCache
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.TextMeasureCache
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.render.measurer
@@ -51,7 +51,7 @@ private class SvgPainter(
     private val textMeasurer: TextMeasurer?,
     private val fontResolver: FontResolver?,
 ) : Painter() {
-    override val intrinsicSize: Size by derivedStateOf { intrinsicSizeOf(preparation.value.prepared.viewBox) }
+    override val intrinsicSize: Size by derivedStateOf { intrinsicSizeOf(viewBox = preparation.value.prepared.viewBox) }
 
     override fun DrawScope.onDraw() {
         val prepared = preparation.value.prepared
@@ -63,7 +63,7 @@ private class SvgPainter(
                 alignment = alignment,
                 layoutDirection = layoutDirection,
             )
-        prepared.draw(this, fit, textMeasurer, fontResolver)
+        prepared.draw(scope = this, fit = fit, textMeasurer = textMeasurer, fontResolver = fontResolver)
     }
 }
 
@@ -138,19 +138,49 @@ public fun rememberSvgPainter(
     textMeasureCache: TextMeasureCache = rememberTextMeasureCache(),
     onIssue: (SvgIssue) -> Unit = {},
 ): Painter {
-    val rasterizer = remember(projectionCache, textMeasureCache) { VektorRasterizer(projectionCache, textMeasureCache) }
-    val currentOnIssue by rememberUpdatedState(onIssue)
+    val rasterizer =
+        remember(key1 = projectionCache, key2 = textMeasureCache) {
+            VektorRasterizer(projectionCache = projectionCache, textMeasureCache = textMeasureCache)
+        }
+    val currentOnIssue by rememberUpdatedState(newValue = onIssue)
     // Stable wrapper re-reading the state at EMISSION time, so a load
     // suspended across an onIssue swap still reports to the live callback
     // (same contract as [Vektor]).
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
-    val preparation = producePreparedSvg(document, assetResolver, fontResolver, maxCreatedElements, liveOnIssue, imageDecoder, rasterizer)
+    val preparation =
+        producePreparedSvg(
+            document = document,
+            assetResolver = assetResolver,
+            fontResolver = fontResolver,
+            maxCreatedElements = maxCreatedElements,
+            onIssue = liveOnIssue,
+            imageDecoder = imageDecoder,
+            rasterizer = rasterizer,
+        )
     if (fontResolver != null) {
-        ReportUnresolvedFonts(document, preparation, fontResolver, maxCreatedElements, liveOnIssue)
+        ReportUnresolvedFonts(
+            document = document,
+            preparation = preparation,
+            fontResolver = fontResolver,
+            maxCreatedElements = maxCreatedElements,
+            onIssue = liveOnIssue,
+        )
     }
-    val textMeasurer = textMeasureCache.measurer(LocalFontFamilyResolver.current, LocalDensity.current, LocalLayoutDirection.current)
+    val textMeasurer =
+        textMeasureCache.measurer(
+            resolver = LocalFontFamilyResolver.current,
+            density = LocalDensity.current,
+            direction = LocalLayoutDirection.current,
+        )
     val layoutDirection = LocalLayoutDirection.current
     return remember(preparation, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {
-        SvgPainter(preparation, contentScale, alignment, layoutDirection, textMeasurer, fontResolver)
+        SvgPainter(
+            preparation = preparation,
+            contentScale = contentScale,
+            alignment = alignment,
+            layoutDirection = layoutDirection,
+            textMeasurer = textMeasurer,
+            fontResolver = fontResolver,
+        )
     }
 }

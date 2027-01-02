@@ -29,18 +29,20 @@ internal fun reportSkippedClipChild(
     clipId: String,
     scope: ProjectionScope,
 ) {
-    val kind = skippedKindOf(lowered)
-    if (kind == null || !drawsSomething(lowered)) {
+    val kind = skippedKindOf(node = lowered)
+    if (kind == null || !drawsSomething(node = lowered)) {
         return
     }
-    val name = child.id?.let { id -> " \"${id.take(MAX_QUOTED_ID_LENGTH)}\"" }.orEmpty()
+    val name = child.id?.let { id -> " \"${id.take(n = MAX_QUOTED_ID_LENGTH)}\"" }.orEmpty()
     val issue =
         SvgIssue(
-            Severity.Warning,
-            "<clipPath> \"${clipId.take(MAX_QUOTED_ID_LENGTH)}\" ignores its $kind child$name: only shapes and text can clip",
-            null,
+            severity = Severity.Warning,
+            message = "<clipPath> \"${clipId.take(
+                n = MAX_QUOTED_ID_LENGTH,
+            )}\" ignores its $kind child$name: only shapes and text can clip",
+            source = null,
         )
-    scope.onIssue.report(WalkIssue(issue, about = child.nodeId))
+    scope.onIssue.report(issue = WalkIssue(issue = issue, about = child.nodeId))
 }
 
 /** What the warning calls [node], or `null` for one that needs no warning. */
@@ -60,7 +62,7 @@ private fun skippedKindOf(node: Renderable): String? =
 /** Whether [node] holds a visible leaf. */
 private fun drawsSomething(node: Renderable): Boolean =
     when (node) {
-        is Container -> node.children.any { child -> drawsSomething(child) }
+        is Container -> node.children.any { child -> drawsSomething(node = child) }
         is PathLike -> node.visible
         is ImageLike -> node.visible
         is TextLike -> node.runs.any { run -> run.style.visible }

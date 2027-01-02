@@ -18,7 +18,11 @@ class StyleInitializationOrderTest {
     fun `every first entry point leaves the same complete table and initial style`() {
         val expected = describeStyleTable()
         for (entryPoint in StyleEntryPoint.entries) {
-            assertEquals(expected, describeInFreshJvm(entryPoint), "touched first: $entryPoint")
+            assertEquals(
+                expected = expected,
+                actual = describeInFreshJvm(entryPoint = entryPoint),
+                message = "touched first: $entryPoint",
+            )
         }
     }
 }
@@ -26,17 +30,17 @@ class StyleInitializationOrderTest {
 private enum class StyleEntryPoint(
     val touch: () -> Any,
 ) {
-    INITIAL_STYLE({ Style.INITIAL }),
-    TABLE({ presentationProps }),
-    PROPERTY_NAMES({ Style.presentationPropertyNames }),
-    SINGLE_ROW({ strokeDashArrayProp }),
-    INITIAL_VALUES({ SvgInitialValues.STROKE_DASH_ARRAY }),
+    INITIAL_STYLE(touch = { Style.INITIAL }),
+    TABLE(touch = { presentationProps }),
+    PROPERTY_NAMES(touch = { Style.presentationPropertyNames }),
+    SINGLE_ROW(touch = { strokeDashArrayProp }),
+    INITIAL_VALUES(touch = { SvgInitialValues.STROKE_DASH_ARRAY }),
 }
 
 /** Entry point of the fresh JVM: touches the named entry point, then prints the table. */
 fun main(arguments: Array<String>) {
-    StyleEntryPoint.valueOf(arguments.single()).touch()
-    println(describeStyleTable())
+    StyleEntryPoint.valueOf(value = arguments.single()).touch()
+    println(message = describeStyleTable())
 }
 
 private fun describeStyleTable(): String =
@@ -59,6 +63,10 @@ private fun describeInFreshJvm(entryPoint: StyleEntryPoint): String {
             .bufferedReader()
             .readText()
             .trim()
-    assertEquals(0, process.waitFor(), "exit code of the JVM that touched $entryPoint first")
+    assertEquals(
+        expected = 0,
+        actual = process.waitFor(),
+        message = "exit code of the JVM that touched $entryPoint first",
+    )
     return description
 }

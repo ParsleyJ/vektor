@@ -39,54 +39,94 @@ private val USERS =
 internal class DeepNestingTest {
     @Test
     fun `five thousand levels of any element are read drawn and written with one error`() {
-        val outcomes = deepDocuments().mapValues { (_, body) -> outcome(body, UnknownPolicy.RecurseChildren) }
-        assertEquals(deepDocuments().mapValues { "1 error" }, outcomes)
+        val outcomes =
+            deepDocuments().mapValues { (_, body) ->
+                outcome(body = body, unknown = UnknownPolicy.RecurseChildren)
+            }
+        assertEquals(expected = deepDocuments().mapValues { "1 error" }, actual = outcomes)
     }
 
     @Test
     fun `a dropped unknown element may be nested to any depth`() {
-        assertEquals("0 error", outcome(nested("<unknown>", "</unknown>", LEVELS), UnknownPolicy.Drop))
+        assertEquals(
+            expected = "0 error",
+            actual =
+                outcome(
+                    body = nested(open = "<unknown>", close = "</unknown>", levels = LEVELS),
+                    unknown = UnknownPolicy.Drop,
+                ),
+        )
     }
 
     @Test
     fun `definitions that refer to each other are drawn or left out with one error`() {
-        val outcomes = chainedDefinitions().mapValues { (_, body) -> outcome(body, UnknownPolicy.Drop) }
-        assertEquals(chainedDefinitions().mapValues { "1 error" }, outcomes)
+        val outcomes =
+            chainedDefinitions().mapValues { (_, body) ->
+                outcome(body = body, unknown = UnknownPolicy.Drop)
+            }
+        assertEquals(expected = chainedDefinitions().mapValues { "1 error" }, actual = outcomes)
     }
 
     @Test
     fun `the longest chain of definitions within the levels is drawn`() {
         val outcomes =
             USERS.mapValues { (element, user) ->
-                listOf(LONGEST_CHAIN, LONGEST_CHAIN + 1).map { outcome(chained(element, user, it, levels = 0), UnknownPolicy.Drop) }
+                listOf(LONGEST_CHAIN, LONGEST_CHAIN + 1).map {
+                    outcome(
+                        body = chained(element = element, user = user, length = it, levels = 0),
+                        unknown = UnknownPolicy.Drop,
+                    )
+                }
             }
-        assertEquals(USERS.mapValues { listOf("0 error", "1 error") }, outcomes)
+        assertEquals(expected = USERS.mapValues { listOf("0 error", "1 error") }, actual = outcomes)
     }
 
     @Test
     fun `a chain of masks with every effect around each is drawn`() {
-        val user = { id: String -> EFFECT_GROUP + USERS.getValue("mask")(id) + "</g>" }
+        val user = { id: String -> EFFECT_GROUP + USERS.getValue(key = "mask")(id) + "</g>" }
         // each link takes three levels here: the mask, the group and the shape in it
-        val chain = chained("mask", user, length = LONGEST_CHAIN * 2 / 3 - 1, levels = 0)
-        assertEquals("0 error", outcome(EFFECTS + chain, UnknownPolicy.Drop))
+        val chain = chained(element = "mask", user = user, length = LONGEST_CHAIN * 2 / 3 - 1, levels = 0)
+        assertEquals(expected = "0 error", actual = outcome(body = EFFECTS + chain, unknown = UnknownPolicy.Drop))
     }
 
     @Test
     fun `the deepest tree is read on a part of that stack`() {
-        val svg = """<svg xmlns="http://www.w3.org/2000/svg">${nested("<g>", "</g>", MAX_LEVELS - 2)}</svg>"""
-        assertEquals("0 issues", onStackOf(READING_STACK_BYTES) { "${runBlocking { VektorParser.parse(svg) }.issues.size} issues" })
+        val svg = """<svg xmlns="http://www.w3.org/2000/svg">${nested(
+            open = "<g>",
+            close = "</g>",
+            levels =
+                MAX_LEVELS - 2,
+        )}</svg>"""
+        assertEquals(
+            expected = "0 issues",
+            actual =
+                onStackOf(bytes = READING_STACK_BYTES) {
+                    "${runBlocking { VektorParser.parse(xml = svg) }.issues.size} issues"
+                },
+        )
     }
 
     @Test
     fun `the deepest tree the parser accepts draws with every effect on each level`() {
-        assertEquals("0 error", outcome(EFFECTS + nested(EFFECT_GROUP, "</g>", MAX_LEVELS - 2), UnknownPolicy.Drop))
+        assertEquals(
+            expected = "0 error",
+            actual =
+                outcome(
+                    body =
+                        EFFECTS + nested(open = EFFECT_GROUP, close = "</g>", levels = MAX_LEVELS - 2),
+                    unknown = UnknownPolicy.Drop,
+                ),
+        )
     }
 }
 
 /** Files whose definitions refer to each other: three with 250 groups each, and 300 with none. */
 private fun chainedDefinitions(): Map<String, String> {
-    val groups = USERS.mapValues { (element, user) -> chained(element, user, length = 3, levels = 250) }
-    val links = USERS.mapValues { (element, user) -> chained(element, user, length = 300, levels = 0) }
+    val groups =
+        USERS.mapValues { (element, user) ->
+            chained(element = element, user = user, length = 3, levels = 250)
+        }
+    val links = USERS.mapValues { (element, user) -> chained(element = element, user = user, length = 300, levels = 0) }
     return groups.mapKeys { "groups in ${it.key}" } + links
 }
 
@@ -96,21 +136,28 @@ private fun chained(
     length: Int,
     levels: Int,
 ): String =
-    (0..length).joinToString("") { index ->
+    (0..length).joinToString(separator = "") { index ->
         val content =
             if (index == 0) {
                 RECT
             } else {
                 user("d${index - 1}")
             }
-        """<$element id="d$index" width="1" height="1">${nested("<g>", "</g>", levels, content)}</$element>"""
+        """<$element id="d$index" width="1" height="1">${nested(
+            open = "<g>",
+            close = "</g>",
+            levels = levels,
+            content = content,
+        )}</$element>"""
     } + user("d$length")
 
 /** One file per element that can hold itself, and one for style sheet blocks. */
 private fun deepDocuments(): Map<String, String> {
     val containers =
-        listOf("g", "a", "switch", "defs", "symbol", "unknown", "svg").associateWith { nested("<$it>", "</$it>", LEVELS) }
-    val viewports = nested("""<svg width="9" height="9" viewBox="0 0 9 9">""", "</svg>", LEVELS)
+        listOf("g", "a", "switch", "defs", "symbol", "unknown", "svg").associateWith {
+            nested(open = "<$it>", close = "</$it>", levels = LEVELS)
+        }
+    val viewports = nested(open = """<svg width="9" height="9" viewBox="0 0 9 9">""", close = "</svg>", levels = LEVELS)
     val referenced =
         mapOf(
             "marker" to """<path d="M0 0h9v9" marker-mid="url(#d)"/>""",
@@ -118,11 +165,19 @@ private fun deepDocuments(): Map<String, String> {
             "mask" to """<rect width="9" height="9" mask="url(#d)"/>""",
             "clipPath" to """<rect width="9" height="9" clip-path="url(#d)"/>""",
         ).mapValues { (element, user) ->
-            nested("""<$element id="d" width="1" height="1">""", "</$element>", LEVELS) + user
+            nested(open = """<$element id="d" width="1" height="1">""", close = "</$element>", levels = LEVELS) + user
         }
     val textRuns =
-        listOf("tspan", "a", "textPath").associate { "text $it" to "<text>${nested("<$it>", "</$it>", LEVELS, "x")}</text>" }
-    val css = "<style>${nested("@media screen{", "}", LEVELS, "rect{fill:red}")}</style>$RECT"
+        listOf("tspan", "a", "textPath").associate {
+            "text $it" to
+                "<text>${nested(open = "<$it>", close = "</$it>", levels = LEVELS, content = "x")}</text>"
+        }
+    val css = "<style>${nested(
+        open = "@media screen{",
+        close = "}",
+        levels = LEVELS,
+        content = "rect{fill:red}",
+    )}</style>$RECT"
     return containers + referenced + textRuns + mapOf("sized svg" to viewports, "css" to css)
 }
 
@@ -131,13 +186,13 @@ private fun nested(
     close: String,
     levels: Int,
     content: String = RECT,
-): String = open.repeat(levels) + content + close.repeat(levels)
+): String = open.repeat(n = levels) + content + close.repeat(n = levels)
 
 /** Reads, draws and writes [body] on a small stack; the number of errors reported, or what was thrown. */
 private fun outcome(
     body: String,
     unknown: UnknownPolicy,
-): String = onStackOf(SMALL_STACK_BYTES) { "${errorsOf(body, unknown).size} error" }
+): String = onStackOf(bytes = SMALL_STACK_BYTES) { "${errorsOf(body = body, unknown = unknown).size} error" }
 
 /** The result of [work] on a thread with a stack of [bytes], or what it threw. */
 private fun onStackOf(
@@ -146,7 +201,12 @@ private fun onStackOf(
 ): String {
     var outcome = ""
     val thread =
-        Thread(null, { outcome = runCatching(work).getOrElse { it::class.simpleName.orEmpty() } }, "small-stack", bytes)
+        Thread(
+            null,
+            { outcome = runCatching(block = work).getOrElse { it::class.simpleName.orEmpty() } },
+            "small-stack",
+            bytes,
+        )
     thread.start()
     thread.join()
     return outcome
@@ -157,9 +217,9 @@ private fun errorsOf(
     unknown: UnknownPolicy,
 ): List<SvgIssue> {
     val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">$body</svg>"""
-    val parsed = runBlocking { VektorParser.parse(svg, unknown = unknown) }
+    val parsed = runBlocking { VektorParser.parse(xml = svg, unknown = unknown) }
     val drawing = mutableListOf<SvgIssue>()
-    rasterizeToPixels(parsed.doc, onIssue = drawing::add)
-    writeSvg(parsed.doc)
+    rasterizeToPixels(doc = parsed.doc, onIssue = drawing::add)
+    writeSvg(doc = parsed.doc)
     return (parsed.issues + drawing).filter { it.severity == Severity.Error }
 }

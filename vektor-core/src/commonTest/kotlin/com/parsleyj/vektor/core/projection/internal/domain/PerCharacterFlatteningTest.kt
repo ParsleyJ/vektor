@@ -28,15 +28,19 @@ class PerCharacterFlatteningTest {
                 y = 20f,
                 runs =
                     persistentListOf(
-                        SvgTextRun.Text("office AV 😀 e\u0301"),
-                        SvgTextRun.Tspan(x = 50f, runs = persistentListOf(SvgTextRun.Text("de"))),
+                        SvgTextRun.Text(content = "office AV 😀 e\u0301"),
+                        SvgTextRun.Tspan(x = 50f, runs = persistentListOf(SvgTextRun.Text(content = "de"))),
                     ),
             )
-        val runs = TextFlattening.flatten(text, doc(text), NoopIssueSink).runs
-        assertEquals(2, runs.size, "scalar-only content must flatten to whole runs, not characters")
-        assertEquals("office AV 😀 e\u0301", runs[0].content)
-        assertEquals("de", runs[1].content)
-        assertEquals(50f, runs[1].x)
+        val runs = TextFlattening.flatten(text = text, doc = doc(text = text), onIssue = NoopIssueSink).runs
+        assertEquals(
+            expected = 2,
+            actual = runs.size,
+            message = "scalar-only content must flatten to whole runs, not characters",
+        )
+        assertEquals(expected = "office AV 😀 e\u0301", actual = runs[0].content)
+        assertEquals(expected = "de", actual = runs[1].content)
+        assertEquals(expected = 50f, actual = runs[1].x)
     }
 
     /** @covers SVG11.10.4.02 */
@@ -46,14 +50,18 @@ class PerCharacterFlatteningTest {
             Build.text(
                 x = 10f,
                 y = 20f,
-                runs = persistentListOf(SvgTextRun.Text("abc")),
+                runs = persistentListOf(SvgTextRun.Text(content = "abc")),
                 xList = persistentListOf(10f, 30f, 55f),
             )
-        val runs = flatten(text).runs
-        assertEquals(3, runs.size, "a 3-entry x list over 3 characters must emit 3 single-char runs")
-        assertEquals(listOf("a", "b", "c"), runs.map { it.content })
-        assertEquals(listOf(10f, 30f, 55f), runs.map { it.x })
-        runs.forEach { assertNull(it.rotate, "no rotate list → no rotation") }
+        val runs = flatten(text = text).runs
+        assertEquals(
+            expected = 3,
+            actual = runs.size,
+            message = "a 3-entry x list over 3 characters must emit 3 single-char runs",
+        )
+        assertEquals(expected = listOf("a", "b", "c"), actual = runs.map { it.content })
+        assertEquals(expected = listOf(10f, 30f, 55f), actual = runs.map { it.x })
+        runs.forEach { assertNull(actual = it.rotate, message = "no rotate list → no rotation") }
     }
 
     /** @covers SVG11.10.5.02 */
@@ -61,14 +69,14 @@ class PerCharacterFlatteningTest {
     fun `x list shorter than content leaves trailing characters flowing`() {
         val text =
             Build.text(
-                runs = persistentListOf(SvgTextRun.Text("abcd")),
+                runs = persistentListOf(SvgTextRun.Text(content = "abcd")),
                 xList = persistentListOf(10f, 30f),
             )
-        val runs = flatten(text).runs
-        assertEquals(4, runs.size)
-        assertEquals(30f, runs[1].x)
-        assertNull(runs[2].x, "characters beyond the list get no absolute reset")
-        assertNull(runs[3].x)
+        val runs = flatten(text = text).runs
+        assertEquals(expected = 4, actual = runs.size)
+        assertEquals(expected = 30f, actual = runs[1].x)
+        assertNull(actual = runs[2].x, message = "characters beyond the list get no absolute reset")
+        assertNull(actual = runs[3].x)
     }
 
     /** @covers SVG11.10.4.04, SVG11.10.5.03 */
@@ -76,23 +84,37 @@ class PerCharacterFlatteningTest {
     fun `rotate last value persists for trailing characters`() {
         val text =
             Build.text(
-                runs = persistentListOf(SvgTextRun.Text("abcd")),
+                runs = persistentListOf(SvgTextRun.Text(content = "abcd")),
                 rotate = persistentListOf(10f, 20f),
             )
-        val runs = flatten(text).runs
-        assertEquals(listOf(10f, 20f, 20f, 20f), runs.map { it.rotate }, "rotate persists its LAST value (SVG §10.5)")
+        val runs = flatten(text = text).runs
+        assertEquals(
+            expected = listOf(10f, 20f, 20f, 20f),
+            actual =
+                runs.map {
+                    it.rotate
+                },
+            message = "rotate persists its LAST value (SVG §10.5)",
+        )
     }
 
     @Test
     fun `dx list distributes per character without persisting`() {
         val text =
             Build.text(
-                runs = persistentListOf(SvgTextRun.Text("abc")),
+                runs = persistentListOf(SvgTextRun.Text(content = "abc")),
                 dxList = persistentListOf(5f, 7f),
                 rotate = persistentListOf(0f),
             )
-        val runs = flatten(text).runs
-        assertEquals(listOf(5f, 7f, 0f), runs.map { it.dx }, "dx does NOT persist beyond the list")
+        val runs = flatten(text = text).runs
+        assertEquals(
+            expected = listOf(5f, 7f, 0f),
+            actual =
+                runs.map {
+                    it.dx
+                },
+            message = "dx does NOT persist beyond the list",
+        )
     }
 
     @Test
@@ -104,22 +126,22 @@ class PerCharacterFlatteningTest {
             Build.text(
                 runs =
                     persistentListOf(
-                        SvgTextRun.Text("ab"),
+                        SvgTextRun.Text(content = "ab"),
                         SvgTextRun.Tspan(
-                            runs = persistentListOf(SvgTextRun.Text("cd")),
+                            runs = persistentListOf(SvgTextRun.Text(content = "cd")),
                             xList = persistentListOf(100f, 110f),
                             x = 100f,
                         ),
-                        SvgTextRun.Text("e"),
+                        SvgTextRun.Text(content = "e"),
                     ),
                 xList = persistentListOf(10f, 20f, 30f, 40f, 50f),
             )
-        val runs = flatten(text).runs
-        assertEquals(listOf("a", "b", "c", "d", "e"), runs.map { it.content })
+        val runs = flatten(text = text).runs
+        assertEquals(expected = listOf("a", "b", "c", "d", "e"), actual = runs.map { it.content })
         assertEquals(
-            listOf(10f, 20f, 100f, 110f, 50f),
-            runs.map { it.x },
-            "inner tspan x list overrides chars 3-4; the outer list resumes at index 4 for 'e'",
+            expected = listOf(10f, 20f, 100f, 110f, 50f),
+            actual = runs.map { it.x },
+            message = "inner tspan x list overrides chars 3-4; the outer list resumes at index 4 for 'e'",
         )
     }
 
@@ -127,14 +149,25 @@ class PerCharacterFlatteningTest {
     fun `textLength on text engages per-character mode and groups every character`() {
         val text =
             Build.text(
-                runs = persistentListOf(SvgTextRun.Text("abc")),
-                textLength = Length(150f, LengthUnit.USER),
+                runs = persistentListOf(SvgTextRun.Text(content = "abc")),
+                textLength = Length(value = 150f, unit = LengthUnit.USER),
             )
-        val flattened = flatten(text)
-        assertEquals(3, flattened.runs.size, "textLength alone must engage per-character mode")
-        assertEquals(1, flattened.lengthGroups.size)
-        assertEquals(150f, flattened.lengthGroups[0].targetLength)
-        assertEquals(List(3) { 0 }, flattened.runs.map { it.lengthGroup }, "every character indexes the element's group")
+        val flattened = flatten(text = text)
+        assertEquals(
+            expected = 3,
+            actual = flattened.runs.size,
+            message = "textLength alone must engage per-character mode",
+        )
+        assertEquals(expected = 1, actual = flattened.lengthGroups.size)
+        assertEquals(expected = 150f, actual = flattened.lengthGroups[0].targetLength)
+        assertEquals(
+            expected =
+                List(size = 3) {
+                    0
+                },
+            actual = flattened.runs.map { it.lengthGroup },
+            message = "every character indexes the element's group",
+        )
     }
 
     /** @covers SVG11.10.5.05 */
@@ -144,23 +177,27 @@ class PerCharacterFlatteningTest {
             Build.text(
                 runs =
                     persistentListOf(
-                        SvgTextRun.Text("ab"),
+                        SvgTextRun.Text(content = "ab"),
                         SvgTextRun.Tspan(
-                            runs = persistentListOf(SvgTextRun.Text("cd")),
-                            textLength = Length(60f, LengthUnit.USER),
+                            runs = persistentListOf(SvgTextRun.Text(content = "cd")),
+                            textLength = Length(value = 60f, unit = LengthUnit.USER),
                         ),
-                        SvgTextRun.Text("e"),
+                        SvgTextRun.Text(content = "e"),
                     ),
-                textLength = Length(200f, LengthUnit.USER),
+                textLength = Length(value = 200f, unit = LengthUnit.USER),
             )
-        val flattened = flatten(text)
-        assertEquals(2, flattened.lengthGroups.size, "text and tspan each declare a group")
+        val flattened = flatten(text = text)
         assertEquals(
-            listOf(0, 0, 1, 1, 0),
-            flattened.runs.map { it.lengthGroup },
-            "the tspan's characters use its innermost group; siblings stay on the text's group",
+            expected = 2,
+            actual = flattened.lengthGroups.size,
+            message = "text and tspan each declare a group",
         )
-        assertEquals(60f, flattened.lengthGroups[1].targetLength)
+        assertEquals(
+            expected = listOf(0, 0, 1, 1, 0),
+            actual = flattened.runs.map { it.lengthGroup },
+            message = "the tspan's characters use its innermost group; siblings stay on the text's group",
+        )
+        assertEquals(expected = 60f, actual = flattened.lengthGroups[1].targetLength)
     }
 
     @Test
@@ -171,103 +208,133 @@ class PerCharacterFlatteningTest {
             Build.text(
                 runs =
                     persistentListOf(
-                        SvgTextRun.Text("ab"),
-                        SvgTextRun.Tspan(x = 70f, runs = persistentListOf(SvgTextRun.Text("cd"))),
+                        SvgTextRun.Text(content = "ab"),
+                        SvgTextRun.Tspan(x = 70f, runs = persistentListOf(SvgTextRun.Text(content = "cd"))),
                     ),
                 rotate = persistentListOf(15f),
             )
-        val runs = flatten(text).runs
-        assertEquals(4, runs.size)
-        assertEquals(70f, runs[2].x, "the tspan's scalar x must reset its first character")
-        assertNull(runs[3].x, "the tspan's second character flows from the pen")
-        assertEquals(List(4) { 15f }, runs.map { it.rotate }, "single rotate value persists across all chars")
+        val runs = flatten(text = text).runs
+        assertEquals(expected = 4, actual = runs.size)
+        assertEquals(
+            expected = 70f,
+            actual = runs[2].x,
+            message = "the tspan's scalar x must reset its first character",
+        )
+        assertNull(actual = runs[3].x, message = "the tspan's second character flows from the pen")
+        assertEquals(
+            expected =
+                List(size = 4) {
+                    15f
+                },
+            actual = runs.map { it.rotate },
+            message = "single rotate value persists across all chars",
+        )
     }
 
     /** @covers SVG11.10.5.02, SVG11.10.5.03 */
     @Test
     fun `a space between two tspans takes a place in every list`() {
-        val runs = persistentListOf(line("ab"), SvgTextRun.Text(" "), line("cd"))
+        val runs = persistentListOf(line(content = "ab"), SvgTextRun.Text(content = " "), line(content = "cd"))
         val text =
             Build.text(
                 runs = runs,
                 dxList = persistentListOf(1f, 2f, 3f, 4f),
                 rotate = persistentListOf(10f, 20f, 30f, 40f),
             )
-        val placed = flatten(text).runs
+        val placed = flatten(text = text).runs
 
-        assertEquals(listOf("a", "b", " ", "c", "d"), placed.map { it.content })
-        assertEquals(listOf(1f, 2f, 3f, 4f, 0f), placed.map { it.dx })
-        assertEquals(listOf(10f, 20f, 30f, 40f, 40f), placed.map { it.rotate })
+        assertEquals(expected = listOf("a", "b", " ", "c", "d"), actual = placed.map { it.content })
+        assertEquals(expected = listOf(1f, 2f, 3f, 4f, 0f), actual = placed.map { it.dx })
+        assertEquals(expected = listOf(10f, 20f, 30f, 40f, 40f), actual = placed.map { it.rotate })
 
         val byX = Build.text(runs = runs, xList = persistentListOf(0f, 50f, 100f, 150f))
-        val c = flatten(byX).runs.single { it.content == "c" }
+        val c = flatten(text = byX).runs.single { it.content == "c" }
 
-        assertEquals(150f, c.x)
+        assertEquals(expected = 150f, actual = c.x)
     }
 
     @Test
     fun `a space between two lines is left out`() {
         val lines =
             persistentListOf(
-                line("ab", x = 10f, y = 20f),
-                SvgTextRun.Text(" "),
-                line("cd", x = 10f, y = 40f),
-                SvgTextRun.Text(" "),
-                line("ef", y = 60f),
+                line(content = "ab", x = 10f, y = 20f),
+                SvgTextRun.Text(content = " "),
+                line(content = "cd", x = 10f, y = 40f),
+                SvgTextRun.Text(content = " "),
+                line(content = "ef", y = 60f),
             )
         val horizontal = Build.text(runs = lines)
         val turned = Build.text(runs = lines, rotate = persistentListOf(0f))
         val vertical = Build.text(runs = lines, style = Style(writingMode = WritingMode.VERTICAL_RL))
 
-        assertEquals("abcd ef", contentOf(horizontal))
-        assertEquals("abcd ef", contentOf(turned))
-        assertEquals("abcdef", contentOf(vertical))
+        assertEquals(expected = "abcd ef", actual = contentOf(text = horizontal))
+        assertEquals(expected = "abcd ef", actual = contentOf(text = turned))
+        assertEquals(expected = "abcdef", actual = contentOf(text = vertical))
     }
 
     @Test
     fun `a space inside a piece of text stays`() {
-        val runs = persistentListOf(SvgTextRun.Text("ab "), line("cd", x = 10f))
+        val runs = persistentListOf(SvgTextRun.Text(content = "ab "), line(content = "cd", x = 10f))
 
-        assertEquals("ab cd", contentOf(Build.text(runs = runs)))
-        assertEquals("ab cd", contentOf(Build.text(runs = runs, rotate = persistentListOf(0f))))
-        assertEquals("a b", contentOf(Build.text(runs = persistentListOf(SvgTextRun.Text("a b")), xList = persistentListOf(0f, 10f, 20f))))
+        assertEquals(expected = "ab cd", actual = contentOf(text = Build.text(runs = runs)))
+        assertEquals(
+            expected = "ab cd",
+            actual = contentOf(text = Build.text(runs = runs, rotate = persistentListOf(0f))),
+        )
+        assertEquals(
+            expected = "a b",
+            actual =
+                contentOf(
+                    text =
+                        Build.text(
+                            runs = persistentListOf(SvgTextRun.Text(content = "a b")),
+                            xList = persistentListOf(0f, 10f, 20f),
+                        ),
+                ),
+        )
     }
 
     @Test
     fun `an empty line keeps its height`() {
-        val empty = SvgTextRun.Tspan(x = 0f, dy = 20f, runs = persistentListOf(SvgTextRun.Text(" ")))
+        val empty = SvgTextRun.Tspan(x = 0f, dy = 20f, runs = persistentListOf(SvgTextRun.Text(content = " ")))
         val text =
             Build.text(
-                runs = persistentListOf(line("ab", x = 0f), empty, SvgTextRun.Tspan(x = 0f, runs = persistentListOf(line("cd")))),
+                runs =
+                    persistentListOf(
+                        line(content = "ab", x = 0f),
+                        empty,
+                        SvgTextRun.Tspan(x = 0f, runs = persistentListOf(line(content = "cd"))),
+                    ),
             )
-        val runs = flatten(text).runs
+        val runs = flatten(text = text).runs
 
-        assertEquals(listOf("ab" to 0f, "" to 20f, "cd" to 0f), runs.map { it.content to it.dy })
+        assertEquals(expected = listOf("ab" to 0f, "" to 20f, "cd" to 0f), actual = runs.map { it.content to it.dy })
     }
 
     @Test
     fun `dx and dy of the text move its first run`() {
         val text =
             Build.text(
-                runs = persistentListOf(line("ab"), SvgTextRun.Text("cd")),
+                runs = persistentListOf(line(content = "ab"), SvgTextRun.Text(content = "cd")),
                 dxList = persistentListOf(10f),
                 dyList = persistentListOf(20f),
             )
-        val runs = flatten(text).runs
+        val runs = flatten(text = text).runs
 
-        assertEquals(listOf(10f, 0f), runs.map { it.dx })
-        assertEquals(listOf(20f, 0f), runs.map { it.dy })
+        assertEquals(expected = listOf(10f, 0f), actual = runs.map { it.dx })
+        assertEquals(expected = listOf(20f, 0f), actual = runs.map { it.dy })
     }
 
     private fun line(
         content: String,
         x: Float? = null,
         y: Float? = null,
-    ): SvgTextRun.Tspan = SvgTextRun.Tspan(x = x, y = y, runs = persistentListOf(SvgTextRun.Text(content)))
+    ): SvgTextRun.Tspan = SvgTextRun.Tspan(x = x, y = y, runs = persistentListOf(SvgTextRun.Text(content = content)))
 
-    private fun contentOf(text: SvgText): String = flatten(text).runs.joinToString("") { it.content }
+    private fun contentOf(text: SvgText): String = flatten(text = text).runs.joinToString(separator = "") { it.content }
 
-    private fun flatten(text: SvgText) = TextFlattening.flatten(text, doc(text), NoopIssueSink)
+    private fun flatten(text: SvgText) =
+        TextFlattening.flatten(text = text, doc = doc(text = text), onIssue = NoopIssueSink)
 
-    private fun doc(text: SvgText) = Build.document(Build.svg(viewBox = null, children = persistentListOf(text)))
+    private fun doc(text: SvgText) = Build.document(root = Build.svg(viewBox = null, children = persistentListOf(text)))
 }

@@ -32,24 +32,37 @@ class NestedSvgPortLifecycleTest {
             }
         val rasterizer = VektorRasterizer.Default
         val parser = rasterizer.nestedParser
-        val decoder = svgAwareDecoder(rasterizer, RasterOnly, resolver, fontResolver = null, EmbeddedPictureCount())
+        val decoder =
+            svgAwareDecoder(
+                rasterizer = rasterizer,
+                platform = RasterOnly,
+                resolver = resolver,
+                fontResolver = null,
+                pictures = EmbeddedPictureCount(),
+            )
 
         runBlocking {
-            assertSame(RasterOnly.image, decoder.decode(RasterOnly.bytes))
-            assertNull(decoder.builtRasterizerPort)
+            assertSame(expected = RasterOnly.image, actual = decoder.decode(bytes = RasterOnly.bytes))
+            assertNull(actual = decoder.builtRasterizerPort)
 
-            assertNotNull(decoder.decode(NESTED.getValue("a.svg").encodeToByteArray()))
-            val port = decoder.builtRasterizerPort.let(::assertNotNull)
+            assertNotNull(actual = decoder.decode(bytes = NESTED.getValue(key = "a.svg").encodeToByteArray()))
+            val port = decoder.builtRasterizerPort.let(block = ::assertNotNull)
 
             // b.svg nests a.svg: a depth shared with the first sibling would refuse it,
             // and no limit at all would follow a.svg's self-reference for ever.
-            assertNotNull(decoder.decode(SIBLING_B.encodeToByteArray()))
-            assertSame(port, decoder.builtRasterizerPort)
+            assertNotNull(actual = decoder.decode(bytes = SIBLING_B.encodeToByteArray()))
+            assertSame(expected = port, actual = decoder.builtRasterizerPort)
         }
 
         val level = listOf("c.svg", "a.svg")
-        assertEquals(List(4) { level }.flatten() + "a.svg" + List(3) { level }.flatten(), reads)
-        assertSame(parser, rasterizer.nestedParser)
+        assertEquals(
+            expected =
+                List(size = 4) {
+                    level
+                }.flatten() + "a.svg" + List(size = 3) { level }.flatten(),
+            actual = reads,
+        )
+        assertSame(expected = parser, actual = rasterizer.nestedParser)
     }
 
     private object RasterOnly : ImageDecoder {
@@ -57,7 +70,7 @@ class NestedSvgPortLifecycleTest {
         val image: DecodedImage = DecodedImage(width = 1, height = 1, key = RasterKey)
 
         override suspend fun decode(bytes: ByteArray): DecodedImage? =
-            if (bytes.contentEquals(this.bytes)) {
+            if (bytes.contentEquals(other = this.bytes)) {
                 image
             } else {
                 null

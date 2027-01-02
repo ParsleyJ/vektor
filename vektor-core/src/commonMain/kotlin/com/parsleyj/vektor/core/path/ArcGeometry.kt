@@ -57,10 +57,10 @@ public fun arcCenterParameterization(
     if (x0 == arc.x && y0 == arc.y) {
         return null
     }
-    var rx = abs(arc.rx)
-    var ry = abs(arc.ry)
-    val cosPhi = cos(arc.xAxisRotation)
-    val sinPhi = sin(arc.xAxisRotation)
+    var rx = abs(x = arc.rx)
+    var ry = abs(x = arc.ry)
+    val cosPhi = cos(x = arc.xAxisRotation)
+    val sinPhi = sin(x = arc.xAxisRotation)
 
     // F.6.5.1: midpoint-relative coordinates in the rotated frame.
     val dx2 = (x0 - arc.x) / 2f
@@ -72,7 +72,7 @@ public fun arcCenterParameterization(
     // can reach both endpoints.
     val lambda = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
     if (lambda > 1f) {
-        val scale = sqrt(lambda)
+        val scale = sqrt(x = lambda)
         rx *= scale
         ry *= scale
     }
@@ -89,8 +89,8 @@ public fun arcCenterParameterization(
         } else {
             1f
         }
-    val sq = max(0f, (rxs * rys - rxs * y1ps - rys * x1ps) / (rxs * y1ps + rys * x1ps))
-    val coef = sign * sqrt(sq)
+    val sq = max(a = 0f, b = (rxs * rys - rxs * y1ps - rys * x1ps) / (rxs * y1ps + rys * x1ps))
+    val coef = sign * sqrt(x = sq)
     val cxp = coef * (rx * y1p / ry)
     val cyp = coef * -(ry * x1p / rx)
 
@@ -103,23 +103,32 @@ public fun arcCenterParameterization(
     val uy = (y1p - cyp) / ry
     val vx = (-x1p - cxp) / rx
     val vy = (-y1p - cyp) / ry
-    val theta1 = angleSign(uy) * acosClamped(ux / norm(ux, uy))
+    val theta1 = angleSign(v = uy) * acosClamped(v = ux / norm(x = ux, y = uy))
     var deltaTheta =
-        angleSign(ux * vy - uy * vx) *
-            acosClamped((ux * vx + uy * vy) / (norm(ux, uy) * norm(vx, vy)))
+        angleSign(v = ux * vy - uy * vx) *
+            acosClamped(v = (ux * vx + uy * vy) / (norm(x = ux, y = uy) * norm(x = vx, y = vy)))
     if (!arc.sweep && deltaTheta > 0f) {
         deltaTheta -= 2f * PI.toFloat()
     } else if (arc.sweep && deltaTheta < 0f) {
         deltaTheta += 2f * PI.toFloat()
     }
 
-    return ArcCenter(cx, cy, rx, ry, cosPhi, sinPhi, theta1, deltaTheta)
+    return ArcCenter(
+        cx = cx,
+        cy = cy,
+        rx = rx,
+        ry = ry,
+        cosPhi = cosPhi,
+        sinPhi = sinPhi,
+        theta1 = theta1,
+        deltaTheta = deltaTheta,
+    )
 }
 
 private fun norm(
     x: Float,
     y: Float,
-): Float = sqrt(x * x + y * y)
+): Float = sqrt(x = x * x + y * y)
 
 private fun angleSign(v: Float): Float =
     if (v < 0f) {
@@ -128,4 +137,4 @@ private fun angleSign(v: Float): Float =
         1f
     }
 
-private fun acosClamped(v: Float): Float = acos(v.coerceIn(-1f, 1f))
+private fun acosClamped(v: Float): Float = acos(x = v.coerceIn(minimumValue = -1f, maximumValue = 1f))

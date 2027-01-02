@@ -54,23 +54,27 @@ class SlotCollapsedGroupTest {
             // Each placement, also the key of its slot, with the id it names.
             val placements =
                 mapOf(
-                    SlotPlacement.Element("tile") to "tile",
-                    SlotPlacement.Below("tile") to "tile",
-                    SlotPlacement.Above("tile") to "tile",
-                    SlotPlacement.TopOfGroup("tile") to "tile",
-                    SlotPlacement.TopOfGroup("flat") to "flat",
+                    SlotPlacement.Element(id = "tile") to "tile",
+                    SlotPlacement.Below(id = "tile") to "tile",
+                    SlotPlacement.Above(id = "tile") to "tile",
+                    SlotPlacement.TopOfGroup(id = "tile") to "tile",
+                    SlotPlacement.TopOfGroup(id = "flat") to "flat",
                 )
             setContent {
-                Box(Modifier.size(100.dp).testTag("c")) {
-                    Vektor(svg = COLLAPSED, modifier = Modifier.fillMaxSize(), viewState = viewState, onIssue = { issues += it }) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "c")) {
+                    Vektor(svg = COLLAPSED, modifier = Modifier.fillMaxSize(), viewState = viewState, onIssue = {
+                        issues +=
+                            it
+                    }) {
                         for (placement in placements.keys) {
-                            Slot(placement, placement, geometry = { SLOT_BOX }) {
+                            Slot(key = placement, placement = placement, geometry = { SLOT_BOX }) {
                                 Box(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .testTag("$placement")
-                                        .onSizeChanged { measured += placement }
-                                        .clickable { taps++ },
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .testTag(tag = "$placement")
+                                            .onSizeChanged { measured += placement }
+                                            .clickable { taps++ },
                                 )
                             }
                         }
@@ -78,21 +82,22 @@ class SlotCollapsedGroupTest {
                 }
             }
             waitForIdle()
-            onNodeWithTag("c").performTouchInput { click(Offset.Zero) }
+            onNodeWithTag(testTag = "c").performTouchInput { click(position = Offset.Zero) }
             waitForIdle()
 
-            assertEquals(emptyList(), measured, "slots measured")
-            assertEquals(0, taps, "a tap where the group collapses to")
+            assertEquals(expected = emptyList(), actual = measured, message = "slots measured")
+            assertEquals(expected = 0, actual = taps, message = "a tap where the group collapses to")
             for (placement in placements.keys) {
-                onNodeWithTag("$placement").assertIsNotDisplayed()
-                assertNull(viewState.slotBounds(placement), "bounds of the slot $placement")
+                onNodeWithTag(testTag = "$placement").assertIsNotDisplayed()
+                assertNull(actual = viewState.slotBounds(key = placement), message = "bounds of the slot $placement")
             }
             assertEquals(
-                placements.map { entry ->
-                    "slot '${entry.key}' names element id '${entry.value}', but inside element id 'flat' " +
-                        "the transform has no inverse; it places nothing"
-                },
-                issues.map { issue -> issue.message },
+                expected =
+                    placements.map { entry ->
+                        "slot '${entry.key}' names element id '${entry.value}', but inside element id 'flat' " +
+                            "the transform has no inverse; it places nothing"
+                    },
+                actual = issues.map { issue -> issue.message },
             )
         }
 
@@ -104,15 +109,23 @@ class SlotCollapsedGroupTest {
     fun the_slot_comes_back_with_the_group() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
-            var document by mutableStateOf(VektorParser.parse(COLLAPSED).doc)
+            var document by mutableStateOf(value = VektorParser.parse(xml = COLLAPSED).doc)
             val states = mutableSetOf<Any>()
             var taps = 0
             setContent {
-                Box(Modifier.size(100.dp).testTag("c")) {
+                Box(modifier = Modifier.size(size = 100.dp).testTag(tag = "c")) {
                     Vektor(document = document, modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                        Slot("tile", SlotPlacement.Element("tile")) {
+                        Slot(key = "tile", placement = SlotPlacement.Element(id = "tile")) {
                             states += remember { Any() }
-                            Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { taps++ }) { Fill(SlotBlue) }
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxSize().clickable(
+                                        interactionSource = null,
+                                        indication = null,
+                                    ) {
+                                        taps++
+                                    },
+                            ) { Fill(color = SlotBlue) }
                         }
                     }
                 }
@@ -120,20 +133,50 @@ class SlotCollapsedGroupTest {
             val scales = listOf(0f, 1f, 0f, 0.5f)
             for (round in scales.indices) {
                 val scale = scales[round]
-                document = document.set("flat", Attributes.Transform, Affine.scale(scale, scale))
+                document =
+                    document.set(
+                        svgId = "flat",
+                        attr = Attributes.Transform,
+                        value = Affine.scale(sx = scale, sy = scale),
+                    )
                 waitForIdle()
-                onNodeWithTag("c").performTouchInput { click(Offset(width * scale / 2f, height * scale / 2f)) }
+                onNodeWithTag(testTag = "c").performTouchInput {
+                    click(
+                        position =
+                            Offset(
+                                x = width * scale / 2f,
+                                y =
+                                    height * scale / 2f,
+                            ),
+                    )
+                }
                 waitForIdle()
 
                 if (scale == 0f) {
-                    pixels("c").assertColorAt(0.5f, 0.5f, pixels("c").at(99f, 99f), TOLERANCE, "round $round: nothing painted")
+                    pixels(
+                        tag = "c",
+                    ).assertColorAt(
+                        x = 0.5f,
+                        y = 0.5f,
+                        expected = pixels(tag = "c").at(x = 99f, y = 99f),
+                        tolerance = TOLERANCE,
+                        what = "round $round: nothing painted",
+                    )
                 } else {
-                    pixels("c").assertColorAt(50f * scale, 50f * scale, SlotBlue, TOLERANCE, "round $round: slot at scale $scale")
+                    pixels(
+                        tag = "c",
+                    ).assertColorAt(
+                        x = 50f * scale,
+                        y = 50f * scale,
+                        expected = SlotBlue,
+                        tolerance = TOLERANCE,
+                        what = "round $round: slot at scale $scale",
+                    )
                 }
-                assertEquals((round + 1) / 2, taps, "taps after round $round")
+                assertEquals(expected = (round + 1) / 2, actual = taps, message = "taps after round $round")
             }
-            assertEquals(1, states.size, "the content keeps its state")
-            assertEquals(1, issues.size, "one warning; got $issues")
+            assertEquals(expected = 1, actual = states.size, message = "the content keeps its state")
+            assertEquals(expected = 1, actual = issues.size, message = "one warning; got $issues")
         }
 
     /** A group without an id is named as such, and a scale in one direction only collapses it too. */
@@ -141,10 +184,15 @@ class SlotCollapsedGroupTest {
     fun a_collapsed_group_without_an_id_is_reported() =
         runComposeUiTest {
             assertEquals(
-                listOf(
-                    "slot 'tile' names element id 'tile', but inside an element without an id the transform has no inverse; it places nothing",
-                ),
-                messagesFor("""<g transform="rotate(30) scale(1 0) rotate(20)"><g id="inner">$PICTURE</g></g>""", SlotClipping.Template),
+                expected =
+                    listOf(
+                        element = "slot 'tile' names element id 'tile', but inside an element without an id the transform has no inverse; it places nothing",
+                    ),
+                actual =
+                    messagesFor(
+                        body = """<g transform="rotate(30) scale(1 0) rotate(20)"><g id="inner">$PICTURE</g></g>""",
+                        clipping = SlotClipping.Template,
+                    ),
             )
         }
 
@@ -153,10 +201,15 @@ class SlotCollapsedGroupTest {
     fun a_transform_whose_inverse_overflows_is_reported() =
         runComposeUiTest {
             assertEquals(
-                listOf(
-                    "slot 'tile' names element id 'tile', but inside element id 'tiny' the transform has no inverse; it places nothing",
-                ),
-                messagesFor("""<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PICTURE</g>""", SlotClipping.Template),
+                expected =
+                    listOf(
+                        element = "slot 'tile' names element id 'tile', but inside element id 'tiny' the transform has no inverse; it places nothing",
+                    ),
+                actual =
+                    messagesFor(
+                        body = """<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PICTURE</g>""",
+                        clipping = SlotClipping.Template,
+                    ),
             )
         }
 
@@ -165,24 +218,31 @@ class SlotCollapsedGroupTest {
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(3f)) {
-                    Box(Modifier.size(100.dp)) {
+                CompositionLocalProvider(value = LocalDensity provides Density(density = 3f)) {
+                    Box(modifier = Modifier.size(size = 100.dp)) {
                         Vektor(
-                            svg = document("""<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PICTURE</g>"""),
+                            svg =
+                                document(
+                                    body = """<g id="tiny" transform="matrix(1e-39 0 0 1e10 0 0)">$PICTURE</g>""",
+                                ),
                             modifier = Modifier.fillMaxSize(),
                             onIssue = { issues += it },
                         ) {
-                            Slot("tile", SlotPlacement.Element("tile")) { Fill(SlotBlue) }
+                            Slot(
+                                key = "tile",
+                                placement = SlotPlacement.Element(id = "tile"),
+                            ) { Fill(color = SlotBlue) }
                         }
                     }
                 }
             }
             waitForIdle()
             assertEquals(
-                listOf(
-                    "slot 'tile' names element id 'tile', but inside element id 'tiny' the transform has no inverse; it places nothing",
-                ),
-                issues.map { it.message },
+                expected =
+                    listOf(
+                        element = "slot 'tile' names element id 'tile', but inside element id 'tiny' the transform has no inverse; it places nothing",
+                    ),
+                actual = issues.map { it.message },
             )
         }
 
@@ -192,11 +252,11 @@ class SlotCollapsedGroupTest {
         runComposeUiTest {
             val messages =
                 messagesFor(
-                    """<filter id="blur"><feGaussianBlur stdDeviation="2"/></filter><clipPath id="c"><rect width="50" height="50"/></clipPath>
+                    body = """<filter id="blur"><feGaussianBlur stdDeviation="2"/></filter><clipPath id="c"><rect width="50" height="50"/></clipPath>
                     <g id="flat" transform="scale(0)" filter="url(#blur)" clip-path="url(#c)">$PICTURE<rect width="9" height="9"/></g>""",
-                    SlotClipping.None,
+                    clipping = SlotClipping.None,
                 )
-            assertTrue("no inverse" in messages.single(), "$messages")
+            assertTrue(actual = "no inverse" in messages.single(), message = "$messages")
         }
 
     /** A canvas without a size is not a collapsed group: no warning, and the slot is there once the canvas grows. */
@@ -204,21 +264,32 @@ class SlotCollapsedGroupTest {
     fun an_empty_canvas_does_not_warn() =
         runComposeUiTest {
             val issues = mutableListOf<SvgIssue>()
-            var side by mutableStateOf(0.dp)
+            var side by mutableStateOf(value = 0.dp)
             val viewState = VektorViewState()
             setContent {
-                Box(Modifier.size(side)) {
-                    Vektor(svg = document(PICTURE), modifier = Modifier.fillMaxSize(), viewState = viewState, onIssue = { issues += it }) {
-                        Slot("tile", SlotPlacement.Element("tile")) { Fill(SlotBlue) }
+                Box(modifier = Modifier.size(size = side)) {
+                    Vektor(
+                        svg =
+                            document(
+                                body = PICTURE,
+                            ),
+                        modifier = Modifier.fillMaxSize(),
+                        viewState = viewState,
+                        onIssue = {
+                            issues +=
+                                it
+                        },
+                    ) {
+                        Slot(key = "tile", placement = SlotPlacement.Element(id = "tile")) { Fill(color = SlotBlue) }
                     }
                 }
             }
             waitForIdle()
-            assertEquals(emptyList(), issues)
+            assertEquals(expected = emptyList(), actual = issues)
             side = 100.dp
             waitForIdle()
-            assertNotNull(viewState.slotBounds("tile"))
-            assertEquals(emptyList(), issues)
+            assertNotNull(actual = viewState.slotBounds(key = "tile"))
+            assertEquals(expected = emptyList(), actual = issues)
         }
 }
 
@@ -226,9 +297,10 @@ private const val TOLERANCE: Float = 3f / 255f
 private const val PICTURE = """<rect id="tile" x="20" y="20" width="60" height="60" fill="#ff0000"/>"""
 private const val COLLAPSED =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g id="flat" transform="scale(0)">$PICTURE</g></svg>"""
-private val SLOT_BOX = SlotGeometry(Rect(20f, 20f, 60f, 60f))
+private val SLOT_BOX = SlotGeometry(box = Rect(x = 20f, y = 20f, width = 60f, height = 60f))
 
-private fun document(body: String): String = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>"""
+private fun document(body: String): String =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>"""
 
 /** The messages of the issues that a slot replacing `tile` in [body] reports. */
 @OptIn(ExperimentalTestApi::class)
@@ -238,9 +310,13 @@ private fun ComposeUiTest.messagesFor(
 ): List<String> {
     val issues = mutableListOf<SvgIssue>()
     setContent {
-        Box(Modifier.size(100.dp)) {
-            Vektor(svg = document(body), modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
-                Slot("tile", SlotPlacement.Element("tile"), clipping = clipping) { Fill(SlotBlue) }
+        Box(modifier = Modifier.size(size = 100.dp)) {
+            Vektor(svg = document(body = body), modifier = Modifier.fillMaxSize(), onIssue = { issues += it }) {
+                Slot(
+                    key = "tile",
+                    placement = SlotPlacement.Element(id = "tile"),
+                    clipping = clipping,
+                ) { Fill(color = SlotBlue) }
             }
         }
     }

@@ -1,15 +1,15 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.ArgbColor
-import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.render.headless.RenderTestSupport.DEFAULT_CANVAS
 import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
+import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
@@ -42,30 +42,30 @@ class ViewRenderTest {
     /** @covers SVG11.17.3.2.04 */
     @Test
     fun `rasterize without viewId places red rect in left half of canvas`() {
-        val doc = runBlocking { VektorParser.parse(svgSource).doc }
-        val pixels = RenderTestSupport.rasterizeToPixels(doc, DEFAULT_CANVAS)
+        val doc = runBlocking { VektorParser.parse(xml = svgSource).doc }
+        val pixels = RenderTestSupport.rasterizeToPixels(doc = doc, size = DEFAULT_CANVAS)
 
         // Centre-left pixel (x=16, y=32): should be red (inside the left-half rect)
         val leftPx = pixels[16, 32]
-        assertChannelClose(1f, leftPx.red, message = "left half: red channel must be 1")
-        assertChannelClose(0f, leftPx.green, message = "left half: green channel must be 0")
-        assertChannelClose(0f, leftPx.blue, message = "left half: blue channel must be 0")
+        assertChannelClose(expected = 1f, actual = leftPx.red, message = "left half: red channel must be 1")
+        assertChannelClose(expected = 0f, actual = leftPx.green, message = "left half: green channel must be 0")
+        assertChannelClose(expected = 0f, actual = leftPx.blue, message = "left half: blue channel must be 0")
 
         // Centre-right pixel (x=48, y=32): should be white background (rect ends at x=32)
         val rightPx = pixels[48, 32]
-        assertChannelClose(1f, rightPx.red, message = "right half: red channel must be 1")
-        assertChannelClose(1f, rightPx.green, message = "right half: green channel must be 1")
-        assertChannelClose(1f, rightPx.blue, message = "right half: blue channel must be 1")
+        assertChannelClose(expected = 1f, actual = rightPx.red, message = "right half: red channel must be 1")
+        assertChannelClose(expected = 1f, actual = rightPx.green, message = "right half: green channel must be 1")
+        assertChannelClose(expected = 1f, actual = rightPx.blue, message = "right half: blue channel must be 1")
     }
 
     @Test
     fun `rasterize with viewId applies named view viewport so entire canvas is red`() {
-        val doc = runBlocking { VektorParser.parse(svgSource).doc }
+        val doc = runBlocking { VektorParser.parse(xml = svgSource).doc }
         val pixels =
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = PixelSize(64, 64),
+                    size = PixelSize(width = 64, height = 64),
                     background = ArgbColor.WHITE,
                     viewId = "v",
                 )
@@ -75,13 +75,13 @@ class ViewRenderTest {
         // Canvas x=0 → SVG x=0, canvas x=64 → SVG x=32; same for y.
         // The red rect covers SVG x=0..32, y=0..64, so the entire canvas is inside it.
         val centerPx = pixels[32, 32]
-        assertChannelClose(1f, centerPx.red, message = "center: red channel must be 1")
-        assertChannelClose(0f, centerPx.green, message = "center: green channel must be 0")
-        assertChannelClose(0f, centerPx.blue, message = "center: blue channel must be 0")
+        assertChannelClose(expected = 1f, actual = centerPx.red, message = "center: red channel must be 1")
+        assertChannelClose(expected = 0f, actual = centerPx.green, message = "center: green channel must be 0")
+        assertChannelClose(expected = 0f, actual = centerPx.blue, message = "center: blue channel must be 0")
 
         val topLeftPx = pixels[4, 4]
-        assertChannelClose(1f, topLeftPx.red, message = "top-left: red channel must be 1")
-        assertChannelClose(0f, topLeftPx.green, message = "top-left: green channel must be 0")
-        assertChannelClose(0f, topLeftPx.blue, message = "top-left: blue channel must be 0")
+        assertChannelClose(expected = 1f, actual = topLeftPx.red, message = "top-left: red channel must be 1")
+        assertChannelClose(expected = 0f, actual = topLeftPx.green, message = "top-left: green channel must be 0")
+        assertChannelClose(expected = 0f, actual = topLeftPx.blue, message = "top-left: blue channel must be 0")
     }
 }

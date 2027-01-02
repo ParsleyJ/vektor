@@ -671,12 +671,12 @@ public data class SvgMarker internal constructor(
     override val nodeId: NodeId,
     override val id: String?,
     override val children: ImmutableList<SvgNode>,
-    val refX: Length = Length(0f, LengthUnit.USER),
-    val refY: Length = Length(0f, LengthUnit.USER),
-    val markerWidth: Length = Length(SVG_DEFAULT_MARKER_SIZE, LengthUnit.USER),
-    val markerHeight: Length = Length(SVG_DEFAULT_MARKER_SIZE, LengthUnit.USER),
+    val refX: Length = Length(value = 0f, unit = LengthUnit.USER),
+    val refY: Length = Length(value = 0f, unit = LengthUnit.USER),
+    val markerWidth: Length = Length(value = SVG_DEFAULT_MARKER_SIZE, unit = LengthUnit.USER),
+    val markerHeight: Length = Length(value = SVG_DEFAULT_MARKER_SIZE, unit = LengthUnit.USER),
     val markerUnits: MarkerUnits = MarkerUnits.STROKE_WIDTH,
-    val orient: MarkerOrient = MarkerOrient.Angle(0f),
+    val orient: MarkerOrient = MarkerOrient.Angle(degrees = 0f),
     val viewBox: Rect? = null,
     val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
     override val style: Style = Style(),
@@ -950,7 +950,7 @@ public object Attributes {
     public val Effect: Attribute<SvgStylable, String?> =
         attribute(
             get = { it.effect },
-            set = { node, value -> node.withEffect(value) },
+            set = { node, value -> node.withEffect(effect = value) },
         )
 
     /**
@@ -964,7 +964,7 @@ public object Attributes {
     public val Style: Attribute<SvgStylable, Style> =
         attribute(
             get = { it.style },
-            set = { node, value -> node.withStyle(value) },
+            set = { node, value -> node.withStyle(style = value) },
         )
 
     /**
@@ -978,7 +978,7 @@ public object Attributes {
     public val Transform: Attribute<SvgNode, Affine> =
         attribute(
             get = { it.transform },
-            set = { node, value -> node.withTransform(value) },
+            set = { node, value -> node.withTransform(transform = value) },
         )
 
     /**
@@ -989,7 +989,7 @@ public object Attributes {
     public val Data: Attribute<SvgNode, ImmutableMap<String, String>> =
         attribute(
             get = { it.data },
-            set = { node, value -> node.withData(value) },
+            set = { node, value -> node.withData(data = value) },
         )
 
     /**
@@ -1004,10 +1004,10 @@ public object Attributes {
      * @throws IllegalArgumentException when [name] is empty.
      */
     public fun data(name: String): Attribute<SvgNode, String?> {
-        require(name.isNotEmpty()) { "data attribute name must not be empty" }
+        require(value = name.isNotEmpty()) { "data attribute name must not be empty" }
         return attribute(
             get = { it.data[name] },
-            set = { node, value -> withDataEntry(node, name, value) },
+            set = { node, value -> withDataEntry(node = node, name = name, value = value) },
         )
     }
 }
@@ -1028,9 +1028,9 @@ private fun withDataEntry(
     val old = node.data.toPersistentMap()
     val updated =
         if (value == null) {
-            old.remove(name)
+            old.remove(key = name)
         } else {
-            old.put(name, value)
+            old.put(key = name, value = value)
         }
-    return node.withData(updated)
+    return node.withData(data = updated)
 }

@@ -24,16 +24,40 @@ class SystemLanguageTest {
     @Test
     fun `a bare element is drawn when one tag of its list matches`() =
         runTest {
-            assertEquals(MATCHING_EN, (MATCHING_EN + OTHER_THAN_EN).filter { isBareElementDrawn(it, "en") })
-            assertEquals(MATCHING_EN_US, (MATCHING_EN_US + OTHER_THAN_EN_US).filter { isBareElementDrawn(it, "en-US") })
+            assertEquals(
+                expected = MATCHING_EN,
+                actual =
+                    (MATCHING_EN + OTHER_THAN_EN).filter {
+                        isBareElementDrawn(languages = it, preference = "en")
+                    },
+            )
+            assertEquals(
+                expected = MATCHING_EN_US,
+                actual =
+                    (MATCHING_EN_US + OTHER_THAN_EN_US).filter {
+                        isBareElementDrawn(languages = it, preference = "en-US")
+                    },
+            )
         }
 
     /** @covers SVG11.5.8.02, SVG11.5.8.05 */
     @Test
     fun `a switch takes the first branch with one tag of its list matching`() =
         runTest {
-            assertEquals(MATCHING_EN, (MATCHING_EN + OTHER_THAN_EN).filter { isBranchTaken(it, "en") })
-            assertEquals(MATCHING_EN_US, (MATCHING_EN_US + OTHER_THAN_EN_US).filter { isBranchTaken(it, "en-US") })
+            assertEquals(
+                expected = MATCHING_EN,
+                actual =
+                    (MATCHING_EN + OTHER_THAN_EN).filter {
+                        isBranchTaken(languages = it, preference = "en")
+                    },
+            )
+            assertEquals(
+                expected = MATCHING_EN_US,
+                actual =
+                    (MATCHING_EN_US + OTHER_THAN_EN_US).filter {
+                        isBranchTaken(languages = it, preference = "en-US")
+                    },
+            )
         }
 }
 
@@ -42,8 +66,8 @@ private suspend fun isBareElementDrawn(
     preference: String,
 ): Boolean =
     parseWith(
-        """<svg><rect width="1" height="1" systemLanguage="$languages"/></svg>""",
-        systemLanguages = listOf(preference),
+        xml = """<svg><rect width="1" height="1" systemLanguage="$languages"/></svg>""",
+        systemLanguages = listOf(element = preference),
     ).doc.root.children
         .isNotEmpty()
 
@@ -53,12 +77,13 @@ private suspend fun isBranchTaken(
 ): Boolean {
     val root =
         parseWith(
-            """<svg><switch>""" +
-                """<rect id="branch" width="1" height="1" systemLanguage="$languages"/>""" +
-                """<rect id="fallback" width="1" height="1"/>""" +
-                """</switch></svg>""",
-            systemLanguages = listOf(preference),
+            xml =
+                """<svg><switch>""" +
+                    """<rect id="branch" width="1" height="1" systemLanguage="$languages"/>""" +
+                    """<rect id="fallback" width="1" height="1"/>""" +
+                    """</switch></svg>""",
+            systemLanguages = listOf(element = preference),
         ).doc.root
-    val group = assertIs<SvgG>(root.children.single())
+    val group = assertIs<SvgG>(value = root.children.single())
     return group.children.single().id == "branch"
 }

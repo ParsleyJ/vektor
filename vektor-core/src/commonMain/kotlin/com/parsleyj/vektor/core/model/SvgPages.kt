@@ -38,7 +38,7 @@ public data class SvgPage internal constructor(
  * `<clipPath>`, …) are not pages: only `<svg>`/`<g>`/`<a>` are descended.
  */
 public val SvgDocument.pages: List<SvgPage>
-    get() = mutableListOf<SvgPage>().also { collectPages(root, it) }
+    get() = mutableListOf<SvgPage>().also { collectPages(node = root, out = it) }
 
 /**
  * The page at [index] as a standalone document (ADR-0028 §4).
@@ -47,8 +47,9 @@ public val SvgDocument.pages: List<SvgPage>
  */
 public fun SvgDocument.page(index: Int): SvgDocument {
     val all = pages
-    val page = all.getOrNull(index) ?: throw IllegalArgumentException(unknownPage("index $index", all))
-    return pageDocument(page)
+    val page =
+        all.getOrNull(index = index) ?: throw IllegalArgumentException(unknownPage(what = "index $index", all = all))
+    return pageDocument(page = page)
 }
 
 /**
@@ -62,8 +63,8 @@ public fun SvgDocument.page(key: String): SvgDocument {
     val page =
         all.firstOrNull { it.name == key }
             ?: all.firstOrNull { it.id == key }
-            ?: throw IllegalArgumentException(unknownPage("\"${key.issueValue()}\"", all))
-    return pageDocument(page)
+            ?: throw IllegalArgumentException(unknownPage(what = "\"${key.issueValue()}\"", all = all))
+    return pageDocument(page = page)
 }
 
 private fun unknownPage(
@@ -85,13 +86,13 @@ private fun collectPages(
         is SvgG -> {
             val name = node.data[PAGE_KEY]
             if (name != null && node.viewport != null) {
-                out += SvgPage(out.size, name, node.id, node)
+                out += SvgPage(index = out.size, name = name, id = node.id, node = node)
             }
-            node.children.forEach { collectPages(it, out) }
+            node.children.forEach { collectPages(node = it, out = out) }
         }
 
         is SvgSvg -> {
-            node.children.forEach { collectPages(it, out) }
+            node.children.forEach { collectPages(node = it, out = out) }
         }
 
         is SvgDefs, is SvgSymbol, is SvgClipPath, is SvgMask, is SvgUse, is SvgText,
@@ -111,39 +112,42 @@ private fun collectPages(
  * rest of the document, so ids outside the page stay reachable.
  */
 private fun SvgDocument.pageDocument(page: SvgPage): SvgDocument {
-    val size = checkNotNull(page.node.viewport) { "page ${page.index} has no viewport" }.size
+    val size = checkNotNull(value = page.node.viewport) { "page ${page.index} has no viewport" }.size
     var wrapped: SvgNode = page.node.copy(transform = Affine.identity())
-    for (ancestor in ancestorsOf(page.node.nodeId)) {
-        val inherited = inheritedOnly(ancestor.style)
+    for (ancestor in ancestorsOf(id = page.node.nodeId)) {
+        val inherited = inheritedOnly(style = ancestor.style)
         if (inherited != Style()) {
-            wrapped = SvgG(NodeId.mint(), persistentListOf(wrapped), style = inherited)
+            wrapped = SvgG(nodeId = NodeId.mint(), children = persistentListOf(wrapped), style = inherited)
         }
     }
-    val rest = removeInternal(page.node.nodeId).root
+    val rest = removeInternal(nodeId = page.node.nodeId).root
     val defs = SvgDefs(nodeId = NodeId.mint(), children = rest.children)
     val newRoot =
         SvgSvg(
             nodeId = NodeId.mint(),
-            viewBox = Rect(0f, 0f, size.width, size.height),
+            viewBox = Rect(x = 0f, y = 0f, width = size.width, height = size.height),
             children = persistentListOf(wrapped, defs),
-            style = inheritedOnly(root.style),
-            width = Length(size.width, LengthUnit.USER),
-            height = Length(size.height, LengthUnit.USER),
+            style = inheritedOnly(style = root.style),
+            width = Length(value = size.width, unit = LengthUnit.USER),
+            height = Length(value = size.height, unit = LengthUnit.USER),
         )
-    return SvgDocument.fromRoot(newRoot)
+    return SvgDocument.fromRoot(root = newRoot)
 }
 
 /** The containers between the root (excluded) and [id] (excluded), nearest first. */
 private fun SvgDocument.ancestorsOf(id: NodeId): List<SvgContainer> =
-    generateSequence(parentOf[id]) { parentOf[it] }
+    generateSequence(seed = parentOf[id]) { parentOf[it] }
         .filter { it != root.nodeId }
-        .map { checkNotNull(findById(it)) { "ancestor $it not in the document" }.asContainerOrError("ancestor $it is not a container") }
-        .toList()
+        .map {
+            checkNotNull(value = findById(id = it)) {
+                "ancestor $it not in the document"
+            }.asContainerOrError(where = "ancestor $it is not a container")
+        }.toList()
 
 /** [style] with every non-inherited property (opacity, clip-path, mask, filter, …) cleared. */
 private fun inheritedOnly(style: Style): Style {
     val acc = StyleAccumulator()
-    presentationProps.filter { it.inherited }.forEach { copyProp(it, style, acc) }
+    presentationProps.filter { it.inherited }.forEach { copyProp(prop = it, from = style, into = acc) }
     return acc.toStyle()
 }
 

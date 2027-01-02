@@ -35,39 +35,45 @@ class EffectDegradationSkikoTest {
     @Test
     fun `prepareSvg reports no effect degradation on the skiko path`() {
         val issues = mutableListOf<SvgIssue>()
-        runBlocking { VektorRasterizer.prepareSvg(degradingOnAndroidDoc(), DataUriAssetResolver(), onIssue = issues::add) }
+        runBlocking {
+            VektorRasterizer.prepareSvg(
+                document = degradingOnAndroidDoc(),
+                resolver = DataUriAssetResolver(),
+                onIssue = issues::add,
+            )
+        }
         assertEquals(
-            emptyList(),
-            issues,
-            "skiko applies every primitive — the degradation seam must emit nothing",
+            expected = emptyList(),
+            actual = issues,
+            message = "skiko applies every primitive — the degradation seam must emit nothing",
         )
     }
 
     @Test
     fun `prepareSvgUnloaded reports no effect degradation on the skiko path`() {
         val issues = mutableListOf<SvgIssue>()
-        VektorRasterizer.prepareSvgUnloaded(degradingOnAndroidDoc(), onIssue = issues::add)
+        VektorRasterizer.prepareSvgUnloaded(document = degradingOnAndroidDoc(), onIssue = issues::add)
         assertEquals(
-            emptyList(),
-            issues,
-            "the frame-0 projection seam must be as silent as the loaded one on skiko",
+            expected = emptyList(),
+            actual = issues,
+            message = "the frame-0 projection seam must be as silent as the loaded one on skiko",
         )
     }
 
     @Test
     fun `the android gap table would have reported this same document`() {
-        val tree = VektorRasterizer.prepareSvgUnloaded(degradingOnAndroidDoc()).tree
+        val tree = VektorRasterizer.prepareSvgUnloaded(document = degradingOnAndroidDoc()).tree
         assertEquals(
-            listOf("feGaussianBlur", "feOffset"),
-            collectAndroidDroppedFilterPrimitives(tree),
-            "sanity check on the fixture: Android drops the collapsed blur and stubs the offset",
+            expected = listOf("feGaussianBlur", "feOffset"),
+            actual = collectAndroidDroppedFilterPrimitives(tree = tree),
+            message = "sanity check on the fixture: Android drops the collapsed blur and stubs the offset",
         )
     }
 
     /** A red rect filtered by `feGaussianBlur → feOffset`: two Android gaps, zero Skiko gaps. */
     private fun degradingOnAndroidDoc(): SvgDocument =
         Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+            svg(viewBox = Rect(x = 0f, y = 0f, width = 64f, height = 64f)) {
                 filter(
                     id = "blur-then-shift",
                     primitives =
@@ -83,8 +89,8 @@ class EffectDegradationSkikoTest {
                     height = 20f,
                     style =
                         Style(
-                            fill = Paint.Solid(TestColors.RED),
-                            filter = FilterValue.Ref("blur-then-shift"),
+                            fill = Paint.Solid(color = TestColors.RED),
+                            filter = FilterValue.Ref(id = "blur-then-shift"),
                         ),
                 )
             }

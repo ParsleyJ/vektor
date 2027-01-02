@@ -47,20 +47,20 @@ internal fun gaussianBlur(
     sigmaY: Float,
 ) {
     if (sigmaX > 0f) {
-        val rows = LineBlur(width, sigmaX)
+        val rows = LineBlur(length = width, sigma = sigmaX)
         for (y in 0 until height) {
-            rows.blur(pixels, y * width)
+            rows.blur(pixels = pixels, start = y * width)
         }
     }
     if (sigmaY > 0f) {
-        blurColumns(pixels, width, height, LineBlur(height, sigmaY))
+        blurColumns(pixels = pixels, width = width, height = height, lines = LineBlur(length = height, sigma = sigmaY))
     }
 }
 
 /** How many pixels away from a pixel [gaussianBlur] still spreads it. */
 internal fun blurReach(sigma: Float): Int =
     if (sigma > 0f) {
-        BOX_PASSES * (boxFor(sigma).radius + 1)
+        BOX_PASSES * (boxFor(sigma = sigma).radius + 1)
     } else {
         0
     }
@@ -71,16 +71,16 @@ private fun blurColumns(
     height: Int,
     lines: LineBlur,
 ) {
-    val columns = IntArray(COLUMNS_TOGETHER * height)
+    val columns = IntArray(size = COLUMNS_TOGETHER * height)
     for (left in 0 until width step COLUMNS_TOGETHER) {
-        val count = min(COLUMNS_TOGETHER, width - left)
+        val count = min(a = COLUMNS_TOGETHER, b = width - left)
         for (y in 0 until height) {
             for (i in 0 until count) {
                 columns[i * height + y] = pixels[y * width + left + i]
             }
         }
         for (i in 0 until count) {
-            lines.blur(columns, i * height)
+            lines.blur(pixels = columns, start = i * height)
         }
         for (y in 0 until height) {
             for (i in 0 until count) {
@@ -106,15 +106,15 @@ private class Box(
  * weight w has the variance (r(r + 1)(2r + 1) / 3 + 2w(r + 1)²) / (2r + 1 + 2w); a third of sigma² is wanted.
  */
 private fun boxFor(sigma: Float): Box {
-    val limited = min(sigma, MAX_BLUR_SIGMA).toDouble()
+    val limited = min(a = sigma, b = MAX_BLUR_SIGMA).toDouble()
     val total = limited * limited
-    val radius = ((sqrt(2 * 2 * total + 1) - 1) / 2).toInt()
+    val radius = ((sqrt(x = 2 * 2 * total + 1) - 1) / 2).toInt()
     val pixels = 2 * radius + 1
     val next = radius + 1.0
     val edgeWeight = pixels * (total - radius * next) / (2 * (BOX_PASSES * next * next - total))
     val sum = 1L shl WEIGHT_BITS
-    val inner = (sum / (pixels + 2 * edgeWeight.coerceIn(0.0, 1.0))).toLong()
-    return Box(radius, inner, edge = (sum - pixels * inner) / 2)
+    val inner = (sum / (pixels + 2 * edgeWeight.coerceIn(minimumValue = 0.0, maximumValue = 1.0))).toLong()
+    return Box(radius = radius, inner = inner, edge = (sum - pixels * inner) / 2)
 }
 
 /** Blurs lines of [length] pixels. */
@@ -122,27 +122,27 @@ private class LineBlur(
     private val length: Int,
     sigma: Float,
 ) {
-    private val box: Box = boxFor(sigma)
+    private val box: Box = boxFor(sigma = sigma)
     private val reach: Int = box.radius + 1
 
     /** Each line has clear pixels around it: what one pass puts past its ends comes back with the next one. */
     private val first: Int = 2 * reach
-    private val line = LongArray(length + 2 * first)
-    private val other = LongArray(line.size)
+    private val line = LongArray(size = length + 2 * first)
+    private val other = LongArray(size = line.size)
 
     fun blur(
         pixels: IntArray,
         start: Int,
     ) {
-        line.fill(0L)
+        line.fill(element = 0L)
         for (i in 0 until length) {
-            line[first + i] = unpack(pixels[start + i])
+            line[first + i] = unpack(pixel = pixels[start + i])
         }
-        average(line, other, reach, line.size - reach)
-        average(other, line, reach, line.size - reach)
-        average(line, other, first, first + length)
+        average(from = line, to = other, start = reach, end = line.size - reach)
+        average(from = other, to = line, start = reach, end = line.size - reach)
+        average(from = line, to = other, start = first, end = first + length)
         for (i in 0 until length) {
-            pixels[start + i] = pack(other[first + i])
+            pixels[start + i] = pack(channels = other[first + i])
         }
     }
 
@@ -171,7 +171,9 @@ private class LineBlur(
             val oddEntering = entering ushr CHANNEL_BITS and TWO_CHANNELS
             val evenResult = even * inner + (evenBefore + evenEntering) * edge + TWO_HALVES
             val oddResult = odd * inner + (oddBefore + oddEntering) * edge + TWO_HALVES
-            to[i] = (evenResult ushr WEIGHT_BITS and TWO_RESULTS) or ((oddResult ushr WEIGHT_BITS and TWO_RESULTS) shl CHANNEL_BITS)
+            to[i] =
+                (evenResult ushr WEIGHT_BITS and TWO_RESULTS) or
+                ((oddResult ushr WEIGHT_BITS and TWO_RESULTS) shl CHANNEL_BITS)
             evenBefore = leaving and TWO_CHANNELS
             oddBefore = leaving ushr CHANNEL_BITS and TWO_CHANNELS
             even += evenEntering - evenBefore

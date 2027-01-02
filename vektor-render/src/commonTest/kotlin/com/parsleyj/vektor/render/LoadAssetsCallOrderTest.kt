@@ -27,47 +27,63 @@ class LoadAssetsCallOrderTest {
         runTest {
             val trace = mutableListOf<String>()
             val issues = mutableListOf<SvgIssue>()
-            val doc = VektorParser.parse(MIXED_DOCUMENT).doc
+            val doc = VektorParser.parse(xml = MIXED_DOCUMENT).doc
 
-            loadAssets(doc, TracingResolver(trace), TracingDecoder(trace)) { issues += it }
+            loadAssets(doc = doc, resolver = TracingResolver(trace = trace), decoder = TracingDecoder(trace = trace)) {
+                issues +=
+                    it
+            }
 
             assertEquals(
-                listOf(
-                    "resolve first.png",
-                    "decode first.png",
-                    "resolve missing.png",
-                    "resolve undecodable.png",
-                    "decode undecodable.png",
-                    "resolve tile.png",
-                    "decode tile.png",
-                    "resolve fe.png",
-                    "decode fe.png",
-                ),
-                trace,
+                expected =
+                    listOf(
+                        "resolve first.png",
+                        "decode first.png",
+                        "resolve missing.png",
+                        "resolve undecodable.png",
+                        "decode undecodable.png",
+                        "resolve tile.png",
+                        "decode tile.png",
+                        "resolve fe.png",
+                        "decode fe.png",
+                    ),
+                actual = trace,
             )
             assertEquals(
-                listOf(
-                    "image href 'missing.png' did not resolve; leaving unresolved",
-                    "image href 'undecodable.png' resolved but did not decode; leaving unresolved",
-                ),
-                issues.map { it.message },
+                expected =
+                    listOf(
+                        "image href 'missing.png' did not resolve; leaving unresolved",
+                        "image href 'undecodable.png' resolved but did not decode; leaving unresolved",
+                    ),
+                actual = issues.map { it.message },
             )
         }
 
     @Test
     fun `every failed image keeps its unresolved href and the rest resolve`() =
         runTest {
-            val doc = VektorParser.parse(MIXED_DOCUMENT).doc
+            val doc = VektorParser.parse(xml = MIXED_DOCUMENT).doc
 
-            val loaded = loadAssets(doc, TracingResolver(mutableListOf()), TracingDecoder(mutableListOf()))
+            val loaded =
+                loadAssets(
+                    doc = doc,
+                    resolver = TracingResolver(trace = mutableListOf()),
+                    decoder = TracingDecoder(trace = mutableListOf()),
+                )
 
             val refs =
                 loaded.root.children
                     .filterIsInstance<SvgImage>()
-                    .map { describe(it.href) }
+                    .map { describe(ref = it.href) }
             assertEquals(
-                listOf("resolved 3x2", "unresolved missing.png", "resolved 3x2", "unresolved undecodable.png"),
-                refs,
+                expected =
+                    listOf(
+                        "resolved 3x2",
+                        "unresolved missing.png",
+                        "resolved 3x2",
+                        "unresolved undecodable.png",
+                    ),
+                actual = refs,
             )
         }
 
@@ -77,7 +93,7 @@ class LoadAssetsCallOrderTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg xmlns="http://www.w3.org/2000/svg">
+                        xml = """<svg xmlns="http://www.w3.org/2000/svg">
                     <image href="slow.png"/>
                     <defs>
                         <pattern id="p"><image href="slow.png"/></pattern>
@@ -89,15 +105,22 @@ class LoadAssetsCallOrderTest {
             val resolver =
                 AssetResolver { href ->
                     reads += href
-                    withTimeout(1) { awaitCancellation() }
+                    withTimeout(timeMillis = 1) { awaitCancellation() }
                 }
-            repeat(2) {
+            repeat(times = 2) {
                 val issues = mutableListOf<SvgIssue>()
-                assertSame(doc, loadAssets(doc, resolver, TracingDecoder(reads)) { issues += it })
-                assertEquals(3, issues.size)
-                assertTrue(issues.all { it.message.contains("Timed out") })
+                assertSame(
+                    expected = doc,
+                    actual =
+                        loadAssets(doc = doc, resolver = resolver, decoder = TracingDecoder(trace = reads)) {
+                            issues +=
+                                it
+                        },
+                )
+                assertEquals(expected = 3, actual = issues.size)
+                assertTrue(actual = issues.all { it.message.contains(other = "Timed out") })
             }
-            assertEquals(listOf("slow.png", "slow.png"), reads)
+            assertEquals(expected = listOf("slow.png", "slow.png"), actual = reads)
         }
 }
 

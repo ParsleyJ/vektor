@@ -27,8 +27,8 @@ internal class ViewportMemo(
 
     override fun around(nodeId: NodeId): Size? {
         val values = values ?: mutableMapOf<NodeId, Size?>().also { values = it }
-        if (!values.containsKey(nodeId)) {
-            values[nodeId] = doc.viewportAround(nodeId)
+        if (!values.containsKey(key = nodeId)) {
+            values[nodeId] = doc.viewportAround(nodeId = nodeId)
         }
         return values[nodeId]
     }
@@ -46,22 +46,23 @@ internal class ViewportMemo(
  * depend on which of the two comes first.
  */
 internal fun SvgDocument.viewportAround(nodeId: NodeId): Size? {
-    var viewport = rootViewportOf(root)
+    var viewport = rootViewportOf(root = root)
     var node: SvgNode = root
-    for (id in pathFromRoot(nodeId).orEmpty().dropLast(1).asReversed()) {
-        viewport = nestedViewportOf(node) ?: viewport
-        node = node.asContainerOrNull()?.children?.get(childIndexOf.getValue(id)) ?: return viewport
+    for (id in pathFromRoot(targetId = nodeId).orEmpty().dropLast(n = 1).asReversed()) {
+        viewport = nestedViewportOf(node = node) ?: viewport
+        node = node.asContainerOrNull()?.children?.get(index = childIndexOf.getValue(key = id)) ?: return viewport
     }
     return viewport
 }
 
 /** The size of the viewport that [root] sets up for its content, or `null` when it states none. */
-internal fun rootViewportOf(root: SvgSvg): Size? = root.viewBox?.let { box -> Size(box.width, box.height) } ?: absoluteSizeOf(root)
+internal fun rootViewportOf(root: SvgSvg): Size? =
+    root.viewBox?.let { box -> Size(width = box.width, height = box.height) } ?: absoluteSizeOf(root = root)
 
 /** The size of the viewport that a nested `<svg>`, lowered to the group [node], sets up for its content. */
 internal fun nestedViewportOf(node: SvgNode): Size? =
     node.asGroupOrNull()?.viewport?.let { viewport ->
-        viewport.viewBox?.let { box -> Size(box.width, box.height) } ?: viewport.size
+        viewport.viewBox?.let { box -> Size(width = box.width, height = box.height) } ?: viewport.size
     }
 
 /**
@@ -74,14 +75,14 @@ internal fun nestedViewportOf(node: SvgNode): Size? =
 internal fun viewportInside(
     node: SvgNode,
     around: Size?,
-): Size? = nestedViewportOf(node) ?: symbolViewportInside(node, around)
+): Size? = nestedViewportOf(node = node) ?: symbolViewportInside(node = node, around = around)
 
 /** The `width` and `height` of [root], or `null` unless both are given and neither is a percentage. */
 private fun absoluteSizeOf(root: SvgSvg): Size? {
     val fontSize = root.style.fontSize ?: DEFAULT_FONT_SIZE
-    val width = absoluteOrNull(root.width, fontSize) ?: return null
-    val height = absoluteOrNull(root.height, fontSize) ?: return null
-    return Size(width, height)
+    val width = absoluteOrNull(length = root.width, fontSize = fontSize) ?: return null
+    val height = absoluteOrNull(length = root.height, fontSize = fontSize) ?: return null
+    return Size(width = width, height = height)
 }
 
 private fun absoluteOrNull(
@@ -91,5 +92,5 @@ private fun absoluteOrNull(
     if (length == null || length.unit == LengthUnit.PERCENT) {
         null
     } else {
-        length.resolve(LengthContext(viewportRefLength = 0f, fontSize = fontSize))
+        length.resolve(ctx = LengthContext(viewportRefLength = 0f, fontSize = fontSize))
     }

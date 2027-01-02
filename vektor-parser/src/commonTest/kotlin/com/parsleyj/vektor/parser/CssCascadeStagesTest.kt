@@ -46,14 +46,15 @@ class CssCascadeStagesTest {
             // No `css =` argument — exercises the new default-Inline behaviour.
             val result =
                 VektorParser.parse(
-                    """<svg><style>.cls{fill:green}</style>""" +
-                        """<rect class="cls" width="1" height="1"/></svg>""",
+                    xml =
+                        """<svg><style>.cls{fill:green}</style>""" +
+                            """<rect class="cls" width="1" height="1"/></svg>""",
                 )
-            val rect = firstRect(result)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
+            val rect = firstRect(result = result)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
             // CSS green keyword = #008000 = (0, 128/255, 0, 1)
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // --------------------------------------------------------------------------
@@ -66,17 +67,18 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style type="not-a-css">.cls{fill:red}</style>""" +
-                        """<rect class="cls" fill="green" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style type="not-a-css">.cls{fill:red}</style>""" +
+                            """<rect class="cls" fill="green" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
+            val rect = firstRect(result = result)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
             // The presentation fill="green" must survive — CSS block was dropped.
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // --------------------------------------------------------------------------
@@ -91,14 +93,15 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style type="text/css">rect{fill:red}</style>""" +
-                        """<rect width="1" height="1"/></svg>""",
+                    xml =
+                        """<svg><style type="text/css">rect{fill:red}</style>""" +
+                            """<rect width="1" height="1"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(TestColors.RED, fill.color)
+            val rect = firstRect(result = result)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = TestColors.RED, actual = fill.color)
         }
 
     /** @covers SVG11.6.10.01 */
@@ -107,14 +110,15 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>rect{fill:red}</style>""" +
-                        """<rect width="1" height="1"/></svg>""",
+                    xml =
+                        """<svg><style>rect{fill:red}</style>""" +
+                            """<rect width="1" height="1"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(TestColors.RED, fill.color)
+            val rect = firstRect(result = result)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = TestColors.RED, actual = fill.color)
         }
 
     // --------------------------------------------------------------------------
@@ -127,13 +131,13 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect style="/*c*/fill:green/*c*/" width="1" height="1"/></svg>""",
+                    xml = """<svg><rect style="/*c*/fill:green/*c*/" width="1" height="1"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
+            val rect = firstRect(result = result)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // --------------------------------------------------------------------------
@@ -146,15 +150,16 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><style>.cls{fill:green}</style>""" +
-                        """<rect class="cls" width="1" height="1"/></svg>""",
+                    xml =
+                        """<svg><style>.cls{fill:green}</style>""" +
+                            """<rect class="cls" width="1" height="1"/></svg>""",
                     css = CssPolicy.None,
                 )
-            val rect = firstRect(result)
+            val rect = firstRect(result = result)
             // fill must be unset — CSS was opted out
             assertNull(
-                rect.style.fill,
-                "fill must be null when CssPolicy.None is active; got ${rect.style.fill}",
+                actual = rect.style.fill,
+                message = "fill must be null when CssPolicy.None is active; got ${rect.style.fill}",
             )
         }
 
@@ -173,14 +178,15 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>#rect1{transform:scale(2)}</style>""" +
-                        """<rect id="rect1" width="10" height="10"/></svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>#rect1{transform:scale(2)}</style>""" +
+                            """<rect id="rect1" width="10" height="10"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
+            val rect = firstRect(result = result)
             // scale(2) → matrix(2,0,0,2,0,0) → Affine.scale(2f, 2f)
-            assertEquals(Affine.scale(2f, 2f), rect.transform)
+            assertEquals(expected = Affine.scale(sx = 2f, sy = 2f), actual = rect.transform)
         }
 
     // --------------------------------------------------------------------------
@@ -193,11 +199,11 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect style="transform:scale(2)" width="10" height="10"/></svg>""",
+                    xml = """<svg><rect style="transform:scale(2)" width="10" height="10"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
-            assertEquals(Affine.scale(2f, 2f), rect.transform)
+            val rect = firstRect(result = result)
+            assertEquals(expected = Affine.scale(sx = 2f, sy = 2f), actual = rect.transform)
         }
 
     // --------------------------------------------------------------------------
@@ -211,12 +217,12 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect style="transform:scale(@@@)" width="10" height="10"/></svg>""",
+                    xml = """<svg><rect style="transform:scale(@@@)" width="10" height="10"/></svg>""",
                     css = CssPolicy.Inline,
                 )
             // Must not throw. The transform stays at its default (identity or
             // whatever the attribute-parsed value was).
-            firstRect(result) // just confirming we can parse and inspect the tree
+            firstRect(result = result) // just confirming we can parse and inspect the tree
         }
 
     // ==========================================================================
@@ -233,13 +239,14 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>#rect1{height:160px}</style>""" +
-                        """<rect id="rect1" width="10" height="10"/></svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>#rect1{height:160px}</style>""" +
+                            """<rect id="rect1" width="10" height="10"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
-            assertEquals(160f, rect.height)
+            val rect = firstRect(result = result)
+            assertEquals(expected = 160f, actual = rect.height)
         }
 
     // --------------------------------------------------------------------------
@@ -251,11 +258,11 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect style="height:160px" width="10" height="10"/></svg>""",
+                    xml = """<svg><rect style="height:160px" width="10" height="10"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
-            assertEquals(160f, rect.height)
+            val rect = firstRect(result = result)
+            assertEquals(expected = 160f, actual = rect.height)
         }
 
     // --------------------------------------------------------------------------
@@ -269,15 +276,16 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>rect{r:5}</style>""" +
-                        """<rect width="10" height="20"/></svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>rect{r:5}</style>""" +
+                            """<rect width="10" height="20"/></svg>""",
                     css = CssPolicy.Inline,
                 )
             // Must not crash. Rect geometry unchanged.
-            val rect = firstRect(result)
-            assertEquals(10f, rect.width)
-            assertEquals(20f, rect.height)
+            val rect = firstRect(result = result)
+            assertEquals(expected = 10f, actual = rect.width)
+            assertEquals(expected = 20f, actual = rect.height)
         }
 
     // --------------------------------------------------------------------------
@@ -290,30 +298,31 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>circle{cx:1;cy:2;r:3}line{x1:4;y1:5;x2:6;y2:7}""" +
-                        """ellipse{cx:8;cy:9;rx:10;ry:11}</style>""" +
-                        """<circle cx="0" cy="0" r="0"/>""" +
-                        """<line x1="0" y1="0" x2="0" y2="0"/>""" +
-                        """<ellipse cx="0" cy="0" rx="0" ry="0"/></svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>circle{cx:1;cy:2;r:3}line{x1:4;y1:5;x2:6;y2:7}""" +
+                            """ellipse{cx:8;cy:9;rx:10;ry:11}</style>""" +
+                            """<circle cx="0" cy="0" r="0"/>""" +
+                            """<line x1="0" y1="0" x2="0" y2="0"/>""" +
+                            """<ellipse cx="0" cy="0" rx="0" ry="0"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val circle = firstOfType<SvgCircle>(result)
-            assertEquals(1f, circle.cx)
-            assertEquals(2f, circle.cy)
-            assertEquals(3f, circle.r)
+            val circle = firstOfType<SvgCircle>(result = result)
+            assertEquals(expected = 1f, actual = circle.cx)
+            assertEquals(expected = 2f, actual = circle.cy)
+            assertEquals(expected = 3f, actual = circle.r)
 
-            val line = firstOfType<SvgLine>(result)
-            assertEquals(4f, line.x1)
-            assertEquals(5f, line.y1)
-            assertEquals(6f, line.x2)
-            assertEquals(7f, line.y2)
+            val line = firstOfType<SvgLine>(result = result)
+            assertEquals(expected = 4f, actual = line.x1)
+            assertEquals(expected = 5f, actual = line.y1)
+            assertEquals(expected = 6f, actual = line.x2)
+            assertEquals(expected = 7f, actual = line.y2)
 
-            val ellipse = firstOfType<SvgEllipse>(result)
-            assertEquals(8f, ellipse.cx)
-            assertEquals(9f, ellipse.cy)
-            assertEquals(10f, ellipse.rx)
-            assertEquals(11f, ellipse.ry)
+            val ellipse = firstOfType<SvgEllipse>(result = result)
+            assertEquals(expected = 8f, actual = ellipse.cx)
+            assertEquals(expected = 9f, actual = ellipse.cy)
+            assertEquals(expected = 10f, actual = ellipse.rx)
+            assertEquals(expected = 11f, actual = ellipse.ry)
         }
 
     // --------------------------------------------------------------------------
@@ -325,18 +334,19 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>ellipse{rx:auto}rect{rx:auto}</style>""" +
-                        """<ellipse cx="0" cy="0" rx="5" ry="7"/>""" +
-                        """<rect width="10" height="20" rx="3"/></svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>ellipse{rx:auto}rect{rx:auto}</style>""" +
+                            """<ellipse cx="0" cy="0" rx="5" ry="7"/>""" +
+                            """<rect width="10" height="20" rx="3"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val ellipse = firstOfType<SvgEllipse>(result)
-            assertNull(ellipse.rx, "ellipse rx:auto must clear the radius")
-            assertEquals(7f, ellipse.ry)
+            val ellipse = firstOfType<SvgEllipse>(result = result)
+            assertNull(actual = ellipse.rx, message = "ellipse rx:auto must clear the radius")
+            assertEquals(expected = 7f, actual = ellipse.ry)
 
-            val rect = firstRect(result)
-            assertNull(rect.rx, "rect rx:auto must clear the radius")
+            val rect = firstRect(result = result)
+            assertNull(actual = rect.rx, message = "rect rx:auto must clear the radius")
         }
 
     // --------------------------------------------------------------------------
@@ -349,15 +359,25 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>rect{width:40}rect{width:banana}</style>""" +
-                        """<rect width="10" height="20"/></svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>rect{width:40}rect{width:banana}</style>""" +
+                            """<rect width="10" height="20"/></svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
-            assertEquals(40f, rect.width)
-            assertEquals(20f, rect.height)
-            assertEquals(listOf("could not parse width: banana; ignoring the declaration"), result.issues.map { it.message })
+            val rect = firstRect(result = result)
+            assertEquals(expected = 40f, actual = rect.width)
+            assertEquals(expected = 20f, actual = rect.height)
+            assertEquals(
+                expected =
+                    listOf(
+                        element = "could not parse width: banana; ignoring the declaration",
+                    ),
+                actual =
+                    result.issues.map {
+                        it.message
+                    },
+            )
         }
 
     // ==========================================================================
@@ -374,22 +394,23 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>svg > rect{fill:green}</style>""" +
-                        """<rect id="direct" width="1" height="1"/>""" +
-                        """<g><rect id="nested" width="1" height="1"/></g>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>svg > rect{fill:green}</style>""" +
+                            """<rect id="direct" width="1" height="1"/>""" +
+                            """<g><rect id="nested" width="1" height="1"/></g>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val direct = rectById(result, "direct")
-            val nested = rectById(result, "nested")
-            val directFill = direct.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(directFill)
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), directFill.color)
+            val direct = rectById(result = result, id = "direct")
+            val nested = rectById(result = result, id = "nested")
+            val directFill = direct.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = directFill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = directFill.color)
             // nested rect must NOT have the rule applied
             assertNull(
-                nested.style.fill,
-                "nested rect inside <g> must not match svg>rect selector",
+                actual = nested.style.fill,
+                message = "nested rect inside <g> must not match svg>rect selector",
             )
         }
 
@@ -403,24 +424,25 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>g rect{fill:green}</style>""" +
-                        """<rect id="direct" width="1" height="1"/>""" +
-                        """<g><rect id="nested" width="1" height="1"/></g>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>g rect{fill:green}</style>""" +
+                            """<rect id="direct" width="1" height="1"/>""" +
+                            """<g><rect id="nested" width="1" height="1"/></g>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val direct = rectById(result, "direct")
-            val nested = rectById(result, "nested")
+            val direct = rectById(result = result, id = "direct")
+            val nested = rectById(result = result, id = "nested")
             // top-level rect must NOT match (it's not a descendant of g)
             assertNull(
-                direct.style.fill,
-                "direct child of svg must not match g rect selector",
+                actual = direct.style.fill,
+                message = "direct child of svg must not match g rect selector",
             )
             // nested rect MUST match
-            val nestedFill = nested.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(nestedFill)
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), nestedFill.color)
+            val nestedFill = nested.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = nestedFill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = nestedFill.color)
         }
 
     // --------------------------------------------------------------------------
@@ -433,22 +455,23 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>rect + rect{fill:green}</style>""" +
-                        """<rect id="first" width="1" height="1"/>""" +
-                        """<rect id="second" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>rect + rect{fill:green}</style>""" +
+                            """<rect id="first" width="1" height="1"/>""" +
+                            """<rect id="second" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val first = rectById(result, "first")
-            val second = rectById(result, "second")
+            val first = rectById(result = result, id = "first")
+            val second = rectById(result = result, id = "second")
             assertNull(
-                first.style.fill,
-                "first rect must not match rect+rect selector",
+                actual = first.style.fill,
+                message = "first rect must not match rect+rect selector",
             )
-            val fill = second.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
+            val fill = second.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // --------------------------------------------------------------------------
@@ -461,19 +484,20 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>[x]{fill:green}</style>""" +
-                        """<rect id="with-x" x="5" width="1" height="1"/>""" +
-                        """<rect id="no-x" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>[x]{fill:green}</style>""" +
+                            """<rect id="with-x" x="5" width="1" height="1"/>""" +
+                            """<rect id="no-x" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val withX = rectById(result, "with-x")
-            val noX = rectById(result, "no-x")
-            val fill = withX.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
-            assertNull(noX.style.fill, "rect without x attr must not match [x] selector")
+            val withX = rectById(result = result, id = "with-x")
+            val noX = rectById(result = result, id = "no-x")
+            val fill = withX.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
+            assertNull(actual = noX.style.fill, message = "rect without x attr must not match [x] selector")
         }
 
     // --------------------------------------------------------------------------
@@ -485,19 +509,20 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>[id=rect1]{fill:green}</style>""" +
-                        """<rect id="rect1" width="1" height="1"/>""" +
-                        """<rect id="rect2" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>[id=rect1]{fill:green}</style>""" +
+                            """<rect id="rect1" width="1" height="1"/>""" +
+                            """<rect id="rect2" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val matched = rectById(result, "rect1")
-            val other = rectById(result, "rect2")
-            val fill = matched.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
-            assertNull(other.style.fill, "rect2 must not match [id=rect1]")
+            val matched = rectById(result = result, id = "rect1")
+            val other = rectById(result = result, id = "rect2")
+            val fill = matched.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
+            assertNull(actual = other.style.fill, message = "rect2 must not match [id=rect1]")
         }
 
     @Test
@@ -505,20 +530,21 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>[class=fil]{fill:green}</style>""" +
-                        """<rect class="fil" width="1" height="1"/>""" +
-                        """<rect class="other" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>[class=fil]{fill:green}</style>""" +
+                            """<rect class="fil" width="1" height="1"/>""" +
+                            """<rect class="other" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
             val children = result.doc.root.children
             val matched = children[0] as SvgRect
             val unmatched = children[1] as SvgRect
-            val fill = matched.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
-            assertNull(unmatched.style.fill, "rect with class=other must not match")
+            val fill = matched.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
+            assertNull(actual = unmatched.style.fill, message = "rect with class=other must not match")
         }
 
     // --------------------------------------------------------------------------
@@ -530,19 +556,20 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<rect id="first" width="1" height="1"/>""" +
-                        """<rect id="second" width="1" height="1"/>""" +
-                        """<style>rect:first-child{fill:green}</style>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<rect id="first" width="1" height="1"/>""" +
+                            """<rect id="second" width="1" height="1"/>""" +
+                            """<style>rect:first-child{fill:green}</style>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val first = rectById(result, "first")
-            val second = rectById(result, "second")
-            val fill = first.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
-            assertNull(second.style.fill, "second rect must not match :first-child")
+            val first = rectById(result = result, id = "first")
+            val second = rectById(result = result, id = "second")
+            val fill = first.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
+            assertNull(actual = second.style.fill, message = "second rect must not match :first-child")
         }
 
     // --------------------------------------------------------------------------
@@ -556,20 +583,21 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>""" +
-                        """@media screen{rect{fill:green}}""" +
-                        """@media print{rect{fill:red}}""" +
-                        """</style>""" +
-                        """<rect width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>""" +
+                            """@media screen{rect{fill:green}}""" +
+                            """@media print{rect{fill:red}}""" +
+                            """</style>""" +
+                            """<rect width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
+            val rect = firstRect(result = result)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
             // screen wins; print must be dropped
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
         }
 
     // --------------------------------------------------------------------------
@@ -582,17 +610,18 @@ class CssCascadeStagesTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>""" +
-                        """<style>rect{fill:red} rect[x]{fill:green}</style>""" +
-                        """<rect x="5" width="1" height="1"/>""" +
-                        """</svg>""",
+                    xml =
+                        """<svg>""" +
+                            """<style>rect{fill:red} rect[x]{fill:green}</style>""" +
+                            """<rect x="5" width="1" height="1"/>""" +
+                            """</svg>""",
                     css = CssPolicy.Inline,
                 )
-            val rect = firstRect(result)
-            val fill = rect.style.fill.let(::assertNotNull)
-            assertIs<Paint.Solid>(fill)
+            val rect = firstRect(result = result)
+            val fill = rect.style.fill.let(block = ::assertNotNull)
+            assertIs<Paint.Solid>(value = fill)
             // rect[x] has higher specificity → green wins
-            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
+            assertEquals(expected = Color.Resolved(r = 0f, g = 128f / 255f, b = 0f, a = 1f), actual = fill.color)
         }
 }
 
@@ -609,7 +638,7 @@ private fun firstRect(result: ParseResult): SvgRect {
         result.doc.root.children
             .firstOrNull { it is SvgRect }
             as? SvgRect
-    return assertNotNull(rect, "expected at least one SvgRect child; issues: ${result.issues}")
+    return assertNotNull(actual = rect, message = "expected at least one SvgRect child; issues: ${result.issues}")
 }
 
 /**
@@ -622,7 +651,7 @@ private inline fun <reified T> firstOfType(result: ParseResult): T {
         result.doc.root.children
             .filterIsInstance<T>()
             .firstOrNull()
-    return assertNotNull(node, "expected a ${T::class.simpleName} child; issues: ${result.issues}")
+    return assertNotNull(actual = node, message = "expected a ${T::class.simpleName} child; issues: ${result.issues}")
 }
 
 /**
@@ -637,11 +666,11 @@ private fun rectById(
     // Walk root children and one level of group children.
     val candidates = mutableListOf<SvgRect>()
     for (child in result.doc.root.children) {
-        collectRectsById(child, id, candidates)
+        collectRectsById(node = child, id = id, out = candidates)
     }
     return assertNotNull(
-        candidates.firstOrNull(),
-        "expected a SvgRect with id='$id' in the tree; issues: ${result.issues}",
+        actual = candidates.firstOrNull(),
+        message = "expected a SvgRect with id='$id' in the tree; issues: ${result.issues}",
     )
 }
 
@@ -656,12 +685,12 @@ private fun collectRectsById(
     out: MutableList<SvgRect>,
 ) {
     if (node is SvgRect && node.id == id) {
-        out.add(node)
+        out.add(element = node)
         return
     }
     if (node is com.parsleyj.vektor.core.model.SvgContainer) {
         for (child in node.children) {
-            collectRectsById(child, id, out)
+            collectRectsById(node = child, id = id, out = out)
         }
     }
 }

@@ -24,17 +24,20 @@ import kotlin.test.assertTrue
 class ConformanceTraceabilityTest {
     @Test
     fun `every implemented SVG requirement maps to a covering test`() {
-        val root = findRepoRoot().let(::assertNotNull)
-        val requirements = loadCatalog(root)
+        val root = findRepoRoot().let(block = ::assertNotNull)
+        val requirements = loadCatalog(repoRoot = root)
         assertTrue(
-            requirements.isNotEmpty(),
-            "no requirements loaded from docs/conformance/svg11 — catalog missing or empty",
+            actual = requirements.isNotEmpty(),
+            message = "no requirements loaded from docs/conformance/svg11 — catalog missing or empty",
         )
 
-        val markers = scanMarkers(root)
-        val result = evaluateCoverage(requirements, markers)
+        val markers = scanMarkers(repoRoot = root)
+        val result = evaluateCoverage(requirements = requirements, markers = markers)
 
-        assertTrue(result.ok, buildReport(requirements, markers, result))
+        assertTrue(
+            actual = result.ok,
+            message = buildReport(requirements = requirements, markers = markers, result = result),
+        )
     }
 
     /**
@@ -47,7 +50,7 @@ class ConformanceTraceabilityTest {
     fun `checker flags an implemented requirement that has no covering test`() {
         val orphan =
             Requirement(
-                id = RequirementId("SVG11.0.0.00"),
+                id = RequirementId(value = "SVG11.0.0.00"),
                 chapter = 0,
                 section = "0.0",
                 anchor = null,
@@ -59,12 +62,12 @@ class ConformanceTraceabilityTest {
                 adr = null,
             )
 
-        val result = evaluateCoverage(listOf(orphan), emptyMap())
+        val result = evaluateCoverage(requirements = listOf(element = orphan), markers = emptyMap())
 
-        assertFalse(result.ok, "an implemented requirement with no test must fail the check")
+        assertFalse(actual = result.ok, message = "an implemented requirement with no test must fail the check")
         assertTrue(
-            result.uncoveredImplemented.any { it.id == orphan.id },
-            "the uncovered requirement must be named; got ${result.uncoveredImplemented}",
+            actual = result.uncoveredImplemented.any { it.id == orphan.id },
+            message = "the uncovered requirement must be named; got ${result.uncoveredImplemented}",
         )
     }
 
@@ -76,7 +79,7 @@ class ConformanceTraceabilityTest {
     fun `checker flags a backlog requirement that acquired a marker`() {
         val backlog =
             Requirement(
-                id = RequirementId("SVG11.0.0.01"),
+                id = RequirementId(value = "SVG11.0.0.01"),
                 chapter = 0,
                 section = "0.0",
                 anchor = null,
@@ -87,12 +90,12 @@ class ConformanceTraceabilityTest {
                 notes = "",
                 adr = null,
             )
-        val markers = mapOf(backlog.id to setOf(TestRef("Fake.kt", 1)))
+        val markers = mapOf(pair = backlog.id to setOf(element = TestRef(file = "Fake.kt", line = 1)))
 
-        val result = evaluateCoverage(listOf(backlog), markers)
+        val result = evaluateCoverage(requirements = listOf(element = backlog), markers = markers)
 
-        assertFalse(result.ok, "a marked backlog requirement must be flagged for graduation")
-        assertTrue(result.markedBacklog.any { it.id == backlog.id })
+        assertFalse(actual = result.ok, message = "a marked backlog requirement must be flagged for graduation")
+        assertTrue(actual = result.markedBacklog.any { it.id == backlog.id })
     }
 }
 
@@ -106,27 +109,30 @@ private fun buildReport(
         val implemented = requirements.count { it.status is Status.Enforced }
         val backlog = requirements.count { it.status is Status.Backlog }
         val excluded = requirements.count { it.status is Status.Excluded }
-        appendLine("SVG 1.1 conformance traceability check failed.")
+        appendLine(value = "SVG 1.1 conformance traceability check failed.")
         appendLine(
-            "catalog: ${requirements.size} requirements " +
-                "($implemented implemented, $backlog backlog, $excluded excluded); " +
-                "$covered/$implemented implemented requirements covered.",
+            value =
+                "catalog: ${requirements.size} requirements " +
+                    "($implemented implemented, $backlog backlog, $excluded excluded); " +
+                    "$covered/$implemented implemented requirements covered.",
         )
         if (result.uncoveredImplemented.isNotEmpty()) {
-            appendLine("- implemented but UNCOVERED (add a @covers test, or lower the status):")
-            result.uncoveredImplemented.forEach { appendLine("    ${it.id}  (§${it.section})  ${it.text}") }
+            appendLine(value = "- implemented but UNCOVERED (add a @covers test, or lower the status):")
+            result.uncoveredImplemented.forEach { appendLine(value = "    ${it.id}  (§${it.section})  ${it.text}") }
         }
         if (result.danglingMarkers.isNotEmpty()) {
-            appendLine("- @covers markers naming UNKNOWN ids (typo / stale id):")
-            result.danglingMarkers.forEach { entry -> appendLine("    ${entry.key}  at ${entry.value.joinToString()}") }
+            appendLine(value = "- @covers markers naming UNKNOWN ids (typo / stale id):")
+            result.danglingMarkers.forEach { entry ->
+                appendLine(value = "    ${entry.key}  at ${entry.value.joinToString()}")
+            }
         }
         if (result.markedBacklog.isNotEmpty()) {
-            appendLine("- backlog requirements that have a test — GRADUATE them to implemented:")
-            result.markedBacklog.forEach { appendLine("    ${it.id}  (${statusToken(it.status)})") }
+            appendLine(value = "- backlog requirements that have a test — GRADUATE them to implemented:")
+            result.markedBacklog.forEach { appendLine(value = "    ${it.id}  (${statusToken(status = it.status)})") }
         }
         if (result.unjustifiedExclusions.isNotEmpty()) {
-            appendLine("- excluded requirements missing a `notes` justification:")
-            result.unjustifiedExclusions.forEach { appendLine("    ${it.id}") }
+            appendLine(value = "- excluded requirements missing a `notes` justification:")
+            result.unjustifiedExclusions.forEach { appendLine(value = "    ${it.id}") }
         }
     }
 

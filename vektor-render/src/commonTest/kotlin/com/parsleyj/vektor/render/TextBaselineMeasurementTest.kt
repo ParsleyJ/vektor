@@ -28,25 +28,35 @@ class TextBaselineMeasurementTest {
             awaitSkiaRuntime()
             val resolver =
                 testTextMeasurer()
-                    .let(::assertNotNull)
-                    .measure("resolver")
+                    .let(block = ::assertNotNull)
+                    .measure(text = "resolver")
                     .layoutInput.fontFamilyResolver
             for (baseline in listOf("alphabetic", "middle", "hanging")) {
                 val svg =
                     """<svg xmlns="http://www.w3.org/2000/svg"><text x="2" y="12" font-size="3" dominant-baseline="$baseline">H</text></svg>"""
-                val tree = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(svg).doc).tree
-                val measurer = TextMeasurer(resolver, Density(1f), LayoutDirection.Ltr, cacheSize = 1)
+                val tree = VektorRasterizer.prepareSvgUnloaded(document = VektorParser.parse(xml = svg).doc).tree
+                val measurer =
+                    TextMeasurer(
+                        defaultFontFamilyResolver = resolver,
+                        defaultDensity = Density(density = 1f),
+                        defaultLayoutDirection = LayoutDirection.Ltr,
+                        cacheSize = 1,
+                    )
                 var textNodes = 0
-                tree.walk(Affine.identity()) { node, _ ->
+                tree.walk(parentCtm = Affine.identity()) { node, _ ->
                     if (node is TextLike) {
                         textNodes++
                         val run = node.runs.single()
                         val style = run.style.toComposeTextStyle()
-                        val lines = LineMeasurer(measurer)
+                        val lines = LineMeasurer(measurer = measurer)
                         // Prime the separate empty-text line-gap measurement used on Skiko.
-                        lines.measure(AnnotatedString("prime"), style, run.style.direction)
+                        lines.measure(
+                            text = AnnotatedString(text = "prime"),
+                            style = style,
+                            direction = run.style.direction,
+                        )
                         val line =
-                            layoutText(node, lines)
+                            layoutText(node = node, measurer = lines)
                                 .chunks
                                 .single()
                                 .runs
@@ -55,42 +65,54 @@ class TextBaselineMeasurementTest {
                         val input = line.layout.layoutInput
                         val again =
                             measurer.measure(
-                                input.text,
-                                input.style,
+                                text = input.text,
+                                style = input.style,
                                 softWrap = false,
-                                density = Density(1f),
+                                density = Density(density = 1f),
                                 layoutDirection = input.layoutDirection,
                             )
-                        if (baseline == "hanging" && baselineMetricDensity(style) != null) {
-                            assertNotSame(line.layout.multiParagraph, again.multiParagraph, "hanging needs precise metrics")
+                        if (baseline == "hanging" && baselineMetricDensity(style = style) != null) {
+                            assertNotSame(
+                                illegal = line.layout.multiParagraph,
+                                actual = again.multiParagraph,
+                                message = "hanging needs precise metrics",
+                            )
                         } else {
-                            assertSame(line.layout.multiParagraph, again.multiParagraph, "$baseline needs no extra layout")
+                            assertSame(
+                                expected = line.layout.multiParagraph,
+                                actual = again.multiParagraph,
+                                message = "$baseline needs no extra layout",
+                            )
                         }
                         if (baseline == "hanging") {
-                            val sentinel = AnnotatedString("sentinel")
+                            val sentinel = AnnotatedString(text = "sentinel")
                             val before =
                                 measurer.measure(
-                                    sentinel,
-                                    input.style,
+                                    text = sentinel,
+                                    style = input.style,
                                     softWrap = false,
-                                    density = Density(1f),
+                                    density = Density(density = 1f),
                                     layoutDirection = input.layoutDirection,
                                 )
-                            assertTrue(line.baselineAscent > 0f)
-                            assertTrue(line.baselineDescent > 0f)
+                            assertTrue(actual = line.baselineAscent > 0f)
+                            assertTrue(actual = line.baselineDescent > 0f)
                             val after =
                                 measurer.measure(
-                                    sentinel,
-                                    input.style,
+                                    text = sentinel,
+                                    style = input.style,
                                     softWrap = false,
-                                    density = Density(1f),
+                                    density = Density(density = 1f),
                                     layoutDirection = input.layoutDirection,
                                 )
-                            assertSame(before.multiParagraph, after.multiParagraph, "repeated metric reads reuse their result")
+                            assertSame(
+                                expected = before.multiParagraph,
+                                actual = after.multiParagraph,
+                                message = "repeated metric reads reuse their result",
+                            )
                         }
                     }
                 }
-                assertEquals(1, textNodes)
+                assertEquals(expected = 1, actual = textNodes)
             }
         }
 }

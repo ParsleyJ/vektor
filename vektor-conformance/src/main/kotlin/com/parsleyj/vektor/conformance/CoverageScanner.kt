@@ -62,7 +62,7 @@ public fun evaluateCoverage(
     requirements: List<Requirement>,
     markers: Map<RequirementId, Set<TestRef>>,
 ): CoverageResult {
-    val catalogIds = requirements.mapTo(HashSet()) { it.id }
+    val catalogIds = requirements.mapTo(destination = HashSet()) { it.id }
     val dangling = markers.filterKeys { it !in catalogIds }
 
     val uncovered =
@@ -72,13 +72,18 @@ public fun evaluateCoverage(
     val unjustified =
         requirements.filter { it.status is Status.Excluded && it.notes.isBlank() }
 
-    return CoverageResult(dangling, uncovered, markedBacklog, unjustified)
+    return CoverageResult(
+        danglingMarkers = dangling,
+        uncoveredImplemented = uncovered,
+        markedBacklog = markedBacklog,
+        unjustifiedExclusions = unjustified,
+    )
 }
 
-private val MARKER = Regex(MARKER_PATTERN)
-private val ID_TOKEN = Regex(ID_PATTERN)
+private val MARKER = Regex(pattern = MARKER_PATTERN)
+private val ID_TOKEN = Regex(pattern = ID_PATTERN)
 
-private val TEST_SOURCE_SET = Regex(TEST_SOURCE_SET_PATTERN)
+private val TEST_SOURCE_SET = Regex(pattern = TEST_SOURCE_SET_PATTERN)
 private val PRUNED_DIRS = setOf("build", ".git", ".gradle", ".idea", "node_modules")
 
 /**
@@ -89,14 +94,14 @@ private val PRUNED_DIRS = setOf("build", ".git", ".gradle", ".idea", "node_modul
  */
 public fun scanMarkers(repoRoot: File): Map<RequirementId, Set<TestRef>> {
     val result = LinkedHashMap<RequirementId, MutableSet<TestRef>>()
-    for (file in testSourceFiles(repoRoot)) {
+    for (file in testSourceFiles(repoRoot = repoRoot)) {
         val text = file.readText()
-        val relPath = file.relativeTo(repoRoot).invariantSeparatorsPath
-        for (marker in MARKER.findAll(text)) {
-            val line = text.substring(0, marker.range.first).count { it == '\n' } + 1
-            for (idMatch in ID_TOKEN.findAll(marker.groupValues[1])) {
-                val id = RequirementId(idMatch.value)
-                result.getOrPut(id) { LinkedHashSet() }.add(TestRef(relPath, line))
+        val relPath = file.relativeTo(base = repoRoot).invariantSeparatorsPath
+        for (marker in MARKER.findAll(input = text)) {
+            val line = text.substring(startIndex = 0, endIndex = marker.range.first).count { it == '\n' } + 1
+            for (idMatch in ID_TOKEN.findAll(input = marker.groupValues[1])) {
+                val id = RequirementId(value = idMatch.value)
+                result.getOrPut(key = id) { LinkedHashSet() }.add(element = TestRef(file = relPath, line = line))
             }
         }
     }
@@ -116,11 +121,11 @@ private fun testSourceFiles(repoRoot: File): List<File> {
 
 private fun File.isUnderTestSourceSet(): Boolean {
     val segments = invariantSeparatorsPath.split('/')
-    val srcIdx = segments.indexOf("src")
+    val srcIdx = segments.indexOf(element = "src")
     if (srcIdx < 0 || srcIdx + 1 >= segments.size) {
         return false
     }
-    return TEST_SOURCE_SET.matches(segments[srcIdx + 1])
+    return TEST_SOURCE_SET.matches(input = segments[srcIdx + 1])
 }
 
 /**

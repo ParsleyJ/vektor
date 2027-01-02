@@ -29,161 +29,161 @@ class MixBlendModeCoercionTest {
 
     @Test
     fun `normal maps to Normal`() {
-        val result = parseSvgMixBlendMode("normal")
+        val result = parseSvgMixBlendMode(raw = "normal")
         assertEquals(
-            BlendMode.Normal,
-            result,
-            "\"normal\" must coerce to BlendMode.Normal; got $result",
+            expected = BlendMode.Normal,
+            actual = result,
+            message = "\"normal\" must coerce to BlendMode.Normal; got $result",
         )
     }
 
     @Test
     fun `multiply maps to Multiply`() {
-        val result = parseSvgMixBlendMode("multiply")
+        val result = parseSvgMixBlendMode(raw = "multiply")
         assertEquals(
-            BlendMode.Multiply,
-            result,
-            "\"multiply\" must coerce to BlendMode.Multiply; got $result",
+            expected = BlendMode.Multiply,
+            actual = result,
+            message = "\"multiply\" must coerce to BlendMode.Multiply; got $result",
         )
     }
 
     @Test
     fun `screen maps to Screen`() {
-        val result = parseSvgMixBlendMode("screen")
+        val result = parseSvgMixBlendMode(raw = "screen")
         assertEquals(
-            BlendMode.Screen,
-            result,
-            "\"screen\" must coerce to BlendMode.Screen; got $result",
+            expected = BlendMode.Screen,
+            actual = result,
+            message = "\"screen\" must coerce to BlendMode.Screen; got $result",
         )
     }
 
     @Test
     fun `overlay maps to Overlay`() {
-        val result = parseSvgMixBlendMode("overlay")
+        val result = parseSvgMixBlendMode(raw = "overlay")
         assertEquals(
-            BlendMode.Overlay,
-            result,
-            "\"overlay\" must coerce to BlendMode.Overlay; got $result",
+            expected = BlendMode.Overlay,
+            actual = result,
+            message = "\"overlay\" must coerce to BlendMode.Overlay; got $result",
         )
     }
 
     @Test
     fun `darken maps to Darken`() {
-        val result = parseSvgMixBlendMode("darken")
+        val result = parseSvgMixBlendMode(raw = "darken")
         assertEquals(
-            BlendMode.Darken,
-            result,
-            "\"darken\" must coerce to BlendMode.Darken; got $result",
+            expected = BlendMode.Darken,
+            actual = result,
+            message = "\"darken\" must coerce to BlendMode.Darken; got $result",
         )
     }
 
     @Test
     fun `lighten maps to Lighten`() {
-        val result = parseSvgMixBlendMode("lighten")
+        val result = parseSvgMixBlendMode(raw = "lighten")
         assertEquals(
-            BlendMode.Lighten,
-            result,
-            "\"lighten\" must coerce to BlendMode.Lighten; got $result",
+            expected = BlendMode.Lighten,
+            actual = result,
+            message = "\"lighten\" must coerce to BlendMode.Lighten; got $result",
         )
     }
 
     @Test
     fun `color-dodge maps to ColorDodge`() {
-        val result = parseSvgMixBlendMode("color-dodge")
+        val result = parseSvgMixBlendMode(raw = "color-dodge")
         assertEquals(
-            BlendMode.ColorDodge,
-            result,
-            "\"color-dodge\" must coerce to BlendMode.ColorDodge; got $result",
+            expected = BlendMode.ColorDodge,
+            actual = result,
+            message = "\"color-dodge\" must coerce to BlendMode.ColorDodge; got $result",
         )
     }
 
     @Test
     fun `color-burn maps to ColorBurn`() {
-        val result = parseSvgMixBlendMode("color-burn")
+        val result = parseSvgMixBlendMode(raw = "color-burn")
         assertEquals(
-            BlendMode.ColorBurn,
-            result,
-            "\"color-burn\" must coerce to BlendMode.ColorBurn; got $result",
+            expected = BlendMode.ColorBurn,
+            actual = result,
+            message = "\"color-burn\" must coerce to BlendMode.ColorBurn; got $result",
         )
     }
 
     @Test
     fun `hard-light maps to HardLight`() {
-        val result = parseSvgMixBlendMode("hard-light")
+        val result = parseSvgMixBlendMode(raw = "hard-light")
         assertEquals(
-            BlendMode.HardLight,
-            result,
-            "\"hard-light\" must coerce to BlendMode.HardLight; got $result",
+            expected = BlendMode.HardLight,
+            actual = result,
+            message = "\"hard-light\" must coerce to BlendMode.HardLight; got $result",
         )
     }
 
     @Test
     fun `soft-light maps to SoftLight`() {
-        val result = parseSvgMixBlendMode("soft-light")
+        val result = parseSvgMixBlendMode(raw = "soft-light")
         assertEquals(
-            BlendMode.SoftLight,
-            result,
-            "\"soft-light\" must coerce to BlendMode.SoftLight; got $result",
+            expected = BlendMode.SoftLight,
+            actual = result,
+            message = "\"soft-light\" must coerce to BlendMode.SoftLight; got $result",
         )
     }
 
     @Test
     fun `difference maps to Difference`() {
-        val result = parseSvgMixBlendMode("difference")
+        val result = parseSvgMixBlendMode(raw = "difference")
         assertEquals(
-            BlendMode.Difference,
-            result,
-            "\"difference\" must coerce to BlendMode.Difference; got $result",
+            expected = BlendMode.Difference,
+            actual = result,
+            message = "\"difference\" must coerce to BlendMode.Difference; got $result",
         )
     }
 
     @Test
     fun `exclusion maps to Exclusion`() {
-        val result = parseSvgMixBlendMode("exclusion")
+        val result = parseSvgMixBlendMode(raw = "exclusion")
         assertEquals(
-            BlendMode.Exclusion,
-            result,
-            "\"exclusion\" must coerce to BlendMode.Exclusion; got $result",
+            expected = BlendMode.Exclusion,
+            actual = result,
+            message = "\"exclusion\" must coerce to BlendMode.Exclusion; got $result",
         )
     }
 
     @Test
     fun `hue maps to Hue`() {
-        val result = parseSvgMixBlendMode("hue")
+        val result = parseSvgMixBlendMode(raw = "hue")
         assertEquals(
-            BlendMode.Hue,
-            result,
-            "\"hue\" must coerce to BlendMode.Hue; got $result",
+            expected = BlendMode.Hue,
+            actual = result,
+            message = "\"hue\" must coerce to BlendMode.Hue; got $result",
         )
     }
 
     @Test
     fun `saturation maps to Saturation`() {
-        val result = parseSvgMixBlendMode("saturation")
+        val result = parseSvgMixBlendMode(raw = "saturation")
         assertEquals(
-            BlendMode.Saturation,
-            result,
-            "\"saturation\" must coerce to BlendMode.Saturation; got $result",
+            expected = BlendMode.Saturation,
+            actual = result,
+            message = "\"saturation\" must coerce to BlendMode.Saturation; got $result",
         )
     }
 
     @Test
     fun `color maps to Color`() {
-        val result = parseSvgMixBlendMode("color")
+        val result = parseSvgMixBlendMode(raw = "color")
         assertEquals(
-            BlendMode.Color,
-            result,
-            "\"color\" must coerce to BlendMode.Color; got $result",
+            expected = BlendMode.Color,
+            actual = result,
+            message = "\"color\" must coerce to BlendMode.Color; got $result",
         )
     }
 
     @Test
     fun `luminosity maps to Luminosity`() {
-        val result = parseSvgMixBlendMode("luminosity")
+        val result = parseSvgMixBlendMode(raw = "luminosity")
         assertEquals(
-            BlendMode.Luminosity,
-            result,
-            "\"luminosity\" must coerce to BlendMode.Luminosity; got $result",
+            expected = BlendMode.Luminosity,
+            actual = result,
+            message = "\"luminosity\" must coerce to BlendMode.Luminosity; got $result",
         )
     }
 
@@ -193,11 +193,11 @@ class MixBlendModeCoercionTest {
 
     @Test
     fun `MULTIPLY uppercase is case insensitive`() {
-        val result = parseSvgMixBlendMode("MULTIPLY")
+        val result = parseSvgMixBlendMode(raw = "MULTIPLY")
         assertEquals(
-            BlendMode.Multiply,
-            result,
-            "\"MULTIPLY\" must be treated case-insensitively; got $result",
+            expected = BlendMode.Multiply,
+            actual = result,
+            message = "\"MULTIPLY\" must be treated case-insensitively; got $result",
         )
     }
 
@@ -207,37 +207,37 @@ class MixBlendModeCoercionTest {
 
     @Test
     fun `xor is not a blend keyword so yields null`() {
-        val result = parseSvgMixBlendMode("xor")
+        val result = parseSvgMixBlendMode(raw = "xor")
         assertNull(
-            result,
-            "\"xor\" is not a valid CSS mix-blend-mode keyword and must return null; got $result",
+            actual = result,
+            message = "\"xor\" is not a valid CSS mix-blend-mode keyword and must return null; got $result",
         )
     }
 
     @Test
     fun `blank yields null`() {
-        val result = parseSvgMixBlendMode("")
+        val result = parseSvgMixBlendMode(raw = "")
         assertNull(
-            result,
-            "blank input must return null (unset handled by cascade initial value); got $result",
+            actual = result,
+            message = "blank input must return null (unset handled by cascade initial value); got $result",
         )
     }
 
     @Test
     fun `inherit yields null`() {
-        val result = parseSvgMixBlendMode("inherit")
+        val result = parseSvgMixBlendMode(raw = "inherit")
         assertNull(
-            result,
-            "\"inherit\" must return null (non-inherited; caller unsets the field); got $result",
+            actual = result,
+            message = "\"inherit\" must return null (non-inherited; caller unsets the field); got $result",
         )
     }
 
     @Test
     fun `garbage yields null`() {
-        val result = parseSvgMixBlendMode("bogus-mode")
+        val result = parseSvgMixBlendMode(raw = "bogus-mode")
         assertNull(
-            result,
-            "\"bogus-mode\" is not a valid keyword and must return null; got $result",
+            actual = result,
+            message = "\"bogus-mode\" is not a valid keyword and must return null; got $result",
         )
     }
 
@@ -256,17 +256,21 @@ class MixBlendModeCoercionTest {
     @Test
     fun `mix-blend-mode presentation attribute is ignored as it is CSS only`() =
         runTest {
-            val result = VektorParser.parse("""<svg><rect width="10" height="10" mix-blend-mode="overlay"/></svg>""")
+            val result =
+                VektorParser.parse(
+                    xml = """<svg><rect width="10" height="10" mix-blend-mode="overlay"/></svg>""",
+                )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgRect>(result.doc.root.children[0]).style
+            val style = assertIs<SvgRect>(value = result.doc.root.children[0]).style
             assertNull(
-                style.mixBlendMode,
-                "mix-blend-mode must NOT be honoured as a presentation attribute; " +
-                    "style.mixBlendMode must be null; got ${style.mixBlendMode}",
+                actual = style.mixBlendMode,
+                message =
+                    "mix-blend-mode must NOT be honoured as a presentation attribute; " +
+                        "style.mixBlendMode must be null; got ${style.mixBlendMode}",
             )
         }
 
@@ -278,19 +282,20 @@ class MixBlendModeCoercionTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" style="mix-blend-mode:overlay"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" style="mix-blend-mode:overlay"/></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgRect>(result.doc.root.children[0]).style
+            val style = assertIs<SvgRect>(value = result.doc.root.children[0]).style
             assertEquals(
-                BlendMode.Overlay,
-                style.mixBlendMode,
-                "style=\"mix-blend-mode:overlay\" must parse to BlendMode.Overlay; " +
-                    "got ${style.mixBlendMode}",
+                expected = BlendMode.Overlay,
+                actual = style.mixBlendMode,
+                message =
+                    "style=\"mix-blend-mode:overlay\" must parse to BlendMode.Overlay; " +
+                        "got ${style.mixBlendMode}",
             )
         }
 
@@ -301,17 +306,18 @@ class MixBlendModeCoercionTest {
     @Test
     fun `isolation presentation attribute is ignored as it is CSS only`() =
         runTest {
-            val result = VektorParser.parse("""<svg><rect width="10" height="10" isolation="isolate"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><rect width="10" height="10" isolation="isolate"/></svg>""")
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgRect>(result.doc.root.children[0]).style
+            val style = assertIs<SvgRect>(value = result.doc.root.children[0]).style
             assertNull(
-                style.isolation,
-                "isolation must NOT be honoured as a presentation attribute; " +
-                    "style.isolation must be null; got ${style.isolation}",
+                actual = style.isolation,
+                message =
+                    "isolation must NOT be honoured as a presentation attribute; " +
+                        "style.isolation must be null; got ${style.isolation}",
             )
         }
 
@@ -323,19 +329,20 @@ class MixBlendModeCoercionTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" style="isolation:isolate"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" style="isolation:isolate"/></svg>""",
                 )
             assertEquals(
-                1,
-                result.doc.root.children.size,
-                "expected one child; issues: ${result.issues}",
+                expected = 1,
+                actual = result.doc.root.children.size,
+                message = "expected one child; issues: ${result.issues}",
             )
-            val style = assertIs<SvgRect>(result.doc.root.children[0]).style
+            val style = assertIs<SvgRect>(value = result.doc.root.children[0]).style
             assertEquals(
-                Isolation.ISOLATE,
-                style.isolation,
-                "style=\"isolation:isolate\" must parse to Isolation.ISOLATE; " +
-                    "got ${style.isolation}",
+                expected = Isolation.ISOLATE,
+                actual = style.isolation,
+                message =
+                    "style=\"isolation:isolate\" must parse to Isolation.ISOLATE; " +
+                        "got ${style.isolation}",
             )
         }
 }

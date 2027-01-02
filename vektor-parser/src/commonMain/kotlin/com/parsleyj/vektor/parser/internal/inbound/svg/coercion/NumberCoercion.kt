@@ -26,7 +26,7 @@ import com.parsleyj.vektor.parser.internal.inbound.svg.xml.CharCursor
 /** The number grammar shared by attributes and packed coordinate lists. */
 internal open class SvgNumberScanner(
     s: String,
-) : CharCursor(s) {
+) : CharCursor(s = s) {
     /** True where a number may end: before a separator, before the next packed number, or at the end. */
     internal val atNumberBoundary: Boolean
         get() = atEnd || atWsp || s[i] == ',' || s[i] == '+' || s[i] == '-' || s[i] == '.'
@@ -34,7 +34,7 @@ internal open class SvgNumberScanner(
     /** Consume `wsp* [","] wsp*` — at most one comma — and report whether there was one. */
     internal fun skipCommaWsp(): Boolean {
         skipWsp()
-        val comma = consume(',')
+        val comma = consume(c = ',')
         if (comma) {
             skipWsp()
         }
@@ -58,7 +58,7 @@ internal open class SvgNumberScanner(
         val start = i
         skipSign()
         var digits = skipDigits()
-        if (consume('.')) {
+        if (consume(c = '.')) {
             digits += skipDigits()
         }
         if (digits == 0) {
@@ -66,7 +66,7 @@ internal open class SvgNumberScanner(
             return null
         }
         skipExponent()
-        return finiteOrNull(s.substring(start, i).toFloatOrNull())
+        return finiteOrNull(value = s.substring(startIndex = start, endIndex = i).toFloatOrNull())
     }
 
     private fun skipSign() {
@@ -87,7 +87,7 @@ internal open class SvgNumberScanner(
     /** A bare `e` with no digits is not an exponent: leave it for the caller to refuse. */
     private fun skipExponent() {
         val start = i
-        if (!consume('e') && !consume('E')) {
+        if (!consume(c = 'e') && !consume(c = 'E')) {
             return
         }
         skipSign()
@@ -103,7 +103,7 @@ internal fun finiteOrNull(value: Float?): Float? {
     if (value == null) {
         return null
     }
-    val single = Float.fromBits(value.toRawBits())
+    val single = Float.fromBits(bits = value.toRawBits())
     return when {
         !single.isFinite() -> null
         single == 0f -> single
@@ -112,7 +112,7 @@ internal fun finiteOrNull(value: Float?): Float? {
 }
 
 private fun parseNumberToken(token: String): Float? {
-    val scanner = SvgNumberScanner(token)
+    val scanner = SvgNumberScanner(s = token)
     val value = scanner.readNumber()
     return if (scanner.atEnd) {
         value
@@ -129,7 +129,7 @@ private fun parseNumberToken(token: String): Float? {
  * lengths use [parseLengthInUserUnits] or [parseSvgLength]. See the tier map
  * above.
  */
-internal fun parseSvgFloat(raw: String): Float? = parseNumberToken(raw.trim())
+internal fun parseSvgFloat(raw: String): Float? = parseNumberToken(token = raw.trim())
 
 private const val LIST_SEPARATOR_PATTERN = "[\\s,]+"
 
@@ -138,9 +138,9 @@ private const val LIST_SEPARATOR_PATTERN = "[\\s,]+"
  *
  * Splits lists with explicit separators (viewBox, dash-array, clip).
  */
-internal val LIST_SEPARATORS: Regex = Regex(LIST_SEPARATOR_PATTERN)
+internal val LIST_SEPARATORS: Regex = Regex(pattern = LIST_SEPARATOR_PATTERN)
 private const val WHITESPACE_PATTERN = "\\s+"
-internal val WHITESPACE_RUN: Regex = Regex(WHITESPACE_PATTERN)
+internal val WHITESPACE_RUN: Regex = Regex(pattern = WHITESPACE_PATTERN)
 
 internal const val PERCENT_SCALE: Float = 100f
 internal const val PERCENT_SUFFIX: String = "%"
@@ -167,9 +167,9 @@ internal fun parseLengthInUserUnits(
     sizes: FontSizes = FontSizes(),
     axis: ViewportAxis = ViewportAxis.DIAGONAL,
 ): Float? {
-    val length = parseSvgLength(raw) ?: return null
+    val length = parseSvgLength(raw = raw) ?: return null
     return if (length.unit == LengthUnit.PERCENT) {
-        sizes.viewport?.let { finiteOrNull(length.value / PERCENT_SCALE * it.along(axis)) }
+        sizes.viewport?.let { finiteOrNull(value = length.value / PERCENT_SCALE * it.along(axis = axis)) }
     } else {
         length.toUserUnits { sizes.own }
     }
@@ -190,13 +190,13 @@ internal fun parseLengthInUserUnits(
 internal fun parseSvgOpacity(raw: String): Float? {
     val trimmed = raw.trim()
     val value: Float =
-        if (trimmed.endsWith(PERCENT_SUFFIX)) {
-            val num = parseSvgFloat(trimmed.dropLast(1)) ?: return null
+        if (trimmed.endsWith(suffix = PERCENT_SUFFIX)) {
+            val num = parseSvgFloat(raw = trimmed.dropLast(n = 1)) ?: return null
             num / PERCENT_SCALE
         } else {
-            parseNumberToken(trimmed) ?: return null
+            parseNumberToken(token = trimmed) ?: return null
         }
-    return value.coerceIn(0f, 1f)
+    return value.coerceIn(minimumValue = 0f, maximumValue = 1f)
 }
 
 /**
@@ -217,8 +217,8 @@ internal fun parseSvgAngle(raw: String): Float? {
         return null
     }
     val number = trimmed.trimEnd { it.isLetter() }
-    val value = parseSvgFloat(number) ?: return null
-    return angleInDegrees(value, unit = trimmed.removePrefix(number))
+    val value = parseSvgFloat(raw = number) ?: return null
+    return angleInDegrees(value = value, unit = trimmed.removePrefix(prefix = number))
 }
 
 /**
@@ -231,9 +231,9 @@ internal fun angleInDegrees(
 ): Float? =
     when (unit.lowercase()) {
         "", ANGLE_UNIT_DEG -> value
-        ANGLE_UNIT_RAD -> finiteOrNull((value * DOUBLE_DEGREES_PER_HALF_TURN / kotlin.math.PI).toFloat())
+        ANGLE_UNIT_RAD -> finiteOrNull(value = (value * DOUBLE_DEGREES_PER_HALF_TURN / kotlin.math.PI).toFloat())
         ANGLE_UNIT_GRAD -> value * DEGREES_PER_GRAD
-        ANGLE_UNIT_TURN -> finiteOrNull(value * DEGREES_PER_TURN)
+        ANGLE_UNIT_TURN -> finiteOrNull(value = value * DEGREES_PER_TURN)
         else -> null
     }
 
@@ -270,10 +270,10 @@ private val DEFAULT_LENGTH_CONTEXT =
 internal fun parseSvgLength(raw: String): Length? {
     val trimmed = raw.trim()
     val unitStart = trimmed.indexOfLast { it.isDigit() || it == '.' } + 1
-    val unit = LENGTH_UNITS[trimmed.substring(unitStart).lowercase()] ?: return null
-    val number = parseNumberToken(trimmed.substring(0, unitStart)) ?: return null
-    val length = Length(number, unit)
-    return if (finiteOrNull(length.resolve(DEFAULT_LENGTH_CONTEXT)) == null) {
+    val unit = LENGTH_UNITS[trimmed.substring(startIndex = unitStart).lowercase()] ?: return null
+    val number = parseNumberToken(token = trimmed.substring(startIndex = 0, endIndex = unitStart)) ?: return null
+    val length = Length(value = number, unit = unit)
+    return if (finiteOrNull(value = length.resolve(ctx = DEFAULT_LENGTH_CONTEXT)) == null) {
         null
     } else {
         length
@@ -289,7 +289,7 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
         .trim()
         .split(' ', ',', '\t', '\n', '\r')
         .firstOrNull { it.isNotEmpty() }
-        ?.let(::parseSvgFloat)
+        ?.let(block = ::parseSvgFloat)
 
 /**
  * Full whitespace/comma-separated number list. Parsing stops
@@ -303,7 +303,7 @@ internal fun parseSvgNumberList(raw: String): List<Float> {
         if (token.isEmpty()) {
             continue
         }
-        out += parseSvgFloat(token) ?: break
+        out += parseSvgFloat(raw = token) ?: break
     }
     return out
 }

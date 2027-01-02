@@ -17,7 +17,7 @@ internal inline fun DrawScope.withView(
     view: Affine,
     block: DrawScope.() -> Unit,
 ) {
-    withTransform({ transform(view.toComposeMatrix()) }, block)
+    withTransform(transformBlock = { transform(matrix = view.toComposeMatrix()) }, drawBlock = block)
 }
 
 /** [this] as a Compose [Matrix]. */
@@ -42,16 +42,16 @@ internal fun Modifier.publishFit(
     alignment: Alignment,
 ): Modifier =
     layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
+        val placeable = measurable.measure(constraints = constraints)
         viewState.fit =
             composeContentFit(
                 viewBox = viewBox,
-                canvasSize = Size(placeable.width.toFloat(), placeable.height.toFloat()),
+                canvasSize = Size(width = placeable.width.toFloat(), height = placeable.height.toFloat()),
                 contentScale = contentScale,
                 alignment = alignment,
                 layoutDirection = layoutDirection,
             )
-        layout(placeable.width, placeable.height) {
-            placeable.place(0, 0)
+        layout(width = placeable.width, height = placeable.height) {
+            placeable.place(x = 0, y = 0)
         }
     }

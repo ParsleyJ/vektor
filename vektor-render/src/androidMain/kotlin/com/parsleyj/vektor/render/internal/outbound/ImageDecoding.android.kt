@@ -40,24 +40,24 @@ internal actual fun decodeImageBytes(
     }
     val turn =
         if (options.outMimeType == JPEG_MIME_TYPE) {
-            imageTurnFor(exifOrientation(bytes))
+            imageTurnFor(orientation = exifOrientation(jpeg = bytes))
         } else {
             null
         }
-    options.inSampleSize = sampleSize(width, height)
+    options.inSampleSize = sampleSize(width = width, height = height)
     options.inJustDecodeBounds = false
     val stored: Bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
-    val shown = turn?.let { turned(stored, it) } ?: stored
+    val shown = turn?.let { turned(stored = stored, turn = it) } ?: stored
     if (shown !== stored) {
         stored.recycle()
     }
     val intrinsic =
         if (turn?.swapsWidthAndHeight == true) {
-            IntSize(height, width)
+            IntSize(width = height, height = width)
         } else {
-            IntSize(width, height)
+            IntSize(width = width, height = height)
         }
-    return decodedRaster(shown.asImageBitmap(), intrinsic)
+    return decodedRaster(bitmap = shown.asImageBitmap(), intrinsic = intrinsic)
 }
 
 /** BitmapFactory rounds the requested factor down to a power of two. */

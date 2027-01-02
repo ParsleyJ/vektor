@@ -38,78 +38,109 @@ class PatternParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><pattern id="p" x="5" y="10" width="20" height="15"/></svg>""",
+                    xml = """<svg><pattern id="p" x="5" y="10" width="20" height="15"/></svg>""",
                 )
             val pat =
                 assertIs<SvgPattern>(
-                    result.doc.root.children
-                        .single(),
-                    "the single root child must be the parsed <pattern>",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "the single root child must be the parsed <pattern>",
                 )
-            assertEquals("p", pat.id, "id must parse")
-            assertEquals(Length(5f, LengthUnit.USER), pat.x, "x must parse to 5u")
-            assertEquals(Length(10f, LengthUnit.USER), pat.y, "y must parse to 10u")
-            assertEquals(Length(20f, LengthUnit.USER), pat.width, "width must parse to 20u")
-            assertEquals(Length(15f, LengthUnit.USER), pat.height, "height must parse to 15u")
-            assertTrue(result.issues.isEmpty(), "clean parse must not warn; got ${result.issues}")
+            assertEquals(expected = "p", actual = pat.id, message = "id must parse")
+            assertEquals(
+                expected = Length(value = 5f, unit = LengthUnit.USER),
+                actual = pat.x,
+                message = "x must parse to 5u",
+            )
+            assertEquals(
+                expected = Length(value = 10f, unit = LengthUnit.USER),
+                actual = pat.y,
+                message = "y must parse to 10u",
+            )
+            assertEquals(
+                expected = Length(value = 20f, unit = LengthUnit.USER),
+                actual = pat.width,
+                message = "width must parse to 20u",
+            )
+            assertEquals(
+                expected = Length(value = 15f, unit = LengthUnit.USER),
+                actual = pat.height,
+                message = "height must parse to 15u",
+            )
+            assertTrue(actual = result.issues.isEmpty(), message = "clean parse must not warn; got ${result.issues}")
         }
 
     @Test
     fun `pattern parses percentage lengths on width and height`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><pattern id="p" width="50%" height="25%"/></svg>""")
+                VektorParser.parse(xml = """<svg><pattern id="p" width="50%" height="25%"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(Length(50f, LengthUnit.PERCENT), pat.width, "width must be 50%")
-            assertEquals(Length(25f, LengthUnit.PERCENT), pat.height, "height must be 25%")
+            assertEquals(
+                expected = Length(value = 50f, unit = LengthUnit.PERCENT),
+                actual = pat.width,
+                message = "width must be 50%",
+            )
+            assertEquals(
+                expected = Length(value = 25f, unit = LengthUnit.PERCENT),
+                actual = pat.height,
+                message = "height must be 25%",
+            )
         }
 
     @Test
     fun `unset pattern attrs stay null for href inheritance`() =
         runTest {
-            val result = VektorParser.parse("""<svg><pattern id="p"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><pattern id="p"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertNull(pat.x, "unset x must be null")
-            assertNull(pat.y, "unset y must be null")
-            assertNull(pat.width, "unset width must be null")
-            assertNull(pat.height, "unset height must be null")
-            assertNull(pat.patternUnits, "unset patternUnits must be null")
-            assertNull(pat.patternContentUnits, "unset patternContentUnits must be null")
-            assertNull(pat.patternTransform, "unset patternTransform must be null")
-            assertNull(pat.href, "unset href must be null")
+            assertNull(actual = pat.x, message = "unset x must be null")
+            assertNull(actual = pat.y, message = "unset y must be null")
+            assertNull(actual = pat.width, message = "unset width must be null")
+            assertNull(actual = pat.height, message = "unset height must be null")
+            assertNull(actual = pat.patternUnits, message = "unset patternUnits must be null")
+            assertNull(actual = pat.patternContentUnits, message = "unset patternContentUnits must be null")
+            assertNull(actual = pat.patternTransform, message = "unset patternTransform must be null")
+            assertNull(actual = pat.href, message = "unset href must be null")
         }
 
     @Test
     fun `patternUnits parses both keywords`() =
         runTest {
             val obb =
-                VektorParser.parse("""<svg><pattern id="p" patternUnits="objectBoundingBox"/></svg>""")
+                VektorParser.parse(xml = """<svg><pattern id="p" patternUnits="objectBoundingBox"/></svg>""")
             assertEquals(
-                PatternUnits.OBJECT_BOUNDING_BOX,
-                assertIs<SvgPattern>(
-                    obb.doc.root.children
-                        .single(),
-                ).patternUnits,
-                "objectBoundingBox must parse to OBB",
+                expected = PatternUnits.OBJECT_BOUNDING_BOX,
+                actual =
+                    assertIs<SvgPattern>(
+                        value =
+                            obb.doc.root.children
+                                .single(),
+                    ).patternUnits,
+                message = "objectBoundingBox must parse to OBB",
             )
 
             val usr =
-                VektorParser.parse("""<svg><pattern id="p" patternUnits="userSpaceOnUse"/></svg>""")
+                VektorParser.parse(xml = """<svg><pattern id="p" patternUnits="userSpaceOnUse"/></svg>""")
             assertEquals(
-                PatternUnits.USER_SPACE_ON_USE,
-                assertIs<SvgPattern>(
-                    usr.doc.root.children
-                        .single(),
-                ).patternUnits,
-                "userSpaceOnUse must parse to USER_SPACE_ON_USE",
+                expected = PatternUnits.USER_SPACE_ON_USE,
+                actual =
+                    assertIs<SvgPattern>(
+                        value =
+                            usr.doc.root.children
+                                .single(),
+                    ).patternUnits,
+                message = "userSpaceOnUse must parse to USER_SPACE_ON_USE",
             )
         }
 
@@ -117,55 +148,61 @@ class PatternParseTest {
     fun `patternContentUnits parses both keywords`() =
         runTest {
             val obb =
-                VektorParser.parse("""<svg><pattern id="p" patternContentUnits="objectBoundingBox"/></svg>""")
+                VektorParser.parse(xml = """<svg><pattern id="p" patternContentUnits="objectBoundingBox"/></svg>""")
             assertEquals(
-                PatternContentUnits.OBJECT_BOUNDING_BOX,
-                assertIs<SvgPattern>(
-                    obb.doc.root.children
-                        .single(),
-                ).patternContentUnits,
+                expected = PatternContentUnits.OBJECT_BOUNDING_BOX,
+                actual =
+                    assertIs<SvgPattern>(
+                        value =
+                            obb.doc.root.children
+                                .single(),
+                    ).patternContentUnits,
             )
 
             val usr =
-                VektorParser.parse("""<svg><pattern id="p" patternContentUnits="userSpaceOnUse"/></svg>""")
+                VektorParser.parse(xml = """<svg><pattern id="p" patternContentUnits="userSpaceOnUse"/></svg>""")
             assertEquals(
-                PatternContentUnits.USER_SPACE_ON_USE,
-                assertIs<SvgPattern>(
-                    usr.doc.root.children
-                        .single(),
-                ).patternContentUnits,
+                expected = PatternContentUnits.USER_SPACE_ON_USE,
+                actual =
+                    assertIs<SvgPattern>(
+                        value =
+                            usr.doc.root.children
+                                .single(),
+                    ).patternContentUnits,
             )
         }
 
     @Test
     fun `invalid patternUnits warns and stays null`() =
         runTest {
-            val result = VektorParser.parse("""<svg><pattern id="p" patternUnits="bogus"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><pattern id="p" patternUnits="bogus"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertNull(pat.patternUnits, "invalid patternUnits must fall back to null")
+            assertNull(actual = pat.patternUnits, message = "invalid patternUnits must fall back to null")
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning && "patternUnits" in it.message },
-                "invalid patternUnits must emit a Warning; got ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Warning && "patternUnits" in it.message },
+                message = "invalid patternUnits must emit a Warning; got ${result.issues}",
             )
         }
 
     @Test
     fun `invalid patternContentUnits warns and stays null`() =
         runTest {
-            val result = VektorParser.parse("""<svg><pattern id="p" patternContentUnits="bad"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><pattern id="p" patternContentUnits="bad"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertNull(pat.patternContentUnits, "invalid patternContentUnits must fall back to null")
+            assertNull(actual = pat.patternContentUnits, message = "invalid patternContentUnits must fall back to null")
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning && "patternContentUnits" in it.message },
-                "invalid patternContentUnits must emit a Warning; got ${result.issues}",
+                actual = result.issues.any { it.severity == Severity.Warning && "patternContentUnits" in it.message },
+                message = "invalid patternContentUnits must emit a Warning; got ${result.issues}",
             )
         }
 
@@ -173,51 +210,61 @@ class PatternParseTest {
     fun `patternTransform parses a translate`() =
         runTest {
             val result =
-                VektorParser.parse("""<svg><pattern id="p" patternTransform="translate(5 10)"/></svg>""")
+                VektorParser.parse(xml = """<svg><pattern id="p" patternTransform="translate(5 10)"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val xform = pat.patternTransform.let(::assertNotNull)
+            val xform = pat.patternTransform.let(block = ::assertNotNull)
             assertEquals(
-                Affine.translate(5f, 10f),
-                xform,
-                "patternTransform translate(5 10) must parse correctly",
+                expected = Affine.translate(tx = 5f, ty = 10f),
+                actual = xform,
+                message = "patternTransform translate(5 10) must parse correctly",
             )
-            assertTrue(result.issues.isEmpty(), "clean transform must not warn; got ${result.issues}")
+            assertTrue(
+                actual = result.issues.isEmpty(),
+                message = "clean transform must not warn; got ${result.issues}",
+            )
         }
 
     @Test
     fun `href strips the hash prefix and stays null when absent`() =
         runTest {
-            val withHash = VektorParser.parse("""<svg><pattern id="p" href="#base"/></svg>""")
+            val withHash = VektorParser.parse(xml = """<svg><pattern id="p" href="#base"/></svg>""")
             assertEquals(
-                "base",
-                assertIs<SvgPattern>(
-                    withHash.doc.root.children
-                        .single(),
-                ).href,
-                "href must have its '#' prefix stripped",
+                expected = "base",
+                actual =
+                    assertIs<SvgPattern>(
+                        value =
+                            withHash.doc.root.children
+                                .single(),
+                    ).href,
+                message = "href must have its '#' prefix stripped",
             )
 
-            val xlinkHref = VektorParser.parse("""<svg><pattern id="p" xlink:href="#tpl"/></svg>""")
+            val xlinkHref = VektorParser.parse(xml = """<svg><pattern id="p" xlink:href="#tpl"/></svg>""")
             assertEquals(
-                "tpl",
-                assertIs<SvgPattern>(
-                    xlinkHref.doc.root.children
-                        .single(),
-                ).href,
-                "xlink:href must also be stripped of '#'",
+                expected = "tpl",
+                actual =
+                    assertIs<SvgPattern>(
+                        value =
+                            xlinkHref.doc.root.children
+                                .single(),
+                    ).href,
+                message = "xlink:href must also be stripped of '#'",
             )
 
-            val noHref = VektorParser.parse("""<svg><pattern id="p"/></svg>""")
+            val noHref = VektorParser.parse(xml = """<svg><pattern id="p"/></svg>""")
             assertNull(
-                assertIs<SvgPattern>(
-                    noHref.doc.root.children
-                        .single(),
-                ).href,
-                "absent href must be null",
+                actual =
+                    assertIs<SvgPattern>(
+                        value =
+                            noHref.doc.root.children
+                                .single(),
+                    ).href,
+                message = "absent href must be null",
             )
         }
 
@@ -226,7 +273,7 @@ class PatternParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>
+                    xml = """<svg>
                     <pattern id="p" width="10" height="10">
                         <rect x="0" y="0" width="5" height="5"/>
                         <circle cx="7" cy="7" r="2"/>
@@ -235,12 +282,13 @@ class PatternParseTest {
                 )
             val pat =
                 assertIs<SvgPattern>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertEquals(2, pat.tile.size, "tile must contain 2 children")
-            assertIs<SvgRect>(pat.tile[0], "first tile child must be the <rect>")
-            assertIs<SvgCircle>(pat.tile[1], "second tile child must be the <circle>")
+            assertEquals(expected = 2, actual = pat.tile.size, message = "tile must contain 2 children")
+            assertIs<SvgRect>(value = pat.tile[0], message = "first tile child must be the <rect>")
+            assertIs<SvgCircle>(value = pat.tile[1], message = "second tile child must be the <circle>")
         }
 
     @Test
@@ -248,7 +296,7 @@ class PatternParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>
+                    xml = """<svg>
                     <pattern id="p" width="10" height="10">
                         <rect x="1" y="2" width="4" height="3"/>
                     </pattern>
@@ -256,26 +304,28 @@ class PatternParseTest {
                 )
             val pat =
                 assertIs<SvgPattern>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            val child = assertIs<SvgRect>(pat.tile.single())
-            assertEquals(1f, child.x, "tile rect x must be 1")
-            assertEquals(2f, child.y, "tile rect y must be 2")
-            assertEquals(4f, child.width, "tile rect width must be 4")
-            assertEquals(3f, child.height, "tile rect height must be 3")
+            val child = assertIs<SvgRect>(value = pat.tile.single())
+            assertEquals(expected = 1f, actual = child.x, message = "tile rect x must be 1")
+            assertEquals(expected = 2f, actual = child.y, message = "tile rect y must be 2")
+            assertEquals(expected = 4f, actual = child.width, message = "tile rect width must be 4")
+            assertEquals(expected = 3f, actual = child.height, message = "tile rect height must be 3")
         }
 
     @Test
     fun `self-closing pattern has an empty tile`() =
         runTest {
-            val result = VektorParser.parse("""<svg><pattern id="p" width="10" height="10"/></svg>""")
+            val result = VektorParser.parse(xml = """<svg><pattern id="p" width="10" height="10"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
-            assertTrue(pat.tile.isEmpty(), "self-closing pattern must have an empty tile")
+            assertTrue(actual = pat.tile.isEmpty(), message = "self-closing pattern must have an empty tile")
         }
 
     @Test
@@ -283,16 +333,16 @@ class PatternParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><defs>
+                    xml = """<svg><defs>
                     <pattern id="tiled" width="10" height="10">
                         <rect x="0" y="0" width="10" height="10"/>
                     </pattern>
                 </defs></svg>""",
                 )
-            val pat = result.doc.getElementById("tiled")
-            assertIs<SvgPattern>(pat, "pattern inside <defs> must be reachable by id")
-            assertEquals("tiled", pat.id)
-            assertEquals(1, pat.tile.size, "tile must have 1 child")
+            val pat = result.doc.getElementById(svgId = "tiled")
+            assertIs<SvgPattern>(value = pat, message = "pattern inside <defs> must be reachable by id")
+            assertEquals(expected = "tiled", actual = pat.id)
+            assertEquals(expected = 1, actual = pat.tile.size, message = "tile must have 1 child")
         }
 
     @Test
@@ -300,7 +350,7 @@ class PatternParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg>
+                    xml = """<svg>
                     <pattern id="full" x="2" y="3" width="40" height="30"
                              patternUnits="userSpaceOnUse"
                              patternContentUnits="objectBoundingBox"
@@ -312,20 +362,27 @@ class PatternParseTest {
                 )
             val pat =
                 assertIs<SvgPattern>(
-                    result.doc.root.children
-                        .single(),
-                    "root child must be the parsed <pattern>",
+                    value =
+                        result.doc.root.children
+                            .single(),
+                    message = "root child must be the parsed <pattern>",
                 )
-            assertEquals("full", pat.id)
-            assertEquals(Length(2f, LengthUnit.USER), pat.x)
-            assertEquals(Length(3f, LengthUnit.USER), pat.y)
-            assertEquals(Length(40f, LengthUnit.USER), pat.width)
-            assertEquals(Length(30f, LengthUnit.USER), pat.height)
-            assertEquals(PatternUnits.USER_SPACE_ON_USE, pat.patternUnits)
-            assertEquals(PatternContentUnits.OBJECT_BOUNDING_BOX, pat.patternContentUnits)
-            assertEquals(Affine.translate(1f, 2f), pat.patternTransform.let(::assertNotNull))
-            assertEquals("base", pat.href, "href '#' must be stripped")
-            assertEquals(1, pat.tile.size)
-            assertTrue(result.issues.isEmpty(), "full-attrs parse must not warn; got ${result.issues}")
+            assertEquals(expected = "full", actual = pat.id)
+            assertEquals(expected = Length(value = 2f, unit = LengthUnit.USER), actual = pat.x)
+            assertEquals(expected = Length(value = 3f, unit = LengthUnit.USER), actual = pat.y)
+            assertEquals(expected = Length(value = 40f, unit = LengthUnit.USER), actual = pat.width)
+            assertEquals(expected = Length(value = 30f, unit = LengthUnit.USER), actual = pat.height)
+            assertEquals(expected = PatternUnits.USER_SPACE_ON_USE, actual = pat.patternUnits)
+            assertEquals(expected = PatternContentUnits.OBJECT_BOUNDING_BOX, actual = pat.patternContentUnits)
+            assertEquals(
+                expected = Affine.translate(tx = 1f, ty = 2f),
+                actual = pat.patternTransform.let(block = ::assertNotNull),
+            )
+            assertEquals(expected = "base", actual = pat.href, message = "href '#' must be stripped")
+            assertEquals(expected = 1, actual = pat.tile.size)
+            assertTrue(
+                actual = result.issues.isEmpty(),
+                message = "full-attrs parse must not warn; got ${result.issues}",
+            )
         }
 }

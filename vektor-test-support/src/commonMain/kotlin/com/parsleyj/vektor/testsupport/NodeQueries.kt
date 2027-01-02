@@ -18,7 +18,8 @@ import kotlin.test.assertNotNull
  * @param svgId the `id` attribute value to look up.
  * @return the matching node.
  */
-public fun SvgDocument.node(svgId: String): SvgNode = assertNotNull(getElementById(svgId), "no node with id=\"$svgId\" in the document")
+public fun SvgDocument.node(svgId: String): SvgNode =
+    assertNotNull(actual = getElementById(svgId = svgId), message = "no node with id=\"$svgId\" in the document")
 
 /**
  * The node carrying SVG `id="`[svgId]`"`, narrowed to [T].
@@ -35,7 +36,7 @@ public fun SvgDocument.node(svgId: String): SvgNode = assertNotNull(getElementBy
  * @return the matching node, typed as [T].
  */
 public inline fun <reified T : SvgNode> SvgDocument.nodeAs(svgId: String): T =
-    assertIs<T>(node(svgId), "node id=\"$svgId\" is not a ${T::class.simpleName}")
+    assertIs<T>(value = node(svgId = svgId), message = "node id=\"$svgId\" is not a ${T::class.simpleName}")
 
 /**
  * Every node in this document, root first, in depth-first document order.
@@ -52,7 +53,7 @@ public fun SvgDocument.allNodes(): List<SvgNode> = root.subtree()
  */
 public fun SvgNode.subtree(): List<SvgNode> {
     val out = mutableListOf<SvgNode>()
-    collectSubtree(this, out)
+    collectSubtree(node = this, acc = out)
     return out
 }
 
@@ -66,7 +67,7 @@ public fun SvgNode.subtree(): List<SvgNode> {
  * @return the subtree's node ids; its size equals `subtree().size` unless
  *   ids collide, which is exactly what such tests assert against.
  */
-public fun SvgNode.subtreeNodeIds(): Set<NodeId> = subtree().mapTo(mutableSetOf()) { it.nodeId }
+public fun SvgNode.subtreeNodeIds(): Set<NodeId> = subtree().mapTo(destination = mutableSetOf()) { it.nodeId }
 
 /**
  * Depth-first accumulation helper behind [subtree] — a file-level function
@@ -79,7 +80,7 @@ private fun collectSubtree(
     acc += node
     if (node is SvgContainer) {
         for (child in node.children) {
-            collectSubtree(child, acc)
+            collectSubtree(node = child, acc = acc)
         }
     }
 }

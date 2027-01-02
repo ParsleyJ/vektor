@@ -25,7 +25,14 @@ class PercentLengthsTest {
             val inPercent = "x:50%;y:50%;width:25%;height:25%;rx:5%;ry:10%"
             val inNumbers = "x:40;y:30;width:20;height:15;rx:4;ry:6"
 
-            assertEquals(emptyList(), PLACES.filter { styled(it, inPercent) != styled(it, inNumbers) })
+            assertEquals(
+                expected = emptyList(),
+                actual =
+                    PLACES.filter {
+                        styled(body = it, declarations = inPercent) !=
+                            styled(body = it, declarations = inNumbers)
+                    },
+            )
         }
 
     @Test
@@ -33,7 +40,10 @@ class PercentLengthsTest {
         runTest {
             val circle = """<svg viewBox="0 0 70 10"><circle class="a" r="1"/></svg>"""
 
-            assertEquals(styled(circle, "cx:10%;cy:10%;r:10%"), styled(circle, "cx:7;cy:1;r:5"))
+            assertEquals(
+                expected = styled(body = circle, declarations = "cx:10%;cy:10%;r:10%"),
+                actual = styled(body = circle, declarations = "cx:7;cy:1;r:5"),
+            )
         }
 
     /** @covers SVG11.7.10.07 */
@@ -44,11 +54,23 @@ class PercentLengthsTest {
             val inPercent = "stroke-width:10%;stroke-dasharray:20% 2;stroke-dashoffset:-10%"
             val inNumbers = "stroke-width:5;stroke-dasharray:10 2;stroke-dashoffset:-5"
 
-            assertEquals(styled(place, inNumbers), styled(place, inPercent))
-            assertEquals(inline(place, inNumbers), inline(place, inPercent))
             assertEquals(
-                drawingOf(place.replace("stroke=", """stroke-width="5" stroke=""")),
-                drawingOf(place.replace("stroke=", """stroke-width="10%" stroke=""")),
+                expected = styled(body = place, declarations = inNumbers),
+                actual = styled(body = place, declarations = inPercent),
+            )
+            assertEquals(
+                expected = inline(body = place, declarations = inNumbers),
+                actual = inline(body = place, declarations = inPercent),
+            )
+            assertEquals(
+                expected =
+                    drawingOf(
+                        svg = place.replace(oldValue = "stroke=", newValue = """stroke-width="5" stroke="""),
+                    ),
+                actual =
+                    drawingOf(
+                        svg = place.replace(oldValue = "stroke=", newValue = """stroke-width="10%" stroke="""),
+                    ),
             )
         }
 
@@ -58,8 +80,16 @@ class PercentLengthsTest {
             val body = """<svg viewBox="0 0 400 300">$SHAPE<svg width="80" height="60">$SHAPE</svg></svg>"""
 
             assertEquals(
-                drawingOf(body.replaceFirst("""x="1"""", """x="200"""").replace("""x="1"""", """x="40"""")),
-                styled(body, "x:50%"),
+                expected =
+                    drawingOf(
+                        svg =
+                            body
+                                .replaceFirst(
+                                    oldValue = """x="1"""",
+                                    newValue = """x="200"""",
+                                ).replace(oldValue = """x="1"""", newValue = """x="40""""),
+                    ),
+                actual = styled(body = body, declarations = "x:50%"),
             )
         }
 
@@ -69,27 +99,41 @@ class PercentLengthsTest {
             val place = PLACES.last()
 
             assertEquals(
-                drawingOf(place.replace("""x="1"""", """x="40" y="30"""")),
-                drawingOf(place.replace("""x="1"""", """x="50%" y="50%"""")),
+                expected = drawingOf(svg = place.replace(oldValue = """x="1"""", newValue = """x="40" y="30"""")),
+                actual = drawingOf(svg = place.replace(oldValue = """x="1"""", newValue = """x="50%" y="50%"""")),
             )
         }
 
     @Test
     fun `an unreadable declaration leaves the one before it in force`() =
         runTest {
-            assertEquals(emptyList(), PLACES.filter { styled(it, "x:1in;x:10 mm") != styled(it, "x:96") })
+            assertEquals(
+                expected = emptyList(),
+                actual =
+                    PLACES.filter {
+                        styled(body = it, declarations = "x:1in;x:10 mm") !=
+                            styled(body = it, declarations = "x:96")
+                    },
+            )
         }
 
     @Test
     fun `a nested svg in percent draws and warns when nothing gives a size`() =
         runTest {
             for (attribute in listOf("x", "y", "width", "height")) {
-                val result = VektorParser.parse("""<svg><svg $attribute="50%">$SHAPE</svg></svg>""")
+                val result = VektorParser.parse(xml = """<svg><svg $attribute="50%">$SHAPE</svg></svg>""")
 
-                assertEquals(drawingOf("<svg><svg>$SHAPE</svg></svg>"), result.doc.roundedDrawing(), attribute)
                 assertEquals(
-                    listOf("""$attribute="50%" needs a viewport size, which the document does not give; treating as unset"""),
-                    result.issues.map { it.message },
+                    expected = drawingOf(svg = "<svg><svg>$SHAPE</svg></svg>"),
+                    actual = result.doc.roundedDrawing(),
+                    message = attribute,
+                )
+                assertEquals(
+                    expected =
+                        listOf(
+                            element = """$attribute="50%" needs a viewport size, which the document does not give; treating as unset""",
+                        ),
+                    actual = result.issues.map { it.message },
                 )
             }
         }
@@ -97,10 +141,22 @@ class PercentLengthsTest {
     @Test
     fun `a nested svg draws when only one of its sides is known`() =
         runTest {
-            for (size in listOf("""width="50%" height="9"""", """width="9" height="50%"""", """width="9"""", """height="9"""")) {
-                assertEquals(drawingOf("<svg><svg>$SHAPE</svg></svg>"), drawingOf("<svg><svg $size>$SHAPE</svg></svg>"), size)
+            for (size in listOf(
+                """width="50%" height="9"""",
+                """width="9" height="50%"""",
+                """width="9"""",
+                """height="9"""",
+            )) {
+                assertEquals(
+                    expected = drawingOf(svg = "<svg><svg>$SHAPE</svg></svg>"),
+                    actual = drawingOf(svg = "<svg><svg $size>$SHAPE</svg></svg>"),
+                    message = size,
+                )
             }
-            assertEquals(drawingOf("<svg/>"), drawingOf("""<svg><svg width="0" height="50%">$SHAPE</svg></svg>"""))
+            assertEquals(
+                expected = drawingOf(svg = "<svg/>"),
+                actual = drawingOf(svg = """<svg><svg width="0" height="50%">$SHAPE</svg></svg>"""),
+            )
         }
 
     @Test
@@ -115,8 +171,16 @@ class PercentLengthsTest {
                 )
             for (shape in shapes) {
                 val body = """<svg viewBox="0 0 70 10">${shape.first}</svg>"""
-                assertEquals(drawingOf(body), styled(body, shape.second), shape.second)
-                assertEquals(drawingOf(body), inline(body, shape.second), shape.second)
+                assertEquals(
+                    expected = drawingOf(svg = body),
+                    actual = styled(body = body, declarations = shape.second),
+                    message = shape.second,
+                )
+                assertEquals(
+                    expected = drawingOf(svg = body),
+                    actual = inline(body = body, declarations = shape.second),
+                    message = shape.second,
+                )
             }
         }
 }
@@ -124,11 +188,11 @@ class PercentLengthsTest {
 private suspend fun styled(
     body: String,
     declarations: String,
-): String = drawingOf(body.replaceFirst(">", "><style>.a{$declarations}</style>"))
+): String = drawingOf(svg = body.replaceFirst(oldValue = ">", newValue = "><style>.a{$declarations}</style>"))
 
 private suspend fun inline(
     body: String,
     declarations: String,
-): String = drawingOf(body.replace("""class="a"""", """style="$declarations""""))
+): String = drawingOf(svg = body.replace(oldValue = """class="a"""", newValue = """style="$declarations""""))
 
-private suspend fun drawingOf(svg: String): String = VektorParser.parse(svg).doc.roundedDrawing()
+private suspend fun drawingOf(svg: String): String = VektorParser.parse(xml = svg).doc.roundedDrawing()

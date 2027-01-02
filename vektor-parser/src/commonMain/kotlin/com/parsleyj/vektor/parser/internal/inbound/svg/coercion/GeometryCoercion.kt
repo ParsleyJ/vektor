@@ -22,15 +22,15 @@ private const val DEFER_ASPECT_RATIO_KEYWORD = "defer"
  * back to a `null` viewBox.
  */
 internal fun parseSvgViewBox(raw: String): Rect? {
-    val parts = raw.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
+    val parts = raw.trim().split(regex = LIST_SEPARATORS).filter { it.isNotEmpty() }
     if (parts.size != VIEW_BOX_COMPONENT_COUNT) {
         return null
     }
-    val x = parseSvgFloat(parts[0]) ?: return null
-    val y = parseSvgFloat(parts[1]) ?: return null
-    val w = parseSvgFloat(parts[2]) ?: return null
-    val h = parseSvgFloat(parts[VIEW_BOX_HEIGHT_INDEX]) ?: return null
-    return Rect(x, y, w, h)
+    val x = parseSvgFloat(raw = parts[0]) ?: return null
+    val y = parseSvgFloat(raw = parts[1]) ?: return null
+    val w = parseSvgFloat(raw = parts[2]) ?: return null
+    val h = parseSvgFloat(raw = parts[VIEW_BOX_HEIGHT_INDEX]) ?: return null
+    return Rect(x = x, y = y, width = w, height = h)
 }
 
 /**
@@ -56,7 +56,7 @@ internal fun parseSvgViewBox(raw: String): Rect? {
  * @return The parsed [PreserveAspectRatio], or `null` on parse failure.
  */
 internal fun parseSvgPreserveAspectRatio(raw: String): PreserveAspectRatio? {
-    val tokens = raw.trim().split(WHITESPACE_RUN).filter { it.isNotEmpty() }
+    val tokens = raw.trim().split(regex = WHITESPACE_RUN).filter { it.isNotEmpty() }
     if (tokens.isEmpty()) {
         return null
     }
@@ -107,7 +107,7 @@ internal fun parseSvgPreserveAspectRatio(raw: String): PreserveAspectRatio? {
         return null
     }
 
-    return PreserveAspectRatio(align, meetOrSlice)
+    return PreserveAspectRatio(align = align, meetOrSlice = meetOrSlice)
 }
 
 /**
@@ -127,7 +127,7 @@ internal data class PointsParse(
  * separated by whitespace and/or commas or packed (`40-0`), paired in order.
  */
 internal fun parseSvgPoints(raw: String): PointsParse {
-    val scanner = SvgNumberScanner(raw.trim())
+    val scanner = SvgNumberScanner(s = raw.trim())
     val points = mutableListOf<Point>()
     scanner.skipListSeparators()
     while (!scanner.atEnd) {
@@ -136,10 +136,10 @@ internal fun parseSvgPoints(raw: String): PointsParse {
         val y = scanner.readNumber()
         // Junk glued to `y` makes the whole pair unreadable.
         if (x == null || y == null || !scanner.atNumberBoundary) {
-            return PointsParse(points, complete = false)
+            return PointsParse(points = points, complete = false)
         }
-        points.add(Point(x, y))
+        points.add(element = Point(x = x, y = y))
         scanner.skipListSeparators()
     }
-    return PointsParse(points, complete = true)
+    return PointsParse(points = points, complete = true)
 }

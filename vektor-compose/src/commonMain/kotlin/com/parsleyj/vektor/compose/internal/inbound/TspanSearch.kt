@@ -29,7 +29,7 @@ import com.parsleyj.vektor.core.model.SvgView
  */
 internal fun SvgDocument.findTspan(id: String): SvgTextRun.Tspan? {
     var found: SvgTextRun.Tspan? = null
-    walk { node -> found = found ?: textRuns(node).findTspan(id) }
+    walk { node -> found = found ?: textRuns(node = node).findTspan(id = id) }
     return found
 }
 
@@ -40,12 +40,12 @@ private fun List<SvgTextRun>.findTspan(id: String): SvgTextRun.Tspan? =
                 if (run.id == id) {
                     run
                 } else {
-                    run.runs.findTspan(id)
+                    run.runs.findTspan(id = id)
                 }
             }
 
             is SvgTextRun.TextPath -> {
-                run.runs.findTspan(id)
+                run.runs.findTspan(id = id)
             }
 
             is SvgTextRun.Text,

@@ -33,14 +33,25 @@ internal class EmbeddedPictureCount(
      */
     public fun count(bytes: ByteArray) {
         val fits =
-            payloads.add(bytes.contentHashCode()) || budget.admits(1L + bytes.size / BYTES_PER_ELEMENT, parts = 0, IssueSink(::report))
-        check(fits) { "maxCreatedElements is reached" }
+            payloads.add(element = bytes.contentHashCode()) ||
+                budget.admits(
+                    elements = 1L + bytes.size / BYTES_PER_ELEMENT,
+                    parts = 0,
+                    issues = IssueSink(function = ::report),
+                )
+        check(value = fits) { "maxCreatedElements is reached" }
     }
 
     /** Passes on an Error about a picture, each text once: a part of the picture is missing. */
     public fun report(issue: SvgIssue) {
-        if (issue.severity == Severity.Error && errors.add(issue.message)) {
-            onIssue(SvgIssue(Severity.Error, "in an embedded SVG picture: ${issue.message}", source = null))
+        if (issue.severity == Severity.Error && errors.add(element = issue.message)) {
+            onIssue(
+                SvgIssue(
+                    severity = Severity.Error,
+                    message = "in an embedded SVG picture: ${issue.message}",
+                    source = null,
+                ),
+            )
         }
     }
 

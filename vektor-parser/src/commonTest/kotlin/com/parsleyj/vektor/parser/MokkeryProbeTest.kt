@@ -23,16 +23,16 @@ class MokkeryProbeTest {
     @Test
     fun `mocks an internal interface`() {
         val service = mock<ProbeService>()
-        every { service.answer("life") } returns 42
-        assertEquals(42, service.answer("life"))
-        verify { service.answer("life") }
+        every { service.answer(question = "life") } returns 42
+        assertEquals(expected = 42, actual = service.answer(question = "life"))
+        verify { service.answer(question = "life") }
     }
 
     @Test
     fun `mocks an internal fun interface`() {
         val fn = mock<ProbeFn>()
-        every { fn.apply(1) } returns 2
-        assertEquals(2, fn.apply(1))
-        verify { fn.apply(1) }
+        every { fn.apply(x = 1) } returns 2
+        assertEquals(expected = 2, actual = fn.apply(x = 1))
+        verify { fn.apply(x = 1) }
     }
 }

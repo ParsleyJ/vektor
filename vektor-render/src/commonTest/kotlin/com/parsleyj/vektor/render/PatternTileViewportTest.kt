@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import kotlinx.coroutines.test.runTest
@@ -19,7 +19,10 @@ class PatternTileViewportTest {
     fun `also when the shape and the pattern that borrows the tile stand elsewhere`() =
         runTest {
             val borrower = """<pattern id="q" href="#p" patternTransform="translate(100 100) scale(2)"/>"""
-            assertRegion(TILE, """$borrower<rect x="100" y="100" width="100" height="100" fill="url(#q)"/>""")
+            assertRegion(
+                inside = TILE,
+                outside = """$borrower<rect x="100" y="100" width="100" height="100" fill="url(#q)"/>""",
+            )
         }
 
     private suspend fun assertRegion(
@@ -35,10 +38,21 @@ class PatternTileViewportTest {
             """.trimIndent()
         val pixels =
             VektorRasterizer
-                .rasterize(VektorParser.parse(svg).doc, PixelSize(200, 200))
-                .bitmap.toRasterPixelMap()
-        assertEquals(1f, pixels[120, 120].green, 0.05f, "inside the filter region, which goes from 110 to 160")
-        assertEquals(0f, pixels[180, 180].alpha, 0.05f, "outside the filter region")
+                .rasterize(document = VektorParser.parse(xml = svg).doc, size = PixelSize(width = 200, height = 200))
+                .bitmap
+                .toRasterPixelMap()
+        assertEquals(
+            expected = 1f,
+            actual = pixels[120, 120].green,
+            absoluteTolerance = 0.05f,
+            message = "inside the filter region, which goes from 110 to 160",
+        )
+        assertEquals(
+            expected = 0f,
+            actual = pixels[180, 180].alpha,
+            absoluteTolerance = 0.05f,
+            message = "outside the filter region",
+        )
     }
 }
 

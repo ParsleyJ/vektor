@@ -26,25 +26,25 @@ internal fun parseUse(
     name: String,
 ): SvgUse? {
     val rawHref = ctx.readHrefAttr()
-    val x = ctx.readCoordAttr("x", ViewportAxis.HORIZONTAL) ?: 0f
-    val y = ctx.readCoordAttr("y", ViewportAxis.VERTICAL) ?: 0f
-    val width = ctx.readCoordAttr("width", ViewportAxis.HORIZONTAL)
-    val height = ctx.readCoordAttr("height", ViewportAxis.VERTICAL)
+    val x = ctx.readCoordAttr(name = "x", axis = ViewportAxis.HORIZONTAL) ?: 0f
+    val y = ctx.readCoordAttr(name = "y", axis = ViewportAxis.VERTICAL) ?: 0f
+    val width = ctx.readCoordAttr(name = "width", axis = ViewportAxis.HORIZONTAL)
+    val height = ctx.readCoordAttr(name = "height", axis = ViewportAxis.VERTICAL)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     if (rawHref == null) {
         ctx.recordIssue(
-            Severity.Warning,
-            "<use> without href; element dropped",
+            severity = Severity.Warning,
+            message = "<use> without href; element dropped",
             source = ctx.currentLoc(),
         )
         return null
     }
     val node =
         Build.use(
-            href = rawHref.removePrefix(FRAGMENT_PREFIX),
+            href = rawHref.removePrefix(prefix = FRAGMENT_PREFIX),
             x = x,
             y = y,
             width = width,
@@ -53,7 +53,7 @@ internal fun parseUse(
             transform = common.transform,
             id = common.id,
         )
-    ctx.record(node.nodeId, name, common)
+    ctx.record(nodeId = node.nodeId, tag = name, common = common)
     return node
 }
 
@@ -72,26 +72,26 @@ internal fun parseImage(
     name: String,
 ): SvgImage? {
     val rawHref = ctx.readHrefAttr()
-    val x = ctx.readCoordAttr("x", ViewportAxis.HORIZONTAL) ?: 0f
-    val y = ctx.readCoordAttr("y", ViewportAxis.VERTICAL) ?: 0f
-    val width = ctx.readCoordAttr("width", ViewportAxis.HORIZONTAL)
-    val height = ctx.readCoordAttr("height", ViewportAxis.VERTICAL)
-    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
+    val x = ctx.readCoordAttr(name = "x", axis = ViewportAxis.HORIZONTAL) ?: 0f
+    val y = ctx.readCoordAttr(name = "y", axis = ViewportAxis.VERTICAL) ?: 0f
+    val width = ctx.readCoordAttr(name = "width", axis = ViewportAxis.HORIZONTAL)
+    val height = ctx.readCoordAttr(name = "height", axis = ViewportAxis.VERTICAL)
+    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx = ctx)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd(name)
+        ctx.skipToMatchingEnd(startName = name)
     }
     if (rawHref == null) {
         ctx.recordIssue(
-            Severity.Warning,
-            "<image> without href; element dropped",
+            severity = Severity.Warning,
+            message = "<image> without href; element dropped",
             source = ctx.currentLoc(),
         )
         return null
     }
     val node =
         Build.image(
-            href = ImageRef.Unresolved(rawHref),
+            href = ImageRef.Unresolved(href = rawHref),
             x = x,
             y = y,
             width = width,
@@ -101,6 +101,6 @@ internal fun parseImage(
             transform = common.transform,
             id = common.id,
         )
-    ctx.record(node.nodeId, name, common)
+    ctx.record(nodeId = node.nodeId, tag = name, common = common)
     return node
 }

@@ -30,8 +30,8 @@ import kotlin.test.assertTrue
  * Container, ImageLike, TextLike, SlotMarker).
  */
 class RenderableWalkTest {
-    private val emptyPath = PathData(persistentListOf())
-    private val anyFill: ResolvedPaint = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
+    private val emptyPath = PathData(commands = persistentListOf())
+    private val anyFill: ResolvedPaint = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f))
 
     @Test
     fun `walk visits depth-first in document order with parent before its own children`() {
@@ -43,12 +43,12 @@ class RenderableWalkTest {
         val root: List<Renderable> = listOf(pathLeaf, imageLeaf, nested)
 
         val visited = mutableListOf<Renderable>()
-        root.walk(Affine.identity()) { node, _ -> visited += node }
+        root.walk(parentCtm = Affine.identity()) { node, _ -> visited += node }
 
         assertEquals(
-            listOf(pathLeaf, imageLeaf, nested, textLeaf, slotLeaf),
-            visited,
-            "walk must visit depth-first, in document order, with a Container visited before its own children",
+            expected = listOf(pathLeaf, imageLeaf, nested, textLeaf, slotLeaf),
+            actual = visited,
+            message = "walk must visit depth-first, in document order, with a Container visited before its own children",
         )
     }
 
@@ -62,48 +62,68 @@ class RenderableWalkTest {
         val root: List<Renderable> = listOf(pathLeaf, imageLeaf, nested)
 
         val visited = mutableListOf<Renderable>()
-        root.walk(Affine.identity()) { node, _ -> visited += node }
+        root.walk(parentCtm = Affine.identity()) { node, _ -> visited += node }
 
         assertEquals(
-            setOf("PathLike", "Container", "ImageLike", "TextLike", "SlotMarker"),
-            visited.map(::variantName).toSet(),
-            "the visitor must be invoked for each of the five Renderable variants",
+            expected = setOf("PathLike", "Container", "ImageLike", "TextLike", "SlotMarker"),
+            actual = visited.map(transform = ::variantName).toSet(),
+            message = "the visitor must be invoked for each of the five Renderable variants",
         )
     }
 
     @Test
     fun `walk composes absolute ctm across nested containers starting from the given parentCtm`() {
-        val leaf = leafPath(ctm = Affine.translate(1f, 1f))
-        val inner = container(ctm = Affine.translate(2f, 3f), children = persistentListOf(leaf))
-        val outer = container(ctm = Affine.translate(100f, 0f), children = persistentListOf(inner))
-        val root: List<Renderable> = listOf(outer)
-        val callerParentCtm = Affine.translate(5f, 7f)
+        val leaf = leafPath(ctm = Affine.translate(tx = 1f, ty = 1f))
+        val inner = container(ctm = Affine.translate(tx = 2f, ty = 3f), children = persistentListOf(leaf))
+        val outer = container(ctm = Affine.translate(tx = 100f, ty = 0f), children = persistentListOf(inner))
+        val root: List<Renderable> = listOf(element = outer)
+        val callerParentCtm = Affine.translate(tx = 5f, ty = 7f)
 
         val absByNode = mutableMapOf<NodeId, Affine>()
-        root.walk(callerParentCtm) { node, abs -> absByNode[node.nodeId] = abs }
+        root.walk(parentCtm = callerParentCtm) { node, abs -> absByNode[node.nodeId] = abs }
 
         val expectedOuterAbs = callerParentCtm * outer.ctm
         val expectedInnerAbs = expectedOuterAbs * inner.ctm
         val expectedLeafAbs = expectedInnerAbs * leaf.ctm
 
-        assertEquals(expectedOuterAbs, absByNode[outer.nodeId], "a root's abs must be parentCtm * its own ctm")
-        assertEquals(expectedInnerAbs, absByNode[inner.nodeId], "a nested container's abs must compose through its ancestor's abs")
-        assertEquals(expectedLeafAbs, absByNode[leaf.nodeId], "abs = parent0 * ... * node.ctm all the way down")
+        assertEquals(
+            expected = expectedOuterAbs,
+            actual = absByNode[outer.nodeId],
+            message = "a root's abs must be parentCtm * its own ctm",
+        )
+        assertEquals(
+            expected = expectedInnerAbs,
+            actual = absByNode[inner.nodeId],
+            message = "a nested container's abs must compose through its ancestor's abs",
+        )
+        assertEquals(
+            expected = expectedLeafAbs,
+            actual = absByNode[leaf.nodeId],
+            message = "abs = parent0 * ... * node.ctm all the way down",
+        )
     }
 
     @Test
     fun `walk does not descend into mask content`() {
         val maskChild = leafSlot()
-        val mask = MaskSpec(content = persistentListOf(maskChild), region = Rect(0f, 0f, 10f, 10f), maskType = MaskType.LUMINANCE)
+        val mask =
+            MaskSpec(
+                content = persistentListOf(maskChild),
+                region = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                maskType = MaskType.LUMINANCE,
+            )
         val ordinaryChild = leafPath()
         val masked = container(children = persistentListOf(ordinaryChild), mask = mask)
-        val root: List<Renderable> = listOf(masked)
+        val root: List<Renderable> = listOf(element = masked)
 
         val visited = mutableListOf<Renderable>()
-        root.walk(Affine.identity()) { node, _ -> visited += node }
+        root.walk(parentCtm = Affine.identity()) { node, _ -> visited += node }
 
-        assertTrue(ordinaryChild in visited, "walk must still visit the container's ordinary children")
-        assertFalse(maskChild in visited, "walk must never descend into Container.mask.content")
+        assertTrue(
+            actual = ordinaryChild in visited,
+            message = "walk must still visit the container's ordinary children",
+        )
+        assertFalse(actual = maskChild in visited, message = "walk must never descend into Container.mask.content")
     }
 
     @Test
@@ -115,7 +135,7 @@ class RenderableWalkTest {
 
         val found = root.anyNode { node -> node === n1 }
 
-        assertTrue(found, "anyNode must return true when some node matches the predicate")
+        assertTrue(actual = found, message = "anyNode must return true when some node matches the predicate")
     }
 
     @Test
@@ -131,7 +151,11 @@ class RenderableWalkTest {
             node === n1
         }
 
-        assertEquals(listOf<Renderable>(n0, n1), tested, "anyNode must short-circuit: n2 (after the match) must never be tested")
+        assertEquals(
+            expected = listOf<Renderable>(n0, n1),
+            actual = tested,
+            message = "anyNode must short-circuit: n2 (after the match) must never be tested",
+        )
     }
 
     @Test
@@ -140,7 +164,13 @@ class RenderableWalkTest {
         val nested = container(children = persistentListOf(leafImage(), target))
         val root: List<Renderable> = listOf(leafText(), nested)
 
-        assertTrue(root.anyNode { it.nodeId == target.nodeId }, "anyNode must descend into Container.children to find a nested match")
+        assertTrue(
+            actual =
+                root.anyNode {
+                    it.nodeId == target.nodeId
+                },
+            message = "anyNode must descend into Container.children to find a nested match",
+        )
     }
 
     // ---- T1: depth-first, document order, parent before children, all five variants ----
@@ -156,17 +186,26 @@ class RenderableWalkTest {
                 node is Container
             }
 
-        assertEquals(root, tested, "anyNode must test every node of an all-leaf tree before concluding there is no match")
-        assertFalse(found, "anyNode must return false when no node satisfies the predicate")
+        assertEquals(
+            expected = root,
+            actual = tested,
+            message = "anyNode must test every node of an all-leaf tree before concluding there is no match",
+        )
+        assertFalse(actual = found, message = "anyNode must return false when no node satisfies the predicate")
     }
 
     @Test
     fun `anyNode does not descend into mask content`() {
         val hidden = leafPath()
-        val mask = MaskSpec(content = persistentListOf(hidden), region = Rect(0f, 0f, 10f, 10f), maskType = MaskType.LUMINANCE)
+        val mask =
+            MaskSpec(
+                content = persistentListOf(hidden),
+                region = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                maskType = MaskType.LUMINANCE,
+            )
         val visibleChild = leafImage()
         val masked = container(children = persistentListOf(visibleChild), mask = mask)
-        val root: List<Renderable> = listOf(masked)
+        val root: List<Renderable> = listOf(element = masked)
         val tested = mutableListOf<Renderable>()
 
         val found =
@@ -175,8 +214,18 @@ class RenderableWalkTest {
                 node.nodeId == hidden.nodeId
             }
 
-        assertTrue(visibleChild.nodeId in tested.map { it.nodeId }, "anyNode must still test the container's ordinary children")
-        assertFalse(found, "anyNode must never search inside Container.mask.content, so it cannot match the hidden node")
+        assertTrue(
+            actual =
+                visibleChild.nodeId in
+                    tested.map {
+                        it.nodeId
+                    },
+            message = "anyNode must still test the container's ordinary children",
+        )
+        assertFalse(
+            actual = found,
+            message = "anyNode must never search inside Container.mask.content, so it cannot match the hidden node",
+        )
     }
 
     // ---- T2: absolute ctm composition across nested containers, roots seed from parentCtm ----
@@ -184,16 +233,27 @@ class RenderableWalkTest {
     @Test
     fun `forEachNode does not visit mask content by default but always visits ordinary children`() {
         val maskChild = leafSlot()
-        val mask = MaskSpec(content = persistentListOf(maskChild), region = Rect(0f, 0f, 10f, 10f), maskType = MaskType.LUMINANCE)
+        val mask =
+            MaskSpec(
+                content = persistentListOf(maskChild),
+                region = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                maskType = MaskType.LUMINANCE,
+            )
         val ordinaryChild = leafPath()
         val masked = container(children = persistentListOf(ordinaryChild), mask = mask)
-        val root: List<Renderable> = listOf(masked)
+        val root: List<Renderable> = listOf(element = masked)
 
         val visited = mutableListOf<Renderable>()
         root.forEachNode { visited += it }
 
-        assertFalse(maskChild in visited, "forEachNode(descendMaskContent = false) must not visit mask content")
-        assertTrue(ordinaryChild in visited, "forEachNode must always visit ordinary Container.children")
+        assertFalse(
+            actual = maskChild in visited,
+            message = "forEachNode(descendMaskContent = false) must not visit mask content",
+        )
+        assertTrue(
+            actual = ordinaryChild in visited,
+            message = "forEachNode must always visit ordinary Container.children",
+        )
     }
 
     // ---- T3: walk never descends into mask content ----
@@ -201,16 +261,27 @@ class RenderableWalkTest {
     @Test
     fun `forEachNode visits mask content when descendMaskContent is true`() {
         val maskChild = leafSlot()
-        val mask = MaskSpec(content = persistentListOf(maskChild), region = Rect(0f, 0f, 10f, 10f), maskType = MaskType.LUMINANCE)
+        val mask =
+            MaskSpec(
+                content = persistentListOf(maskChild),
+                region = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                maskType = MaskType.LUMINANCE,
+            )
         val ordinaryChild = leafPath()
         val masked = container(children = persistentListOf(ordinaryChild), mask = mask)
-        val root: List<Renderable> = listOf(masked)
+        val root: List<Renderable> = listOf(element = masked)
 
         val visited = mutableListOf<Renderable>()
         root.forEachNode(descendMaskContent = true) { visited += it }
 
-        assertTrue(maskChild in visited, "forEachNode(descendMaskContent = true) must visit mask content")
-        assertTrue(ordinaryChild in visited, "children must always be visited regardless of descendMaskContent")
+        assertTrue(
+            actual = maskChild in visited,
+            message = "forEachNode(descendMaskContent = true) must visit mask content",
+        )
+        assertTrue(
+            actual = ordinaryChild in visited,
+            message = "children must always be visited regardless of descendMaskContent",
+        )
     }
 
     // ---- T4: anyNode short-circuits on first match ----
@@ -223,15 +294,15 @@ class RenderableWalkTest {
             fill = anyFill,
             fillRule = FillRule.NonZero,
             stroke = null,
-            bounds = Rect(0f, 0f, 10f, 10f),
+            bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
         )
 
     private fun leafImage(ctm: Affine = Affine.identity()): ImageLike =
         ImageLike(
             nodeId = NodeId.mint(),
             ctm = ctm,
-            source = ImageRef.Unresolved("about:blank"),
-            dst = Rect(0f, 0f, 10f, 10f),
+            source = ImageRef.Unresolved(href = "about:blank"),
+            dst = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
         )
 
     // ---- T5: anyNode finds nested matches; false with no match ----
@@ -243,17 +314,17 @@ class RenderableWalkTest {
             fontWeight = 400,
             fontStyle = FontStyle.NORMAL,
             textAnchor = TextAnchor.START,
-            fill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+            fill = ResolvedPaint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 0f, a = 1f)),
         )
 
     private fun leafText(ctm: Affine = Affine.identity()): TextLike =
         TextLike(
             nodeId = NodeId.mint(),
             ctm = ctm,
-            anchor = Point(0f, 0f),
+            anchor = Point(x = 0f, y = 0f),
             runs = persistentListOf(ResolvedTextRun(content = "x", style = textStyle())),
             textAnchor = TextAnchor.START,
-            localBounds = Rect(0f, 0f, 10f, 10f),
+            localBounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
         )
 
     // ---- T6: anyNode never descends into mask content ----
@@ -262,7 +333,7 @@ class RenderableWalkTest {
         SlotMarker(
             nodeId = NodeId.mint(),
             ctm = ctm,
-            bounds = Rect(0f, 0f, 10f, 10f),
+            bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
             node = SvgCircle(nodeId = NodeId.mint(), cx = 0f, cy = 0f, r = 1f),
             underlyingKind = SlotUnderlyingKind.Geometry,
         )
@@ -278,7 +349,7 @@ class RenderableWalkTest {
             nodeId = NodeId.mint(),
             ctm = ctm,
             children = children,
-            bounds = Rect(0f, 0f, 10f, 10f),
+            bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
             mask = mask,
         )
 

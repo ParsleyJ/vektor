@@ -27,11 +27,11 @@ internal class ResolverAssetSource(
 
     private suspend inline fun readOnce(href: String): AssetRead =
         try {
-            resolver.resolve(href)?.let(AssetRead::Found) ?: AssetRead.Missing
+            resolver.resolve(href = href)?.let(block = AssetRead::Found) ?: AssetRead.Missing
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (failure: Exception) {
-            AssetRead.Failed(failure)
+            AssetRead.Failed(reason = failure)
         }
 
     /**
@@ -45,9 +45,9 @@ internal class ResolverAssetSource(
         private val href: String,
     ) : Flow<AssetRead> {
         override suspend fun collect(collector: FlowCollector<AssetRead>) {
-            val read = source.readOnce(href)
+            val read = source.readOnce(href = href)
             currentCoroutineContext().ensureActive()
-            collector.emit(read)
+            collector.emit(value = read)
         }
     }
 }
@@ -56,5 +56,5 @@ internal class ResolverAssetSource(
 internal class DecoderImageCodec(
     private val decoder: ImageDecoder,
 ) : ImageCodec {
-    override suspend fun decode(bytes: ByteArray): DecodedImage? = decoder.decode(bytes)
+    override suspend fun decode(bytes: ByteArray): DecodedImage? = decoder.decode(bytes = bytes)
 }

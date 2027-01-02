@@ -15,53 +15,58 @@ class GaussianBlurTest {
     @Test
     fun `an edge gets the shape of a Gaussian of the given sigma and so does the edge of the picture`() {
         for (sigma in listOf(1f, 2f, 5.5f, 30f, 200f)) {
-            val across = IntArray(LINE)
-            across.fill(WHITE, toIndex = LINE / 2)
+            val across = IntArray(size = LINE)
+            across.fill(element = WHITE, toIndex = LINE / 2)
             val down = across.copyOf()
-            gaussianBlur(across, LINE, 1, sigma, 0f)
-            gaussianBlur(down, 1, LINE, 0f, sigma)
+            gaussianBlur(pixels = across, width = LINE, height = 1, sigmaX = sigma, sigmaY = 0f)
+            gaussianBlur(pixels = down, width = 1, height = LINE, sigmaX = 0f, sigmaY = sigma)
 
-            assertContentEquals(across, down)
-            assertCoverage(across, to = LINE / 2, sigma)
+            assertContentEquals(expected = across, actual = down)
+            assertCoverage(line = across, to = LINE / 2, sigma = sigma)
         }
     }
 
     @Test
     fun `each channel is blurred on its own`() {
-        val picture = IntArray(LINE)
-        picture.fill(0xf0804010.toInt(), toIndex = LINE / 2)
-        gaussianBlur(picture, LINE, 1, 10f, 0f)
+        val picture = IntArray(size = LINE)
+        picture.fill(element = 0xf0804010.toInt(), toIndex = LINE / 2)
+        gaussianBlur(pixels = picture, width = LINE, height = 1, sigmaX = 10f, sigmaY = 0f)
 
-        assertEquals(0xf0804010.toInt(), picture[LINE / 4], "inside")
-        assertEquals(0, picture[LINE - 1], "outside")
-        val share = coverageLeftOf(.5, 10f)
+        assertEquals(expected = 0xf0804010.toInt(), actual = picture[LINE / 4], message = "inside")
+        assertEquals(expected = 0, actual = picture[LINE - 1], message = "outside")
+        val share = coverageLeftOf(distance = .5, sigma = 10f)
         val channels = mapOf(ARGB_ALPHA_SHIFT to 0xf0, ARGB_RED_SHIFT to 0x80, ARGB_GREEN_SHIFT to 0x40, 0 to 0x10)
         for (channel in channels) {
             val level = picture[LINE / 2 - 1] ushr channel.key and CHANNEL_MASK
-            assertEquals(channel.value * share, level.toDouble(), 1.0, "on the edge, shifted by ${channel.key}")
+            assertEquals(
+                expected = channel.value * share,
+                actual = level.toDouble(),
+                absoluteTolerance = 1.0,
+                message = "on the edge, shifted by ${channel.key}",
+            )
         }
     }
 
     @Test
     fun `a sigma of any size counts as the largest one`() {
-        val largest = IntArray(LINE) { WHITE }
-        gaussianBlur(largest, LINE, 1, LARGEST_SIGMA, 0f)
-        assertCoverage(largest, to = LINE, LARGEST_SIGMA)
+        val largest = IntArray(size = LINE) { WHITE }
+        gaussianBlur(pixels = largest, width = LINE, height = 1, sigmaX = LARGEST_SIGMA, sigmaY = 0f)
+        assertCoverage(line = largest, to = LINE, sigma = LARGEST_SIGMA)
 
         for (sigma in listOf(1_000_000f, Float.MAX_VALUE, Float.POSITIVE_INFINITY)) {
-            val picture = IntArray(LINE) { WHITE }
-            gaussianBlur(picture, LINE, 1, sigma, 0f)
-            assertContentEquals(largest, picture, "sigma $sigma")
+            val picture = IntArray(size = LINE) { WHITE }
+            gaussianBlur(pixels = picture, width = LINE, height = 1, sigmaX = sigma, sigmaY = 0f)
+            assertContentEquals(expected = largest, actual = picture, message = "sigma $sigma")
         }
     }
 
     @Test
     fun `a sigma that is no positive number changes nothing`() {
-        val picture = IntArray(LINE) { it * 0x01010101 }
+        val picture = IntArray(size = LINE) { it * 0x01010101 }
         for (sigma in listOf(Float.NaN, 0f, -1f)) {
             val blurred = picture.copyOf()
-            gaussianBlur(blurred, LINE / 4, 4, sigma, sigma)
-            assertContentEquals(picture, blurred, "sigma $sigma")
+            gaussianBlur(pixels = blurred, width = LINE / 4, height = 4, sigmaX = sigma, sigmaY = sigma)
+            assertContentEquals(expected = picture, actual = blurred, message = "sigma $sigma")
         }
     }
 }
@@ -73,8 +78,18 @@ private fun assertCoverage(
     sigma: Float,
 ) {
     for (x in line.indices) {
-        val expected = CHANNEL_MASK * (coverageLeftOf(to - x - .5, sigma) - coverageLeftOf(-x - .5, sigma))
-        assertEquals(expected, (line[x] ushr ARGB_RED_SHIFT and CHANNEL_MASK).toDouble(), 7.0, "sigma $sigma at $x")
+        val expected =
+            CHANNEL_MASK *
+                (
+                    coverageLeftOf(distance = to - x - .5, sigma = sigma) -
+                        coverageLeftOf(distance = -x - .5, sigma = sigma)
+                )
+        assertEquals(
+            expected = expected,
+            actual = (line[x] ushr ARGB_RED_SHIFT and CHANNEL_MASK).toDouble(),
+            absoluteTolerance = 7.0,
+            message = "sigma $sigma at $x",
+        )
     }
 }
 
@@ -87,7 +102,7 @@ private fun coverageLeftOf(
     var position = -6.0 * sigma
     var sum = 0.0
     while (position < distance) {
-        sum += slice * exp(-position * position / (2.0 * sigma * sigma)) / (sigma * sqrt(2 * PI))
+        sum += slice * exp(x = -position * position / (2.0 * sigma * sigma)) / (sigma * sqrt(x = 2 * PI))
         position += slice
     }
     return sum

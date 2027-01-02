@@ -6,7 +6,7 @@ import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.jvm.JvmInline
 
-private val nodeIdCounter = AtomicLong(0L)
+private val nodeIdCounter = AtomicLong(value = 0L)
 
 /**
  * Opaque internal identity for a node in the VeKTor SVG model.
@@ -33,6 +33,6 @@ public value class NodeId(
          * IDs are strictly increasing within a single process run, but
          * the numeric ordering carries no semantic meaning beyond that.
          */
-        public fun mint(): NodeId = NodeId(nodeIdCounter.addAndFetch(1L))
+        public fun mint(): NodeId = NodeId(raw = nodeIdCounter.addAndFetch(delta = 1L))
     }
 }

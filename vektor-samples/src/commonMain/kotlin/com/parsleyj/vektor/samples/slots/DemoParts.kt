@@ -35,14 +35,14 @@ internal fun DemoColumn(
     caption: String,
     content: @Composable () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(DEMO_GAP_DP.dp)) {
-        Text(caption, style = MaterialTheme.typography.bodyMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(space = DEMO_GAP_DP.dp)) {
+        Text(text = caption, style = MaterialTheme.typography.bodyMedium)
         content()
     }
 }
 
 /** The canvas frame for the board: full width, 2:1, and clipped to its bounds (`Vektor` does not clip itself). */
-internal fun Modifier.boardFrame(): Modifier = fillMaxWidth().aspectRatio(BOARD_ASPECT_RATIO).clipToBounds()
+internal fun Modifier.boardFrame(): Modifier = fillMaxWidth().aspectRatio(ratio = BOARD_ASPECT_RATIO).clipToBounds()
 
 /** A labelled on/off switch. */
 @Composable
@@ -51,9 +51,12 @@ internal fun LabeledSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(DEMO_GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(space = DEMO_GAP_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Switch(checked = checked, onCheckedChange = onCheckedChange)
-        Text(label)
+        Text(text = label)
     }
 }
 
@@ -64,9 +67,9 @@ internal fun ChoiceRow(
     selected: Int,
     onSelect: (Int) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(DEMO_GAP_DP.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(space = DEMO_GAP_DP.dp)) {
         options.forEachIndexed { index, label ->
-            FilterChip(selected = index == selected, onClick = { onSelect(index) }, label = { Text(label) })
+            FilterChip(selected = index == selected, onClick = { onSelect(index) }, label = { Text(text = label) })
         }
     }
 }
@@ -85,7 +88,7 @@ internal fun VektorSlotScope.TileSlots(
         key(tile.id) {
             Slot(
                 key = tile.id,
-                placement = SlotPlacement.Element(tile.id),
+                placement = SlotPlacement.Element(id = tile.id),
                 geometry = { geometryOf(tile) },
                 clipping = clippingOf(tile),
             ) {
@@ -97,9 +100,10 @@ internal fun VektorSlotScope.TileSlots(
 
 /** One-finger pan and two-finger pinch that drive [VektorViewState.viewTransform] about the touch centroid. */
 internal fun Modifier.panZoomGestures(viewState: VektorViewState): Modifier =
-    pointerInput(viewState) {
+    pointerInput(key1 = viewState) {
         detectTransformGestures { centroid, pan, zoom, _ ->
-            viewState.viewTransform = pannedAndZoomed(viewState.viewTransform, centroid, pan, zoom)
+            viewState.viewTransform =
+                pannedAndZoomed(view = viewState.viewTransform, centroid = centroid, pan = pan, zoom = zoom)
         }
     }
 
@@ -110,8 +114,10 @@ internal fun pannedAndZoomed(
     pan: Offset,
     zoom: Float,
 ): Affine {
-    val about = Affine.translate(centroid.x, centroid.y) * Affine.scale(zoom, zoom) * Affine.translate(-centroid.x, -centroid.y)
-    val next = Affine.translate(pan.x, pan.y) * about * view
+    val about =
+        Affine.translate(tx = centroid.x, ty = centroid.y) * Affine.scale(sx = zoom, sy = zoom) *
+            Affine.translate(tx = -centroid.x, ty = -centroid.y)
+    val next = Affine.translate(tx = pan.x, ty = pan.y) * about * view
     return if (next.a in MIN_VIEW_ZOOM..MAX_VIEW_ZOOM) {
         next
     } else {

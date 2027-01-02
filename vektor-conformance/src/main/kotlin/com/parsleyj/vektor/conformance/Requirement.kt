@@ -37,8 +37,8 @@ public enum class Level {
                 token
                     .trim()
                     .uppercase()
-                    .replace('-', '_')
-                    .replace(' ', '_')
+                    .replace(oldChar = '-', newChar = '_')
+                    .replace(oldChar = ' ', newChar = '_')
             return entries.firstOrNull { it.name == normalized }
                 ?: throw IllegalArgumentException(
                     "unknown level \"$token\"; expected one of ${entries.joinToString { it.name }}",

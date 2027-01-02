@@ -19,7 +19,7 @@ internal val Affine.isCollapsed: Boolean
 /** The inverse, or `null` when collapsed or any inverse coefficient is outside the finite Float range. */
 internal fun Affine.inverseOrNull(): Affine? {
     val determinant = a * d - b * c
-    val passesRatio = abs(determinant) > COLLAPSED_DETERMINANT_RATIO * (abs(a * d) + abs(b * c))
+    val passesRatio = abs(x = determinant) > COLLAPSED_DETERMINANT_RATIO * (abs(x = a * d) + abs(x = b * c))
     if (!passesRatio) {
         return null
     }
@@ -34,8 +34,10 @@ internal fun Affine.inverseOrNull(): Affine? {
             f = (b * e - a * f) * invDet,
         )
     val fitsFloat =
-        abs(inverse.a) <= Float.MAX_VALUE && abs(inverse.b) <= Float.MAX_VALUE && abs(inverse.c) <= Float.MAX_VALUE &&
-            abs(inverse.d) <= Float.MAX_VALUE && abs(inverse.e) <= Float.MAX_VALUE && abs(inverse.f) <= Float.MAX_VALUE
+        abs(x = inverse.a) <= Float.MAX_VALUE && abs(x = inverse.b) <= Float.MAX_VALUE &&
+            abs(x = inverse.c) <= Float.MAX_VALUE &&
+            abs(x = inverse.d) <= Float.MAX_VALUE && abs(x = inverse.e) <= Float.MAX_VALUE &&
+            abs(x = inverse.f) <= Float.MAX_VALUE
     return if (fitsFloat) {
         inverse
     } else {
@@ -76,7 +78,7 @@ internal fun Float.drawableCoordinate(): Float =
     if (isNaN()) {
         0f
     } else {
-        coerceIn(-MAX_COORDINATE, MAX_COORDINATE)
+        coerceIn(minimumValue = -MAX_COORDINATE, maximumValue = MAX_COORDINATE)
     }
 
 /**
@@ -87,5 +89,5 @@ internal fun Float.drawableSize(): Float =
     if (isNaN()) {
         0f
     } else {
-        coerceIn(0f, 2 * MAX_COORDINATE)
+        coerceIn(minimumValue = 0f, maximumValue = 2 * MAX_COORDINATE)
     }

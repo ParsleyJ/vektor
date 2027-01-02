@@ -10,7 +10,7 @@ private const val LENGTH_UNIT = "characters"
 
 /** The start of a data URI: its scheme in any case, then its media type as group 1, empty when there is none. */
 private const val DATA_URI_PATTERN = """\bdata:\s*([a-z-]+/[a-z0-9.+_-]*)?"""
-private val DATA_URI: Regex = Regex(DATA_URI_PATTERN, RegexOption.IGNORE_CASE)
+private val DATA_URI: Regex = Regex(pattern = DATA_URI_PATTERN, option = RegexOption.IGNORE_CASE)
 
 /**
  * This text of the file as a message may quote it: whole up to 60 characters, else its start and its length.
@@ -18,7 +18,7 @@ private val DATA_URI: Regex = Regex(DATA_URI_PATTERN, RegexOption.IGNORE_CASE)
  * A scheme written with CSS escapes (`dat\61:`) is not recognised: such a text is only cut.
  */
 internal fun String.issueValue(): String {
-    val dataUri = DATA_URI.find(take(HEAD_LIMIT))
+    val dataUri = DATA_URI.find(input = take(n = HEAD_LIMIT))
     if (dataUri == null && length <= PREVIEW_LIMIT) {
         return this
     }
@@ -26,7 +26,7 @@ internal fun String.issueValue(): String {
         if (dataUri == null) {
             this
         } else {
-            take(dataUri.range.first).trimStart() + DATA_SCHEME + dataUri.groupValues[1].ifEmpty { MISSING_TYPE }
+            take(n = dataUri.range.first).trimStart() + DATA_SCHEME + dataUri.groupValues[1].ifEmpty { MISSING_TYPE }
         }
     return "${preview.cut()} ($length $LENGTH_UNIT)"
 }
@@ -35,6 +35,6 @@ internal fun String.issueValue(): String {
 private fun String.cut(): String =
     when {
         length <= PREVIEW_LIMIT -> this
-        this[PREVIEW_LIMIT - 1].isHighSurrogate() -> take(PREVIEW_LIMIT - 1) + '…'
-        else -> take(PREVIEW_LIMIT) + '…'
+        this[PREVIEW_LIMIT - 1].isHighSurrogate() -> take(n = PREVIEW_LIMIT - 1) + '…'
+        else -> take(n = PREVIEW_LIMIT) + '…'
     }

@@ -66,15 +66,15 @@ internal fun layoutVerticalText(
     measurer: LineMeasurer,
     fontResolver: FontResolver? = null,
 ): List<VerticalTextChunk> {
-    val accumulator = VerticalPenAccumulator(node.anchor)
+    val accumulator = VerticalPenAccumulator(start = node.anchor)
     for (run in node.runs) {
-        accumulator.startRun(run)
-        for (grapheme in graphemes(run.content)) {
-            val upright = isUprightInVerticalText(grapheme.first())
-            val style = run.style.toComposeTextStyle(fontResolver)
+        accumulator.startRun(run = run)
+        for (grapheme in graphemes(text = run.content)) {
+            val upright = isUprightInVerticalText(ch = grapheme.first())
+            val style = run.style.toComposeTextStyle(fontResolver = fontResolver)
             val line =
                 measurer.measure(
-                    text = run.style.toComposeAnnotatedString(grapheme),
+                    text = run.style.toComposeAnnotatedString(content = grapheme),
                     style =
                         if (upright) {
                             // The spacing would run across the column and push the letter off it.
@@ -84,7 +84,7 @@ internal fun layoutVerticalText(
                         },
                     direction = run.style.direction,
                 )
-            accumulator.place(run, line, upright)
+            accumulator.place(run = run, line = line, upright = upright)
         }
     }
     return accumulator.finish()
@@ -123,7 +123,7 @@ private class VerticalPenAccumulator(
         if (chunks.isEmpty()) {
             chunks += mutableListOf<VerticalPlacedGlyph>()
         }
-        val placed = VerticalPlacedGlyph(run, line, penX, penY, upright)
+        val placed = VerticalPlacedGlyph(run = run, line = line, x = penX, y = penY, upright = upright)
         chunks.last() += placed
         penY += placed.advance
     }
@@ -140,7 +140,7 @@ private class VerticalPenAccumulator(
                     TextAnchor.MIDDLE -> -height / 2f
                     TextAnchor.END -> -height
                 }
-            VerticalTextChunk(chunk.toList(), anchorShift)
+            VerticalTextChunk(glyphs = chunk.toList(), anchorShift = anchorShift)
         }
 
     private companion object

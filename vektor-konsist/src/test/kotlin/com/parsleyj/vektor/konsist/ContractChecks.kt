@@ -36,23 +36,25 @@ private val visibilities: Set<KtModifierKeywordToken> =
 
 internal fun explicitSignatures(source: Source): List<Finding> =
     source.psi.collectDescendantsOfType<KtDeclaration>().flatMap { declaration ->
-        if (!hasStandaloneSignature(declaration) || declaration.hasModifier(KtTokens.OVERRIDE_KEYWORD) ||
+        if (!hasStandaloneSignature(declaration = declaration) || declaration.hasModifier(KtTokens.OVERRIDE_KEYWORD) ||
             declaration.hasModifier(KtTokens.PRIVATE_KEYWORD) ||
             declaration.parentsWithSelf.any {
-                it is KtBlockExpression || (it is KtClassOrObject && isHiddenType(it))
+                it is KtBlockExpression || (it is KtClassOrObject && isHiddenType(type = it))
             }
         ) {
             return@flatMap emptyList()
         }
         val needsType = declaration is KtProperty || (declaration is KtNamedFunction && declaration.equalsToken != null)
         listOfNotNull(
-            if (visibilities.none(declaration::hasModifier) && !hasImplicitApiVisibility(declaration)) {
-                Finding(declaration, "implicit-visibility", "visibility")
+            if (visibilities.none(predicate = declaration::hasModifier) &&
+                !hasImplicitApiVisibility(declaration = declaration)
+            ) {
+                Finding(element = declaration, reason = "implicit-visibility", identity = "visibility")
             } else {
                 null
             },
             if (needsType && (declaration as KtCallableDeclaration).typeReference == null) {
-                Finding(declaration, "implicit-type", "type")
+                Finding(element = declaration, reason = "implicit-type", identity = "type")
             } else {
                 null
             },
@@ -89,10 +91,10 @@ internal fun nullBoundaries(source: Source): List<Finding> {
     val assertions =
         source.psi
             .collectDescendantsOfType<KtPostfixExpression> { it.operationToken == KtTokens.EXCLEXCL }
-            .map { Finding(it, "force-unwrap") }
+            .map { Finding(element = it, reason = "force-unwrap") }
     val javaNames =
         source.psi.importDirectives
-            .filter { it.importedFqName?.asString()?.startsWith("java.") == true }
+            .filter { it.importedFqName?.asString()?.startsWith(prefix = "java.") == true }
             .mapNotNull { it.aliasName ?: it.importedFqName?.shortName()?.asString() }
             .toSet()
     val foreignValues =
@@ -109,10 +111,10 @@ internal fun nullBoundaries(source: Source): List<Finding> {
                     .firstOrNull { it.name == receiver }
                     ?.typeReference
                     ?.text
-            if (receiver in javaNames || receiver.startsWith("java.") || typedReceiver in javaNames ||
-                typedReceiver?.startsWith("java.") == true
+            if (receiver in javaNames || receiver.startsWith(prefix = "java.") || typedReceiver in javaNames ||
+                typedReceiver?.startsWith(prefix = "java.") == true
             ) {
-                Finding(initializer, "inferred-java-value")
+                Finding(element = initializer, reason = "inferred-java-value")
             } else {
                 null
             }
@@ -122,9 +124,17 @@ internal fun nullBoundaries(source: Source): List<Finding> {
 
 internal fun booleanArguments(source: Source): List<Finding> =
     source.psi.collectDescendantsOfType<KtValueArgument>().mapNotNull { arg ->
-        val expression = generateSequence(arg.getArgumentExpression()) { (it as? KtParenthesizedExpression)?.expression }.lastOrNull()
+        val expression =
+            generateSequence(seed = arg.getArgumentExpression()) {
+                (it as? KtParenthesizedExpression)?.expression
+            }.lastOrNull()
         if (!arg.isNamed() && expression is KtConstantExpression && expression.text in setOf("true", "false")) {
-            Finding(arg, "positional-boolean", tokens(arg.parent.parent) + ":" + arg.text)
+            Finding(
+                element = arg,
+                reason = "positional-boolean",
+                identity =
+                    tokens(element = arg.parent.parent) + ":" + arg.text,
+            )
         } else {
             null
         }
@@ -134,7 +144,7 @@ internal fun isApi(declaration: KtDeclaration): Boolean =
     declaration.parentsWithSelf.filterIsInstance<KtDeclaration>().none {
         it.hasModifier(KtTokens.PRIVATE_KEYWORD) || it.hasModifier(KtTokens.PROTECTED_KEYWORD) ||
             (it is KtProperty && it.isLocal) || (it is KtClassOrObject && it.isLocal)
-    } && declaration.parentsWithSelf.drop(1).none { it is org.jetbrains.kotlin.psi.KtBlockExpression }
+    } && declaration.parentsWithSelf.drop(n = 1).none { it is org.jetbrains.kotlin.psi.KtBlockExpression }
 
 private val vagueCollections: Set<String> =
     setOf(
@@ -153,7 +163,9 @@ private val vagueCollections: Set<String> =
 
 internal fun collectionReturns(source: Source): List<Finding> =
     source.psi.collectDescendantsOfType<KtCallableDeclaration>().mapNotNull { decl ->
-        if ((decl is KtParameter && !decl.hasValOrVar()) || !isApi(decl) || streamingException(decl)) {
+        if ((decl is KtParameter && !decl.hasValOrVar()) || !isApi(declaration = decl) ||
+            streamingException(decl = decl)
+        ) {
             return@mapNotNull null
         }
         val type = decl.typeReference ?: return@mapNotNull null
@@ -166,8 +178,11 @@ internal fun collectionReturns(source: Source): List<Finding> =
                     element
                 }
             ) as? KtUserType
-        if (outer != null && importedName(source, outer.referencedName.orEmpty()).substringAfterLast('.') in vagueCollections) {
-            Finding(type, "vague-or-mutable-return")
+        if (outer != null &&
+            importedName(source = source, name = outer.referencedName.orEmpty()).substringAfterLast(delimiter = '.') in
+            vagueCollections
+        ) {
+            Finding(element = type, reason = "vague-or-mutable-return")
         } else {
             null
         }
@@ -179,7 +194,7 @@ private fun streamingException(decl: KtCallableDeclaration): Boolean =
         .dropWhile { it is org.jetbrains.kotlin.com.intellij.psi.PsiWhiteSpace }
         .firstOrNull()
         .let { comment ->
-            comment is PsiComment && comment.text.matches(Regex("// allowlist: \\S.*"))
+            comment is PsiComment && comment.text.matches(regex = Regex(pattern = "// allowlist: \\S.*"))
         }
 
 internal fun tupleSignatures(source: Source): List<Finding> =
@@ -187,17 +202,22 @@ internal fun tupleSignatures(source: Source): List<Finding> =
         .collectDescendantsOfType<KtTypeReference>()
         .filter { type ->
             val owner = type.parent
-            owner is KtDeclaration && isApi(owner) && (
+            owner is KtDeclaration && isApi(declaration = owner) && (
                 owner is KtCallableDeclaration || owner is KtTypeAlias || owner is KtClassOrObject ||
-                    owner is org.jetbrains.kotlin.psi.KtTypeParameter || owner is org.jetbrains.kotlin.psi.KtTypeConstraint
-            ) && !isPublishedPolygonPoints(type)
+                    owner is org.jetbrains.kotlin.psi.KtTypeParameter ||
+                    owner is org.jetbrains.kotlin.psi.KtTypeConstraint
+            ) && !isPublishedPolygonPoints(type = type)
         }.mapNotNull { type ->
             val tuple =
                 type.collectDescendantsOfType<KtUserType>().any { userType ->
-                    importedName(source, userType.referencedName.orEmpty()).substringAfterLast('.') in setOf("Pair", "Triple")
+                    importedName(
+                        source = source,
+                        name = userType.referencedName.orEmpty(),
+                    ).substringAfterLast(delimiter = '.') in
+                        setOf("Pair", "Triple")
                 }
             if (tuple) {
-                Finding(type, "tuple-in-signature")
+                Finding(element = type, reason = "tuple-in-signature")
             } else {
                 null
             }
@@ -209,7 +229,8 @@ private fun isPublishedPolygonPoints(type: KtTypeReference): Boolean {
     val constructor = parameter.ownerFunction as? KtPrimaryConstructor ?: return false
     return parameter.name == "points" && parameter.hasValOrVar() && type == parameter.typeReference &&
         type.text == "ImmutableList<Pair<Length, Length>>" &&
-        constructor.getContainingClassOrObject().fqName?.asString() == "com.parsleyj.vektor.core.style.BasicShape.Polygon"
+        constructor.getContainingClassOrObject().fqName?.asString() ==
+        "com.parsleyj.vektor.core.style.BasicShape.Polygon"
 }
 
 internal fun importedName(

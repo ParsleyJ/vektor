@@ -127,13 +127,13 @@ public fun computeOverlay(
     overlay: DebugOverlay,
 ): List<OverlayItem> {
     val out = ArrayList<OverlayItem>()
-    canvasTree.walk(Affine.identity()) { node, abs ->
+    canvasTree.walk(parentCtm = Affine.identity()) { node, abs ->
         when (node) {
             is Container -> {
                 if (overlay.bounds) {
                     out +=
                         OverlayItem(
-                            rect = abs.apply(node.localBounds),
+                            rect = abs.apply(r = node.localBounds),
                             label =
                                 if (overlay.ids) {
                                     node.nodeId.raw.toString()
@@ -149,7 +149,7 @@ public fun computeOverlay(
                 if (overlay.bounds || overlay.slots) {
                     out +=
                         OverlayItem(
-                            rect = abs.apply(node.localBounds),
+                            rect = abs.apply(r = node.localBounds),
                             label =
                                 if (overlay.ids) {
                                     node.node?.id ?: node.nodeId.raw.toString()
@@ -168,7 +168,7 @@ public fun computeOverlay(
                 if (overlay.bounds) {
                     out +=
                         OverlayItem(
-                            rect = abs.apply(node.localBounds),
+                            rect = abs.apply(r = node.localBounds),
                             label =
                                 if (overlay.ids) {
                                     node.nodeId.raw.toString()
@@ -200,7 +200,7 @@ public fun computeOverlay(
  */
 public fun overlaySnapshot(canvasTree: List<Renderable>): Map<NodeId, Rect> {
     val out = mutableMapOf<NodeId, Rect>()
-    canvasTree.walk(Affine.identity()) { node, abs -> out[node.nodeId] = abs.apply(node.localBounds) }
+    canvasTree.walk(parentCtm = Affine.identity()) { node, abs -> out[node.nodeId] = abs.apply(r = node.localBounds) }
     return out
 }
 
@@ -237,4 +237,8 @@ public fun flashAlpha(
     start: Long,
     now: Long,
     fadeMillis: Long,
-): Float = (1f - (now - start).toFloat() / (fadeMillis * NANOS_PER_MILLI.toFloat())).coerceIn(0f, 1f)
+): Float =
+    (1f - (now - start).toFloat() / (fadeMillis * NANOS_PER_MILLI.toFloat())).coerceIn(
+        minimumValue = 0f,
+        maximumValue = 1f,
+    )

@@ -21,8 +21,11 @@ class TransformOriginPlacesTest {
         runTest {
             val copy = """href="#shape" x="3" transform="scale(4)" transform-origin="40 60""""
             assertSameDrawing(
-                """<defs>${SHAPE.replace("<rect", "<rect id=\"shape\"")}</defs><use $copy/>""",
-                """<g transform="matrix(4 0 0 4 -108 -180)">$SHAPE</g>""",
+                actual = """<defs>${SHAPE.replace(
+                    oldValue = "<rect",
+                    newValue = "<rect id=\"shape\"",
+                )}</defs><use $copy/>""",
+                expected = """<g transform="matrix(4 0 0 4 -108 -180)">$SHAPE</g>""",
             )
         }
 
@@ -30,10 +33,10 @@ class TransformOriginPlacesTest {
     fun `a copy of a copy keeps every origin`() =
         runTest {
             assertSameDrawing(
-                """<defs>${SHAPE.replace("<rect", "<rect id=\"shape\"")}
+                actual = """<defs>${SHAPE.replace(oldValue = "<rect", newValue = "<rect id=\"shape\"")}
                     <use id="copy" href="#shape" transform="scale(2)" transform-origin="20 10"/></defs>
                     <use href="#copy" transform="scale(4)" transform-origin="40 60"/>""",
-                """<g transform="matrix(4 0 0 4 -120 -180)"><g transform="matrix(2 0 0 2 -20 -10)">$SHAPE</g></g>""",
+                expected = """<g transform="matrix(4 0 0 4 -120 -180)"><g transform="matrix(2 0 0 2 -20 -10)">$SHAPE</g></g>""",
             )
         }
 
@@ -43,8 +46,8 @@ class TransformOriginPlacesTest {
             val shape = """<rect width=".25" height=".25" transform="scale(2)" transform-origin=".5 .5"/>"""
             val masked = """<rect width="64" height="32" mask="url(#mask)"/>"""
             assertSameDrawing(
-                """<mask id="mask" maskContentUnits="objectBoundingBox">$shape</mask>$masked""",
-                """<mask id="mask" maskContentUnits="objectBoundingBox"><g>$shape</g></mask>$masked""",
+                actual = """<mask id="mask" maskContentUnits="objectBoundingBox">$shape</mask>$masked""",
+                expected = """<mask id="mask" maskContentUnits="objectBoundingBox"><g>$shape</g></mask>$masked""",
             )
         }
 
@@ -53,17 +56,22 @@ class TransformOriginPlacesTest {
         runTest {
             val text = """<text><textPath href="#line">a</textPath></text>"""
             assertSameDrawing(
-                """<defs><path id="line" d="M0 0H50" transform="scale(2)" transform-origin="10 5"/></defs>$text""",
-                """<defs><path id="line" d="M0 0H50" transform="matrix(2 0 0 2 -10 -5)"/></defs>$text""",
+                actual = """<defs><path id="line" d="M0 0H50" transform="scale(2)" transform-origin="10 5"/></defs>$text""",
+                expected = """<defs><path id="line" d="M0 0H50" transform="matrix(2 0 0 2 -10 -5)"/></defs>$text""",
             )
         }
 
     @Test
     fun `a shape that its origin moves into the visible part is drawn`() =
         runTest {
-            val moved = document("""<rect width="4" height="4" transform="scale(-1)" transform-origin="450 450"/>""")
-            val visible = VektorPipeline.renderTree(moved, viewport = Rect(890f, 890f, 20f, 20f))
-            assertEquals(1, visible.size)
+            val moved =
+                document(content = """<rect width="4" height="4" transform="scale(-1)" transform-origin="450 450"/>""")
+            val visible =
+                VektorPipeline.renderTree(
+                    document = moved,
+                    viewport = Rect(x = 890f, y = 890f, width = 20f, height = 20f),
+                )
+            assertEquals(expected = 1, actual = visible.size)
         }
 
     @Test
@@ -71,37 +79,60 @@ class TransformOriginPlacesTest {
         runTest {
             val placements =
                 mapOf(
-                    """transform="translate(-400 0)"""" to Rect(410f, 12f, 10f, 10f),
-                    """transform="scale(-1)" transform-origin="450 450"""" to Rect(880f, 880f, 10f, 10f),
-                    """transform="scale(.001)" transform-origin="0 0"""" to Rect(500f, 500f, 10f, 10f),
+                    """transform="translate(-400 0)"""" to Rect(x = 410f, y = 12f, width = 10f, height = 10f),
+                    """transform="scale(-1)" transform-origin="450 450"""" to
+                        Rect(x = 880f, y = 880f, width = 10f, height = 10f),
+                    """transform="scale(.001)" transform-origin="0 0"""" to
+                        Rect(x = 500f, y = 500f, width = 10f, height = 10f),
                 )
             for (placement in placements) {
                 val shape = placement.value
                 val svg =
                     """<svg viewBox="0 0 1000 1000" ${placement.key}>
                         <rect x="${shape.x}" y="${shape.y}" width="10" height="10"/><rect x="9999999" width="10" height="10"/></svg>"""
-                val doc = VektorParser.parse(svg).doc
-                val visible = VektorPipeline.renderTree(doc, viewport = Rect(0f, 0f, 30f, 30f))
-                val drawn = assertIs<Container>(visible.single(), placement.key).children
-                assertEquals(listOf(shape), drawn.map { assertIs<PathLike>(it).localBounds }, placement.key)
+                val doc = VektorParser.parse(xml = svg).doc
+                val visible =
+                    VektorPipeline.renderTree(
+                        document = doc,
+                        viewport = Rect(x = 0f, y = 0f, width = 30f, height = 30f),
+                    )
+                val drawn = assertIs<Container>(value = visible.single(), message = placement.key).children
+                assertEquals(
+                    expected = listOf(element = shape),
+                    actual =
+                        drawn.map {
+                            assertIs<PathLike>(value = it).localBounds
+                        },
+                    message = placement.key,
+                )
             }
         }
 
     @Test
     fun `a copy with an origin is one shape and a hit finds the use`() =
         runTest {
-            val doc = document("""<defs>${SHAPE.replace("<rect", "<rect id=\"shape\"")}</defs><use id="use" href="#shape"/>""")
-            val tree = VektorPipeline.renderTree(doc)
-            assertIs<PathLike>(assertIs<Container>(tree.single()).children.single())
-            assertEquals(doc.getElementById("use")?.nodeId, tree.hitTest(Point(-9f, -4f)))
+            val doc =
+                document(
+                    content = """<defs>${SHAPE.replace(
+                        oldValue = "<rect",
+                        newValue = "<rect id=\"shape\"",
+                    )}</defs><use id="use" href="#shape"/>""",
+                )
+            val tree = VektorPipeline.renderTree(document = doc)
+            assertIs<PathLike>(value = assertIs<Container>(value = tree.single()).children.single())
+            assertEquals(
+                expected = doc.getElementById(svgId = "use")?.nodeId,
+                actual = tree.hitTest(point = Point(x = -9f, y = -4f)),
+            )
         }
 
     private suspend fun assertSameDrawing(
         actual: String,
         expected: String,
     ) {
-        assertEquals(document(expected).drawing(), document(actual).drawing())
+        assertEquals(expected = document(content = expected).drawing(), actual = document(content = actual).drawing())
     }
 
-    private suspend fun document(content: String) = VektorParser.parse("""<svg viewBox="0 0 1000 1000">$content</svg>""").doc
+    private suspend fun document(content: String) =
+        VektorParser.parse(xml = """<svg viewBox="0 0 1000 1000">$content</svg>""").doc
 }

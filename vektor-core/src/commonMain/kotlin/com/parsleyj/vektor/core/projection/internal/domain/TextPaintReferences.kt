@@ -11,8 +11,8 @@ private val UNPAINTED: Style = Style()
 /** What the fill and the stroke of this style refer to. */
 internal fun Style.paintReferences(): List<Reference> =
     listOfNotNull(
-        serverId(fill)?.let { Reference(ReferenceKind.FILL, it) },
-        serverId(stroke)?.let { Reference(ReferenceKind.STROKE, it) },
+        serverId(paint = fill)?.let { Reference(kind = ReferenceKind.FILL, id = it) },
+        serverId(paint = stroke)?.let { Reference(kind = ReferenceKind.STROKE, id = it) },
     )
 
 /**
@@ -35,16 +35,17 @@ internal fun forEachPaintReference(
     resolve: (Style) -> Style,
     follow: (Reference, Style) -> Unit,
 ) {
-    for (style in paintedStyles(text).map(resolve)) {
+    for (style in paintedStyles(text = text).map(transform = resolve)) {
         style.paintReferences().forEach { follow(it, style) }
     }
 }
 
 private fun paintedStyles(text: SvgText): List<Style> =
-    if (isSkipped(text)) {
+    if (isSkipped(node = text)) {
         emptyList()
     } else {
-        (listOf(text.style.paintsOnly()) + text.style.textDecoration.painters()).distinct() + paintedStyles(text.runs, text.style)
+        (listOf(element = text.style.paintsOnly()) + text.style.textDecoration.painters()).distinct() +
+            paintedStyles(runs = text.runs, around = text.style)
     }
 
 private fun paintedStyles(
@@ -54,9 +55,9 @@ private fun paintedStyles(
     runs.flatMap { run ->
         when (run) {
             is SvgTextRun.Text -> emptyList()
-            is SvgTextRun.Tspan -> paintedStyles(run.style, run.runs, around)
-            is SvgTextRun.Tref -> paintedStyles(run.style, emptyList(), around)
-            is SvgTextRun.TextPath -> paintedStyles(run.style, run.runs, around)
+            is SvgTextRun.Tspan -> paintedStyles(own = run.style, runs = run.runs, around = around)
+            is SvgTextRun.Tref -> paintedStyles(own = run.style, runs = emptyList(), around = around)
+            is SvgTextRun.TextPath -> paintedStyles(own = run.style, runs = run.runs, around = around)
         }
     }
 
@@ -65,6 +66,6 @@ private fun paintedStyles(
     runs: List<SvgTextRun>,
     around: Style,
 ): List<Style> {
-    val painted = around.paintsOfPart(own)
-    return listOfNotNull(painted) + paintedStyles(runs, painted ?: around)
+    val painted = around.paintsOfPart(own = own)
+    return listOfNotNull(element = painted) + paintedStyles(runs = runs, around = painted ?: around)
 }

@@ -29,16 +29,16 @@ internal fun pathHits(
     local: Point,
 ): Boolean =
     node.visible &&
-        containsClosed(node.localBounds, local) &&
-        clipAccepts(node.clip, local) &&
-        (fillHit(node, local) || strokeHit(node, local))
+        containsClosed(rect = node.localBounds, point = local) &&
+        clipAccepts(clip = node.clip, point = local) &&
+        (fillHit(node = node, local = local) || strokeHit(node = node, local = local))
 
 private fun fillHit(
     node: PathLike,
     local: Point,
 ): Boolean =
     node.fill != ResolvedPaint.None &&
-        pointInChords(node.path.flattenedChords(closeSubpaths = true), local, node.fillRule)
+        pointInChords(chords = node.path.flattenedChords(closeSubpaths = true), point = local, fillRule = node.fillRule)
 
 private fun strokeHit(
     node: PathLike,
@@ -46,14 +46,20 @@ private fun strokeHit(
 ): Boolean {
     val stroke = node.stroke
     return stroke != null &&
-        anyChordWithin(node.path.flattenedChords(closeSubpaths = false), local, stroke.width / 2f)
+        anyChordWithin(
+            chords = node.path.flattenedChords(closeSubpaths = false),
+            point = local,
+            radius =
+                stroke.width / 2f,
+        )
 }
 
 /** Image hit: inside the destination rectangle of a visible image. */
 internal fun imageHits(
     node: ImageLike,
     local: Point,
-): Boolean = node.visible && containsClosed(node.dst, local) && clipAccepts(node.clip, local)
+): Boolean =
+    node.visible && containsClosed(rect = node.dst, point = local) && clipAccepts(clip = node.clip, point = local)
 
 /** Text hit: inside the glyph-less [TextLike.geometryBox], when at least one run is visible. */
 internal fun textHits(
@@ -63,15 +69,15 @@ internal fun textHits(
     val box = node.geometryBox
     return box != null &&
         node.runs.any { run -> run.style.visible } &&
-        containsClosed(box, local) &&
-        clipAccepts(node.clip, local)
+        containsClosed(rect = box, point = local) &&
+        clipAccepts(clip = node.clip, point = local)
 }
 
 /** Slot hit: inside the slot's bounds. */
 internal fun slotHits(
     node: SlotMarker,
     local: Point,
-): Boolean = containsClosed(node.bounds, local)
+): Boolean = containsClosed(rect = node.bounds, point = local)
 
 /**
  * Whether a group's clip admits [local]; failing it hides the subtree. The viewport rectangle does not
@@ -81,5 +87,5 @@ internal fun containerAccepts(
     node: Container,
     local: Point,
 ): Boolean =
-    clipAccepts(node.clip, local) &&
-        (node.mask?.region != GLYPH_CLIP_REGION || node.mask.content.hitTest(local) != null)
+    clipAccepts(clip = node.clip, point = local) &&
+        (node.mask?.region != GLYPH_CLIP_REGION || node.mask.content.hitTest(point = local) != null)

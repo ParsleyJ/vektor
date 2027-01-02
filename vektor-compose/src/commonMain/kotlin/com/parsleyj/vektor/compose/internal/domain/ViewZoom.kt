@@ -5,4 +5,4 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** The zoom of [view]: the square root of its area scale, as the renderer measures a CTM's scale. */
-internal fun viewZoom(view: Affine): Float = sqrt(abs(view.a * view.d - view.b * view.c))
+internal fun viewZoom(view: Affine): Float = sqrt(x = abs(x = view.a * view.d - view.b * view.c))

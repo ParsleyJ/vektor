@@ -84,7 +84,7 @@ private class LoadStamp(
         next: SvgDocument,
         nextResolver: AssetResolver,
     ): Map<String, DecodedImage> =
-        if (assetResolver == nextResolver || next.isEditOf(document)) {
+        if (assetResolver == nextResolver || next.isEditOf(other = document)) {
             pictures.byHref
         } else {
             emptyMap()
@@ -97,7 +97,7 @@ private class LoadStamp(
  */
 internal fun SvgDocument.isEditOf(other: SvgDocument): Boolean {
     var isEdit = false
-    walk { node -> isEdit = isEdit || other.findById(node.nodeId) != null }
+    walk { node -> isEdit = isEdit || other.findById(id = node.nodeId) != null }
     return isEdit
 }
 
@@ -110,7 +110,7 @@ private class LoadIssues {
     /** A load of [next] starts. What a cancelled load did not come to give still counts as given. */
     fun start(next: SvgDocument) {
         before =
-            if (document?.let(next::isEditOf) == true) {
+            if (document?.let(block = next::isEditOf) == true) {
                 (before + given).toMutableList()
             } else {
                 mutableListOf()
@@ -122,7 +122,7 @@ private class LoadIssues {
     /** Remember [issue]; false when the load before gave it too. */
     fun isNew(issue: SvgIssue): Boolean {
         given += issue
-        return !before.remove(issue)
+        return !before.remove(element = issue)
     }
 
     /** The load ended, so what it did not give is mended. */
@@ -164,10 +164,15 @@ internal fun producePreparedSvg(
     imageDecoder: ImageDecoder? = null,
     rasterizer: VektorRasterizer = VektorRasterizer.Default,
 ): State<PreparedDocument> {
-    val lastLoad: MutableState<LoadStamp?> = remember(rasterizer) { mutableStateOf(null) }
+    val lastLoad: MutableState<LoadStamp?> = remember(key1 = rasterizer) { mutableStateOf(value = null) }
     val instrumentation = LocalVektorInstrumentation.current
     // Derived, so that a finished load composes the caller again only when the answer changes.
-    val dependsOnFontResolver by remember(lastLoad) { derivedStateOf { lastLoad.value?.pictures?.dependsOnFontResolver == true } }
+    val dependsOnFontResolver by remember(key1 = lastLoad) {
+        derivedStateOf {
+            lastLoad.value?.pictures?.dependsOnFontResolver ==
+                true
+        }
+    }
     val fontKey: FontResolver? =
         if (dependsOnFontResolver) {
             fontResolver
@@ -175,41 +180,84 @@ internal fun producePreparedSvg(
             null
         }
     val shown = remember { ShownDocument() }
-    val loadIssues = remember(assetResolver) { LoadIssues() }
+    val loadIssues = remember(key1 = assetResolver) { LoadIssues() }
     val state: MutableState<PreparedDocument> =
-        remember(document, maxCreatedElements, rasterizer) {
+        remember(key1 = document, key2 = maxCreatedElements, key3 = rasterizer) {
             // Not observed: the caller would be composed again when the load ends.
             val last = Snapshot.withoutReadObservation { lastLoad.value }
             val before = Snapshot.withoutReadObservation { shown.state?.value }
             mutableStateOf(
-                if (last != null && last.document === document && last.maxCreatedElements == maxCreatedElements) {
-                    last.result
-                } else {
-                    val source = document.withPictures(last?.picturesFor(document, assetResolver).orEmpty())
-                    firstProjection(source, maxCreatedElements, instrumentation, rasterizer).also { first ->
-                        first.issuesNotIn(before).forEach(onIssue)
-                    }
-                },
+                value =
+                    if (last != null && last.document === document &&
+                        last.maxCreatedElements == maxCreatedElements
+                    ) {
+                        last.result
+                    } else {
+                        val source =
+                            document.withPictures(
+                                byHref = last?.picturesFor(next = document, nextResolver = assetResolver).orEmpty(),
+                            )
+                        firstProjection(
+                            source = source,
+                            maxCreatedElements = maxCreatedElements,
+                            instrumentation = instrumentation,
+                            rasterizer = rasterizer,
+                        ).also { first ->
+                            first.issuesNotIn(before = before).forEach(action = onIssue)
+                        }
+                    },
             ).also { shown.state = it }
         }
     LaunchedEffect(document, assetResolver, fontKey, maxCreatedElements, imageDecoder, rasterizer) {
-        if (lastLoad.value?.sameInputs(document, assetResolver, fontResolver, maxCreatedElements, imageDecoder) == true) {
+        if (lastLoad.value?.sameInputs(
+                document = document,
+                assetResolver = assetResolver,
+                fontResolver = fontResolver,
+                maxCreatedElements = maxCreatedElements,
+                imageDecoder = imageDecoder,
+            ) ==
+            true
+        ) {
             return@LaunchedEffect
         }
         // The pictures come first and the document gets what they leave, as in a single headless call.
-        val budget = CreationBudget(maxCreatedElements)
-        loadIssues.start(document)
+        val budget = CreationBudget(maxCreatedElements = maxCreatedElements)
+        loadIssues.start(next = document)
         val giveNew: (SvgIssue) -> Unit = { issue ->
-            if (loadIssues.isNew(issue)) {
+            if (loadIssues.isNew(issue = issue)) {
                 onIssue(issue)
             }
         }
-        val pictures = PictureLoad(assetResolver, fontResolver, budget, giveNew, imageDecoder, rasterizer)
-        val loaded = loadAssets(document, pictures, pictures, giveNew)
-        val result = finishLoad(state.value, loaded, budget, giveNew, instrumentation, rasterizer)
+        val pictures =
+            PictureLoad(
+                assetResolver = assetResolver,
+                fontResolver = fontResolver,
+                budget = budget,
+                onIssue = giveNew,
+                imageDecoder = imageDecoder,
+                rasterizer = rasterizer,
+            )
+        val loaded = loadAssets(doc = document, resolver = pictures, decoder = pictures, onIssue = giveNew)
+        val result =
+            finishLoad(
+                current = state.value,
+                loaded = loaded,
+                budget = budget,
+                onIssue = giveNew,
+                instrumentation = instrumentation,
+                rasterizer = rasterizer,
+            )
         loadIssues.end()
         state.value = result
-        lastLoad.value = LoadStamp(document, assetResolver, fontResolver, maxCreatedElements, pictures, result)
+        lastLoad.value =
+            LoadStamp(
+                document = document,
+                assetResolver = assetResolver,
+                fontResolver = fontResolver,
+                maxCreatedElements = maxCreatedElements,
+                pictures = pictures,
+                result = result,
+            )
     }
     return state
 }
@@ -223,22 +271,27 @@ private fun firstProjection(
 ): PreparedDocument {
     val issues = mutableListOf<SvgIssue>()
     instrumentation?.countProjection()
-    val prepared = rasterizer.prepareSvgUnloaded(source, maxCreatedElements, issues::add)
-    return PreparedDocument(source, prepared, isLoaded = false, issues = issues)
+    val prepared =
+        rasterizer.prepareSvgUnloaded(
+            document = source,
+            maxCreatedElements = maxCreatedElements,
+            onIssue = issues::add,
+        )
+    return PreparedDocument(source = source, prepared = prepared, isLoaded = false, issues = issues)
 }
 
 /** The issues that are new since [before], which are all of them when this document is no edit of that one. */
 private fun PreparedDocument.issuesNotIn(before: PreparedDocument?): List<SvgIssue> =
-    if (before == null || issues.isEmpty() || before.issues.isEmpty() || !source.isEditOf(before.source)) {
+    if (before == null || issues.isEmpty() || before.issues.isEmpty() || !source.isEditOf(other = before.source)) {
         issues
     } else {
-        issues.without(before.issues)
+        issues.without(known = before.issues)
     }
 
 /** These issues without one for each equal issue in [known]. */
 internal fun List<SvgIssue>.without(known: List<SvgIssue>): List<SvgIssue> {
     val repeated = known.toMutableList()
-    return filterNot(repeated::remove)
+    return filterNot(predicate = repeated::remove)
 }
 
 /**
@@ -256,12 +309,12 @@ private fun finishLoad(
     rasterizer: VektorRasterizer,
 ): PreparedDocument {
     if (loaded === current.source) {
-        return PreparedDocument(loaded, current.prepared, isLoaded = true, issues = current.issues)
+        return PreparedDocument(source = loaded, prepared = current.prepared, isLoaded = true, issues = current.issues)
     }
     val issues = mutableListOf<SvgIssue>()
     instrumentation?.countProjection()
-    val prepared = rasterizer.prepareSvgUnloaded(loaded, budget, issues::add)
-    val unreported = issues.without(current.issues)
-    unreported.forEach(onIssue)
-    return PreparedDocument(loaded, prepared, isLoaded = true, issues = current.issues + unreported)
+    val prepared = rasterizer.prepareSvgUnloaded(document = loaded, budget = budget, onIssue = issues::add)
+    val unreported = issues.without(known = current.issues)
+    unreported.forEach(action = onIssue)
+    return PreparedDocument(source = loaded, prepared = prepared, isLoaded = true, issues = current.issues + unreported)
 }

@@ -31,41 +31,41 @@ class OverflowParseTest {
 
     @Test
     fun `visible maps to VISIBLE`() {
-        val result = parseSvgOverflow("visible")
+        val result = parseSvgOverflow(raw = "visible")
         assertEquals(
-            Overflow.VISIBLE,
-            result,
-            "\"visible\" must coerce to Overflow.VISIBLE; got $result",
+            expected = Overflow.VISIBLE,
+            actual = result,
+            message = "\"visible\" must coerce to Overflow.VISIBLE; got $result",
         )
     }
 
     @Test
     fun `hidden maps to HIDDEN`() {
-        val result = parseSvgOverflow("hidden")
+        val result = parseSvgOverflow(raw = "hidden")
         assertEquals(
-            Overflow.HIDDEN,
-            result,
-            "\"hidden\" must coerce to Overflow.HIDDEN; got $result",
+            expected = Overflow.HIDDEN,
+            actual = result,
+            message = "\"hidden\" must coerce to Overflow.HIDDEN; got $result",
         )
     }
 
     @Test
     fun `scroll maps to SCROLL`() {
-        val result = parseSvgOverflow("scroll")
+        val result = parseSvgOverflow(raw = "scroll")
         assertEquals(
-            Overflow.SCROLL,
-            result,
-            "\"scroll\" must coerce to Overflow.SCROLL; got $result",
+            expected = Overflow.SCROLL,
+            actual = result,
+            message = "\"scroll\" must coerce to Overflow.SCROLL; got $result",
         )
     }
 
     @Test
     fun `auto maps to AUTO`() {
-        val result = parseSvgOverflow("auto")
+        val result = parseSvgOverflow(raw = "auto")
         assertEquals(
-            Overflow.AUTO,
-            result,
-            "\"auto\" must coerce to Overflow.AUTO; got $result",
+            expected = Overflow.AUTO,
+            actual = result,
+            message = "\"auto\" must coerce to Overflow.AUTO; got $result",
         )
     }
 
@@ -75,11 +75,11 @@ class OverflowParseTest {
 
     @Test
     fun `VISIBLE uppercase is case insensitive`() {
-        val result = parseSvgOverflow("VISIBLE")
+        val result = parseSvgOverflow(raw = "VISIBLE")
         assertEquals(
-            Overflow.VISIBLE,
-            result,
-            "\"VISIBLE\" must be treated case-insensitively; got $result",
+            expected = Overflow.VISIBLE,
+            actual = result,
+            message = "\"VISIBLE\" must be treated case-insensitively; got $result",
         )
     }
 
@@ -89,28 +89,28 @@ class OverflowParseTest {
 
     @Test
     fun `blank yields null`() {
-        val result = parseSvgOverflow("")
+        val result = parseSvgOverflow(raw = "")
         assertNull(
-            result,
-            "blank input must return null (unset handled by cascade initial value); got $result",
+            actual = result,
+            message = "blank input must return null (unset handled by cascade initial value); got $result",
         )
     }
 
     @Test
     fun `inherit yields null`() {
-        val result = parseSvgOverflow("inherit")
+        val result = parseSvgOverflow(raw = "inherit")
         assertNull(
-            result,
-            "\"inherit\" must return null (non-inherited; caller leaves field unset); got $result",
+            actual = result,
+            message = "\"inherit\" must return null (non-inherited; caller leaves field unset); got $result",
         )
     }
 
     @Test
     fun `garbage yields null`() {
-        val result = parseSvgOverflow("bogus-overflow")
+        val result = parseSvgOverflow(raw = "bogus-overflow")
         assertNull(
-            result,
-            "\"bogus-overflow\" is not a valid keyword and must return null; got $result",
+            actual = result,
+            message = "\"bogus-overflow\" is not a valid keyword and must return null; got $result",
         )
     }
 
@@ -128,19 +128,21 @@ class OverflowParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><symbol id="s" viewBox="0 0 10 10" overflow="visible"><rect/></symbol></svg>""",
+                    xml = """<svg><symbol id="s" viewBox="0 0 10 10" overflow="visible"><rect/></symbol></svg>""",
                 )
-            assertTrue(result.issues.isEmpty(), "expected no issues; got ${result.issues}")
+            assertTrue(actual = result.issues.isEmpty(), message = "expected no issues; got ${result.issues}")
             val symbol =
                 assertIs<SvgSymbol>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             assertEquals(
-                Overflow.VISIBLE,
-                symbol.style.overflow,
-                "symbol overflow=\"visible\" must parse to Overflow.VISIBLE; " +
-                    "got ${symbol.style.overflow}",
+                expected = Overflow.VISIBLE,
+                actual = symbol.style.overflow,
+                message =
+                    "symbol overflow=\"visible\" must parse to Overflow.VISIBLE; " +
+                        "got ${symbol.style.overflow}",
             )
         }
 
@@ -154,18 +156,20 @@ class OverflowParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><g style="overflow:hidden"><rect/></g></svg>""",
+                    xml = """<svg><g style="overflow:hidden"><rect/></g></svg>""",
                 )
             val g =
                 assertIs<SvgG>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 )
             assertEquals(
-                Overflow.HIDDEN,
-                g.style.overflow,
-                "style=\"overflow:hidden\" must parse to Overflow.HIDDEN; " +
-                    "got ${g.style.overflow}",
+                expected = Overflow.HIDDEN,
+                actual = g.style.overflow,
+                message =
+                    "style=\"overflow:hidden\" must parse to Overflow.HIDDEN; " +
+                        "got ${g.style.overflow}",
             )
         }
 
@@ -178,17 +182,18 @@ class OverflowParseTest {
         runTest {
             val result =
                 VektorParser.parse(
-                    """<svg><rect width="10" height="10" overflow="auto"/></svg>""",
+                    xml = """<svg><rect width="10" height="10" overflow="auto"/></svg>""",
                 )
             val style =
                 assertIs<SvgRect>(
-                    result.doc.root.children
-                        .single(),
+                    value =
+                        result.doc.root.children
+                            .single(),
                 ).style
             assertEquals(
-                Overflow.AUTO,
-                style.overflow,
-                "overflow=\"auto\" must parse to Overflow.AUTO; got ${style.overflow}",
+                expected = Overflow.AUTO,
+                actual = style.overflow,
+                message = "overflow=\"auto\" must parse to Overflow.AUTO; got ${style.overflow}",
             )
         }
 }

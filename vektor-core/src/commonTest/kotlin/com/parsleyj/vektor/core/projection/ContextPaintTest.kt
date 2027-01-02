@@ -20,8 +20,8 @@ import kotlin.test.assertNull
  * use-boundary resolution.
  */
 class ContextPaintTest {
-    private val red = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
-    private val blue = Paint.Solid(Color.Resolved(0f, 0f, 1f, 1f))
+    private val red = Paint.Solid(color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f))
+    private val blue = Paint.Solid(color = Color.Resolved(r = 0f, g = 0f, b = 1f, a = 1f))
 
     @Test
     fun `context sentinels substitute with the supplied paints throughout the subtree`() {
@@ -30,46 +30,68 @@ class ContextPaintTest {
                 nodeId = NodeId.mint(),
                 children =
                     persistentListOf(
-                        rect(Style(fill = Paint.ContextFill, stroke = Paint.ContextStroke)),
+                        rect(style = Style(fill = Paint.ContextFill, stroke = Paint.ContextStroke)),
                     ),
             )
-        val substituted = assertIs<SvgG>(substituteContextPaint(tree, contextFill = red, contextStroke = blue))
-        val leaf = assertIs<SvgRect>(substituted.children.single())
-        assertEquals(red, leaf.style.fill, "context-fill must substitute with the context element's fill")
-        assertEquals(blue, leaf.style.stroke, "context-stroke must substitute with the context element's stroke")
+        val substituted =
+            assertIs<SvgG>(value = substituteContextPaint(node = tree, contextFill = red, contextStroke = blue))
+        val leaf = assertIs<SvgRect>(value = substituted.children.single())
+        assertEquals(
+            expected = red,
+            actual = leaf.style.fill,
+            message = "context-fill must substitute with the context element's fill",
+        )
+        assertEquals(
+            expected = blue,
+            actual = leaf.style.stroke,
+            message = "context-stroke must substitute with the context element's stroke",
+        )
     }
 
     @Test
     fun `null replacements lower the sentinels to plain inheritance`() {
-        val leaf = rect(Style(fill = Paint.ContextFill, stroke = Paint.ContextStroke))
-        val substituted = assertIs<SvgRect>(substituteContextPaint(leaf, contextFill = null, contextStroke = null))
-        assertNull(substituted.style.fill, "an unset context fill lowers to inherit")
-        assertNull(substituted.style.stroke, "an unset context stroke lowers to inherit")
+        val leaf = rect(style = Style(fill = Paint.ContextFill, stroke = Paint.ContextStroke))
+        val substituted =
+            assertIs<SvgRect>(value = substituteContextPaint(node = leaf, contextFill = null, contextStroke = null))
+        assertNull(actual = substituted.style.fill, message = "an unset context fill lowers to inherit")
+        assertNull(actual = substituted.style.stroke, message = "an unset context stroke lowers to inherit")
     }
 
     @Test
     fun `non-sentinel paints pass through untouched with reference identity`() {
-        val leaf = rect(Style(fill = red, stroke = Paint.None))
-        val substituted = substituteContextPaint(leaf, contextFill = blue, contextStroke = blue)
-        assertEquals(leaf, substituted, "a subtree without sentinels must be value-identical")
+        val leaf = rect(style = Style(fill = red, stroke = Paint.None))
+        val substituted = substituteContextPaint(node = leaf, contextFill = blue, contextStroke = blue)
+        assertEquals(
+            expected = leaf,
+            actual = substituted,
+            message = "a subtree without sentinels must be value-identical",
+        )
     }
 
     @Test
     fun `foldUseLayer resolves context sentinels against the use layer`() {
         val own = Style(fill = Paint.ContextFill, stroke = Paint.ContextStroke)
         val use = Style(fill = red, stroke = blue)
-        val folded = own.foldUseLayer(use)
-        assertEquals(red, folded.fill, "context-fill on the target must take the use's fill")
-        assertEquals(blue, folded.stroke, "context-stroke on the target must take the use's stroke")
+        val folded = own.foldUseLayer(use = use)
+        assertEquals(
+            expected = red,
+            actual = folded.fill,
+            message = "context-fill on the target must take the use's fill",
+        )
+        assertEquals(
+            expected = blue,
+            actual = folded.stroke,
+            message = "context-stroke on the target must take the use's stroke",
+        )
     }
 
     @Test
     fun `foldUseLayer crosses fill and stroke when the sentinel asks for the other paint`() {
         val own = Style(fill = Paint.ContextStroke, stroke = Paint.ContextFill)
         val use = Style(fill = red, stroke = blue)
-        val folded = own.foldUseLayer(use)
-        assertEquals(blue, folded.fill, "fill=context-stroke must take the use's STROKE")
-        assertEquals(red, folded.stroke, "stroke=context-fill must take the use's FILL")
+        val folded = own.foldUseLayer(use = use)
+        assertEquals(expected = blue, actual = folded.fill, message = "fill=context-stroke must take the use's STROKE")
+        assertEquals(expected = red, actual = folded.stroke, message = "stroke=context-fill must take the use's FILL")
     }
 
     private fun rect(style: Style) =

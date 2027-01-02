@@ -46,7 +46,7 @@ internal fun pathBounds(data: PathData): Rect? {
     for (cmd in data.commands) {
         when (cmd) {
             is PathCommand.MoveTo -> {
-                box.add(cmd.x, cmd.y)
+                box.add(x = cmd.x, y = cmd.y)
                 cx = cmd.x
                 cy = cmd.y
                 sx = cmd.x
@@ -54,33 +54,33 @@ internal fun pathBounds(data: PathData): Rect? {
             }
 
             is PathCommand.LineTo -> {
-                box.add(cx, cy)
-                box.add(cmd.x, cmd.y)
+                box.add(x = cx, y = cy)
+                box.add(x = cmd.x, y = cmd.y)
                 cx = cmd.x
                 cy = cmd.y
             }
 
             is PathCommand.CubicTo -> {
-                box.add(cx, cy)
-                box.add(cmd.x1, cmd.y1)
-                box.add(cmd.x2, cmd.y2)
-                box.add(cmd.x, cmd.y)
+                box.add(x = cx, y = cy)
+                box.add(x = cmd.x1, y = cmd.y1)
+                box.add(x = cmd.x2, y = cmd.y2)
+                box.add(x = cmd.x, y = cmd.y)
                 cx = cmd.x
                 cy = cmd.y
             }
 
             is PathCommand.QuadTo -> {
-                box.add(cx, cy)
-                box.add(cmd.x1, cmd.y1)
-                box.add(cmd.x, cmd.y)
+                box.add(x = cx, y = cy)
+                box.add(x = cmd.x1, y = cmd.y1)
+                box.add(x = cmd.x, y = cmd.y)
                 cx = cmd.x
                 cy = cmd.y
             }
 
             is PathCommand.ArcTo -> {
-                box.add(cx, cy)
-                box.add(cmd.x, cmd.y)
-                val center = arcCenterParameterization(cx, cy, cmd)
+                box.add(x = cx, y = cy)
+                box.add(x = cmd.x, y = cmd.y)
+                val center = arcCenterParameterization(x0 = cx, y0 = cy, arc = cmd)
                 if (center != null) {
                     // Extents of the rotated ellipse: the box that covers
                     // any sweep of it.
@@ -88,10 +88,10 @@ internal fun pathBounds(data: PathData): Rect? {
                     val rxSin = center.rx * center.sinPhi
                     val ryCos = center.ry * center.cosPhi
                     val rySin = center.ry * center.sinPhi
-                    val ex = sqrt(rxCos * rxCos + rySin * rySin)
-                    val ey = sqrt(rxSin * rxSin + ryCos * ryCos)
-                    box.add(center.cx - ex, center.cy - ey)
-                    box.add(center.cx + ex, center.cy + ey)
+                    val ex = sqrt(x = rxCos * rxCos + rySin * rySin)
+                    val ey = sqrt(x = rxSin * rxSin + ryCos * ryCos)
+                    box.add(x = center.cx - ex, y = center.cy - ey)
+                    box.add(x = center.cx + ex, y = center.cy + ey)
                 }
                 cx = cmd.x
                 cy = cmd.y
@@ -131,7 +131,7 @@ internal fun pathTightBounds(data: PathData): Rect? {
     for (cmd in data.commands) {
         when (cmd) {
             is PathCommand.MoveTo -> {
-                box.add(cmd.x, cmd.y)
+                box.add(x = cmd.x, y = cmd.y)
                 cx = cmd.x
                 cy = cmd.y
                 sx = cmd.x
@@ -139,48 +139,60 @@ internal fun pathTightBounds(data: PathData): Rect? {
             }
 
             is PathCommand.LineTo -> {
-                box.add(cmd.x, cmd.y)
+                box.add(x = cmd.x, y = cmd.y)
                 cx = cmd.x
                 cy = cmd.y
             }
 
             is PathCommand.CubicTo -> {
                 // Collect extrema on each axis via derivative roots in (0,1)
-                for (tx in cubicAxisExtrema(cx, cmd.x1, cmd.x2, cmd.x)) {
-                    box.add(evalCubic(cx, cmd.x1, cmd.x2, cmd.x, tx), evalCubic(cy, cmd.y1, cmd.y2, cmd.y, tx))
+                for (tx in cubicAxisExtrema(p0 = cx, p1 = cmd.x1, p2 = cmd.x2, p3 = cmd.x)) {
+                    box.add(
+                        x = evalCubic(p0 = cx, p1 = cmd.x1, p2 = cmd.x2, p3 = cmd.x, t = tx),
+                        y = evalCubic(p0 = cy, p1 = cmd.y1, p2 = cmd.y2, p3 = cmd.y, t = tx),
+                    )
                 }
-                for (ty in cubicAxisExtrema(cy, cmd.y1, cmd.y2, cmd.y)) {
-                    box.add(evalCubic(cx, cmd.x1, cmd.x2, cmd.x, ty), evalCubic(cy, cmd.y1, cmd.y2, cmd.y, ty))
+                for (ty in cubicAxisExtrema(p0 = cy, p1 = cmd.y1, p2 = cmd.y2, p3 = cmd.y)) {
+                    box.add(
+                        x = evalCubic(p0 = cx, p1 = cmd.x1, p2 = cmd.x2, p3 = cmd.x, t = ty),
+                        y = evalCubic(p0 = cy, p1 = cmd.y1, p2 = cmd.y2, p3 = cmd.y, t = ty),
+                    )
                 }
                 // Endpoints
-                box.add(cx, cy)
-                box.add(cmd.x, cmd.y)
+                box.add(x = cx, y = cy)
+                box.add(x = cmd.x, y = cmd.y)
                 cx = cmd.x
                 cy = cmd.y
             }
 
             is PathCommand.QuadTo -> {
-                for (tx in quadAxisExtrema(cx, cmd.x1, cmd.x)) {
-                    box.add(evalQuad(cx, cmd.x1, cmd.x, tx), evalQuad(cy, cmd.y1, cmd.y, tx))
+                for (tx in quadAxisExtrema(p0 = cx, p1 = cmd.x1, p2 = cmd.x)) {
+                    box.add(
+                        x = evalQuad(p0 = cx, p1 = cmd.x1, p2 = cmd.x, t = tx),
+                        y = evalQuad(p0 = cy, p1 = cmd.y1, p2 = cmd.y, t = tx),
+                    )
                 }
-                for (ty in quadAxisExtrema(cy, cmd.y1, cmd.y)) {
-                    box.add(evalQuad(cx, cmd.x1, cmd.x, ty), evalQuad(cy, cmd.y1, cmd.y, ty))
+                for (ty in quadAxisExtrema(p0 = cy, p1 = cmd.y1, p2 = cmd.y)) {
+                    box.add(
+                        x = evalQuad(p0 = cx, p1 = cmd.x1, p2 = cmd.x, t = ty),
+                        y = evalQuad(p0 = cy, p1 = cmd.y1, p2 = cmd.y, t = ty),
+                    )
                 }
-                box.add(cx, cy)
-                box.add(cmd.x, cmd.y)
+                box.add(x = cx, y = cy)
+                box.add(x = cmd.x, y = cmd.y)
                 cx = cmd.x
                 cy = cmd.y
             }
 
             is PathCommand.ArcTo -> {
-                box.add(cx, cy)
-                box.add(cmd.x, cmd.y)
-                val center = arcCenterParameterization(cx, cy, cmd)
+                box.add(x = cx, y = cy)
+                box.add(x = cmd.x, y = cmd.y)
+                val center = arcCenterParameterization(x0 = cx, y0 = cy, arc = cmd)
                 if (center != null) {
-                    for (entry in arcSweptExtrema(center)) {
+                    for (entry in arcSweptExtrema(center = center)) {
                         val ex = entry.first
                         val ey = entry.second
-                        box.add(ex, ey)
+                        box.add(x = ex, y = ey)
                     }
                 }
                 cx = cmd.x
@@ -188,7 +200,7 @@ internal fun pathTightBounds(data: PathData): Rect? {
             }
 
             PathCommand.Close -> {
-                box.add(cx, cy)
+                box.add(x = cx, y = cy)
                 cx = sx
                 cy = sy
             }
@@ -213,7 +225,7 @@ private fun cubicAxisExtrema(
     val a = p3 - CUBIC_CONTROL_COEFFICIENT * p2 + CUBIC_CONTROL_COEFFICIENT * p1 - p0
     val b = 2f * (p2 - 2f * p1 + p0)
     val c = p1 - p0
-    return solveQuadratic(a, b, c)
+    return solveQuadratic(a = a, b = b, c = c)
 }
 
 /**
@@ -229,7 +241,7 @@ private fun quadAxisExtrema(
     p2: Float,
 ): FloatArray {
     val denom = p0 - 2f * p1 + p2
-    if (abs(denom) < EPSILON_NEAR_ZERO) {
+    if (abs(x = denom) < EPSILON_NEAR_ZERO) {
         return floatArrayOf()
     }
     val t = (p0 - p1) / denom
@@ -248,9 +260,9 @@ private fun solveQuadratic(
     b: Float,
     c: Float,
 ): FloatArray {
-    if (abs(a) < EPSILON_NEAR_ZERO) {
+    if (abs(x = a) < EPSILON_NEAR_ZERO) {
         // Linear: b*t + c = 0
-        if (abs(b) < EPSILON_NEAR_ZERO) {
+        if (abs(x = b) < EPSILON_NEAR_ZERO) {
             return floatArrayOf()
         }
         val t = -c / b
@@ -263,15 +275,15 @@ private fun solveQuadratic(
     if (discriminant < 0f) {
         return floatArrayOf()
     }
-    val sqrtD = sqrt(discriminant)
+    val sqrtD = sqrt(x = discriminant)
     val t1 = (-b - sqrtD) / (2f * a)
     val t2 = (-b + sqrtD) / (2f * a)
     val results = mutableListOf<Float>()
     if (t1 > 0f && t1 < 1f) {
-        results.add(t1)
+        results.add(element = t1)
     }
-    if (t2 > 0f && t2 < 1f && abs(t2 - t1) > EPSILON_NEAR_ZERO) {
-        results.add(t2)
+    if (t2 > 0f && t2 < 1f && abs(x = t2 - t1) > EPSILON_NEAR_ZERO) {
+        results.add(element = t2)
     }
     return results.toFloatArray()
 }
@@ -285,7 +297,9 @@ private fun evalCubic(
     t: Float,
 ): Float {
     val mt = 1f - t
-    return mt * mt * mt * p0 + CUBIC_CONTROL_COEFFICIENT * mt * mt * t * p1 + CUBIC_CONTROL_COEFFICIENT * mt * t * t * p2 + t * t * t * p3
+    return mt * mt * mt * p0 + CUBIC_CONTROL_COEFFICIENT * mt * mt * t * p1 +
+        CUBIC_CONTROL_COEFFICIENT * mt * t * t * p2 +
+        t * t * t * p3
 }
 
 /** Evaluates the quadratic Bézier component at parameter t. */
@@ -317,16 +331,16 @@ private fun arcSweptExtrema(center: ArcCenter): List<Pair<Float, Float>> {
     val results = mutableListOf<Pair<Float, Float>>()
 
     // Always add the two arc endpoints (theta1 and theta1+deltaTheta)
-    results.add(arcPoint(center, center.theta1))
-    results.add(arcPoint(center, center.theta1 + center.deltaTheta))
+    results.add(element = arcPoint(center = center, theta = center.theta1))
+    results.add(element = arcPoint(center = center, theta = center.theta1 + center.deltaTheta))
 
     // x-axis extrema candidates: tan θ = −(ry·sinφ)/(rx·cosφ)
-    val thetaXBase = atan2(-(center.ry * center.sinPhi), center.rx * center.cosPhi)
-    addArcAxisCandidates(results, center, thetaXBase)
+    val thetaXBase = atan2(y = -(center.ry * center.sinPhi), x = center.rx * center.cosPhi)
+    addArcAxisCandidates(results = results, center = center, thetaBase = thetaXBase)
 
     // y-axis extrema candidates: tan θ = (ry·cosφ)/(rx·sinφ)
-    val thetaYBase = atan2(center.ry * center.cosPhi, center.rx * center.sinPhi)
-    addArcAxisCandidates(results, center, thetaYBase)
+    val thetaYBase = atan2(y = center.ry * center.cosPhi, x = center.rx * center.sinPhi)
+    addArcAxisCandidates(results = results, center = center, thetaBase = thetaYBase)
 
     return results
 }
@@ -341,8 +355,8 @@ private fun addArcAxisCandidates(
     thetaBase: Float,
 ) {
     for (candidate in listOf(thetaBase, thetaBase + PI.toFloat())) {
-        if (angleInSweep(candidate, center.theta1, center.deltaTheta)) {
-            results.add(arcPoint(center, candidate))
+        if (angleInSweep(angle = candidate, theta1 = center.theta1, deltaTheta = center.deltaTheta)) {
+            results.add(element = arcPoint(center = center, theta = candidate))
         }
     }
 }
@@ -352,8 +366,8 @@ private fun arcPoint(
     center: ArcCenter,
     theta: Float,
 ): Pair<Float, Float> {
-    val cosTheta = cos(theta)
-    val sinTheta = sin(theta)
+    val cosTheta = cos(x = theta)
+    val sinTheta = sin(x = theta)
     val x = center.cx + center.rx * cosTheta * center.cosPhi - center.ry * sinTheta * center.sinPhi
     val y = center.cy + center.rx * cosTheta * center.sinPhi + center.ry * sinTheta * center.cosPhi
     return x to y
@@ -378,7 +392,7 @@ private fun angleInSweep(
     while (normalized < theta1 - EPSILON_ARC_ANGLE) {
         normalized += twoPi
     }
-    while (normalized > theta1 + abs(deltaTheta) + twoPi) {
+    while (normalized > theta1 + abs(x = deltaTheta) + twoPi) {
         normalized -= twoPi
     }
     // Also try the other direction
@@ -386,7 +400,7 @@ private fun angleInSweep(
     while (normalized2 > theta1 + EPSILON_ARC_ANGLE) {
         normalized2 -= twoPi
     }
-    while (normalized2 < theta1 - abs(deltaTheta) - twoPi) {
+    while (normalized2 < theta1 - abs(x = deltaTheta) - twoPi) {
         normalized2 += twoPi
     }
 
@@ -432,7 +446,7 @@ private class BoundsAccumulator {
 
     fun toRect(): Rect? =
         if (any) {
-            Rect(minX, minY, maxX - minX, maxY - minY)
+            Rect(x = minX, y = minY, width = maxX - minX, height = maxY - minY)
         } else {
             null
         }

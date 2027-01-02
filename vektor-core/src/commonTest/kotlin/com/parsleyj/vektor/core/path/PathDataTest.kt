@@ -12,27 +12,27 @@ import kotlin.test.assertTrue
 class PathDataTest {
     @Test
     fun `PathData equality is structural over commands`() {
-        val a = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.Close))
-        val b = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.Close))
-        assertEquals(a, b)
-        assertEquals(a.hashCode(), b.hashCode())
+        val a = PathData(commands = persistentListOf(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.Close))
+        val b = PathData(commands = persistentListOf(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.Close))
+        assertEquals(expected = a, actual = b)
+        assertEquals(expected = a.hashCode(), actual = b.hashCode())
     }
 
     @Test
     fun `PathData distinguishes different command lists`() {
-        val a = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.Close))
-        val b = PathData(persistentListOf(PathCommand.MoveTo(1f, 0f), PathCommand.Close))
-        assertNotEquals(a, b)
+        val a = PathData(commands = persistentListOf(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.Close))
+        val b = PathData(commands = persistentListOf(PathCommand.MoveTo(x = 1f, y = 0f), PathCommand.Close))
+        assertNotEquals(illegal = a, actual = b)
     }
 
     @Test
     fun `PathCommand subtypes are all distinct values`() {
         val commands: List<PathCommand> =
             listOf(
-                PathCommand.MoveTo(1f, 2f),
-                PathCommand.LineTo(3f, 4f),
-                PathCommand.CubicTo(1f, 2f, 3f, 4f, 5f, 6f),
-                PathCommand.QuadTo(1f, 2f, 3f, 4f),
+                PathCommand.MoveTo(x = 1f, y = 2f),
+                PathCommand.LineTo(x = 3f, y = 4f),
+                PathCommand.CubicTo(x1 = 1f, y1 = 2f, x2 = 3f, y2 = 4f, x = 5f, y = 6f),
+                PathCommand.QuadTo(x1 = 1f, y1 = 2f, x = 3f, y = 4f),
                 PathCommand.ArcTo(rx = 1f, ry = 2f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 5f, y = 6f),
                 PathCommand.Close,
             )
@@ -40,9 +40,13 @@ class PathDataTest {
         for (i in commands.indices) {
             for (j in commands.indices) {
                 if (i == j) {
-                    assertEquals(commands[i], commands[j])
+                    assertEquals(expected = commands[i], actual = commands[j])
                 } else {
-                    assertNotEquals(commands[i], commands[j], "${commands[i]} vs ${commands[j]}")
+                    assertNotEquals(
+                        illegal = commands[i],
+                        actual = commands[j],
+                        message = "${commands[i]} vs ${commands[j]}",
+                    )
                 }
             }
         }
@@ -51,7 +55,7 @@ class PathDataTest {
     @Test
     fun `PathCommand Close is a singleton object`() {
         // data object — every reference is the same instance.
-        assertSame(PathCommand.Close, PathCommand.Close)
+        assertSame(expected = PathCommand.Close, actual = PathCommand.Close)
     }
 
     @Test
@@ -68,6 +72,6 @@ class PathDataTest {
                 is PathCommand.ArcTo -> "A"
                 PathCommand.Close -> "Z"
             }
-        assertTrue(label == "Z")
+        assertTrue(actual = label == "Z")
     }
 }

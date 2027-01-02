@@ -26,6 +26,6 @@ internal actual fun encodeImage(
     val androidBitmap = bitmap.asAndroidBitmap()
     val output = ByteArrayOutputStream(bitmap.width * bitmap.height)
     val ok = androidBitmap.compress(encoding.first, encoding.second, output)
-    check(ok) { "Bitmap.compress($format) returned false for ${bitmap.width}x${bitmap.height}" }
+    check(value = ok) { "Bitmap.compress($format) returned false for ${bitmap.width}x${bitmap.height}" }
     return output.toByteArray()
 }

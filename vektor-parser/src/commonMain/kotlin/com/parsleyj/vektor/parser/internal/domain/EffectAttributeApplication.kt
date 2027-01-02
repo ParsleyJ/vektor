@@ -50,7 +50,7 @@ internal fun applyEffectAttributes(
     if (effectAttrs.isEmpty()) {
         return root
     }
-    val original = Build.document(root)
+    val original = Build.document(root = root)
     var doc = original
     original.walk { node ->
         when (node) {
@@ -73,7 +73,10 @@ internal fun applyEffectAttributes(
             is SvgImage,
             is SvgText,
             -> {
-                effectAttrs[node.nodeId]?.let { effect -> doc = doc.set(node.nodeId, Attributes.Effect, effect) }
+                effectAttrs[node.nodeId]?.let { effect ->
+                    doc =
+                        doc.set(id = node.nodeId, attr = Attributes.Effect, value = effect)
+                }
             }
 
             is SvgFilter,

@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import kotlinx.coroutines.test.runTest
@@ -16,21 +16,32 @@ private const val SIDE = 100
 class ClipShapePlaceTest {
     @Test
     fun `edge tolerance is bounded and excludes interior differences`() {
-        val expected = List(SIDE) { ".".repeat(SIDE / 2) + "f".repeat(SIDE / 2) }.joinToString("\n")
+        val expected =
+            List(
+                size = SIDE,
+            ) { ".".repeat(n = SIDE / 2) + "f".repeat(n = SIDE / 2) }.joinToString(separator = "\n")
         val actual = expected.toCharArray()
         val edgeX = SIDE / 2
         actual[edgeX] = '.'
         actual[SIDE + 1 + edgeX] = '.'
-        compareWithEdgeTolerance(expected, actual.concatToString(), "two edge differences")
+        compareWithEdgeTolerance(expected = expected, actual = actual.concatToString(), shape = "two edge differences")
         actual[2 * (SIDE + 1) + edgeX] = '.'
         assertFailsWith<AssertionError> {
-            compareWithEdgeTolerance(expected, actual.concatToString(), "three edge differences")
+            compareWithEdgeTolerance(
+                expected = expected,
+                actual = actual.concatToString(),
+                shape = "three edge differences",
+            )
         }
         actual[2 * (SIDE + 1) + edgeX] = 'f'
         actual[SIDE + 1 + edgeX] = 'f'
         actual[SIDE / 4] = 'f'
         assertFailsWith<AssertionError> {
-            compareWithEdgeTolerance(expected, actual.concatToString(), "interior difference")
+            compareWithEdgeTolerance(
+                expected = expected,
+                actual = actual.concatToString(),
+                shape = "interior difference",
+            )
         }
     }
 
@@ -45,13 +56,15 @@ class ClipShapePlaceTest {
     @Test
     fun `right side limits corner radii`() =
         compare(
-            "inset(0 round 0 20px 60px 0) fill-box" to """<path d="M30 30 H60 A10 10 0 0 1 70 40 A30 30 0 0 1 40 70 H30 Z"/>""",
+            "inset(0 round 0 20px 60px 0) fill-box" to
+                """<path d="M30 30 H60 A10 10 0 0 1 70 40 A30 30 0 0 1 40 70 H30 Z"/>""",
         )
 
     @Test
     fun `left side limits corner radii`() =
         compare(
-            "inset(0 round 20px 0 0 60px) fill-box" to """<path d="M40 30 H70 V70 H60 A30 30 0 0 1 30 40 A10 10 0 0 1 40 30 Z"/>""",
+            "inset(0 round 20px 0 0 60px) fill-box" to
+                """<path d="M40 30 H70 V70 H60 A30 30 0 0 1 30 40 A10 10 0 0 1 40 30 Z"/>""",
         )
 
     @Test
@@ -89,13 +102,15 @@ class ClipShapePlaceTest {
             "inset(60% round 5px) fill-box" to "",
             "inset(0px 80% 0px 30%) fill-box" to "",
             "inset(10px round 200px) fill-box" to """<circle cx="50" cy="50" r="10"/>""",
-            "inset(0px 10px round 20px / 10px) fill-box" to """<rect x="40" y="30" width="20" height="40" rx="10" ry="5"/>""",
+            "inset(0px 10px round 20px / 10px) fill-box" to
+                """<rect x="40" y="30" width="20" height="40" rx="10" ry="5"/>""",
         )
 
     @Test
     fun `a side is measured from the centre on each axis`() =
         compare(
-            "ellipse(closest-side farthest-side at 10px 10px) fill-box" to """<ellipse cx="40" cy="40" rx="10" ry="30"/>""",
+            "ellipse(closest-side farthest-side at 10px 10px) fill-box" to
+                """<ellipse cx="40" cy="40" rx="10" ry="30"/>""",
             "circle(closest-side at 65px 20px) fill-box" to """<circle cx="95" cy="50" r="20"/>""",
             "circle(farthest-side at 45px 20px) fill-box" to """<circle cx="75" cy="50" r="45"/>""",
         )
@@ -106,12 +121,12 @@ class ClipShapePlaceTest {
     ) = runTest {
         awaitSkiaRuntime()
         for (shape in shapes) {
-            val expected = pixels("url(#c)", """<clipPath id="c">${shape.second}</clipPath>""")
-            val actual = pixels(shape.first, "")
+            val expected = pixels(clip = "url(#c)", definition = """<clipPath id="c">${shape.second}</clipPath>""")
+            val actual = pixels(clip = shape.first, definition = "")
             if (allowAntialiasedEdgeDifferences) {
-                compareWithEdgeTolerance(expected, actual, shape.first)
+                compareWithEdgeTolerance(expected = expected, actual = actual, shape = shape.first)
             } else {
-                assertEquals(expected, actual, shape.first)
+                assertEquals(expected = expected, actual = actual, message = shape.first)
             }
         }
     }
@@ -130,22 +145,22 @@ class ClipShapePlaceTest {
                 val pixel = expectedRows[y][x]
                 if (pixel != actualRows[y][x]) {
                     val coordinate = "($x, $y)"
-                    differences.add(coordinate)
+                    differences.add(element = coordinate)
                     val awayFromEdge =
-                        (maxOf(0, y - 1)..minOf(SIDE - 1, y + 1)).all { neighborY ->
-                            (maxOf(0, x - 1)..minOf(SIDE - 1, x + 1)).all { neighborX ->
+                        (maxOf(a = 0, b = y - 1)..minOf(a = SIDE - 1, b = y + 1)).all { neighborY ->
+                            (maxOf(a = 0, b = x - 1)..minOf(a = SIDE - 1, b = x + 1)).all { neighborX ->
                                 expectedRows[neighborY][neighborX] == pixel
                             }
                         }
                     if (awayFromEdge) {
-                        interiorDifferences.add(coordinate)
+                        interiorDifferences.add(element = coordinate)
                     }
                 }
             }
         }
         assertTrue(
-            differences.size <= MAX_EDGE_DIFFERENCES && interiorDifferences.isEmpty(),
-            "$shape: ${differences.size} differing pixels: $differences; interior: $interiorDifferences",
+            actual = differences.size <= MAX_EDGE_DIFFERENCES && interiorDifferences.isEmpty(),
+            message = "$shape: ${differences.size} differing pixels: $differences; interior: $interiorDifferences",
         )
     }
 
@@ -157,9 +172,18 @@ class ClipShapePlaceTest {
         val svg =
             """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $SIDE $SIDE">$definition""" +
                 """<rect x="30" y="30" width="40" height="40" fill="red" stroke="blue" stroke-width="8" clip-path="$clip"/></svg>"""
-        val pixels = IntArray(SIDE * SIDE)
-        VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(SIDE, SIDE)).bitmap.readPixels(pixels)
-        return pixels.toList().chunked(SIDE).joinToString("\n") { row -> row.joinToString("", transform = ::sign) }
+        val pixels = IntArray(size = SIDE * SIDE)
+        VektorRasterizer
+            .rasterize(
+                document = VektorParser.parse(xml = svg).doc,
+                size = PixelSize(width = SIDE, height = SIDE),
+            ).bitmap
+            .readPixels(buffer = pixels)
+        return pixels
+            .toList()
+            .chunked(
+                size = SIDE,
+            ).joinToString(separator = "\n") { row -> row.joinToString(separator = "", transform = ::sign) }
     }
 
     private fun sign(pixel: Int): String =

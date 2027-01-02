@@ -7,19 +7,23 @@ import kotlin.test.assertTrue
 class UrlEndsTest {
     @Test
     fun `a url ends at its own parenthesis or at the first one`() {
-        assertEquals(8, UrlEnds("url(a(b))").endOf(3), "balanced")
-        assertEquals(9, UrlEnds("url(a\\)(b);c").endOf(3), "never balanced, the first one escaped")
-        assertEquals(6, UrlEnds("url(ab").endOf(3), "never closed")
+        assertEquals(expected = 8, actual = UrlEnds(text = "url(a(b))").endOf(open = 3), message = "balanced")
+        assertEquals(
+            expected = 9,
+            actual = UrlEnds(text = "url(a\\)(b);c").endOf(open = 3),
+            message = "never balanced, the first one escaped",
+        )
+        assertEquals(expected = 6, actual = UrlEnds(text = "url(ab").endOf(open = 3), message = "never closed")
     }
 
     @Test
     fun `many urls that never balance are read once`() {
-        val text = CountingText("url(();".repeat(REPEATS))
-        val urls = UrlEnds(text)
+        val text = CountingText(text = "url(();".repeat(n = REPEATS))
+        val urls = UrlEnds(text = text)
         for (start in 0 until text.length step "url(();".length) {
-            assertEquals(start + 5, urls.endOf(start + 3))
+            assertEquals(expected = start + 5, actual = urls.endOf(open = start + 3))
         }
-        assertTrue(text.reads <= 2 * text.length, "${text.reads} characters read of ${text.length}")
+        assertTrue(actual = text.reads <= 2 * text.length, message = "${text.reads} characters read of ${text.length}")
     }
 }
 

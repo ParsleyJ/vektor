@@ -54,10 +54,10 @@ class ClipPathModelTest {
                     }
                 }
             }
-        val clip = assertIs<SvgClipPath>(doc.root.children.single())
-        assertEquals("circleClip", clip.id)
-        assertEquals(ClipPathUnits.OBJECT_BOUNDING_BOX, clip.clipPathUnits)
-        assertIs<SvgCircle>(clip.children.single())
+        val clip = assertIs<SvgClipPath>(value = doc.root.children.single())
+        assertEquals(expected = "circleClip", actual = clip.id)
+        assertEquals(expected = ClipPathUnits.OBJECT_BOUNDING_BOX, actual = clip.clipPathUnits)
+        assertIs<SvgCircle>(value = clip.children.single())
     }
 
     // ---- DSL + index --------------------------------------------------------
@@ -68,9 +68,9 @@ class ClipPathModelTest {
             Build.document {
                 svg(viewBox = null) { clipPath { } }
             }
-        val clip = assertIs<SvgClipPath>(doc.root.children.single())
-        assertEquals(ClipPathUnits.USER_SPACE_ON_USE, clip.clipPathUnits)
-        assertNull(clip.id)
+        val clip = assertIs<SvgClipPath>(value = doc.root.children.single())
+        assertEquals(expected = ClipPathUnits.USER_SPACE_ON_USE, actual = clip.clipPathUnits)
+        assertNull(actual = clip.id)
     }
 
     @Test
@@ -82,9 +82,9 @@ class ClipPathModelTest {
                     minted = clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 1f) }
                 }
             }
-        val found = assertIs<SvgClipPath>(doc.getElementById("c"))
-        assertSame(minted, found)
-        assertNull(doc.getElementById("missing"))
+        val found = assertIs<SvgClipPath>(value = doc.getElementById(svgId = "c"))
+        assertSame(expected = minted, actual = found)
+        assertNull(actual = doc.getElementById(svgId = "missing"))
     }
 
     @Test
@@ -98,10 +98,10 @@ class ClipPathModelTest {
                     }
                 }
             }
-        val id = circleId ?: fail("circle id not captured")
-        val updated = doc.set(id, SvgCircle.R, 9f)
-        val clip = assertIs<SvgClipPath>(updated.getElementById("c"))
-        assertEquals(9f, assertIs<SvgCircle>(clip.children.single()).r)
+        val id = circleId ?: fail(message = "circle id not captured")
+        val updated = doc.set(id = id, attr = SvgCircle.R, value = 9f)
+        val clip = assertIs<SvgClipPath>(value = updated.getElementById(svgId = "c"))
+        assertEquals(expected = 9f, actual = assertIs<SvgCircle>(value = clip.children.single()).r)
     }
 
     @Test
@@ -111,16 +111,16 @@ class ClipPathModelTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(style = Style(clipPath = ClipPathValue.Ref("c"))) {
+                    g(style = Style(clipPath = ClipPathValue.Ref(id = "c"))) {
                         circle(cx = 0f, cy = 0f, r = 1f)
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val g = assertIs<SvgG>(out.root.children.single())
-        assertEquals(ClipPathValue.Ref("c"), g.style.clipPath, "own value stays")
-        val child = stylable(g.children.single())
-        assertNull(child.style.clipPath, "clip-path is not an inherited property")
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val g = assertIs<SvgG>(value = out.root.children.single())
+        assertEquals(expected = ClipPathValue.Ref(id = "c"), actual = g.style.clipPath, message = "own value stays")
+        val child = stylable(node = g.children.single())
+        assertNull(actual = child.style.clipPath, message = "clip-path is not an inherited property")
     }
 
     // ---- cascade -------------------------------------------------------------
@@ -135,10 +135,14 @@ class ClipPathModelTest {
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val clip = assertIs<SvgClipPath>(out.root.children.single())
-        val child = stylable(clip.children.single())
-        assertEquals(FillRule.EvenOdd, child.style.clipRule, "clip-rule inherits like fill-rule")
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val clip = assertIs<SvgClipPath>(value = out.root.children.single())
+        val child = stylable(node = clip.children.single())
+        assertEquals(
+            expected = FillRule.EvenOdd,
+            actual = child.style.clipRule,
+            message = "clip-rule inherits like fill-rule",
+        )
     }
 
     @Test
@@ -147,9 +151,9 @@ class ClipPathModelTest {
             Build.document {
                 svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f) }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val child = stylable(out.root.children.single())
-        assertEquals(FillRule.NonZero, child.style.clipRule)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val child = stylable(node = out.root.children.single())
+        assertEquals(expected = FillRule.NonZero, actual = child.style.clipRule)
     }
 
     private fun stylable(node: SvgNode): SvgStylable =
@@ -165,6 +169,6 @@ class ClipPathModelTest {
             is SvgPattern,
             is SvgSolidColor,
             is SvgView,
-            -> fail("expected a stylable node, got ${node::class.simpleName}")
+            -> fail(message = "expected a stylable node, got ${node::class.simpleName}")
         }
 }

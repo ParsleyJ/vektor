@@ -15,12 +15,34 @@ class PatternBrushTest {
     fun nestedBitmapResolutionFollowsEachBoundedTileAxis() =
         runTest {
             awaitSkiaRuntime()
-            assertEquals(listOf(30, 30), nestedBitmapSize(Rect(0f, 0f, 64f, 64f)))
+            assertEquals(
+                expected = listOf(30, 30),
+                actual = nestedBitmapSize(outer = Rect(x = 0f, y = 0f, width = 64f, height = 64f)),
+            )
             // 1.5 pixels become 2.
-            assertEquals(listOf(40, 40), nestedBitmapSize(Rect(0f, 0f, .5f, .5f)))
-            assertEquals(listOf(60, 60), nestedBitmapSize(Rect(0f, 0f, .001f, .001f)))
+            assertEquals(
+                expected = listOf(40, 40),
+                actual = nestedBitmapSize(outer = Rect(x = 0f, y = 0f, width = .5f, height = .5f)),
+            )
+            assertEquals(
+                expected = listOf(60, 60),
+                actual = nestedBitmapSize(outer = Rect(x = 0f, y = 0f, width = .001f, height = .001f)),
+            )
             // The width limit leaves the outer bitmap a quarter of its pixels.
-            assertEquals(listOf(8, 30), nestedBitmapSize(Rect(0f, 0f, 32768f / 3, 1f)))
+            assertEquals(
+                expected = listOf(8, 30),
+                actual =
+                    nestedBitmapSize(
+                        outer =
+                            Rect(
+                                x = 0f,
+                                y = 0f,
+                                width =
+                                    32768f / 3,
+                                height = 1f,
+                            ),
+                    ),
+            )
         }
 }
 
@@ -28,11 +50,22 @@ class PatternBrushTest {
 private fun nestedBitmapSize(outer: Rect): List<Int> {
     var nestedTransform = Affine.identity()
     patternBrush(
-        ResolvedPaint.Pattern(persistentListOf(), outer, Affine.identity(), alpha = 1f),
-        deviceTransform = Affine.scale(3f, 3f),
+        pattern =
+            ResolvedPaint.Pattern(
+                tile = persistentListOf(),
+                tileRect = outer,
+                transform = Affine.identity(),
+                alpha = 1f,
+            ),
+        deviceTransform = Affine.scale(sx = 3f, sy = 3f),
     ) { adjustment ->
         nestedTransform = adjustment * drawContext.canvas.deviceMatrix()
     }.close()
-    val nested = patternTileGeometry(Rect(0f, 0f, 10f, 10f), Affine.identity(), nestedTransform)
+    val nested =
+        patternTileGeometry(
+            tileRect = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+            transform = Affine.identity(),
+            deviceTransform = nestedTransform,
+        )
     return listOf(nested.bitmapWidth, nested.bitmapHeight)
 }

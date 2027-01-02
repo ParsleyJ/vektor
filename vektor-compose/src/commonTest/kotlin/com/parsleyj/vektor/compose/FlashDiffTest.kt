@@ -43,11 +43,12 @@ import kotlin.test.assertTrue
 class FlashDiffTest {
     // ---- fixture helpers -----------------------------------------------------
 
-    private val emptyPath = PathData(persistentListOf())
+    private val emptyPath = PathData(commands = persistentListOf())
     private val anyFill: ResolvedPaint =
         ResolvedPaint.Solid(
-            com.parsleyj.vektor.core.paint.Color
-                .Resolved(0f, 0f, 0f, 1f),
+            color =
+                com.parsleyj.vektor.core.paint.Color
+                    .Resolved(r = 0f, g = 0f, b = 0f, a = 1f),
         )
 
     private val epsilon = 1e-4f
@@ -68,36 +69,44 @@ class FlashDiffTest {
     @Test
     fun `overlaySnapshot keys every node by nodeId with composed canvas rect`() {
         val fixture = makeTree()
-        val snapshot = overlaySnapshot(fixture.tree)
+        val snapshot = overlaySnapshot(canvasTree = fixture.tree)
 
         // 4 nodes: container + shapeA + shapeB + slotMarker
         assertEquals(
-            4,
-            snapshot.size,
-            "snapshot must contain one entry per node in the tree; got ${snapshot.keys}",
+            expected = 4,
+            actual = snapshot.size,
+            message = "snapshot must contain one entry per node in the tree; got ${snapshot.keys}",
         )
 
-        assertTrue(fixture.containerId in snapshot, "container nodeId must be a key in snapshot")
-        assertTrue(fixture.shapeAId in snapshot, "shapeA nodeId must be a key in snapshot")
-        assertTrue(fixture.shapeBId in snapshot, "shapeB nodeId must be a key in snapshot")
-        assertTrue(fixture.slotId in snapshot, "slotMarker nodeId must be a key in snapshot")
+        assertTrue(actual = fixture.containerId in snapshot, message = "container nodeId must be a key in snapshot")
+        assertTrue(actual = fixture.shapeAId in snapshot, message = "shapeA nodeId must be a key in snapshot")
+        assertTrue(actual = fixture.shapeBId in snapshot, message = "shapeB nodeId must be a key in snapshot")
+        assertTrue(actual = fixture.slotId in snapshot, message = "slotMarker nodeId must be a key in snapshot")
 
         // shapeA: abs = translate(10,20) * identity = translate(10,20); apply(0,0,30,15) → (10,20,30,15)
-        val rectA = snapshot[fixture.shapeAId].let(::assertNotNull)
-        assertRectClose(Rect(10f, 20f, 30f, 15f), rectA, "shapeA composed rect")
+        val rectA = snapshot[fixture.shapeAId].let(block = ::assertNotNull)
+        assertRectClose(
+            expected = Rect(x = 10f, y = 20f, width = 30f, height = 15f),
+            actual = rectA,
+            label = "shapeA composed rect",
+        )
 
         // shapeB: abs = translate(10,20) * translate(5,5) = translate(15,25); apply(0,0,20,10) → (15,25,20,10)
         // This is the CTM-accumulation pin — ancestor CTM must be folded in.
-        val rectB = snapshot[fixture.shapeBId].let(::assertNotNull)
+        val rectB = snapshot[fixture.shapeBId].let(block = ::assertNotNull)
         assertRectClose(
-            Rect(15f, 25f, 20f, 10f),
-            rectB,
-            "shapeB composed rect — ancestor CTM must be accumulated",
+            expected = Rect(x = 15f, y = 25f, width = 20f, height = 10f),
+            actual = rectB,
+            label = "shapeB composed rect — ancestor CTM must be accumulated",
         )
 
         // slotMarker: abs = identity; apply(50,50,40,40) → (50,50,40,40)
-        val rectSlot = snapshot[fixture.slotId].let(::assertNotNull)
-        assertRectClose(Rect(50f, 50f, 40f, 40f), rectSlot, "slotMarker composed rect")
+        val rectSlot = snapshot[fixture.slotId].let(block = ::assertNotNull)
+        assertRectClose(
+            expected = Rect(x = 50f, y = 50f, width = 40f, height = 40f),
+            actual = rectSlot,
+            label = "slotMarker composed rect",
+        )
     }
 
     /**
@@ -107,14 +116,14 @@ class FlashDiffTest {
     @Test
     fun `flashDiff flags a node whose rect changed between prev and curr`() {
         val id = NodeId.mint()
-        val prev = mapOf(id to Rect(0f, 0f, 10f, 10f))
-        val curr = mapOf(id to Rect(5f, 5f, 10f, 10f))
+        val prev = mapOf(pair = id to Rect(x = 0f, y = 0f, width = 10f, height = 10f))
+        val curr = mapOf(pair = id to Rect(x = 5f, y = 5f, width = 10f, height = 10f))
 
-        val diff = flashDiff(prev, curr)
+        val diff = flashDiff(prev = prev, curr = curr)
 
         assertTrue(
-            id in diff,
-            "flashDiff must include a node whose rect changed; id=$id not found in result=$diff",
+            actual = id in diff,
+            message = "flashDiff must include a node whose rect changed; id=$id not found in result=$diff",
         )
     }
 
@@ -128,15 +137,15 @@ class FlashDiffTest {
     @Test
     fun `flashDiff does not flag a node whose rect is unchanged`() {
         val id = NodeId.mint()
-        val rect = Rect(0f, 0f, 20f, 20f)
-        val prev = mapOf(id to rect)
-        val curr = mapOf(id to rect)
+        val rect = Rect(x = 0f, y = 0f, width = 20f, height = 20f)
+        val prev = mapOf(pair = id to rect)
+        val curr = mapOf(pair = id to rect)
 
-        val diff = flashDiff(prev, curr)
+        val diff = flashDiff(prev = prev, curr = curr)
 
         assertFalse(
-            id in diff,
-            "flashDiff must NOT flag a node with an identical rect; id=$id was found in result=$diff",
+            actual = id in diff,
+            message = "flashDiff must NOT flag a node with an identical rect; id=$id was found in result=$diff",
         )
     }
 
@@ -150,18 +159,18 @@ class FlashDiffTest {
     fun `flashDiff flags a node that is new in curr and absent from prev`() {
         val existingId = NodeId.mint()
         val newId = NodeId.mint()
-        val prev = mapOf(existingId to Rect(0f, 0f, 10f, 10f))
+        val prev = mapOf(pair = existingId to Rect(x = 0f, y = 0f, width = 10f, height = 10f))
         val curr =
             mapOf(
-                existingId to Rect(0f, 0f, 10f, 10f),
-                newId to Rect(20f, 20f, 5f, 5f),
+                existingId to Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                newId to Rect(x = 20f, y = 20f, width = 5f, height = 5f),
             )
 
-        val diff = flashDiff(prev, curr)
+        val diff = flashDiff(prev = prev, curr = curr)
 
         assertTrue(
-            newId in diff,
-            "flashDiff must include a node that is new in curr; newId=$newId not found in result=$diff",
+            actual = newId in diff,
+            message = "flashDiff must include a node that is new in curr; newId=$newId not found in result=$diff",
         )
     }
 
@@ -178,14 +187,14 @@ class FlashDiffTest {
     @Test
     fun `flashDiff handles a removed node without crashing and absent from result`() {
         val removedId = NodeId.mint()
-        val prev = mapOf(removedId to Rect(0f, 0f, 10f, 10f))
+        val prev = mapOf(pair = removedId to Rect(x = 0f, y = 0f, width = 10f, height = 10f))
         val curr = emptyMap<NodeId, Rect>()
 
-        val diff = flashDiff(prev, curr)
+        val diff = flashDiff(prev = prev, curr = curr)
 
         assertFalse(
-            removedId in diff,
-            "flashDiff must NOT include a removed node; removedId=$removedId was found in result=$diff",
+            actual = removedId in diff,
+            message = "flashDiff must NOT include a removed node; removedId=$removedId was found in result=$diff",
         )
     }
 
@@ -202,17 +211,17 @@ class FlashDiffTest {
         val idC = NodeId.mint()
         val curr =
             mapOf(
-                idA to Rect(0f, 0f, 10f, 10f),
-                idB to Rect(20f, 0f, 10f, 10f),
-                idC to Rect(0f, 20f, 10f, 10f),
+                idA to Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+                idB to Rect(x = 20f, y = 0f, width = 10f, height = 10f),
+                idC to Rect(x = 0f, y = 20f, width = 10f, height = 10f),
             )
 
-        val diff = flashDiff(emptyMap(), curr)
+        val diff = flashDiff(prev = emptyMap(), curr = curr)
 
         assertEquals(
-            curr.keys,
-            diff,
-            "flashDiff with empty prev must flag every node in curr",
+            expected = curr.keys,
+            actual = diff,
+            message = "flashDiff with empty prev must flag every node in curr",
         )
     }
 
@@ -234,9 +243,9 @@ class FlashDiffTest {
         // At t=0 (now == start): alpha must be 1f
         val atStart = flashAlpha(start = startNanos, now = startNanos, fadeMillis = fadeMillis)
         assertEquals(
-            1f,
-            atStart,
-            "flashAlpha at now==start must be 1f; got $atStart",
+            expected = 1f,
+            actual = atStart,
+            message = "flashAlpha at now==start must be 1f; got $atStart",
         )
 
         // At full fade (now - start == fadeMillis * 1_000_000): alpha must be 0f
@@ -247,9 +256,9 @@ class FlashDiffTest {
                 fadeMillis = fadeMillis,
             )
         assertEquals(
-            0f,
-            atFull,
-            "flashAlpha at now==start+fadeMillis*1_000_000 must be 0f; got $atFull",
+            expected = 0f,
+            actual = atFull,
+            message = "flashAlpha at now==start+fadeMillis*1_000_000 must be 0f; got $atFull",
         )
 
         // At midpoint: alpha must be approximately 0.5f
@@ -259,10 +268,10 @@ class FlashDiffTest {
                 now = startNanos + (fadeMillis * 1_000_000L) / 2L,
                 fadeMillis = fadeMillis,
             )
-        val midDiff = abs(0.5f - atMid)
+        val midDiff = abs(x = 0.5f - atMid)
         assertTrue(
-            midDiff <= 0.01f,
-            "flashAlpha at midpoint must be ~0.5f; got $atMid (diff=$midDiff)",
+            actual = midDiff <= 0.01f,
+            message = "flashAlpha at midpoint must be ~0.5f; got $atMid (diff=$midDiff)",
         )
 
         // Past full fade: clamps to 0f
@@ -273,9 +282,9 @@ class FlashDiffTest {
                 fadeMillis = fadeMillis,
             )
         assertEquals(
-            0f,
-            pastFull,
-            "flashAlpha past full fade must clamp to 0f; got $pastFull",
+            expected = 0f,
+            actual = pastFull,
+            message = "flashAlpha past full fade must clamp to 0f; got $pastFull",
         )
 
         // now < start (negative elapsed): clamps to 1f
@@ -286,9 +295,9 @@ class FlashDiffTest {
                 fadeMillis = fadeMillis,
             )
         assertEquals(
-            1f,
-            beforeStart,
-            "flashAlpha with now < start must clamp to 1f; got $beforeStart",
+            expected = 1f,
+            actual = beforeStart,
+            message = "flashAlpha with now < start must clamp to 1f; got $beforeStart",
         )
     }
 
@@ -314,7 +323,7 @@ class FlashDiffTest {
                 fill = anyFill,
                 fillRule = FillRule.NonZero,
                 stroke = null,
-                bounds = Rect(0f, 0f, 30f, 15f),
+                bounds = Rect(x = 0f, y = 0f, width = 30f, height = 15f),
             )
 
         // shapeB has ctm=translate(5,5) inside container ctm=translate(10,20).
@@ -322,20 +331,20 @@ class FlashDiffTest {
         val shapeB =
             PathLike(
                 nodeId = shapeBId,
-                ctm = Affine.translate(5f, 5f),
+                ctm = Affine.translate(tx = 5f, ty = 5f),
                 path = emptyPath,
                 fill = anyFill,
                 fillRule = FillRule.NonZero,
                 stroke = null,
-                bounds = Rect(0f, 0f, 20f, 10f),
+                bounds = Rect(x = 0f, y = 0f, width = 20f, height = 10f),
             )
 
         val container =
             Container(
                 nodeId = containerId,
-                ctm = Affine.translate(10f, 20f),
+                ctm = Affine.translate(tx = 10f, ty = 20f),
                 children = persistentListOf(shapeA, shapeB),
-                bounds = Rect(0f, 0f, 30f, 20f),
+                bounds = Rect(x = 0f, y = 0f, width = 30f, height = 20f),
             )
 
         val slotSourceNode = Build.circle(cx = 60f, cy = 70f, r = 10f, id = "slot1")
@@ -343,7 +352,7 @@ class FlashDiffTest {
             SlotMarker(
                 nodeId = slotId,
                 ctm = Affine.identity(),
-                bounds = Rect(50f, 50f, 40f, 40f),
+                bounds = Rect(x = 50f, y = 50f, width = 40f, height = 40f),
                 node = slotSourceNode,
                 underlyingKind = SlotUnderlyingKind.Geometry,
             )
@@ -365,10 +374,10 @@ class FlashDiffTest {
         actual: Rect,
         label: String,
     ) {
-        assertFloatClose(expected.x, actual.x, "$label.x")
-        assertFloatClose(expected.y, actual.y, "$label.y")
-        assertFloatClose(expected.width, actual.width, "$label.width")
-        assertFloatClose(expected.height, actual.height, "$label.height")
+        assertFloatClose(expected = expected.x, actual = actual.x, label = "$label.x")
+        assertFloatClose(expected = expected.y, actual = actual.y, label = "$label.y")
+        assertFloatClose(expected = expected.width, actual = actual.width, label = "$label.width")
+        assertFloatClose(expected = expected.height, actual = actual.height, label = "$label.height")
     }
 
     // ---- T7: flashAlpha ramps from 1f to 0f over fadeMillis ----------------
@@ -378,10 +387,10 @@ class FlashDiffTest {
         actual: Float,
         label: String,
     ) {
-        val diff = abs(expected - actual)
+        val diff = abs(x = expected - actual)
         assertTrue(
-            diff <= epsilon,
-            "$label: expected <$expected> but got <$actual> (diff=$diff, epsilon=$epsilon)",
+            actual = diff <= epsilon,
+            message = "$label: expected <$expected> but got <$actual> (diff=$diff, epsilon=$epsilon)",
         )
     }
 }

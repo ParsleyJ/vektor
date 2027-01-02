@@ -48,80 +48,107 @@ class SvgPagesTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg viewBox="0 0 400 300"><svg id="frame" width="100" height="50" viewBox="0 0 20 10"><rect width="30" height="20"/></svg></svg>""",
+                        xml = """<svg viewBox="0 0 400 300"><svg id="frame" width="100" height="50" viewBox="0 0 20 10"><rect width="30" height="20"/></svg></svg>""",
                     ).doc
-            val node = assertIs<SvgG>(doc.getElementById("frame"))
-            val frame = node.viewport.let(::assertNotNull)
-            val edited = doc.set(node.nodeId, SvgG.Viewport, frame.copy(size = Size(300f, 200f)))
-            val written = writeSvg(edited)
+            val node = assertIs<SvgG>(value = doc.getElementById(svgId = "frame"))
+            val frame = node.viewport.let(block = ::assertNotNull)
+            val edited =
+                doc.set(
+                    id = node.nodeId,
+                    attr = SvgG.Viewport,
+                    value = frame.copy(size = Size(width = 300f, height = 200f)),
+                )
+            val written = writeSvg(doc = edited)
 
-            assertTrue(written.issues.isEmpty(), written.issues.toString())
-            assertTrue("<svg id=\"frame\"" in written.svg, written.svg)
-            assertTrue("width=\"300\"" in written.svg, written.svg)
-            assertTrue("height=\"200\"" in written.svg, written.svg)
-            assertTrue("viewBox=\"0 0 20 10\"" in written.svg, written.svg)
+            assertTrue(actual = written.issues.isEmpty(), message = written.issues.toString())
+            assertTrue(actual = "<svg id=\"frame\"" in written.svg, message = written.svg)
+            assertTrue(actual = "width=\"300\"" in written.svg, message = written.svg)
+            assertTrue(actual = "height=\"200\"" in written.svg, message = written.svg)
+            assertTrue(actual = "viewBox=\"0 0 20 10\"" in written.svg, message = written.svg)
         }
 
     @Test
     fun `pages lists data-page nested svgs in document order`() =
         runTest {
-            val pages = VektorParser.parse(template).doc.pages
-            assertEquals(listOf("cover", "back"), pages.map { it.name })
-            assertEquals(listOf(0, 1), pages.map { it.index })
-            assertEquals(listOf("p-cover", "p-back"), pages.map { it.id })
-            assertEquals(Size(300f, 200f), pages[1].node.viewport?.size, "unclipped page still records its viewport")
+            val pages = VektorParser.parse(xml = template).doc.pages
+            assertEquals(expected = listOf("cover", "back"), actual = pages.map { it.name })
+            assertEquals(expected = listOf(0, 1), actual = pages.map { it.index })
+            assertEquals(expected = listOf("p-cover", "p-back"), actual = pages.map { it.id })
+            assertEquals(
+                expected = Size(width = 300f, height = 200f),
+                actual = pages[1].node.viewport?.size,
+                message = "unclipped page still records its viewport",
+            )
         }
 
     @Test
     fun `ordinary nested svg records its viewport but is not a page`() =
         runTest {
-            val doc = VektorParser.parse(template).doc
-            val plain = assertIs<SvgG>(doc.root.children[2])
-            assertEquals(Size(200f, 100f), plain.viewport?.size)
-            assertNull(plain.data["page"])
-            assertTrue(doc.pages.none { it.node == plain })
+            val doc = VektorParser.parse(xml = template).doc
+            val plain = assertIs<SvgG>(value = doc.root.children[2])
+            assertEquals(expected = Size(width = 200f, height = 100f), actual = plain.viewport?.size)
+            assertNull(actual = plain.data["page"])
+            assertTrue(actual = doc.pages.none { it.node == plain })
         }
 
     @Test
     fun `page by index name and id re-roots on the page viewport`() =
         runTest {
-            val doc = VektorParser.parse(template).doc
-            val byIndex = doc.page(0)
-            assertEquals(Rect(0f, 0f, 400f, 300f), byIndex.root.viewBox)
-            val pageNode = assertIs<SvgG>(byIndex.root.children[0])
-            assertEquals(Affine.identity(), pageNode.transform, "page position is dropped")
-            assertEquals("cover", pageNode.data["page"])
-            assertEquals(Rect(0f, 0f, 300f, 200f), doc.page("back").root.viewBox)
-            assertEquals(Rect(0f, 0f, 300f, 200f), doc.page("p-back").root.viewBox)
+            val doc = VektorParser.parse(xml = template).doc
+            val byIndex = doc.page(index = 0)
+            assertEquals(expected = Rect(x = 0f, y = 0f, width = 400f, height = 300f), actual = byIndex.root.viewBox)
+            val pageNode = assertIs<SvgG>(value = byIndex.root.children[0])
+            assertEquals(
+                expected = Affine.identity(),
+                actual = pageNode.transform,
+                message = "page position is dropped",
+            )
+            assertEquals(expected = "cover", actual = pageNode.data["page"])
+            assertEquals(
+                expected = Rect(x = 0f, y = 0f, width = 300f, height = 200f),
+                actual = doc.page(key = "back").root.viewBox,
+            )
+            assertEquals(
+                expected = Rect(x = 0f, y = 0f, width = 300f, height = 200f),
+                actual = doc.page(key = "p-back").root.viewBox,
+            )
         }
 
     @Test
     fun `page document keeps outside defs reachable but not painted`() =
         runTest {
-            val pageDoc = VektorParser.parse(template).doc.page("cover")
-            assertIs<SvgDefs>(pageDoc.root.children[1], "rest of the document moves under defs")
-            assertNotNull(pageDoc.getElementById("grad"))
-            assertEquals(listOf("cover"), pageDoc.pages.map { it.name }, "pages moved under defs are not pages")
+            val pageDoc = VektorParser.parse(xml = template).doc.page(key = "cover")
+            assertIs<SvgDefs>(value = pageDoc.root.children[1], message = "rest of the document moves under defs")
+            assertNotNull(actual = pageDoc.getElementById(svgId = "grad"))
+            assertEquals(
+                expected = listOf(element = "cover"),
+                actual =
+                    pageDoc.pages.map {
+                        it.name
+                    },
+                message = "pages moved under defs are not pages",
+            )
         }
 
     @Test
     fun `unknown page throws naming the available pages`() =
         runTest {
-            val doc = VektorParser.parse(template).doc
-            val byKey = assertFailsWith<IllegalArgumentException> { doc.page("nope") }
-            assertTrue(byKey.message.orEmpty().contains("cover"))
-            assertFailsWith<IllegalArgumentException> { doc.page(2) }
-            assertFailsWith<IllegalArgumentException> { doc.page(-1) }
+            val doc = VektorParser.parse(xml = template).doc
+            val byKey = assertFailsWith<IllegalArgumentException> { doc.page(key = "nope") }
+            assertTrue(actual = byKey.message.orEmpty().contains(other = "cover"))
+            assertFailsWith<IllegalArgumentException> { doc.page(index = 2) }
+            assertFailsWith<IllegalArgumentException> { doc.page(index = -1) }
         }
 
     @Test
     fun `document without pages has none`() =
         runTest {
             assertTrue(
-                VektorParser
-                    .parse("""<svg viewBox="0 0 10 10"><svg width="5" height="5"/></svg>""")
-                    .doc.pages
-                    .isEmpty(),
+                actual =
+                    VektorParser
+                        .parse(xml = """<svg viewBox="0 0 10 10"><svg width="5" height="5"/></svg>""")
+                        .doc.pages
+                        .isEmpty(),
             )
         }
 
@@ -131,12 +158,15 @@ class SvgPagesTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg viewBox="0 0 10 10">
+                        xml = """<svg viewBox="0 0 10 10">
                         <svg data-page="a" id="b" width="1" height="1"/>
                         <svg data-page="b" width="2" height="2"/>
                     </svg>""",
                     ).doc
-            assertEquals(Rect(0f, 0f, 2f, 2f), doc.page("b").root.viewBox)
+            assertEquals(
+                expected = Rect(x = 0f, y = 0f, width = 2f, height = 2f),
+                actual = doc.page(key = "b").root.viewBox,
+            )
         }
 
     @Test
@@ -145,55 +175,77 @@ class SvgPagesTest {
             val doc =
                 VektorParser
                     .parse(
-                        """<svg viewBox="0 0 10 10">
+                        xml = """<svg viewBox="0 0 10 10">
                         <defs><svg data-page="d" width="1" height="1"/></defs>
                         <symbol id="s"><svg data-page="s" width="1" height="1"/></symbol>
                         <g><svg data-page="real" width="1" height="1"/></g>
                     </svg>""",
                     ).doc
-            assertEquals(listOf("real"), doc.pages.map { it.name })
+            assertEquals(expected = listOf(element = "real"), actual = doc.pages.map { it.name })
         }
 
     @Test
     fun `pages survive a write and parse round trip`() =
         runTest {
-            val first = VektorParser.parse(template).doc
-            val written = writeSvg(first)
-            assertTrue(written.issues.isEmpty(), "issues: ${written.issues}")
-            val second = VektorParser.parse(written.svg).doc
-            assertEquals(first.structure(), second.structure())
+            val first = VektorParser.parse(xml = template).doc
+            val written = writeSvg(doc = first)
+            assertTrue(actual = written.issues.isEmpty(), message = "issues: ${written.issues}")
+            val second = VektorParser.parse(xml = written.svg).doc
+            assertEquals(expected = first.structure(), actual = second.structure())
             assertEquals(
-                first.pages.map { Triple(it.index, it.name, it.id) },
-                second.pages.map { Triple(it.index, it.name, it.id) },
+                expected = first.pages.map { Triple(first = it.index, second = it.name, third = it.id) },
+                actual = second.pages.map { Triple(first = it.index, second = it.name, third = it.id) },
             )
-            assertEquals(first.pages.map { it.node.viewport }, second.pages.map { it.node.viewport })
+            assertEquals(
+                expected = first.pages.map { it.node.viewport },
+                actual = second.pages.map { it.node.viewport },
+            )
         }
 
     @Test
     fun `edited frame is written as svg without affecting the sibling page`() =
         runTest {
-            val doc = VektorParser.parse(twoClippedPages).doc
-            val page = assertIs<SvgG>(doc.getElementById("p1"))
-            val frame = page.viewport.let(::assertNotNull)
-            val edited = doc.set(page.nodeId, SvgG.Viewport, frame.copy(size = Size(5f, 10f)))
-            val written = writeSvg(edited)
-            assertTrue(written.issues.isEmpty(), "issues: ${written.issues}")
-            assertTrue("<svg id=\"p1\"" in written.svg, written.svg)
-            val reparsed = VektorParser.parse(written.svg).doc
-            assertEquals(Size(5f, 10f), assertIs<SvgG>(reparsed.getElementById("p1")).viewport?.size)
-            assertEquals(Size(20f, 20f), assertIs<SvgG>(reparsed.getElementById("p2")).viewport?.size)
+            val doc = VektorParser.parse(xml = twoClippedPages).doc
+            val page = assertIs<SvgG>(value = doc.getElementById(svgId = "p1"))
+            val frame = page.viewport.let(block = ::assertNotNull)
+            val edited =
+                doc.set(
+                    id = page.nodeId,
+                    attr = SvgG.Viewport,
+                    value = frame.copy(size = Size(width = 5f, height = 10f)),
+                )
+            val written = writeSvg(doc = edited)
+            assertTrue(actual = written.issues.isEmpty(), message = "issues: ${written.issues}")
+            assertTrue(actual = "<svg id=\"p1\"" in written.svg, message = written.svg)
+            val reparsed = VektorParser.parse(xml = written.svg).doc
+            assertEquals(
+                expected = Size(width = 5f, height = 10f),
+                actual = assertIs<SvgG>(value = reparsed.getElementById(svgId = "p1")).viewport?.size,
+            )
+            assertEquals(
+                expected = Size(width = 20f, height = 20f),
+                actual = assertIs<SvgG>(value = reparsed.getElementById(svgId = "p2")).viewport?.size,
+            )
         }
 
     @Test
     fun `overflow edit on a nested svg is written without warning`() =
         runTest {
-            val doc = VektorParser.parse(twoClippedPages).doc
-            val p2 = assertIs<SvgG>(doc.getElementById("p2"))
-            val edited = doc.set(p2.nodeId, Attributes.Style, p2.style.copy(overflow = Overflow.VISIBLE))
-            val written = writeSvg(edited)
-            assertTrue(written.issues.isEmpty(), "issues: ${written.issues}")
-            assertTrue("<svg id=\"p2\"" in written.svg, written.svg)
-            val reparsed = VektorParser.parse(written.svg).doc
-            assertEquals(Overflow.VISIBLE, assertIs<SvgG>(reparsed.getElementById("p2")).style.overflow)
+            val doc = VektorParser.parse(xml = twoClippedPages).doc
+            val p2 = assertIs<SvgG>(value = doc.getElementById(svgId = "p2"))
+            val edited =
+                doc.set(
+                    id = p2.nodeId,
+                    attr = Attributes.Style,
+                    value = p2.style.copy(overflow = Overflow.VISIBLE),
+                )
+            val written = writeSvg(doc = edited)
+            assertTrue(actual = written.issues.isEmpty(), message = "issues: ${written.issues}")
+            assertTrue(actual = "<svg id=\"p2\"" in written.svg, message = written.svg)
+            val reparsed = VektorParser.parse(xml = written.svg).doc
+            assertEquals(
+                expected = Overflow.VISIBLE,
+                actual = assertIs<SvgG>(value = reparsed.getElementById(svgId = "p2")).style.overflow,
+            )
         }
 }

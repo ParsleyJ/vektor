@@ -17,6 +17,6 @@ class AttributeInspectorDemoCompositionTest {
     fun inspectorMountsAndShowsItsFields() =
         runComposeUiTest {
             setContent { AttributeInspectorDemo() }
-            onNodeWithText("width").assertExists()
+            onNodeWithText(text = "width").assertExists()
         }
 }

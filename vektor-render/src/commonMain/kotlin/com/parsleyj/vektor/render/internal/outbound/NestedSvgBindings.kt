@@ -37,7 +37,7 @@ internal class VektorNestedSvgParser(
 ) : NestedSvgParser {
     override suspend fun parse(text: String): NestedParse =
         try {
-            NestedParse.Parsed(parser(text))
+            NestedParse.Parsed(doc = parser(text))
         } catch (_: Exception) {
             NestedParse.Unparseable
         }
@@ -57,7 +57,7 @@ internal class VektorNestedSvgRasterizer(
     private val pictures: EmbeddedPictureCount,
     private val nestedDecoder: (Int) -> ImageDecoder,
 ) : NestedSvgRasterizer {
-    private val rasterizer: VektorRasterizer = rasterizer.forPictures(pictures.budget)
+    private val rasterizer: VektorRasterizer = rasterizer.forPictures(budget = pictures.budget)
 
     override suspend fun rasterize(
         doc: SvgDocument,
@@ -68,34 +68,35 @@ internal class VektorNestedSvgRasterizer(
         val failures = LoadFailures()
         val reportedFailures = mutableSetOf<String>()
         return BitmapKey(
-            rasterizer
-                .rasterizeWithFonts(
-                    document = doc,
-                    size = PixelSize(width, height),
-                    density = Density(1f),
-                    background = ArgbColor.TRANSPARENT,
-                    padding = Insets.ZERO,
-                    viewId = null,
-                    assetResolver = failures.watch(resolver),
-                    fontResolverToken = fontResolver,
-                    composeFontResolver = fontResolver,
-                    maxCreatedElements = DEFAULT_MAX_CREATED_ELEMENTS,
-                    onIssue = { issue ->
-                        val problem = assetProblem(issue)
-                        val firstFailure = failures.takeUnreported()
-                        if (firstFailure && problem != null) {
-                            reportedFailures += problem
-                        }
-                        if (firstFailure || problem in reportedFailures) {
-                            pictures.reportLoadFailure(issue)
-                        } else {
-                            pictures.report(issue)
-                        }
-                    },
-                    imageDecoder = failures.watch(nestedDecoder(depth)),
-                    effects = shaderEffectsOf(),
-                    timeSeconds = 0f,
-                ).bitmap.composeBitmap,
+            bitmap =
+                rasterizer
+                    .rasterizeWithFonts(
+                        document = doc,
+                        size = PixelSize(width = width, height = height),
+                        density = Density(density = 1f),
+                        background = ArgbColor.TRANSPARENT,
+                        padding = Insets.ZERO,
+                        viewId = null,
+                        assetResolver = failures.watch(resolver = resolver),
+                        fontResolverToken = fontResolver,
+                        composeFontResolver = fontResolver,
+                        maxCreatedElements = DEFAULT_MAX_CREATED_ELEMENTS,
+                        onIssue = { issue ->
+                            val problem = assetProblem(issue = issue)
+                            val firstFailure = failures.takeUnreported()
+                            if (firstFailure && problem != null) {
+                                reportedFailures += problem
+                            }
+                            if (firstFailure || problem in reportedFailures) {
+                                pictures.reportLoadFailure(issue = issue)
+                            } else {
+                                pictures.report(issue = issue)
+                            }
+                        },
+                        imageDecoder = failures.watch(decoder = nestedDecoder(depth)),
+                        effects = shaderEffectsOf(),
+                        timeSeconds = 0f,
+                    ).bitmap.composeBitmap,
         )
     }
 }
@@ -103,8 +104,8 @@ internal class VektorNestedSvgRasterizer(
 /** Match repeated load warnings independent of whether the reference was an image or an feImage. */
 private fun assetProblem(issue: SvgIssue): String? {
     val message = issue.message
-    if (!message.endsWith(UNRESOLVED_ASSET_SUFFIX) && !message.endsWith(DISABLED_PRIMITIVE_SUFFIX)) {
+    if (!message.endsWith(suffix = UNRESOLVED_ASSET_SUFFIX) && !message.endsWith(suffix = DISABLED_PRIMITIVE_SUFFIX)) {
         return null
     }
-    return message.substringAfter(ASSET_HREF_LABEL).substringBeforeLast(';')
+    return message.substringAfter(delimiter = ASSET_HREF_LABEL).substringBeforeLast(delimiter = ';')
 }

@@ -19,9 +19,16 @@ class TextLinesRenderTest {
                 "<tspan rotate=\"0\">Hello</tspan> <tspan>world</tspan>",
             )
 
-        val different = pieces.filter { RenderTestSupport.differingPixels(whole, "<text $FONT x=\"20\" y=\"100\">$it</text>") != 0 }
+        val different =
+            pieces.filter {
+                RenderTestSupport.differingPixels(
+                    first = whole,
+                    second = "<text $FONT x=\"20\" y=\"100\">$it</text>",
+                ) !=
+                    0
+            }
 
-        assertEquals(emptyList(), different)
+        assertEquals(expected = emptyList(), actual = different)
     }
 
     @Test
@@ -33,13 +40,15 @@ class TextLinesRenderTest {
             styles.flatMap { style ->
                 LINES
                     .filter { lines ->
-                        val tight = "$PATHS<text $FONT $style>${lines.joinToString("")}</text>"
-                        val pretty = "$PATHS<text $FONT $style>\n    ${lines.joinToString("\n    ")}\n</text>"
-                        RenderTestSupport.differingPixels(tight, pretty) != 0
+                        val tight = "$PATHS<text $FONT $style>${lines.joinToString(separator = "")}</text>"
+                        val pretty = "$PATHS<text $FONT $style>\n    ${lines.joinToString(
+                            separator = "\n    ",
+                        )}\n</text>"
+                        RenderTestSupport.differingPixels(first = tight, second = pretty) != 0
                     }.map { lines -> style to lines }
             }
 
-        assertEquals(emptyList(), different)
+        assertEquals(expected = emptyList(), actual = different)
     }
 }
 

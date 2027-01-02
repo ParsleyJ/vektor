@@ -79,7 +79,14 @@ internal class ProjectionScope(
     internal fun inside(
         viewport: Size?,
         placement: Affine = Affine.identity(),
-    ): ProjectionScope = ProjectionScope(ctx.inside(viewport), parentCtm * placement, visited, lowering, mode)
+    ): ProjectionScope =
+        ProjectionScope(
+            ctx = ctx.inside(viewport = viewport),
+            parentCtm = parentCtm * placement,
+            visited = visited,
+            lowering = lowering,
+            mode = mode,
+        )
 
     /**
      * The single recursion back-edge into the projection walk (target shape):
@@ -114,7 +121,13 @@ internal class ProjectionScope(
         visited: Set<String>,
         mode: ProjectionMode,
     ): Renderable? {
-        val drawn = node.withoutCopyGroup(viewport)
-        return lowering.lower(drawn, ctx, parentCtm * ctmOf(drawn, viewport), visited, mode)
+        val drawn = node.withoutCopyGroup(viewport = viewport)
+        return lowering.lower(
+            node = drawn,
+            ctx = ctx,
+            parentCtm = parentCtm * ctmOf(node = drawn, viewport = viewport),
+            visited = visited,
+            mode = mode,
+        )
     }
 }

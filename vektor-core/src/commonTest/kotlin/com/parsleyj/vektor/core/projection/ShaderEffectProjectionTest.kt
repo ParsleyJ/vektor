@@ -63,11 +63,18 @@ class ShaderEffectProjectionTest {
                     use(href = "target", style = Style(opacity = 0.5f))
                 }
             }
-        val outer = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).last())
-        assertEquals(0.5f, outer.opacity)
-        assertNull(outer.effect)
-        val inner = assertIs<Container>(outer.children.single())
-        assertEquals("a", assertIs<RenderEffectSpec.Shader>(assertNotNull(inner.effect).nodes.single().op).effect)
+        val outer =
+            assertIs<Container>(value = children(doc = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)).last())
+        assertEquals(expected = 0.5f, actual = outer.opacity)
+        assertNull(actual = outer.effect)
+        val inner = assertIs<Container>(value = outer.children.single())
+        assertEquals(
+            expected = "a",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = inner.effect).nodes.single().op,
+                ).effect,
+        )
     }
 
     @Test
@@ -79,10 +86,17 @@ class ShaderEffectProjectionTest {
                     use(href = "target", effect = "a")
                 }
             }
-        val outer = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).last())
-        assertEquals("a", assertIs<RenderEffectSpec.Shader>(assertNotNull(outer.effect).nodes.single().op).effect)
-        val inner = assertIs<PathLike>(outer.children.single())
-        assertEquals(0.5f, assertIs<ResolvedPaint.Solid>(inner.fill).color.a)
+        val outer =
+            assertIs<Container>(value = children(doc = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)).last())
+        assertEquals(
+            expected = "a",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = outer.effect).nodes.single().op,
+                ).effect,
+        )
+        val inner = assertIs<PathLike>(value = outer.children.single())
+        assertEquals(expected = 0.5f, actual = assertIs<ResolvedPaint.Solid>(value = inner.fill).color.a)
     }
 
     @Test
@@ -94,9 +108,16 @@ class ShaderEffectProjectionTest {
                     use(href = "target", effect = "tint")
                 }
             }
-        val wrapper = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).last())
-        assertEquals("tint", assertIs<RenderEffectSpec.Shader>(assertNotNull(wrapper.effect).nodes.single().op).effect)
-        assertNull(assertIs<Container>(wrapper.children.single()).effect)
+        val wrapper =
+            assertIs<Container>(value = children(doc = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)).last())
+        assertEquals(
+            expected = "tint",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = wrapper.effect).nodes.single().op,
+                ).effect,
+        )
+        assertNull(actual = assertIs<Container>(value = wrapper.children.single()).effect)
     }
 
     @Test
@@ -108,9 +129,16 @@ class ShaderEffectProjectionTest {
                     use(href = "target", effect = "tint")
                 }
             }
-        val wrapper = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).last())
-        assertEquals("tint", assertIs<RenderEffectSpec.Shader>(assertNotNull(wrapper.effect).nodes.single().op).effect)
-        assertIs<PathLike>(wrapper.children.single())
+        val wrapper =
+            assertIs<Container>(value = children(doc = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)).last())
+        assertEquals(
+            expected = "tint",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = wrapper.effect).nodes.single().op,
+                ).effect,
+        )
+        assertIs<PathLike>(value = wrapper.children.single())
     }
 
     @Test
@@ -118,18 +146,27 @@ class ShaderEffectProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    symbol(id = "target", viewBox = Rect(0f, 0f, 10f, 10f)) {
+                    symbol(id = "target", viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f)) {
                         rect(x = 0f, y = 0f, width = 10f, height = 10f)
                     }
                     use(href = "target", width = 10f, height = 10f, effect = "tint")
                 }
             }
-        val wrapper = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).single())
-        assertEquals("tint", assertIs<RenderEffectSpec.Shader>(assertNotNull(wrapper.effect).nodes.single().op).effect)
-        assertNull(wrapper.clip)
-        val symbol = assertIs<Container>(wrapper.children.single())
-        val clipped = assertIs<Container>(symbol.children.single())
-        assertNotNull(clipped.clip)
+        val wrapper =
+            assertIs<Container>(
+                value = children(doc = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)).single(),
+            )
+        assertEquals(
+            expected = "tint",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = wrapper.effect).nodes.single().op,
+                ).effect,
+        )
+        assertNull(actual = wrapper.clip)
+        val symbol = assertIs<Container>(value = wrapper.children.single())
+        val clipped = assertIs<Container>(value = symbol.children.single())
+        assertNotNull(actual = clipped.clip)
     }
 
     @Test
@@ -137,17 +174,26 @@ class ShaderEffectProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    symbol(id = "target", viewBox = Rect(0f, 0f, 10f, 10f), effect = "tint") {
+                    symbol(id = "target", viewBox = Rect(x = 0f, y = 0f, width = 10f, height = 10f), effect = "tint") {
                         rect(x = 0f, y = 0f, width = 10f, height = 10f)
                     }
                     use(href = "target", width = 10f, height = 10f)
                 }
             }
-        val wrapper = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).single())
-        val symbol = assertIs<Container>(wrapper.children.single())
-        assertEquals("tint", assertIs<RenderEffectSpec.Shader>(assertNotNull(symbol.effect).nodes.single().op).effect)
-        assertNull(symbol.clip)
-        assertNotNull(assertIs<Container>(symbol.children.single()).clip)
+        val wrapper =
+            assertIs<Container>(
+                value = children(doc = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)).single(),
+            )
+        val symbol = assertIs<Container>(value = wrapper.children.single())
+        assertEquals(
+            expected = "tint",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = symbol.effect).nodes.single().op,
+                ).effect,
+        )
+        assertNull(actual = symbol.clip)
+        assertNotNull(actual = assertIs<Container>(value = symbol.children.single()).clip)
     }
 
     @Test
@@ -159,11 +205,24 @@ class ShaderEffectProjectionTest {
                     use(href = "target", effect = "b")
                 }
             }
-        val outer = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).last())
-        assertEquals("b", assertIs<RenderEffectSpec.Shader>(assertNotNull(outer.effect).nodes.single().op).effect)
-        val inner = assertIs<Container>(outer.children.single())
-        assertEquals("a", assertIs<RenderEffectSpec.Shader>(assertNotNull(inner.effect).nodes.single().op).effect)
-        assertIs<PathLike>(inner.children.single())
+        val outer =
+            assertIs<Container>(value = children(doc = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)).last())
+        assertEquals(
+            expected = "b",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = outer.effect).nodes.single().op,
+                ).effect,
+        )
+        val inner = assertIs<Container>(value = outer.children.single())
+        assertEquals(
+            expected = "a",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = inner.effect).nodes.single().op,
+                ).effect,
+        )
+        assertIs<PathLike>(value = inner.children.single())
     }
 
     @Test
@@ -172,19 +231,25 @@ class ShaderEffectProjectionTest {
             Build.document {
                 svg(viewBox = null) {
                     rect(x = 0f, y = 0f, width = 10f, height = 10f, id = "target", effect = "a")
-                    use(href = "target", effect = "b", transform = Affine.translate(7f, 4f), style = Style(opacity = 0.5f))
+                    use(
+                        href = "target",
+                        effect = "b",
+                        transform = Affine.translate(tx = 7f, ty = 4f),
+                        style = Style(opacity = 0.5f),
+                    )
                 }
             }
-        val outer = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).last())
-        assertEquals(Affine.translate(7f, 4f), outer.ctm)
-        assertEquals(0.5f, outer.opacity)
-        val inner = assertIs<Container>(outer.children.single())
-        assertEquals(1f, inner.opacity)
+        val outer =
+            assertIs<Container>(value = children(doc = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)).last())
+        assertEquals(expected = Affine.translate(tx = 7f, ty = 4f), actual = outer.ctm)
+        assertEquals(expected = 0.5f, actual = outer.opacity)
+        val inner = assertIs<Container>(value = outer.children.single())
+        assertEquals(expected = 1f, actual = inner.opacity)
     }
 
     @Test
     fun `a shape with two effects resolves context stroke from the use`() {
-        val color = Color.Resolved(1f, 0f, 0f, 1f)
+        val color = Color.Resolved(r = 1f, g = 0f, b = 0f, a = 1f)
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -199,14 +264,14 @@ class ShaderEffectProjectionTest {
                             style = Style(fill = Paint.ContextStroke),
                         )
                     }
-                    use(href = "target", effect = "b", style = Style(stroke = Paint.Solid(color)))
+                    use(href = "target", effect = "b", style = Style(stroke = Paint.Solid(color = color)))
                 }
             }
-        val root = assertIs<Container>(VektorPipeline.renderTree(doc).single())
-        val use = assertIs<Container>(root.children.single())
-        val shapeEffect = assertIs<Container>(use.children.single())
-        val shape = assertIs<PathLike>(shapeEffect.children.single())
-        assertEquals(ResolvedPaint.Solid(color), shape.fill)
+        val root = assertIs<Container>(value = VektorPipeline.renderTree(document = doc).single())
+        val use = assertIs<Container>(value = root.children.single())
+        val shapeEffect = assertIs<Container>(value = use.children.single())
+        val shape = assertIs<PathLike>(value = shapeEffect.children.single())
+        assertEquals(expected = ResolvedPaint.Solid(color = color), actual = shape.fill)
     }
 
     @Test
@@ -218,12 +283,18 @@ class ShaderEffectProjectionTest {
                         rect(x = 0f, y = 0f, width = 5f, height = 5f, id = "target", effect = "a")
                         clipPath(id = "clip") { use(href = "target", effect = "b") }
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("clip")))
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 10f,
+                        height = 10f,
+                        style = Style(clipPath = ClipPathValue.Ref(id = "clip")),
+                    )
                 }
             }
-        val root = assertIs<Container>(VektorPipeline.renderTree(doc).single())
-        val clipped = assertIs<PathLike>(root.children.single())
-        assertEquals(1, assertNotNull(clipped.clip).children.size)
+        val root = assertIs<Container>(value = VektorPipeline.renderTree(document = doc).single())
+        val clipped = assertIs<PathLike>(value = root.children.single())
+        assertEquals(expected = 1, actual = assertNotNull(actual = clipped.clip).children.size)
     }
 
     @Test
@@ -235,9 +306,17 @@ class ShaderEffectProjectionTest {
                     clipPath(id = "clip") { use(href = "target", effect = "b") }
                 }
             }
-        val expanded = InliningExpandUses().expand(Expansion(doc, NoopIssueSink, CreationBudget(1)))
-        val clip = assertIs<SvgClipPath>(expanded.root.children.last())
-        assertIs<SvgRect>(clip.children.single())
+        val expanded =
+            InliningExpandUses().expand(
+                expansion =
+                    Expansion(
+                        doc = doc,
+                        onIssue = NoopIssueSink,
+                        budget = CreationBudget(maxCreatedElements = 1),
+                    ),
+            )
+        val clip = assertIs<SvgClipPath>(value = expanded.root.children.last())
+        assertIs<SvgRect>(value = clip.children.single())
     }
 
     @Test
@@ -250,9 +329,14 @@ class ShaderEffectProjectionTest {
                 }
             }
         val issues = mutableListOf<com.parsleyj.vektor.core.SvgIssue>()
-        val tree = VektorPipeline.renderTree(doc, maxCreatedElements = 1, onIssue = { issues.add(it) })
-        assertEquals(0, assertIs<Container>(tree.single()).children.size)
-        assertEquals(1, issues.size)
+        val tree =
+            VektorPipeline.renderTree(
+                document = doc,
+                maxCreatedElements = 1,
+                onIssue = { issues.add(element = it) },
+            )
+        assertEquals(expected = 0, actual = assertIs<Container>(value = tree.single()).children.size)
+        assertEquals(expected = 1, actual = issues.size)
     }
 
     @Test
@@ -267,17 +351,40 @@ class ShaderEffectProjectionTest {
                             width = 5f,
                             height = 5f,
                             id = "target",
-                            style = Style(transformOrigin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Percent(0.5f))),
+                            style =
+                                Style(
+                                    transformOrigin =
+                                        TransformOrigin(
+                                            x = OriginComponent.Percent(fraction = 0.5f),
+                                            y = OriginComponent.Percent(fraction = 0.5f),
+                                        ),
+                                ),
                         )
                         use(href = "target", id = "inner")
                     }
                     use(href = "inner", effect = "b")
                 }
             }
-        val expanded = InliningExpandUses().expand(Expansion(doc, NoopIssueSink, CreationBudget(3)))
-        assertEquals(1, expanded.root.children.size)
-        val fitting = InliningExpandUses().expand(Expansion(doc, NoopIssueSink, CreationBudget(4)))
-        assertEquals(2, fitting.root.children.size)
+        val expanded =
+            InliningExpandUses().expand(
+                expansion =
+                    Expansion(
+                        doc = doc,
+                        onIssue = NoopIssueSink,
+                        budget = CreationBudget(maxCreatedElements = 3),
+                    ),
+            )
+        assertEquals(expected = 1, actual = expanded.root.children.size)
+        val fitting =
+            InliningExpandUses().expand(
+                expansion =
+                    Expansion(
+                        doc = doc,
+                        onIssue = NoopIssueSink,
+                        budget = CreationBudget(maxCreatedElements = 4),
+                    ),
+            )
+        assertEquals(expected = 2, actual = fitting.root.children.size)
     }
 
     @Test
@@ -289,9 +396,16 @@ class ShaderEffectProjectionTest {
                     use(href = "target")
                 }
             }
-        val wrapper = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).last())
-        assertEquals("a", assertIs<RenderEffectSpec.Shader>(assertNotNull(wrapper.effect).nodes.single().op).effect)
-        assertIs<PathLike>(wrapper.children.single())
+        val wrapper =
+            assertIs<Container>(value = children(doc = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)).last())
+        assertEquals(
+            expected = "a",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = wrapper.effect).nodes.single().op,
+                ).effect,
+        )
+        assertIs<PathLike>(value = wrapper.children.single())
     }
 
     @Test
@@ -305,17 +419,37 @@ class ShaderEffectProjectionTest {
                         width = 10f,
                         height = 10f,
                         id = "target",
-                        style = Style(transformOrigin = TransformOrigin(OriginComponent.Percent(0.5f), OriginComponent.Percent(0.5f))),
+                        style =
+                            Style(
+                                transformOrigin =
+                                    TransformOrigin(
+                                        x = OriginComponent.Percent(fraction = 0.5f),
+                                        y = OriginComponent.Percent(fraction = 0.5f),
+                                    ),
+                            ),
                         effect = "a",
                     )
                     use(href = "target", id = "inner")
                     use(href = "inner", effect = "b")
                 }
             }
-        val outer = assertIs<Container>(children(InliningExpandUses()(doc, NoopIssueSink)).last())
-        assertEquals("b", assertIs<RenderEffectSpec.Shader>(assertNotNull(outer.effect).nodes.single().op).effect)
-        val inner = assertIs<Container>(outer.children.single())
-        assertEquals("a", assertIs<RenderEffectSpec.Shader>(assertNotNull(inner.effect).nodes.single().op).effect)
+        val outer =
+            assertIs<Container>(value = children(doc = InliningExpandUses()(doc = doc, onIssue = NoopIssueSink)).last())
+        assertEquals(
+            expected = "b",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = outer.effect).nodes.single().op,
+                ).effect,
+        )
+        val inner = assertIs<Container>(value = outer.children.single())
+        assertEquals(
+            expected = "a",
+            actual =
+                assertIs<RenderEffectSpec.Shader>(
+                    value = assertNotNull(actual = inner.effect).nodes.single().op,
+                ).effect,
+        )
     }
 
     @Test
@@ -326,14 +460,23 @@ class ShaderEffectProjectionTest {
                     rect(x = 0f, y = 0f, width = 10f, height = 10f, effect = "tint")
                 }
             }
-        val wrapper = assertIs<Container>(children(doc).single())
-        val graph = assertNotNull(wrapper.effect, "an effect alone must put the leaf in a wrapper Container")
-        assertEquals(1, graph.nodes.size, "an effect without a filter is a one-step graph")
+        val wrapper = assertIs<Container>(value = children(doc = doc).single())
+        val graph =
+            assertNotNull(actual = wrapper.effect, message = "an effect alone must put the leaf in a wrapper Container")
+        assertEquals(
+            expected = 1,
+            actual = graph.nodes.size,
+            message = "an effect without a filter is a one-step graph",
+        )
         val step = graph.nodes.single()
-        assertEquals("tint", assertIs<RenderEffectSpec.Shader>(step.op).effect)
-        assertEquals(persistentListOf(FilterInputSpec.SourceGraphic), step.inputs)
-        assertNull(graph.region, "an effect-only graph has no filter region")
-        assertEquals(Rect(0f, 0f, 10f, 10f), wrapper.bounds, "the shader step outsets nothing")
+        assertEquals(expected = "tint", actual = assertIs<RenderEffectSpec.Shader>(value = step.op).effect)
+        assertEquals(expected = persistentListOf(FilterInputSpec.SourceGraphic), actual = step.inputs)
+        assertNull(actual = graph.region, message = "an effect-only graph has no filter region")
+        assertEquals(
+            expected = Rect(x = 0f, y = 0f, width = 10f, height = 10f),
+            actual = wrapper.bounds,
+            message = "the shader step outsets nothing",
+        )
     }
 
     @Test
@@ -347,23 +490,27 @@ class ShaderEffectProjectionTest {
                         y = 0f,
                         width = 10f,
                         height = 10f,
-                        style = Style(filter = FilterValue.Ref("f")),
+                        style = Style(filter = FilterValue.Ref(id = "f")),
                         effect = "tint",
                     )
                 }
             }
-        val wrapper = assertIs<Container>(children(doc).single())
-        val graph = assertNotNull(wrapper.effect)
-        assertEquals(2, graph.nodes.size, "the filter's node plus the appended shader step")
-        assertIs<RenderEffectSpec.Blur>(graph.nodes[0].op)
-        val step = graph.nodes[1]
-        assertEquals("tint", assertIs<RenderEffectSpec.Shader>(step.op).effect)
+        val wrapper = assertIs<Container>(value = children(doc = doc).single())
+        val graph = assertNotNull(actual = wrapper.effect)
         assertEquals(
-            persistentListOf(FilterInputSpec.Node(0)),
-            step.inputs,
-            "the step reads the filter's last node, not SourceGraphic",
+            expected = 2,
+            actual = graph.nodes.size,
+            message = "the filter's node plus the appended shader step",
         )
-        assertNotNull(graph.region, "the filter's region bounds the combined graph")
+        assertIs<RenderEffectSpec.Blur>(value = graph.nodes[0].op)
+        val step = graph.nodes[1]
+        assertEquals(expected = "tint", actual = assertIs<RenderEffectSpec.Shader>(value = step.op).effect)
+        assertEquals(
+            expected = persistentListOf(FilterInputSpec.Node(index = 0)),
+            actual = step.inputs,
+            message = "the step reads the filter's last node, not SourceGraphic",
+        )
+        assertNotNull(actual = graph.region, message = "the filter's region bounds the combined graph")
     }
 
     @Test
@@ -376,11 +523,11 @@ class ShaderEffectProjectionTest {
                     }
                 }
             }
-        val group = assertIs<Container>(children(doc).single())
-        val graph = assertNotNull(group.effect)
+        val group = assertIs<Container>(value = children(doc = doc).single())
+        val graph = assertNotNull(actual = group.effect)
         val step = graph.nodes.single()
-        assertEquals("ripple", assertIs<RenderEffectSpec.Shader>(step.op).effect)
-        assertEquals(persistentListOf(FilterInputSpec.SourceGraphic), step.inputs)
+        assertEquals(expected = "ripple", actual = assertIs<RenderEffectSpec.Shader>(value = step.op).effect)
+        assertEquals(expected = persistentListOf(FilterInputSpec.SourceGraphic), actual = step.inputs)
     }
 
     @Test
@@ -389,18 +536,18 @@ class ShaderEffectProjectionTest {
             Build.document {
                 svg(viewBox = null) {
                     filter(id = "f", primitives = persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)))
-                    g(style = Style(filter = FilterValue.Ref("f")), effect = "ripple") {
+                    g(style = Style(filter = FilterValue.Ref(id = "f")), effect = "ripple") {
                         circle(cx = 10f, cy = 10f, r = 5f)
                     }
                 }
             }
-        val group = assertIs<Container>(children(doc).single())
-        val graph = assertNotNull(group.effect)
-        assertEquals(2, graph.nodes.size)
-        assertIs<RenderEffectSpec.Blur>(graph.nodes[0].op)
+        val group = assertIs<Container>(value = children(doc = doc).single())
+        val graph = assertNotNull(actual = group.effect)
+        assertEquals(expected = 2, actual = graph.nodes.size)
+        assertIs<RenderEffectSpec.Blur>(value = graph.nodes[0].op)
         val step = graph.nodes[1]
-        assertEquals("ripple", assertIs<RenderEffectSpec.Shader>(step.op).effect)
-        assertEquals(persistentListOf(FilterInputSpec.Node(0)), step.inputs)
+        assertEquals(expected = "ripple", actual = assertIs<RenderEffectSpec.Shader>(value = step.op).effect)
+        assertEquals(expected = persistentListOf(FilterInputSpec.Node(index = 0)), actual = step.inputs)
     }
 
     @Test
@@ -414,14 +561,17 @@ class ShaderEffectProjectionTest {
                     }
                 }
             }
-        val kids = children(doc)
-        assertIs<PathLike>(kids[0], "no effect and no filter: the leaf stays a bare PathLike")
-        assertNull(assertIs<Container>(kids[1]).effect, "a plain group carries no effect graph")
+        val kids = children(doc = doc)
+        assertIs<PathLike>(value = kids[0], message = "no effect and no filter: the leaf stays a bare PathLike")
+        assertNull(
+            actual = assertIs<Container>(value = kids[1]).effect,
+            message = "a plain group carries no effect graph",
+        )
     }
 
     /** Project [doc] and return the single root [Container]'s direct children. */
     private fun children(doc: SvgDocument): List<Renderable> {
-        val root = assertIs<Container>(pg.projectUnculled(doc, NoopIssueSink).single())
+        val root = assertIs<Container>(value = pg.projectUnculled(doc = doc, onIssue = NoopIssueSink).single())
         return root.children
     }
 }
@@ -430,4 +580,4 @@ class ShaderEffectProjectionTest {
 private fun BasicShapesProjectGeometry.projectUnculled(
     doc: SvgDocument,
     onIssue: IssueSink,
-): List<Renderable> = this(doc, null, onIssue)
+): List<Renderable> = this(doc = doc, viewport = null, onIssue = onIssue)

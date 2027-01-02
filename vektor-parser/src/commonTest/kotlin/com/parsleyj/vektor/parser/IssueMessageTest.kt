@@ -12,19 +12,31 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class IssueMessageTest {
-    private val payload = "PRIVATE0".repeat(25_000)
+    private val payload = "PRIVATE0".repeat(n = 25_000)
     private val uri = "data:image/png,$payload"
-    private val name = "n".repeat(60) + payload
+    private val name = "n".repeat(n = 60) + payload
 
     @Test
     fun `attribute and transform warnings omit the data payload`() =
         runTest {
-            assertBounded(VektorParser.parse("""<svg><rect filter="url($uri)"/></svg>"""), "filter=")
+            assertBounded(
+                result = VektorParser.parse(xml = """<svg><rect filter="url($uri)"/></svg>"""),
+                expected = "filter=",
+            )
             for (attribute in listOf("width", "transform", "clip-path", "fill")) {
-                assertBounded(VektorParser.parse("""<svg><rect $attribute="url($uri)"/></svg>"""), "$attribute=")
-                assertBounded(VektorParser.parse("""<svg><rect $attribute="$name"/></svg>"""), "$attribute=")
+                assertBounded(
+                    result = VektorParser.parse(xml = """<svg><rect $attribute="url($uri)"/></svg>"""),
+                    expected = "$attribute=",
+                )
+                assertBounded(
+                    result = VektorParser.parse(xml = """<svg><rect $attribute="$name"/></svg>"""),
+                    expected = "$attribute=",
+                )
             }
-            assertBounded(VektorParser.parse("""<svg><rect width="-1${" ".repeat(200_000)}"/></svg>"""), "negative width=")
+            assertBounded(
+                result = VektorParser.parse(xml = """<svg><rect width="-1${" ".repeat(n = 200_000)}"/></svg>"""),
+                expected = "negative width=",
+            )
         }
 
     @Test
@@ -39,46 +51,62 @@ class IssueMessageTest {
                     "filter:$name(1)" to "unknown CSS filter function",
                 )
             for (entry in messages) {
-                assertBounded(VektorParser.parse("""<svg><rect style="${entry.key}"/></svg>"""), entry.value)
-                assertBounded(VektorParser.parse("<svg><style>rect { ${entry.key} }</style><rect/></svg>"), entry.value)
+                assertBounded(
+                    result = VektorParser.parse(xml = """<svg><rect style="${entry.key}"/></svg>"""),
+                    expected = entry.value,
+                )
+                assertBounded(
+                    result = VektorParser.parse(xml = "<svg><style>rect { ${entry.key} }</style><rect/></svg>"),
+                    expected = entry.value,
+                )
             }
         }
 
     @Test
     fun `every attribute quotes only a preview of a long value`() =
         runTest {
-            val expected = words(ATTRIBUTES) + words(STYLE_PROPERTIES)
-            val attributes = expected + words(SILENT_ATTRIBUTES) + words(CSS_ONLY_PROPERTIES) + words(SILENT_PROPERTIES)
+            val expected = words(list = ATTRIBUTES) + words(list = STYLE_PROPERTIES)
+            val attributes =
+                expected + words(list = SILENT_ATTRIBUTES) + words(list = CSS_ONLY_PROPERTIES) +
+                    words(list = SILENT_PROPERTIES)
             val quoted = mutableSetOf<String>()
-            for (value in listOf(uri.take(500), name.take(500))) {
+            for (value in listOf(uri.take(n = 500), name.take(n = 500))) {
                 for (entry in ELEMENTS) {
-                    for (element in words(entry.value)) {
-                        val markup = attributes.joinToString(" ", "${entry.key}<$element ", "/>") { "$it=\"$value\"" }
-                        val issues = VektorParser.parse(markup).issues
-                        issues.forEach { assertBounded(it.message, element) }
+                    for (element in words(list = entry.value)) {
+                        val markup =
+                            attributes.joinToString(
+                                separator = " ",
+                                prefix = "${entry.key}<$element ",
+                                postfix = "/>",
+                            ) {
+                                "$it=\"$value\""
+                            }
+                        val issues = VektorParser.parse(xml = markup).issues
+                        issues.forEach { assertBounded(message = it.message, input = element) }
                         quoted += attributes.filter { attribute -> issues.any { " $attribute=\"" in it.message } }
                     }
                 }
             }
-            assertEquals(expected, quoted)
+            assertEquals(expected = expected, actual = quoted)
         }
 
     @Test
     fun `every style property and filter function quotes only a preview of a long value`() =
         runTest {
-            val expected = words(STYLE_PROPERTIES) + words(CSS_ONLY_PROPERTIES)
-            val properties = expected + words(SILENT_PROPERTIES)
+            val expected = words(list = STYLE_PROPERTIES) + words(list = CSS_ONLY_PROPERTIES)
+            val properties = expected + words(list = SILENT_PROPERTIES)
             val quoted = mutableSetOf<String>()
-            for (value in listOf(uri.take(500), name.take(500))) {
-                for (declaration in properties.map { "$it:$value" } + FILTER_FUNCTIONS.map { "filter:${it.replace("@", value)}" }) {
+            for (value in listOf(uri.take(n = 500), name.take(n = 500))) {
+                for (declaration in properties.map { "$it:$value" } +
+                    FILTER_FUNCTIONS.map { "filter:${it.replace(oldValue = "@", newValue = value)}" }) {
                     for (body in listOf("<rect style=\"$declaration\"/>", "<style>rect{$declaration}</style><rect/>")) {
-                        val issues = VektorParser.parse("<svg>$body</svg>").issues
-                        issues.forEach { assertBounded(it.message, declaration.take(80)) }
+                        val issues = VektorParser.parse(xml = "<svg>$body</svg>").issues
+                        issues.forEach { assertBounded(message = it.message, input = declaration.take(n = 80)) }
                         quoted += properties.filter { property -> issues.any { " $property: " in it.message } }
                     }
                 }
             }
-            assertEquals(expected, quoted)
+            assertEquals(expected = expected, actual = quoted)
         }
 
     @Test
@@ -86,7 +114,10 @@ class IssueMessageTest {
         runTest {
             for (value in listOf("url($uri)", name, "url(data:image/svg+xml;charset=UTF-8,a;stop-opacity:$payload)")) {
                 val stop = """<stop style="stop-color:$value"/>"""
-                assertBounded(VektorParser.parse("<svg><linearGradient>$stop</linearGradient></svg>"), "could not parse stop-color: ")
+                assertBounded(
+                    result = VektorParser.parse(xml = "<svg><linearGradient>$stop</linearGradient></svg>"),
+                    expected = "could not parse stop-color: ",
+                )
             }
         }
 
@@ -94,15 +125,27 @@ class IssueMessageTest {
     fun `unknown element names are bounded in every kind of parent`() =
         runTest {
             for (parent in listOf("g", "linearGradient", "filter", "text")) {
-                assertBounded(VektorParser.parse("<svg><$parent><$name/></$parent></svg>"), "skipping")
+                assertBounded(
+                    result = VektorParser.parse(xml = "<svg><$parent><$name/></$parent></svg>"),
+                    expected = "skipping",
+                )
             }
             for (primitive in listOf("feMerge", "feComponentTransfer")) {
-                assertBounded(VektorParser.parse("<svg><filter><$primitive><$name/></$primitive></filter></svg>"), "inside <$primitive>")
+                assertBounded(
+                    result = VektorParser.parse(xml = "<svg><filter><$primitive><$name/></$primitive></filter></svg>"),
+                    expected = "inside <$primitive>",
+                )
             }
-            assertBounded(VektorParser.parse("<svg><g/></$name></svg>"), "no element is left")
-            assertBounded(VektorParser.parse("<svg><g></$name></svg>"), "closes <g>")
-            assertBounded(VektorParser.parse("<svg><$name>", unknown = UnknownPolicy.RecurseChildren), "without closing <n")
-            assertBounded(VektorParser.parse("<svg><$name></svg>", unknown = UnknownPolicy.RecurseChildren), "is not closed before </svg>")
+            assertBounded(result = VektorParser.parse(xml = "<svg><g/></$name></svg>"), expected = "no element is left")
+            assertBounded(result = VektorParser.parse(xml = "<svg><g></$name></svg>"), expected = "closes <g>")
+            assertBounded(
+                result = VektorParser.parse(xml = "<svg><$name>", unknown = UnknownPolicy.RecurseChildren),
+                expected = "without closing <n",
+            )
+            assertBounded(
+                result = VektorParser.parse(xml = "<svg><$name></svg>", unknown = UnknownPolicy.RecurseChildren),
+                expected = "is not closed before </svg>",
+            )
         }
 
     @Test
@@ -125,10 +168,21 @@ class IssueMessageTest {
                     "fill:url(data:image/png%3Bbase64%2CPRIVATE)",
                 )
             for (style in styles) {
-                assertBounded(VektorParser.parse("""<svg><rect style="$style"/></svg>"""), "", style)
-                assertBounded(VektorParser.parse("<svg><style>rect { $style }</style><rect/></svg>"), "", style)
+                assertBounded(
+                    result = VektorParser.parse(xml = """<svg><rect style="$style"/></svg>"""),
+                    expected = "",
+                    input = style,
+                )
+                assertBounded(
+                    result = VektorParser.parse(xml = "<svg><style>rect { $style }</style><rect/></svg>"),
+                    expected = "",
+                    input = style,
+                )
             }
-            assertBounded(VektorParser.parse("""<svg><rect filter="data:,PRIVATE(1)"/></svg>"""), "could not parse filter=")
+            assertBounded(
+                result = VektorParser.parse(xml = """<svg><rect filter="data:,PRIVATE(1)"/></svg>"""),
+                expected = "could not parse filter=",
+            )
         }
 
     @Test
@@ -136,7 +190,10 @@ class IssueMessageTest {
         runTest {
             val embedded = "url('data:image/svg+xml;utf8,<svg><style>.a{x:1}.b{PRIVATE:1}@media screen{.b{fill:PRIVATE}}</style></svg>')"
             val sheet = "<style><![CDATA[rect{fill:$embedded}]]></style>"
-            assertBounded(VektorParser.parse("""<svg>$sheet<rect class="b"/></svg>"""), "could not parse fill: ")
+            assertBounded(
+                result = VektorParser.parse(xml = """<svg>$sheet<rect class="b"/></svg>"""),
+                expected = "could not parse fill: ",
+            )
         }
 
     @Test
@@ -145,37 +202,48 @@ class IssueMessageTest {
             val style = "colour:red;stroke:nope;fill:url(data:image/png;base64,PRIVATE);stroke-width:thick"
             val rule = "@font-face{src:url(data:font/woff;base64,PRIVATE)}circle{fill:url(data:image/png;base64,PRIVATE)}rect{colour:red}"
             assertEquals(
-                listOf(
-                    "unknown style property 'colour'; skipped",
-                    "could not parse stroke: nope; ignoring the declaration",
-                    "could not parse fill: url(data:image/png (34 characters); ignoring the declaration",
-                    "could not parse stroke-width: thick; ignoring the declaration",
-                ),
-                VektorParser
-                    .parse("""<svg><rect style="$style"/></svg>""")
-                    .issues
-                    .map { it.message }
-                    .distinct(),
+                expected =
+                    listOf(
+                        "unknown style property 'colour'; skipped",
+                        "could not parse stroke: nope; ignoring the declaration",
+                        "could not parse fill: url(data:image/png (34 characters); ignoring the declaration",
+                        "could not parse stroke-width: thick; ignoring the declaration",
+                    ),
+                actual =
+                    VektorParser
+                        .parse(xml = """<svg><rect style="$style"/></svg>""")
+                        .issues
+                        .map { it.message }
+                        .distinct(),
             )
             assertEquals(
-                listOf("unknown style property 'colour'; skipped"),
-                VektorParser.parse("<svg><style>$rule</style><rect/></svg>").issues.map { it.message },
+                expected = listOf(element = "unknown style property 'colour'; skipped"),
+                actual = VektorParser.parse(xml = "<svg><style>$rule</style><rect/></svg>").issues.map { it.message },
             )
         }
 
     @Test
     fun `unsupported features return a normal name whole and bound a very long one`() =
         runTest {
-            val result = VektorParser.parse("<svg><widget/><$name/></svg>")
-            assertBounded(result, "skipping unsupported element")
-            assertEquals(setOf("element:widget", "element:${"n".repeat(60)}…"), result.unsupportedFeatures())
+            val result = VektorParser.parse(xml = "<svg><widget/><$name/></svg>")
+            assertBounded(result = result, expected = "skipping unsupported element")
+            assertEquals(
+                expected = setOf("element:widget", "element:${"n".repeat(n = 60)}…"),
+                actual = result.unsupportedFeatures(),
+            )
         }
 
     @Test
     fun `an element name with the prefix data is no data URI`() =
         runTest {
-            val result = VektorParser.parse("<svg><data:widget/><g><data:Series/></g><linearGradient><data:stop/></linearGradient></svg>")
-            assertEquals(setOf("element:data:widget", "element:data:Series", "element:data:stop"), result.unsupportedFeatures())
+            val result =
+                VektorParser.parse(
+                    xml = "<svg><data:widget/><g><data:Series/></g><linearGradient><data:stop/></linearGradient></svg>",
+                )
+            assertEquals(
+                expected = setOf("element:data:widget", "element:data:Series", "element:data:stop"),
+                actual = result.unsupportedFeatures(),
+            )
         }
 
     @Test
@@ -192,15 +260,17 @@ class IssueMessageTest {
                     """<pattern id="$name" width="1" height="1">$rect fill="url(#$name)"/></pattern>$rect fill="url(#$name)"/>""" to
                         "cyclic paint",
                     """$rect filter="url(#$name)"/>""" to "filter reference",
-                    """<filter id="f"><feOffset in="$name"/></filter>$rect filter="url(#f)"/>""" to "does not match any earlier result",
-                    """<filter id="f"><feImage href="#$name"/></filter>$rect filter="url(#f)"/>""" to "renderable element",
+                    """<filter id="f"><feOffset in="$name"/></filter>$rect filter="url(#f)"/>""" to
+                        "does not match any earlier result",
+                    """<filter id="f"><feImage href="#$name"/></filter>$rect filter="url(#f)"/>""" to
+                        "renderable element",
                     """<filter id="f"><feImage href="$uri"/></filter>$rect filter="url(#f)"/>""" to "not a loaded image",
                     """<text><textPath href="#$name">a</textPath></text>""" to "textPath href",
                 )
             for (entry in drawings) {
-                val document = VektorParser.parse("""<svg viewBox="0 0 9 9">${entry.key}</svg>""").doc
-                val issues = buildList<SvgIssue> { VektorPipeline.renderTree(document, onIssue = ::add) }
-                assertBounded(ParseResult(document, issues), entry.value)
+                val document = VektorParser.parse(xml = """<svg viewBox="0 0 9 9">${entry.key}</svg>""").doc
+                val issues = buildList<SvgIssue> { VektorPipeline.renderTree(document = document, onIssue = ::add) }
+                assertBounded(result = ParseResult(doc = document, issues = issues), expected = entry.value)
             }
         }
 
@@ -208,18 +278,19 @@ class IssueMessageTest {
     fun `an unknown page error bounds the names and ids it lists`() =
         runTest {
             val page = """<svg data-page="$name" id="$uri" width="9" height="9"/>"""
-            val document = VektorParser.parse("""<svg viewBox="0 0 9 9">$page</svg>""").doc
-            val failure = assertFailsWith<IllegalArgumentException> { document.page("$name?") }
-            assertBounded(failure.message.let(::assertNotNull), "pages")
+            val document = VektorParser.parse(xml = """<svg viewBox="0 0 9 9">$page</svg>""").doc
+            val failure = assertFailsWith<IllegalArgumentException> { document.page(key = "$name?") }
+            assertBounded(message = failure.message.let(block = ::assertNotNull), input = "pages")
         }
 
     @Test
     fun `strict mode adds source information to a bounded error`() =
         runTest {
-            val failure = assertFailsWith<IllegalArgumentException> { VektorParser.parse("<$name/>", strict = true) }
-            val message = failure.message.let(::assertNotNull)
-            assertBounded(message, name.take(10))
-            assertTrue("expected root" in message && "line 1" in message)
+            val failure =
+                assertFailsWith<IllegalArgumentException> { VektorParser.parse(xml = "<$name/>", strict = true) }
+            val message = failure.message.let(block = ::assertNotNull)
+            assertBounded(message = message, input = name.take(n = 10))
+            assertTrue(actual = "expected root" in message && "line 1" in message)
         }
 
     private fun assertBounded(
@@ -227,16 +298,19 @@ class IssueMessageTest {
         expected: String,
         input: String = expected,
     ) {
-        assertTrue(result.issues.any { expected in it.message }, "no issue with '$expected' for $input")
-        result.issues.forEach { assertBounded(it.message, input) }
+        assertTrue(
+            actual = result.issues.any { expected in it.message },
+            message = "no issue with '$expected' for $input",
+        )
+        result.issues.forEach { assertBounded(message = it.message, input = input) }
     }
 
     private fun assertBounded(
         message: String,
         input: String,
     ) {
-        assertTrue(message.length <= 300, "message has ${message.length} characters for $input")
-        assertTrue("PRIVATE" !in message, "payload in '$message' for $input")
+        assertTrue(actual = message.length <= 300, message = "message has ${message.length} characters for $input")
+        assertTrue(actual = "PRIVATE" !in message, message = "payload in '$message' for $input")
     }
 }
 

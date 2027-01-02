@@ -68,7 +68,7 @@ internal class ChartScene(
 )
 
 /** The starting values: a rising ramp, so every bar starts at a distinct height. */
-internal fun initialChartValues(): List<Float> = List(CHART_BAR_COUNT) { index -> (index + 1) * CHART_STEP }
+internal fun initialChartValues(): List<Float> = List(size = CHART_BAR_COUNT) { index -> (index + 1) * CHART_STEP }
 
 /** Geometry of bar [index] for [value]: its height scales with the value and it stands on the baseline. */
 internal fun barGeometry(
@@ -93,21 +93,28 @@ internal fun approachValue(
     target: Float,
     deltaSeconds: Float,
 ): Float {
-    val next = current + (target - current) * (1f - exp(-CHART_EASE_RATE * deltaSeconds))
-    if (abs(target - next) < CHART_SNAP_DISTANCE) {
+    val next = current + (target - current) * (1f - exp(x = -CHART_EASE_RATE * deltaSeconds))
+    if (abs(x = target - next) < CHART_SNAP_DISTANCE) {
         return target
     }
     return next
 }
 
 /** [CHART_BAR_COUNT] random values, each a whole number of [CHART_STEP]s, drawn from [random]. */
-internal fun randomValues(random: Random): List<Float> = List(CHART_BAR_COUNT) { random.nextInt(CHART_MAX_STEPS + 1) * CHART_STEP }
+internal fun randomValues(random: Random): List<Float> =
+    List(size = CHART_BAR_COUNT) {
+        random.nextInt(
+            until =
+                CHART_MAX_STEPS + 1,
+        ) *
+            CHART_STEP
+    }
 
 /** [value] moved by [steps] whole steps, clamped to the chart range. */
 internal fun stepChartValue(
     value: Float,
     steps: Int,
-): Float = (value + steps * CHART_STEP).coerceIn(0f, CHART_MAX_VALUE)
+): Float = (value + steps * CHART_STEP).coerceIn(minimumValue = 0f, maximumValue = CHART_MAX_VALUE)
 
 /** [values] with only the entry at [index] stepped by [steps]. */
 internal fun List<Float>.stepBar(
@@ -116,7 +123,7 @@ internal fun List<Float>.stepBar(
 ): List<Float> =
     mapIndexed { position, value ->
         if (position == index) {
-            stepChartValue(value, steps)
+            stepChartValue(value = value, steps = steps)
         } else {
             value
         }
@@ -126,13 +133,13 @@ internal fun List<Float>.stepBar(
 internal fun buildChartScene(values: List<Float>): ChartScene {
     val bars: List<SvgRect> =
         values.mapIndexed { index, value ->
-            val geometry = barGeometry(index, value)
+            val geometry = barGeometry(index = index, value = value)
             Build.rect(
                 x = geometry.x,
                 y = geometry.y,
                 width = geometry.width,
                 height = geometry.height,
-                style = Style(fill = Paint.Solid(color(CHART_BAR_CSS))),
+                style = Style(fill = Paint.Solid(color = color(css = CHART_BAR_CSS))),
             )
         }
     val axis =
@@ -141,15 +148,15 @@ internal fun buildChartScene(values: List<Float>): ChartScene {
             y = CHART_BASELINE_Y,
             width = CHART_AXIS_WIDTH,
             height = CHART_AXIS_THICKNESS,
-            style = Style(fill = Paint.Solid(color(CHART_AXIS_CSS))),
+            style = Style(fill = Paint.Solid(color = color(css = CHART_AXIS_CSS))),
         )
     val children: List<SvgNode> = bars + axis
     val root =
         Build.svg(
-            viewBox = Rect(0f, 0f, REACTIVE_VIEWBOX_SIZE, REACTIVE_VIEWBOX_SIZE),
+            viewBox = Rect(x = 0f, y = 0f, width = REACTIVE_VIEWBOX_SIZE, height = REACTIVE_VIEWBOX_SIZE),
             children = children.toPersistentList(),
         )
-    return ChartScene(doc = Build.document(root), barIds = bars.map { it.nodeId })
+    return ChartScene(doc = Build.document(root = root), barIds = bars.map { it.nodeId })
 }
 
 /**
@@ -164,11 +171,11 @@ internal fun SvgDocument.moveBars(
     var moved = this
     for (index in barIds.indices) {
         if (from[index] != to[index]) {
-            val geometry = barGeometry(index, to[index])
+            val geometry = barGeometry(index = index, value = to[index])
             moved =
                 moved
-                    .set(barIds[index], SvgRect.Y, geometry.y)
-                    .set(barIds[index], SvgRect.Height, geometry.height)
+                    .set(id = barIds[index], attr = SvgRect.Y, value = geometry.y)
+                    .set(id = barIds[index], attr = SvgRect.Height, value = geometry.height)
         }
     }
     return moved
@@ -181,43 +188,48 @@ internal fun SvgDocument.moveBars(
  */
 @Composable
 internal fun DataChartDemo() {
-    val scene = remember { buildChartScene(initialChartValues()) }
-    var target by remember { mutableStateOf(initialChartValues()) }
-    var shown by remember { mutableStateOf(initialChartValues()) }
-    var doc by remember { mutableStateOf(scene.doc) }
-    var selectedBar by remember { mutableStateOf(0) }
-    var seed by remember { mutableStateOf(CHART_RANDOM_SEED) }
+    val scene = remember { buildChartScene(values = initialChartValues()) }
+    var target by remember { mutableStateOf(value = initialChartValues()) }
+    var shown by remember { mutableStateOf(value = initialChartValues()) }
+    var doc by remember { mutableStateOf(value = scene.doc) }
+    var selectedBar by remember { mutableStateOf(value = 0) }
+    var seed by remember { mutableStateOf(value = CHART_RANDOM_SEED) }
     PlaybackFrames(playing = shown != target) { delta ->
-        val next = shown.zip(target) { current, goal -> approachValue(current, goal, delta) }
-        doc = doc.moveBars(scene.barIds, shown, next)
+        val next =
+            shown.zip(
+                other = target,
+            ) { current, goal -> approachValue(current = current, target = goal, deltaSeconds = delta) }
+        doc = doc.moveBars(barIds = scene.barIds, from = shown, to = next)
         shown = next
     }
-    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
-        ReactiveCanvas(doc)
-        SvgSourceBox(doc)
-        Row(horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
+        ReactiveCanvas(doc = doc)
+        SvgSourceBox(document = doc)
+        Row(horizontalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
             for (index in 0 until CHART_BAR_COUNT) {
                 SelectableChip(label = "$CHART_BAR_LABEL ${index + 1}", selected = index == selectedBar) {
                     selectedBar = index
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
-            OutlinedButton(onClick = { target = target.stepBar(selectedBar, CHART_STEP_DOWN) }) {
-                Text(CHART_DOWN_LABEL)
+        Row(horizontalArrangement = Arrangement.spacedBy(space = REACTIVE_CONTROL_GAP_DP.dp)) {
+            OutlinedButton(onClick = { target = target.stepBar(index = selectedBar, steps = CHART_STEP_DOWN) }) {
+                Text(text = CHART_DOWN_LABEL)
             }
-            OutlinedButton(onClick = { target = target.stepBar(selectedBar, CHART_STEP_UP) }) {
-                Text(CHART_UP_LABEL)
+            OutlinedButton(onClick = { target = target.stepBar(index = selectedBar, steps = CHART_STEP_UP) }) {
+                Text(text = CHART_UP_LABEL)
             }
             Button(onClick = {
-                target = randomValues(Random(seed))
+                target = randomValues(random = Random(seed = seed))
                 seed += 1
             }) {
-                Text(CHART_RANDOMISE_LABEL)
+                Text(text = CHART_RANDOMISE_LABEL)
             }
         }
         Text(
-            text = "$CHART_VALUES_LABEL: ${shown.joinToString(CHART_VALUE_SEPARATOR) { it.toInt().toString() }}",
+            text = "$CHART_VALUES_LABEL: ${shown.joinToString(
+                separator = CHART_VALUE_SEPARATOR,
+            ) { it.toInt().toString() }}",
             style = MaterialTheme.typography.bodyMedium,
         )
     }

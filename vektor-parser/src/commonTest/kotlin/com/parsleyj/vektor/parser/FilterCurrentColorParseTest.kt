@@ -61,7 +61,11 @@ private fun assertSameForAll(
 ) = runTest {
     for (entry in COLOR_PROPERTIES) {
         for (body in bodies) {
-            assertEquals(primitives(expected, entry), primitives(body, entry), "${entry.key}: $body")
+            assertEquals(
+                expected = primitives(body = expected, property = entry),
+                actual = primitives(body = body, property = entry),
+                message = "${entry.key}: $body",
+            )
         }
     }
 }
@@ -71,6 +75,12 @@ private suspend fun primitives(
     body: String,
     property: Map.Entry<String, String>,
 ): List<FilterPrimitive> {
-    val named = body.replace("<filter", """<filter id="f"""").replace("TAG", property.key).replace("PROPERTY", property.value)
-    return assertIs<SvgFilter>(VektorParser.parse("<svg>$named</svg>").doc.node("f")).primitives
+    val named =
+        body
+            .replace(
+                oldValue = "<filter",
+                newValue = """<filter id="f"""",
+            ).replace(oldValue = "TAG", newValue = property.key)
+            .replace(oldValue = "PROPERTY", newValue = property.value)
+    return assertIs<SvgFilter>(value = VektorParser.parse(xml = "<svg>$named</svg>").doc.node(svgId = "f")).primitives
 }

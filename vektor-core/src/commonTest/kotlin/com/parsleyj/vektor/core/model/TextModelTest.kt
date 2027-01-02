@@ -40,7 +40,7 @@ import kotlin.test.assertTrue
 class TextModelTest {
     private val cascade = InheritingCascadeStyle()
     private val pg = BasicShapesProjectGeometry()
-    private val green = Color.Resolved(0f, 0.5f, 0f, 1f)
+    private val green = Color.Resolved(r = 0f, g = 0.5f, b = 0f, a = 1f)
 
     // ---- DSL -------------------------------------------------------------------
 
@@ -55,13 +55,13 @@ class TextModelTest {
                     }
                 }
             }
-        val t = assertIs<SvgText>(doc.root.children.single())
-        assertEquals(10f, t.x)
-        assertEquals(2, t.runs.size)
-        assertEquals("Hello ", assertIs<SvgTextRun.Text>(t.runs[0]).content)
-        val span = assertIs<SvgTextRun.Tspan>(t.runs[1])
-        assertEquals(2f, span.dx)
-        assertEquals(FontStyle.ITALIC, span.style.fontStyle)
+        val t = assertIs<SvgText>(value = doc.root.children.single())
+        assertEquals(expected = 10f, actual = t.x)
+        assertEquals(expected = 2, actual = t.runs.size)
+        assertEquals(expected = "Hello ", actual = assertIs<SvgTextRun.Text>(value = t.runs[0]).content)
+        val span = assertIs<SvgTextRun.Tspan>(value = t.runs[1])
+        assertEquals(expected = 2f, actual = span.dx)
+        assertEquals(expected = FontStyle.ITALIC, actual = span.style.fontStyle)
     }
 
     // ---- cascade ----------------------------------------------------------------
@@ -76,12 +76,12 @@ class TextModelTest {
                     }
                 }
             }
-        val out = cascade(doc, NoopIssueSink)
-        val g = assertIs<SvgG>(out.root.children.single())
-        val t = assertIs<SvgText>(g.children.single())
-        assertEquals("Arial", t.style.fontFamily)
-        assertEquals(24f, t.style.fontSize)
-        assertEquals(700, t.style.fontWeight)
+        val out = cascade(doc = doc, onIssue = NoopIssueSink)
+        val g = assertIs<SvgG>(value = out.root.children.single())
+        val t = assertIs<SvgText>(value = g.children.single())
+        assertEquals(expected = "Arial", actual = t.style.fontFamily)
+        assertEquals(expected = 24f, actual = t.style.fontSize)
+        assertEquals(expected = 700, actual = t.style.fontWeight)
     }
 
     @Test
@@ -90,12 +90,12 @@ class TextModelTest {
             Build.document {
                 svg(viewBox = null) { text(x = 0f, y = 0f) { +"hi" } }
             }
-        val t = assertIs<SvgText>(cascade(doc, NoopIssueSink).root.children.single())
-        assertEquals(16f, t.style.fontSize)
-        assertEquals(400, t.style.fontWeight)
-        assertEquals(FontStyle.NORMAL, t.style.fontStyle)
-        assertEquals(TextAnchor.START, t.style.textAnchor)
-        assertNull(t.style.fontFamily, "the UA default face stays null")
+        val t = assertIs<SvgText>(value = cascade(doc = doc, onIssue = NoopIssueSink).root.children.single())
+        assertEquals(expected = 16f, actual = t.style.fontSize)
+        assertEquals(expected = 400, actual = t.style.fontWeight)
+        assertEquals(expected = FontStyle.NORMAL, actual = t.style.fontStyle)
+        assertEquals(expected = TextAnchor.START, actual = t.style.textAnchor)
+        assertNull(actual = t.style.fontFamily, message = "the UA default face stays null")
     }
 
     // ---- projection flattening ----------------------------------------------------
@@ -105,9 +105,9 @@ class TextModelTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    text(x = 5f, y = 9f, style = Style(fontSize = 20f, fill = Paint.Solid(TestColors.RED))) {
+                    text(x = 5f, y = 9f, style = Style(fontSize = 20f, fill = Paint.Solid(color = TestColors.RED))) {
                         +"a"
-                        tspan(style = Style(fontStyle = FontStyle.ITALIC, fill = Paint.Solid(green))) {
+                        tspan(style = Style(fontStyle = FontStyle.ITALIC, fill = Paint.Solid(color = green))) {
                             +"b"
                             tspan(style = Style(fontWeight = 700)) { +"c" }
                         }
@@ -115,24 +115,24 @@ class TextModelTest {
                     }
                 }
             }
-        val t = projectText(doc)
-        assertEquals(Point(5f, 9f), t.anchor)
-        assertEquals(listOf("a", "b", "c", "d"), t.runs.map { it.content })
+        val t = projectText(doc = doc)
+        assertEquals(expected = Point(x = 5f, y = 9f), actual = t.anchor)
+        assertEquals(expected = listOf("a", "b", "c", "d"), actual = t.runs.map { it.content })
         // "a": element style only.
-        assertEquals(20f, t.runs[0].style.fontSize)
-        assertEquals(ResolvedPaint.Solid(TestColors.RED), t.runs[0].style.fill)
-        assertEquals(FontStyle.NORMAL, t.runs[0].style.fontStyle)
+        assertEquals(expected = 20f, actual = t.runs[0].style.fontSize)
+        assertEquals(expected = ResolvedPaint.Solid(color = TestColors.RED), actual = t.runs[0].style.fill)
+        assertEquals(expected = FontStyle.NORMAL, actual = t.runs[0].style.fontStyle)
         // "b": italic + green from the tspan; size still 20.
-        assertEquals(FontStyle.ITALIC, t.runs[1].style.fontStyle)
-        assertEquals(ResolvedPaint.Solid(green), t.runs[1].style.fill)
-        assertEquals(20f, t.runs[1].style.fontSize)
+        assertEquals(expected = FontStyle.ITALIC, actual = t.runs[1].style.fontStyle)
+        assertEquals(expected = ResolvedPaint.Solid(color = green), actual = t.runs[1].style.fill)
+        assertEquals(expected = 20f, actual = t.runs[1].style.fontSize)
         // "c": bold from the inner tspan, italic + green still folded.
-        assertEquals(700, t.runs[2].style.fontWeight)
-        assertEquals(FontStyle.ITALIC, t.runs[2].style.fontStyle)
-        assertEquals(ResolvedPaint.Solid(green), t.runs[2].style.fill)
+        assertEquals(expected = 700, actual = t.runs[2].style.fontWeight)
+        assertEquals(expected = FontStyle.ITALIC, actual = t.runs[2].style.fontStyle)
+        assertEquals(expected = ResolvedPaint.Solid(color = green), actual = t.runs[2].style.fill)
         // "d": back to the element style.
-        assertEquals(ResolvedPaint.Solid(TestColors.RED), t.runs[3].style.fill)
-        assertEquals(400, t.runs[3].style.fontWeight)
+        assertEquals(expected = ResolvedPaint.Solid(color = TestColors.RED), actual = t.runs[3].style.fill)
+        assertEquals(expected = 400, actual = t.runs[3].style.fontWeight)
     }
 
     @Test
@@ -150,18 +150,18 @@ class TextModelTest {
                     }
                 }
             }
-        val t = projectText(doc)
-        assertEquals(4, t.runs.size)
-        assertNull(t.runs[0].x)
-        assertEquals(0f, t.runs[0].dx)
+        val t = projectText(doc = doc)
+        assertEquals(expected = 4, actual = t.runs.size)
+        assertNull(actual = t.runs[0].x)
+        assertEquals(expected = 0f, actual = t.runs[0].dx)
         // "b" consumes the tspan's absolute x and dy...
-        assertEquals(50f, t.runs[1].x.let { checkNotNull(it) })
-        assertEquals(4f, t.runs[1].dy)
+        assertEquals(expected = 50f, actual = t.runs[1].x.let { checkNotNull(value = it) })
+        assertEquals(expected = 4f, actual = t.runs[1].dy)
         // ..."c" follows the pen with no controls of its own.
-        assertNull(t.runs[2].x)
-        assertEquals(0f, t.runs[2].dx)
+        assertNull(actual = t.runs[2].x)
+        assertEquals(expected = 0f, actual = t.runs[2].dx)
         // nested dx values ACCUMULATE onto "d".
-        assertEquals(5f, t.runs[3].dx)
+        assertEquals(expected = 5f, actual = t.runs[3].dx)
     }
 
     @Test
@@ -171,13 +171,13 @@ class TextModelTest {
                 svg(viewBox = null) {
                     text(x = 0f, y = 0f, style = Style(fill = Paint.None)) {
                         +"ghost"
-                        tspan(style = Style(fill = Paint.Ref("someGradient"))) { +"ref" }
+                        tspan(style = Style(fill = Paint.Ref(id = "someGradient"))) { +"ref" }
                     }
                 }
             }
-        val t = projectText(doc)
-        assertEquals(ResolvedPaint.None, t.runs[0].style.fill)
-        assertEquals(ResolvedPaint.None, t.runs[1].style.fill)
+        val t = projectText(doc = doc)
+        assertEquals(expected = ResolvedPaint.None, actual = t.runs[0].style.fill)
+        assertEquals(expected = ResolvedPaint.None, actual = t.runs[1].style.fill)
     }
 
     @Test
@@ -188,12 +188,13 @@ class TextModelTest {
                     text(x = 0f, y = 0f, style = Style(fill = Paint.CurrentColor)) { +"hi" }
                 }
             }
-        val t = projectText(doc)
+        val t = projectText(doc = doc)
         assertEquals(
-            ResolvedPaint.Solid(green),
-            t.runs
-                .single()
-                .style.fill,
+            expected = ResolvedPaint.Solid(color = green),
+            actual =
+                t.runs
+                    .single()
+                    .style.fill,
         )
     }
 
@@ -206,9 +207,17 @@ class TextModelTest {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f)
                 }
             }
-        val root = assertIs<Container>(pg(cascade(doc, NoopIssueSink), null, NoopIssueSink).single())
-        assertEquals(1, root.children.size)
-        assertIs<PathLike>(root.children.single())
+        val root =
+            assertIs<Container>(
+                value =
+                    pg(
+                        doc = cascade(doc = doc, onIssue = NoopIssueSink),
+                        viewport = null,
+                        onIssue = NoopIssueSink,
+                    ).single(),
+            )
+        assertEquals(expected = 1, actual = root.children.size)
+        assertIs<PathLike>(value = root.children.single())
     }
 
     @Test
@@ -219,18 +228,19 @@ class TextModelTest {
                     text(x = 0f, y = 0f, style = Style(textAnchor = TextAnchor.MIDDLE)) { +"hi" }
                 }
             }
-        assertEquals(TextAnchor.MIDDLE, projectText(doc).textAnchor)
+        assertEquals(expected = TextAnchor.MIDDLE, actual = projectText(doc = doc).textAnchor)
         assertTrue(
-            projectText(doc)
-                .runs
-                .single()
-                .style.textAnchor == TextAnchor.MIDDLE,
+            actual =
+                projectText(doc = doc)
+                    .runs
+                    .single()
+                    .style.textAnchor == TextAnchor.MIDDLE,
         )
     }
 
     private fun projectText(doc: SvgDocument): TextLike {
-        val cascaded = cascade(doc, NoopIssueSink)
-        val root = assertIs<Container>(pg(cascaded, null, NoopIssueSink).single())
-        return assertIs<TextLike>(root.children.single())
+        val cascaded = cascade(doc = doc, onIssue = NoopIssueSink)
+        val root = assertIs<Container>(value = pg(doc = cascaded, viewport = null, onIssue = NoopIssueSink).single())
+        return assertIs<TextLike>(value = root.children.single())
     }
 }

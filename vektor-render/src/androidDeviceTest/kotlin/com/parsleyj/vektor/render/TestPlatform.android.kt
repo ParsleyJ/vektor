@@ -14,7 +14,10 @@ internal actual suspend fun awaitSkiaRuntime() {
 
 internal actual fun testTextMeasurer(): TextMeasurer? =
     TextMeasurer(
-        defaultFontFamilyResolver = createFontFamilyResolver(InstrumentationRegistry.getInstrumentation().targetContext),
+        defaultFontFamilyResolver =
+            createFontFamilyResolver(
+                InstrumentationRegistry.getInstrumentation().targetContext,
+            ),
         defaultDensity = Density(TEST_DENSITY),
         defaultLayoutDirection = LayoutDirection.Ltr,
     )

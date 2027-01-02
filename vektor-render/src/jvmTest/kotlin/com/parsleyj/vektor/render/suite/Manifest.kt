@@ -84,7 +84,7 @@ data class Manifest(
     fun policyFor(relativePath: String): EntryPolicy = entries[relativePath] ?: EntryPolicy.Skip
 
     companion object {
-        val EMPTY: Manifest = Manifest(emptyMap())
+        val EMPTY: Manifest = Manifest(entries = emptyMap())
     }
 }
 
@@ -96,15 +96,15 @@ data class Manifest(
  * shape, malformed inline table).
  */
 fun loadManifest(path: Path): Manifest {
-    require(Files.exists(path)) { "manifest file not found: $path" }
+    require(value = Files.exists(path)) { "manifest file not found: $path" }
     val text: String = Files.readString(path)
-    return parseManifest(text)
+    return parseManifest(text = text)
 }
 
 /** Parse a TOML string into a [Manifest]. Exposed for direct testing. */
 fun parseManifest(text: String): Manifest {
-    val parser = TomlParser(TomlInputConfig())
-    val file = parser.parseString(text)
+    val parser = TomlParser(config = TomlInputConfig())
+    val file = parser.parseString(toml = text)
     val entriesTable =
         file.children.firstOrNull { node ->
             node is TomlTable && node.name == "entries"
@@ -115,10 +115,10 @@ fun parseManifest(text: String): Manifest {
         if (child is TomlStubEmptyNode) {
             continue
         }
-        val (key, policy) = parseEntry(child)
+        val (key, policy) = parseEntry(node = child)
         entries[key] = policy
     }
-    return Manifest(entries)
+    return Manifest(entries = entries)
 }
 
 private fun parseEntry(node: TomlNode): Pair<String, EntryPolicy> =
@@ -126,25 +126,30 @@ private fun parseEntry(node: TomlNode): Pair<String, EntryPolicy> =
         // ktoml >=0.7 promotes inline tables to (synthetic) TomlTable subtables;
         // 0.6 and below kept them as TomlInlineTable. Both shapes carry the same
         // semantics for our schema, so we handle them uniformly.
-        is TomlInlineTable, is TomlTable -> node.dequotedName to parseRichEntry(node)
+        is TomlInlineTable, is TomlTable -> node.dequotedName to parseRichEntry(table = node)
 
-        is TomlKeyValuePrimitive -> node.key.last() to parseScalarEntry(node)
+        is TomlKeyValuePrimitive -> node.key.last() to parseScalarEntry(kv = node)
 
-        else -> schemaError("unsupported entry node ${node::class.simpleName} ($node)")
+        else -> schemaError(message = "unsupported entry node ${node::class.simpleName} ($node)")
     }
 
 private fun parseScalarEntry(kv: TomlKeyValuePrimitive): EntryPolicy {
     val v = kv.value
     v.asFloat()?.let { return EntryPolicy.Pass(score = it) }
-    v.asString()?.let { return parseTagString(it) }
-    schemaError("unsupported scalar value type ${v::class.simpleName} for key ${kv.key.last()}")
+    v.asString()?.let { return parseTagString(s = it) }
+    schemaError(message = "unsupported scalar value type ${v::class.simpleName} for key ${kv.key.last()}")
 }
 
 private fun parseTagString(s: String): EntryPolicy =
     when (s.lowercase()) {
         "skip" -> EntryPolicy.Skip
+
         "fail" -> EntryPolicy.Fail()
-        else -> schemaError("unrecognized policy string \"$s\"; expected \"skip\" or \"fail\" or a numeric score")
+
+        else ->
+            schemaError(
+                message = "unrecognized policy string \"$s\"; expected \"skip\" or \"fail\" or a numeric score",
+            )
     }
 
 private fun parseRichEntry(table: TomlNode): EntryPolicy.Pass {
@@ -160,16 +165,18 @@ private fun parseRichEntry(table: TomlNode): EntryPolicy.Pass {
                 when (val key = child.key.last()) {
                     "score" -> {
                         score = child.value.asFloat()
-                            ?: schemaError("`score` must be numeric; got ${child.value::class.simpleName}")
+                            ?: schemaError(message = "`score` must be numeric; got ${child.value::class.simpleName}")
                     }
 
                     "text_heavy" -> {
                         textHeavy = child.value.asBoolean()
-                            ?: schemaError("`text_heavy` must be boolean; got ${child.value::class.simpleName}")
+                            ?: schemaError(
+                                message = "`text_heavy` must be boolean; got ${child.value::class.simpleName}",
+                            )
                     }
 
                     else -> {
-                        schemaError("unknown rich-entry field: \"$key\"")
+                        schemaError(message = "unknown rich-entry field: \"$key\"")
                     }
                 }
             }
@@ -177,20 +184,20 @@ private fun parseRichEntry(table: TomlNode): EntryPolicy.Pass {
             is TomlInlineTable, is TomlTable -> {
                 val name = child.dequotedName
                 if (name != "per_target") {
-                    schemaError("unknown rich-entry sub-table: \"$name\"")
+                    schemaError(message = "unknown rich-entry sub-table: \"$name\"")
                 }
-                perTarget = parsePerTarget(child)
+                perTarget = parsePerTarget(node = child)
             }
 
             else -> {
-                schemaError("unsupported rich-entry child ${child::class.simpleName}")
+                schemaError(message = "unsupported rich-entry child ${child::class.simpleName}")
             }
         }
     }
 
-    val resolvedScore = score ?: schemaError("rich entry missing required `score` field")
+    val resolvedScore = score ?: schemaError(message = "rich entry missing required `score` field")
     if (textHeavy && perTarget.isEmpty()) {
-        schemaError("rich entry with text_heavy=true must declare per_target overrides")
+        schemaError(message = "rich entry with text_heavy=true must declare per_target overrides")
     }
     return EntryPolicy.Pass(score = resolvedScore, textHeavy = textHeavy, perTarget = perTarget)
 }
@@ -202,11 +209,11 @@ private fun parsePerTarget(node: TomlNode): Map<String, Float> {
             continue
         }
         if (child !is TomlKeyValuePrimitive) {
-            schemaError("per_target table must hold only numeric values; got ${child::class.simpleName}")
+            schemaError(message = "per_target table must hold only numeric values; got ${child::class.simpleName}")
         }
         val key = child.key.last()
         result[key] = child.value.asFloat()
-            ?: schemaError("per_target[$key] must be a number; got ${child.value::class.simpleName}")
+            ?: schemaError(message = "per_target[$key] must be a number; got ${child.value::class.simpleName}")
     }
     return result
 }
@@ -220,15 +227,15 @@ private val TomlNode.dequotedName: String
     get() =
         when (this) {
             is TomlInlineTable -> name
-            is TomlTable -> name.removeSurrounding("\"")
-            else -> schemaError("not a table-shaped node: ${this::class.simpleName}")
+            is TomlTable -> name.removeSurrounding(delimiter = "\"")
+            else -> schemaError(message = "not a table-shaped node: ${this::class.simpleName}")
         }
 
 private fun TomlNode.tableChildren(): List<TomlNode> =
     when (this) {
         is TomlInlineTable -> children
         is TomlTable -> children
-        else -> schemaError("not a table-shaped node: ${this::class.simpleName}")
+        else -> schemaError(message = "not a table-shaped node: ${this::class.simpleName}")
     }
 
 private fun TomlValue.asFloat(): Float? =

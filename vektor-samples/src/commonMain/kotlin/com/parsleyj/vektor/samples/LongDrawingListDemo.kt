@@ -113,8 +113,19 @@ internal fun galleryDocumentSvg(documentIndex: Int): String {
     builder.append(DEFS_OPEN)
     builder.append(GRADIENT_OPEN)
     builder.append(STOP_START).append(GALLERY_PALETTE[documentIndex % GALLERY_PALETTE_SIZE]).append(TAG_CLOSE)
-    builder.append(STOP_MIDDLE).append(GALLERY_PALETTE[(documentIndex + GALLERY_GRADIENT_MID_OFFSET) % GALLERY_PALETTE_SIZE]).append(TAG_CLOSE)
-    builder.append(STOP_END).append(GALLERY_PALETTE[(documentIndex + GALLERY_GRADIENT_END_OFFSET) % GALLERY_PALETTE_SIZE]).append(TAG_CLOSE)
+    builder
+        .append(STOP_MIDDLE)
+        .append(
+            GALLERY_PALETTE[
+                (documentIndex + GALLERY_GRADIENT_MID_OFFSET) %
+                    GALLERY_PALETTE_SIZE,
+            ],
+        ).append(TAG_CLOSE)
+    builder
+        .append(
+            STOP_END,
+        ).append(GALLERY_PALETTE[(documentIndex + GALLERY_GRADIENT_END_OFFSET) % GALLERY_PALETTE_SIZE])
+        .append(TAG_CLOSE)
     builder.append(GRADIENT_CLOSE)
     val clipRadius = GALLERY_CLIP_BASE_RADIUS + (documentIndex % GALLERY_CLIP_VARIANTS) * GALLERY_CLIP_RADIUS_STEP
     builder.append(CLIP_OPEN).append(clipRadius).append(CLIP_CLOSE)
@@ -155,13 +166,18 @@ internal fun galleryDocumentSvg(documentIndex: Int): String {
         }
     }
     builder.append(CLIPPED_GROUP_CLOSE)
-    builder.append(TEXT_OPEN).append(LABEL_PREFIX).append(documentIndex).append(TEXT_CLOSE)
+    builder
+        .append(TEXT_OPEN)
+        .append(LABEL_PREFIX)
+        .append(documentIndex)
+        .append(TEXT_CLOSE)
     builder.append(SVG_CLOSE)
     return builder.toString()
 }
 
 /** The [GALLERY_DOCUMENT_COUNT] distinct document strings, in the order rows repeat them. */
-internal fun galleryDocumentList(): List<String> = List(GALLERY_DOCUMENT_COUNT) { index -> galleryDocumentSvg(index) }
+internal fun galleryDocumentList(): List<String> =
+    List(size = GALLERY_DOCUMENT_COUNT) { index -> galleryDocumentSvg(documentIndex = index) }
 
 /**
  * The gallery screen: a [LazyColumn] of [GALLERY_ROW_COUNT] fixed-height rows, each drawing one
@@ -177,10 +193,10 @@ internal fun LongDrawingListDemo() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(GALLERY_LIST_HEIGHT_DP.dp)
-                .testTag(LONG_DRAWING_LIST_TEST_TAG),
+                .height(height = GALLERY_LIST_HEIGHT_DP.dp)
+                .testTag(tag = LONG_DRAWING_LIST_TEST_TAG),
     ) {
-        items(GALLERY_ROW_COUNT) { row ->
+        items(count = GALLERY_ROW_COUNT) { row ->
             GalleryRow(svg = documents[row % GALLERY_DOCUMENT_COUNT])
         }
     }
@@ -193,8 +209,8 @@ private fun GalleryRow(svg: String) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(GALLERY_ROW_HEIGHT_DP.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outline),
+                .height(height = GALLERY_ROW_HEIGHT_DP.dp)
+                .border(width = 1.dp, color = MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
         Vektor(svg = svg, modifier = Modifier.fillMaxSize())

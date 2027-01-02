@@ -22,11 +22,11 @@ internal fun overlayPlacement(
     bounds: Rect,
     ctm: Affine,
 ): OverlayPlacement {
-    val placed = ctm * Affine.translate(bounds.x, bounds.y)
+    val placed = ctm * Affine.translate(tx = bounds.x, ty = bounds.y)
     val d = placed.decompose()
     return OverlayPlacement(
-        widthPx = bounds.width.roundToInt().coerceAtLeast(0),
-        heightPx = bounds.height.roundToInt().coerceAtLeast(0),
+        widthPx = bounds.width.roundToInt().coerceAtLeast(minimumValue = 0),
+        heightPx = bounds.height.roundToInt().coerceAtLeast(minimumValue = 0),
         translationX = d.translate.x,
         translationY = d.translate.y,
         scaleX = d.scaleX,

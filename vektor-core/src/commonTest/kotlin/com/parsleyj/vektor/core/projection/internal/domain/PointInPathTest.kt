@@ -15,64 +15,90 @@ import kotlin.test.assertTrue
 class PointInPathTest {
     private val outerSquare =
         listOf(
-            PathCommand.MoveTo(0f, 0f),
-            PathCommand.LineTo(30f, 0f),
-            PathCommand.LineTo(30f, 30f),
-            PathCommand.LineTo(0f, 30f),
+            PathCommand.MoveTo(x = 0f, y = 0f),
+            PathCommand.LineTo(x = 30f, y = 0f),
+            PathCommand.LineTo(x = 30f, y = 30f),
+            PathCommand.LineTo(x = 0f, y = 30f),
             PathCommand.Close,
         )
     private val innerSquare =
         listOf(
-            PathCommand.MoveTo(10f, 10f),
-            PathCommand.LineTo(20f, 10f),
-            PathCommand.LineTo(20f, 20f),
-            PathCommand.LineTo(10f, 20f),
+            PathCommand.MoveTo(x = 10f, y = 10f),
+            PathCommand.LineTo(x = 20f, y = 10f),
+            PathCommand.LineTo(x = 20f, y = 20f),
+            PathCommand.LineTo(x = 10f, y = 20f),
             PathCommand.Close,
         )
 
     @Test
     fun `flattenedChords with closeSubpaths adds the implicit closing chord of an open subpath`() {
-        val open = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f), PathCommand.LineTo(10f, 10f)))
-        assertEquals(8, open.flattenedChords(closeSubpaths = false).size)
-        assertEquals(12, open.flattenedChords(closeSubpaths = true).size)
+        val open =
+            PathData(
+                commands =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 0f, y = 0f),
+                        PathCommand.LineTo(x = 10f, y = 0f),
+                        PathCommand.LineTo(x = 10f, y = 10f),
+                    ),
+            )
+        assertEquals(expected = 8, actual = open.flattenedChords(closeSubpaths = false).size)
+        assertEquals(expected = 12, actual = open.flattenedChords(closeSubpaths = true).size)
     }
 
     @Test
     fun `an open subpath fills as its implicit closed outline`() {
         val open =
             PathData(
-                persistentListOf(
-                    PathCommand.MoveTo(0f, 0f),
-                    PathCommand.LineTo(10f, 0f),
-                    PathCommand.LineTo(10f, 10f),
-                    PathCommand.LineTo(0f, 10f),
-                ),
+                commands =
+                    persistentListOf(
+                        PathCommand.MoveTo(x = 0f, y = 0f),
+                        PathCommand.LineTo(x = 10f, y = 0f),
+                        PathCommand.LineTo(x = 10f, y = 10f),
+                        PathCommand.LineTo(x = 0f, y = 10f),
+                    ),
             )
-        assertTrue(pointInChords(open.flattenedChords(closeSubpaths = true), Point(5f, 5f), FillRule.NonZero))
+        assertTrue(
+            actual =
+                pointInChords(
+                    chords = open.flattenedChords(closeSubpaths = true),
+                    point = Point(x = 5f, y = 5f),
+                    fillRule = FillRule.NonZero,
+                ),
+        )
     }
 
     @Test
     fun `nonzero counts both donut rings while evenodd cancels the inner one`() {
-        val donut = PathData((outerSquare + innerSquare).toPersistentList())
+        val donut = PathData(commands = (outerSquare + innerSquare).toPersistentList())
         val chords = donut.flattenedChords(closeSubpaths = true)
-        assertTrue(pointInChords(chords, Point(15f, 15f), FillRule.NonZero))
-        assertFalse(pointInChords(chords, Point(15f, 15f), FillRule.EvenOdd))
-        assertTrue(pointInChords(chords, Point(5f, 5f), FillRule.EvenOdd))
+        assertTrue(
+            actual = pointInChords(chords = chords, point = Point(x = 15f, y = 15f), fillRule = FillRule.NonZero),
+        )
+        assertFalse(
+            actual = pointInChords(chords = chords, point = Point(x = 15f, y = 15f), fillRule = FillRule.EvenOdd),
+        )
+        assertTrue(actual = pointInChords(chords = chords, point = Point(x = 5f, y = 5f), fillRule = FillRule.EvenOdd))
     }
 
     @Test
     fun `anyChordWithin measures to the segment interior and not only to its endpoints`() {
-        val line = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f)))
+        val line =
+            PathData(
+                commands = persistentListOf(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f)),
+            )
         val chords = line.flattenedChords(closeSubpaths = false)
-        assertTrue(anyChordWithin(chords, Point(5f, 3f), 3f))
-        assertFalse(anyChordWithin(chords, Point(5f, 3.5f), 3f))
+        assertTrue(actual = anyChordWithin(chords = chords, point = Point(x = 5f, y = 3f), radius = 3f))
+        assertFalse(actual = anyChordWithin(chords = chords, point = Point(x = 5f, y = 3.5f), radius = 3f))
     }
 
     @Test
     fun `anyChordWithin reaches the endpoint of a segment`() {
-        val line = PathData(persistentListOf(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f)))
+        val line =
+            PathData(
+                commands = persistentListOf(PathCommand.MoveTo(x = 0f, y = 0f), PathCommand.LineTo(x = 10f, y = 0f)),
+            )
         val chords = line.flattenedChords(closeSubpaths = false)
-        assertTrue(anyChordWithin(chords, Point(-3f, 4f), 5f))
-        assertFalse(anyChordWithin(chords, Point(-3f, 4f), 4.9f))
+        assertTrue(actual = anyChordWithin(chords = chords, point = Point(x = -3f, y = 4f), radius = 5f))
+        assertFalse(actual = anyChordWithin(chords = chords, point = Point(x = -3f, y = 4f), radius = 4.9f))
     }
 }
