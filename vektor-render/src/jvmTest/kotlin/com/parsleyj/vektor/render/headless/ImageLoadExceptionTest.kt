@@ -1,9 +1,12 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -43,12 +46,12 @@ class ImageLoadExceptionTest {
         val doc = parsed(PICTURE_AND_RECT)
         val entryPoints =
             mapOf<String, suspend (onIssue: (SvgIssue) -> Unit) -> Unit>(
-                "rasterize" to { rasterizer.rasterize(doc, SIZE, assetResolver = offline, onIssue = it) },
-                "rasterizeTo" to { rasterizer.rasterizeTo(doc, SIZE, ImageFormat.PNG, assetResolver = offline, onIssue = it) },
-                "rasterizeToPng" to { rasterizer.rasterizeToPng(doc, SIZE, assetResolver = offline, onIssue = it) },
-                "rasterizeSvg" to { rasterizer.rasterizeSvg(PICTURE_AND_RECT, SIZE, assetResolver = offline, onIssue = it) },
+                "rasterize" to { rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = offline, onIssue = it) },
+                "rasterizeTo" to { rasterizer.rasterizeTo(doc, PixelSize(SIZE.width, SIZE.height), ImageFormat.PNG, assetResolver = offline, onIssue = it) },
+                "rasterizeToPng" to { rasterizer.rasterizeToPng(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = offline, onIssue = it) },
+                "rasterizeSvg" to { rasterizer.rasterizeSvg(PICTURE_AND_RECT, PixelSize(SIZE.width, SIZE.height), assetResolver = offline, onIssue = it) },
                 "rasterizeSvgTo" to {
-                    rasterizer.rasterizeSvgTo(PICTURE_AND_RECT, SIZE, ImageFormat.PNG, assetResolver = offline, onIssue = it)
+                    rasterizer.rasterizeSvgTo(PICTURE_AND_RECT, PixelSize(SIZE.width, SIZE.height), ImageFormat.PNG, assetResolver = offline, onIssue = it)
                 },
                 "prepareSvg" to { rasterizer.prepareSvg(doc, offline, it) },
             )
@@ -98,7 +101,7 @@ class ImageLoadExceptionTest {
         val nested = PICTURE_AND_RECT.replace("lime", "url(#missing) lime")
         val doc = parsed(svgPicture(nested))
         val issues = mutableListOf<SvgIssue>()
-        runBlocking { rasterizer.rasterize(doc, SIZE, assetResolver = FlakyResolver(failures = 1), onIssue = { issues += it }) }
+        runBlocking { rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = FlakyResolver(failures = 1), onIssue = { issues += it }) }
         assertEquals(listOf(OFFLINE_WARNING), issues.map { it.message })
     }
 
@@ -123,7 +126,7 @@ class ImageLoadExceptionTest {
         val issues = mutableListOf<SvgIssue>()
         assertFailsWith<TimeoutCancellationException> {
             runBlocking {
-                withTimeout(timeMillis = 50) { rasterizer.rasterize(doc, SIZE, assetResolver = waiting, onIssue = { issues += it }) }
+                withTimeout(timeMillis = 50) { rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = waiting, onIssue = { issues += it }) }
             }
         }
         assertEquals(emptyList(), issues)
@@ -139,7 +142,7 @@ class ImageLoadExceptionTest {
 
         runBlocking {
             repeat(3) {
-                rasterizer.rasterize(doc, SIZE, assetResolver = resolver, imageDecoder = decoder, onIssue = { issues += it })
+                rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = resolver, imageDecoder = decoder, onIssue = { issues += it })
             }
         }
         assertEquals(
@@ -164,9 +167,9 @@ class ImageLoadExceptionTest {
         repeat(2) {
             val result =
                 runBlocking {
-                    rasterizer.rasterize(doc, SIZE, background = Color.White, assetResolver = resolver, fontResolver = BROKEN_FONTS)
+                    rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), background = ArgbColor.WHITE, assetResolver = resolver, fontResolver = BROKEN_FONTS)
                 }
-            val pixels = result.bitmap.toPixelMap()
+            val pixels = result.bitmap.toRasterPixelMap()
             assertEquals(Color.White, pixels[16, 32], "the picture, on the left")
             assertEquals(Color.Green, pixels[48, 32], "the rest of the drawing, on the right")
             assertEquals(
@@ -186,9 +189,9 @@ class ImageLoadExceptionTest {
         val live = mutableListOf<SvgIssue>()
         val result =
             runBlocking {
-                rasterizer.rasterize(doc, SIZE, background = Color.White, assetResolver = resolver, onIssue = { live += it })
+                rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), background = ArgbColor.WHITE, assetResolver = resolver, onIssue = { live += it })
             }
-        val pixels = result.bitmap.toPixelMap()
+        val pixels = result.bitmap.toRasterPixelMap()
         assertEquals(expected, pixels[16, 32], "the picture, on the left")
         assertEquals(Color.Green, pixels[48, 32], "the rest of the drawing, on the right")
         assertEquals(warnings, live.unresolved())
@@ -215,7 +218,7 @@ private const val BROKEN_SVG =
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="8" height="8">""" +
         """<rect width="8" height="8" fill="red"/><text y="8" font-size="2" font-family="Brand">a</text></svg>"""
 
-private val BROKEN_FONTS = FontResolver { _, _, _ -> error("no font") }
+private val BROKEN_FONTS = RasterFontResolver { _, _, _ -> error("no font") }
 
 /** A document whose only content is [svg] as a full-size picture. */
 private fun svgPicture(svg: String): String {

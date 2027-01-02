@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -218,11 +221,11 @@ class SymbolOverflowRenderTest {
                             """</symbol>""" +
                             """<use href="#s" x="20" y="20" width="10" height="10"/>""" +
                             """</svg>""",
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.WHITE,
                 )
             }
-        val pixels = result.bitmap.toPixelMap()
+        val pixels = result.bitmap.toRasterPixelMap()
 
         // Probe (32, 32): in the red rect's bleed region, outside the 10×10 viewport.
         // overflow:visible (correctly parsed) → no clip → RED fill → low green, low blue.

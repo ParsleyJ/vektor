@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -64,10 +67,10 @@ class TrefRenderTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = trefXml,
-                    size = CANVAS,
-                    background = Color.White,
+                    size = PixelSize(CANVAS.width, CANVAS.height),
+                    background = ArgbColor.WHITE,
                 )
-            }.bitmap.toPixelMap()
+            }.bitmap.toRasterPixelMap()
 
         // Primary gate: at least one dark pixel in the probe region.
         val trefInk = px.inkIn(x0 = 18, y0 = 20, x1 = 90, y1 = 42)
@@ -114,12 +117,12 @@ class TrefRenderTest {
 
         val inlinePx =
             runBlocking {
-                VektorRasterizer.rasterizeSvg(xml = inlineXml, size = CANVAS, background = Color.White)
-            }.bitmap.toPixelMap()
+                VektorRasterizer.rasterizeSvg(xml = inlineXml, size = PixelSize(CANVAS.width, CANVAS.height), background = ArgbColor.WHITE)
+            }.bitmap.toRasterPixelMap()
         val trefPx =
             runBlocking {
-                VektorRasterizer.rasterizeSvg(xml = trefXml, size = CANVAS, background = Color.White)
-            }.bitmap.toPixelMap()
+                VektorRasterizer.rasterizeSvg(xml = trefXml, size = PixelSize(CANVAS.width, CANVAS.height), background = ArgbColor.WHITE)
+            }.bitmap.toRasterPixelMap()
 
         val inlineInk = inlinePx.inkIn(x0 = 18, y0 = 20, x1 = 90, y1 = 42)
         val trefInk = trefPx.inkIn(x0 = 18, y0 = 20, x1 = 90, y1 = 42)

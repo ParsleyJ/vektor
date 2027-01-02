@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.internal.domain
 
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.model.SvgDocument

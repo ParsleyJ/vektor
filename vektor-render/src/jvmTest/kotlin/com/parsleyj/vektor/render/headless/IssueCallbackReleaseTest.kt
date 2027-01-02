@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -22,7 +23,7 @@ class IssueCallbackReleaseTest {
     @Test
     fun `rasterize lets go of onIssue`() {
         assertReleased { document, onIssue ->
-            VektorRasterizer.rasterize(document, IntSize(8, 8), assetResolver = resolver, onIssue = onIssue)
+            VektorRasterizer.rasterize(document, PixelSize(8, 8), assetResolver = resolver, onIssue = onIssue)
         }
     }
 

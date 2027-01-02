@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
@@ -46,5 +47,5 @@ class HugeRegionTest {
 private suspend fun draw(content: String): PixelMap {
     awaitSkiaRuntime()
     val doc = VektorParser.parse("""<svg viewBox="0 0 $SIDE $SIDE">$content</svg>""").doc
-    return VektorRasterizer.rasterize(doc, IntSize(SIDE, SIDE)).bitmap.toPixelMap()
+    return VektorRasterizer.rasterize(doc, PixelSize(SIDE, SIDE)).bitmap.toRasterPixelMap()
 }

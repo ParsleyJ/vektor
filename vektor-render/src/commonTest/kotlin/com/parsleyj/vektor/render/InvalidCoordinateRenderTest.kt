@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
@@ -27,7 +28,7 @@ class InvalidCoordinateRenderTest {
                                 </g>
                             </svg>""",
                         )
-                    val pixels = VektorRasterizer.rasterize(parsed.doc, IntSize(100, 100)).bitmap.toPixelMap()
+                    val pixels = VektorRasterizer.rasterize(parsed.doc, PixelSize(100, 100)).bitmap.toRasterPixelMap()
                     assertTrue(pixels[30, 30].alpha > 0.9f, "$value in $effect hid the sibling")
                     val issue = parsed.issues.single()
                     assertEquals(Severity.Warning, issue.severity)

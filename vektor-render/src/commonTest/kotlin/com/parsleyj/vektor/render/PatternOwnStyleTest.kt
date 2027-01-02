@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -54,7 +55,7 @@ class PatternOwnStyleTest {
                 <defs><pattern id="base" width="50" height="50" patternUnits="userSpaceOnUse" fill="red">
                 <rect width="50" height="50"/></pattern><pattern id="p" href="#base" fill="blue"/></defs>
                 <rect width="50" height="50" fill="url(#p)"/></svg>"""
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(50, 50)).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(50, 50)).bitmap.toRasterPixelMap()
             assertEquals(Color.Red, pixels[25, 25])
         }
 
@@ -97,8 +98,8 @@ class PatternOwnStyleTest {
                 <rect width="50" height="50" fill="url(#p)"/></svg>"""
             val original = VektorParser.parse(svg).doc
             val reparsed = VektorParser.parse(writeSvg(original).svg).doc
-            val before = VektorRasterizer.rasterize(original, IntSize(50, 50)).bitmap.toPixelMap()
-            val after = VektorRasterizer.rasterize(reparsed, IntSize(50, 50)).bitmap.toPixelMap()
+            val before = VektorRasterizer.rasterize(original, PixelSize(50, 50)).bitmap.toRasterPixelMap()
+            val after = VektorRasterizer.rasterize(reparsed, PixelSize(50, 50)).bitmap.toRasterPixelMap()
             assertEquals(before[10, 25], after[10, 25])
             assertEquals(before[40, 25], after[40, 25])
             assertEquals(Color.Blue, after[40, 25])
@@ -107,7 +108,7 @@ class PatternOwnStyleTest {
 }
 
 private suspend fun documentPixel(document: SvgDocument): Color =
-    VektorRasterizer.rasterize(document, IntSize(50, 50)).bitmap.toPixelMap()[25, 25]
+    VektorRasterizer.rasterize(document, PixelSize(50, 50)).bitmap.toRasterPixelMap()[25, 25]
 
 private suspend fun patternPixel(
     patternStyle: String,
@@ -119,5 +120,5 @@ private suspend fun patternPixel(
         <defs>$extra<pattern id="p" patternUnits="userSpaceOnUse" width="50" height="50" $patternStyle>
         <rect width="50" height="50" $childStyle/></pattern></defs>
         <rect width="50" height="50" fill="url(#p)"/></svg>"""
-    return VektorRasterizer.rasterizeSvg(svg, IntSize(50, 50)).bitmap.toPixelMap()[25, 25]
+    return VektorRasterizer.rasterizeSvg(svg, PixelSize(50, 50)).bitmap.toRasterPixelMap()[25, 25]
 }

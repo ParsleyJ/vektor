@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
@@ -66,7 +67,7 @@ class FilterRegionRenderTest {
     private suspend fun pixels(content: String): PixelMap {
         awaitSkiaRuntime()
         val xml = """<svg viewBox="0 0 40 40">$content</svg>"""
-        return VektorRasterizer.rasterize(VektorParser.parse(xml).doc, IntSize(SIDE, SIDE)).bitmap.toPixelMap()
+        return VektorRasterizer.rasterize(VektorParser.parse(xml).doc, PixelSize(SIDE, SIDE)).bitmap.toRasterPixelMap()
     }
 
     private companion object {

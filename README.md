@@ -245,12 +245,12 @@ and only the effects of the element's parents apply.
 No Compose runtime is needed; `:vektor-render` is enough.
 
 ```kotlin
-import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 
 // Both calls are suspend functions.
-val png: ByteArray = VektorRasterizer.rasterizeToPng(VektorParser.parse(svgXml).doc, IntSize(256, 256))
+val png: ByteArray = VektorRasterizer.rasterizeToPng(VektorParser.parse(svgXml).doc, PixelSize(256, 256))
 ```
 
 `VektorRasterizer.rasterize(...)` returns a `RasterizeResult`, and

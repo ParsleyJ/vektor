@@ -63,7 +63,10 @@ kotlin {
             api(libs.compose.uiGraphics)
             // `TextMeasurer` appears in `PreparedSvg.drawCanvasTree`'s public signature.
             api(libs.compose.uiText)
-            implementation(libs.compose.foundation)
+            // Direct dependencies previously brought in transitively by foundation.
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.uiUtil)
+            implementation(libs.kotlinx.coroutines.core)
             // Internal DI only — Koin types must never leak into the
             // public API surface, hence implementation not api.
             // Multiplatform monitor lock (SynchronizedObject) for the

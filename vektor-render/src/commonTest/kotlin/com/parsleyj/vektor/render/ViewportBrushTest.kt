@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.RasterizeResult
@@ -33,7 +34,7 @@ class ViewportBrushTest {
                     """<pattern id="a" width=".25" height="1" patternContentUnits="objectBoundingBox">
                        <rect width=".125" height="1" fill="red"/></pattern>""",
                 )
-            val pixels = result.bitmap.toPixelMap()
+            val pixels = result.bitmap.toRasterPixelMap()
             assertEquals(.5f, pixels[5, 10].alpha, .01f)
             assertEquals(1f, pixels[5, 10].red, .01f)
             assertEquals(0f, pixels[15, 10].alpha)
@@ -49,12 +50,12 @@ class ViewportBrushTest {
             val issue = result.issues.single()
             assertEquals(Severity.Warning, issue.severity)
             assertTrue("url(#a)" in issue.message && "negative radius" in issue.message, issue.message)
-            assertEquals(0f, result.bitmap.toPixelMap()[40, 10].alpha)
+            assertEquals(0f, result.bitmap.toRasterPixelMap()[40, 10].alpha)
         }
 
     private suspend fun checkGradient(definition: String) {
         val result = render(definition)
-        val pixels = result.bitmap.toPixelMap()
+        val pixels = result.bitmap.toRasterPixelMap()
         assertTrue(pixels[2, 10].red > .9f && pixels[77, 10].blue > .9f)
         assertEquals(.5f, pixels[40, 10].alpha, .01f)
         assertTrue(result.issues.isEmpty(), result.issues.toString())
@@ -64,7 +65,7 @@ class ViewportBrushTest {
         awaitSkiaRuntime()
         return VektorRasterizer.rasterizeSvg(
             """<svg viewBox="20 10 80 20" viewport-fill="url(#a)" viewport-fill-opacity=".5">$definition</svg>""",
-            IntSize(80, 20),
+            PixelSize(80, 20),
         )
     }
 }

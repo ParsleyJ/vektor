@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render.perf
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.render.drawTree
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -60,13 +62,13 @@ class PerfProbe {
         // reflects per-frame draw cost, not per-iteration CanvasDrawScope setup.
         val drawMs = ArrayList<Double>(DRAW_ITERS)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, drawSize) {
-            repeat(DRAW_WARMUP) { VektorRasterizer.draw(this, canvasTree, measurer) }
+            repeat(DRAW_WARMUP) { drawTree(this, canvasTree, measurer) }
             repeat(DRAW_ITERS) {
-                drawMs.add(measureNanoTime { VektorRasterizer.draw(this, canvasTree, measurer) } / 1_000_000.0)
+                drawMs.add(measureNanoTime { drawTree(this, canvasTree, measurer) } / 1_000_000.0)
             }
         }
         val rasterizeMs =
-            timeMillis(iterations = 50, warmup = 10) { runBlocking { VektorRasterizer.rasterize(doc, IntSize(RENDER_PX, RENDER_PX)) } }
+            timeMillis(iterations = 50, warmup = 10) { runBlocking { VektorRasterizer.rasterize(doc, PixelSize(RENDER_PX, RENDER_PX)) } }
 
         printStat("renderTree", renderTreeMs)
         printStat("toCanvas", toCanvasMs)

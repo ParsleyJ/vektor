@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -50,7 +52,7 @@ private suspend fun fills(
             .parse(
                 """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><image href="$href" width="64" height="64"/></svg>""",
             ).doc
-    val pixels = VektorRasterizer.rasterize(doc, IntSize(SIZE, SIZE), assetResolver = resolver).bitmap.toPixelMap()
+    val pixels = VektorRasterizer.rasterize(doc, PixelSize(SIZE, SIZE), assetResolver = resolver).bitmap.toRasterPixelMap()
     return List(DEPTHS) { depth ->
         val width = SIZE shr depth
         pixels[SIZE - width + width / QUARTER, SIZE / 2]

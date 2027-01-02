@@ -3,8 +3,8 @@ package com.parsleyj.vektor.render
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.image
@@ -16,6 +16,9 @@ import com.parsleyj.vektor.core.ProjectionCache
 import com.parsleyj.vektor.core.TextMeasureCache
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
+import com.parsleyj.vektor.render.internal.outbound.KEPT_TEXT_ENVIRONMENTS
+import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
+import com.parsleyj.vektor.render.internal.outbound.RenderTextMeasureCache
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -35,9 +38,9 @@ class ConsumerCacheTest {
         val shared = VektorRasterizer(firstCache)
         val document = svgDoc()
         val resolver = DataUriAssetResolver()
-        first.rasterize(document, IntSize(10, 10), assetResolver = resolver)
-        second.rasterize(document, IntSize(10, 10), assetResolver = resolver)
-        shared.rasterize(document, IntSize(10, 10), assetResolver = resolver)
+        first.rasterize(document, PixelSize(10, 10), assetResolver = resolver)
+        second.rasterize(document, PixelSize(10, 10), assetResolver = resolver)
+        shared.rasterize(document, PixelSize(10, 10), assetResolver = resolver)
         assertEquals(1, firstCache.documents.misses)
         assertEquals(1, secondCache.documents.misses)
     }
@@ -49,7 +52,7 @@ class ConsumerCacheTest {
             val rasterizer = VektorRasterizer(holder)
             val document = svgDoc()
             val resolver = DataUriAssetResolver()
-            repeat(2) { rasterizer.rasterize(document, IntSize(10, 10), assetResolver = resolver) }
+            repeat(2) { rasterizer.rasterize(document, PixelSize(10, 10), assetResolver = resolver) }
             assertEquals(2, holder.documents.misses)
         }
     }
@@ -66,7 +69,7 @@ class ConsumerCacheTest {
         var loads = 0
         val resolver = AssetResolver { loads++; null }
         val document = svgDoc { image(href = "file:test", x = 0f, y = 0f, width = 1f, height = 1f) }
-        val size = IntSize(10, 10)
+        val size = PixelSize(10, 10)
         VektorRasterizer.Default.rasterize(document, size, assetResolver = resolver)
         VektorRasterizer.Default.rasterize(document, size, assetResolver = resolver)
         assertEquals(2, loads)
@@ -91,17 +94,17 @@ class ConsumerCacheTest {
 
         val documentProbe = projectionCache(maxSubtrees = 0) as RenderProjectionCache
         val resolver = DataUriAssetResolver()
-        VektorRasterizer(documentProbe).rasterize(document, IntSize(10, 10), assetResolver = resolver)
+        VektorRasterizer(documentProbe).rasterize(document, PixelSize(10, 10), assetResolver = resolver)
         val documentBytes = documentProbe.budget.retainedBytes
         assertTrue(documentBytes > 0)
         val documents = projectionCache(maxBytes = documentBytes + 1, maxSubtrees = 0) as RenderProjectionCache
-        VektorRasterizer(documents).rasterize(document, IntSize(10, 10), assetResolver = resolver)
+        VektorRasterizer(documents).rasterize(document, PixelSize(10, 10), assetResolver = resolver)
         assertTrue(documents.budget.retainedBytes > (documentBytes + 1) / 2)
 
         val limit = maxOf(subtreeBytes, documentBytes) + 1
         val both = projectionCache(maxBytes = limit) as RenderProjectionCache
         val rasterizer = VektorRasterizer(both)
-        repeat(2) { rasterizer.rasterize(document, IntSize(10, 10), assetResolver = resolver) }
+        repeat(2) { rasterizer.rasterize(document, PixelSize(10, 10), assetResolver = resolver) }
         assertTrue(both.budget.retainedBytes <= limit)
         assertEquals(1, both.documents.misses)
     }
@@ -115,7 +118,7 @@ class ConsumerCacheTest {
         val subtreeBytes = subtreeProbe.budget.retainedBytes
         assertTrue(subtreeBytes > 0)
         val documentProbe = projectionCache(maxSubtrees = 0) as RenderProjectionCache
-        VektorRasterizer(documentProbe).rasterize(document, IntSize(10, 10), assetResolver = resolver)
+        VektorRasterizer(documentProbe).rasterize(document, PixelSize(10, 10), assetResolver = resolver)
         val documentBytes = documentProbe.budget.retainedBytes
         assertTrue(documentBytes > 0)
         val limit = maxOf(subtreeBytes, documentBytes) + 1
@@ -123,20 +126,20 @@ class ConsumerCacheTest {
         val documentsFirst = projectionCache(maxBytes = limit) as RenderProjectionCache
         val documentsOnly =
             VektorRasterizer(VektorParser.Default, VektorPipeline.Default, ComposeCanvasRenderer(), documentsFirst.documents)
-        documentsOnly.rasterize(document, IntSize(10, 10), assetResolver = resolver)
+        documentsOnly.rasterize(document, PixelSize(10, 10), assetResolver = resolver)
         assertEquals(documentBytes, documentsFirst.budget.retainedBytes)
         VektorPipeline.renderTree(document, null, CreationBudget(), IssueSink {}, documentsFirst)
         assertEquals(subtreeBytes, documentsFirst.budget.retainedBytes, "the new subtree entry is retained")
-        VektorRasterizer(documentsFirst).rasterize(document, IntSize(10, 10), assetResolver = resolver)
+        VektorRasterizer(documentsFirst).rasterize(document, PixelSize(10, 10), assetResolver = resolver)
         assertEquals(2, documentsFirst.documents.misses, "the older document entry was evicted")
 
         val subtreesFirst = projectionCache(maxBytes = limit) as RenderProjectionCache
         VektorPipeline.renderTree(document, null, CreationBudget(), IssueSink {}, subtreesFirst)
         assertEquals(subtreeBytes, subtreesFirst.budget.retainedBytes)
         val subtreesRasterizer = VektorRasterizer(subtreesFirst)
-        subtreesRasterizer.rasterize(document, IntSize(10, 10), assetResolver = resolver)
+        subtreesRasterizer.rasterize(document, PixelSize(10, 10), assetResolver = resolver)
         assertTrue(subtreesFirst.budget.retainedBytes <= limit)
-        subtreesRasterizer.rasterize(document, IntSize(10, 10), assetResolver = resolver)
+        subtreesRasterizer.rasterize(document, PixelSize(10, 10), assetResolver = resolver)
         assertEquals(1, subtreesFirst.documents.misses, "the new document entry is retained")
     }
 

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -26,7 +27,6 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.style.ImageRendering
-import com.parsleyj.vektor.encode
 import com.parsleyj.vektor.render.internal.outbound.BitmapKey
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -82,9 +82,8 @@ class ReducedImageTest {
                     ).doc
             val pixels =
                 VektorRasterizer
-                    .rasterize(doc, IntSize(60, 60), assetResolver = AssetResolver { bytes })
-                    .bitmap
-                    .toPixelMap()
+                    .rasterize(doc, PixelSize(60, 60), assetResolver = AssetResolver { bytes })
+                    .bitmap.toRasterPixelMap()
             assertGreyStripeRow(pixels)
             assertGreyStripeRow(pixels, start = REDUCED_SIDE)
         }
@@ -159,7 +158,7 @@ internal fun DrawScope.drawStripedImage(
             dst = Rect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()),
             imageRendering = rendering,
         )
-    VektorRasterizer.draw(this, listOf(picture), textMeasurer = null)
+    drawTree(this, listOf(picture), textMeasurer = null)
 }
 
 internal fun assertGreyStripeRow(

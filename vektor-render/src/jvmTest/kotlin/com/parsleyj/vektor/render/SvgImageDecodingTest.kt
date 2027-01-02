@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -35,7 +36,7 @@ class SvgImageDecodingTest {
         val issues = mutableListOf<Any>()
         val bitmap =
             runBlocking {
-                VektorRasterizer.rasterize(VektorParser.parse(outer).doc, IntSize(40, 40), onIssue = { issues += it }).bitmap
+                VektorRasterizer.rasterize(VektorParser.parse(outer).doc, PixelSize(40, 40), onIssue = { issues += it }).bitmap
             }
         val px = IntArray(bitmap.width * bitmap.height)
         bitmap.readPixels(px)
@@ -59,7 +60,7 @@ class SvgImageDecodingTest {
                 VektorRasterizer
                     .rasterize(
                         VektorParser.parse(outer).doc,
-                        IntSize(40, 40),
+                        PixelSize(40, 40),
                         assetResolver = AssetResolver { picture.encodeToByteArray() },
                     ).bitmap
             }
@@ -95,7 +96,7 @@ class SvgImageDecodingTest {
                 VektorRasterizer
                     .rasterize(
                         VektorParser.parse(outer).doc,
-                        IntSize(40, 40),
+                        PixelSize(40, 40),
                         assetResolver = DataUriAssetResolver().chain(resolver),
                     ).bitmap
             }

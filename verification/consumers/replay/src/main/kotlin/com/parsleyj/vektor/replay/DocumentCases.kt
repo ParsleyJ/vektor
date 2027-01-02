@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.replay
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.VektorParser
@@ -150,7 +151,7 @@ internal suspend fun parsePolicyOrder(
     val result =
         VektorRasterizer.rasterizeSvg(
             mixed,
-            IntSize(POLICY_CANVAS_PX, POLICY_CANVAS_PX),
+            PixelSize(POLICY_CANVAS_PX, POLICY_CANVAS_PX),
             onIssue = { issue -> trace.add(STEP_MIXED_RASTERIZE_SVG, KIND_CALLBACK, formatIssue(issue)) },
         )
     issueRows(trace, STEP_MIXED_RASTERIZE_SVG, KIND_RESULT, result.issues)

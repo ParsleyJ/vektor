@@ -1,5 +1,10 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.render.width
+import com.parsleyj.vektor.render.height
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -59,15 +64,15 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
-                    size = IntSize(100, 100),
-                    background = Color.White,
+                    size = PixelSize(100, 100),
+                    background = ArgbColor.WHITE,
                 )
             }
 
         assertEquals(100, result.bitmap.width, "bitmap width mismatch")
         assertEquals(100, result.bitmap.height, "bitmap height mismatch")
 
-        val pixels = result.bitmap.toPixelMap()
+        val pixels = result.bitmap.toRasterPixelMap()
         val centre = pixels[50, 50]
         assertTrue(
             centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
@@ -98,8 +103,8 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.WHITE,
                 )
             }
         assertTrue(
@@ -132,8 +137,8 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = SVG_WITH_UNKNOWN_FOREIGNOBJECT,
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.WHITE,
                 )
             }
         val parseInfoIssue =
@@ -173,8 +178,8 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = SVG_WITH_UNKNOWN_ELEMENT_AND_IMAGE,
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.WHITE,
                     assetResolver = NullResolverForSvgTest,
                 )
             }
@@ -226,8 +231,8 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = SVG_WITH_UNKNOWN_FOREIGNOBJECT,
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.WHITE,
                     onIssue = { callbackIssues += it },
                 )
             }
@@ -273,8 +278,8 @@ class RasterizeSvgTest {
         runBlocking {
             VektorRasterizer.rasterizeSvg(
                 xml = SVG_WITH_UNKNOWN_ELEMENT_AND_IMAGE,
-                size = IntSize(64, 64),
-                background = Color.White,
+                size = PixelSize(64, 64),
+                background = ArgbColor.WHITE,
                 assetResolver = NullResolverForSvgTest,
                 onIssue = { callbackIssues += it },
             )
@@ -330,16 +335,16 @@ class RasterizeSvgTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.WHITE,
                 )
             }
         val result2 =
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.WHITE,
                 )
             }
 

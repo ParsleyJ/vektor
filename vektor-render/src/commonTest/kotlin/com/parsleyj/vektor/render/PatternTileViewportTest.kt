@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
@@ -34,9 +35,8 @@ class PatternTileViewportTest {
             """.trimIndent()
         val pixels =
             VektorRasterizer
-                .rasterize(VektorParser.parse(svg).doc, IntSize(200, 200))
-                .bitmap
-                .toPixelMap()
+                .rasterize(VektorParser.parse(svg).doc, PixelSize(200, 200))
+                .bitmap.toRasterPixelMap()
         assertEquals(1f, pixels[120, 120].green, 0.05f, "inside the filter region, which goes from 110 to 160")
         assertEquals(0f, pixels[180, 180].alpha, 0.05f, "outside the filter region")
     }

@@ -1,8 +1,10 @@
 package com.parsleyj.vektor.render.suite
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.render.toComposeBitmap
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
@@ -44,13 +46,13 @@ class FeImageDebugProbe {
                     VektorRasterizer
                         .rasterize(
                             VektorParser.parse(svg.readText()).doc,
-                            IntSize(expected.width, expected.height),
+                            PixelSize(expected.width, expected.height),
                             assetResolver = DataUriAssetResolver().chain(siblingResolver(svg.parent)),
                         ).bitmap
                 }
             val data =
                 Image
-                    .makeFromBitmap(actual.asSkiaBitmap())
+                    .makeFromBitmap(actual.toComposeBitmap().asSkiaBitmap())
                     .encodeToData(EncodedImageFormat.PNG)
                     ?.bytes
             if (data != null) {

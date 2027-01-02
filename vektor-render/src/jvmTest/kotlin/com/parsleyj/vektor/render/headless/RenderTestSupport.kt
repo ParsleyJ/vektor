@@ -1,10 +1,14 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.SvgIssue
@@ -59,12 +63,12 @@ internal object RenderTestSupport {
         doc: SvgDocument,
         size: IntSize = DEFAULT_CANVAS,
         background: Color = Color.White,
-        fontResolver: FontResolver? = null,
+        fontResolver: RasterFontResolver? = null,
         onIssue: (SvgIssue) -> Unit = {},
     ): PixelMap =
         runBlocking {
-            VektorRasterizer.rasterize(doc, size, background = background, fontResolver = fontResolver, onIssue = onIssue)
-        }.bitmap.toPixelMap()
+            VektorRasterizer.rasterize(doc, PixelSize(size.width, size.height), background = ArgbColor((background).toArgb()), fontResolver = fontResolver, onIssue = onIssue)
+        }.bitmap.toRasterPixelMap()
 
     /**
      * How many pixels of the drawings [first] and [second], the content of a 400x200 `<svg>`, differ

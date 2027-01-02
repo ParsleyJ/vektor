@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -57,13 +58,13 @@ class ImagePixelLimitTest {
             val result =
                 VektorRasterizer.rasterize(
                     document,
-                    IntSize(20, 10),
+                    PixelSize(20, 10),
                     assetResolver = resolver,
                     imageDecoder = DefaultImageDecoder.withMaxPixels(2),
                 )
             assertTrue(result.issues.any { it.message.contains("3 pixels") && it.message.contains("2 pixels") })
-            assertEquals(Color.Transparent, result.bitmap.toPixelMap()[5, 5])
-            assertEquals(Color.Green, result.bitmap.toPixelMap()[15, 5])
+            assertEquals(Color.Transparent, result.bitmap.toRasterPixelMap()[5, 5])
+            assertEquals(Color.Green, result.bitmap.toRasterPixelMap()[15, 5])
         }
 
     @Test
@@ -78,7 +79,7 @@ class ImagePixelLimitTest {
             val result =
                 VektorRasterizer.rasterize(
                     document,
-                    IntSize(1, 1),
+                    PixelSize(1, 1),
                     assetResolver = AssetResolver { image },
                     imageDecoder = DefaultImageDecoder.withMaxPixels(20_000_000),
                 )
@@ -92,7 +93,7 @@ class ImagePixelLimitTest {
             val result =
                 VektorRasterizer.rasterizeSvg(
                     PICTURE_SVG,
-                    IntSize(4, 4),
+                    PixelSize(4, 4),
                     assetResolver =
                         AssetResolver {
                             png(3)
@@ -103,7 +104,7 @@ class ImagePixelLimitTest {
                         it
                 }
             assertTrue(issues.any { it.message.contains("decoder limit") })
-            assertEquals(Color.Transparent, result.bitmap.toPixelMap()[1, 1])
+            assertEquals(Color.Transparent, result.bitmap.toRasterPixelMap()[1, 1])
         }
 
     @Test
@@ -114,7 +115,7 @@ class ImagePixelLimitTest {
             val result =
                 VektorRasterizer.rasterizeTo(
                     document,
-                    IntSize(4, 4),
+                    PixelSize(4, 4),
                     ImageFormat.PNG,
                     assetResolver =
                         AssetResolver {
@@ -129,7 +130,7 @@ class ImagePixelLimitTest {
             assertEquals(
                 Color.Transparent,
                 DefaultImageDecoder.decode(result).let(::assertNotNull).let {
-                    (it.key as com.parsleyj.vektor.render.internal.outbound.BitmapKey).bitmap.toPixelMap()[1, 1]
+                    (it.key as com.parsleyj.vektor.render.internal.outbound.BitmapKey).bitmap.toRasterPixelMap()[1, 1]
                 },
             )
         }
@@ -168,13 +169,13 @@ class ImagePixelLimitTest {
             val result =
                 VektorRasterizer.rasterize(
                     outer,
-                    IntSize(4, 4),
+                    PixelSize(4, 4),
                     assetResolver = nestedResolver,
                     imageDecoder = DefaultImageDecoder.withMaxPixels(2),
                     onIssue = issues::add,
                 )
             assertTrue(issues.any { it.message.contains("decoder limit") })
-            assertEquals(Color.Transparent, result.bitmap.toPixelMap()[1, 1])
+            assertEquals(Color.Transparent, result.bitmap.toRasterPixelMap()[1, 1])
         }
 
     @Test
@@ -185,27 +186,27 @@ class ImagePixelLimitTest {
             val first =
                 VektorRasterizer.rasterize(
                     document,
-                    IntSize(4, 4),
+                    PixelSize(4, 4),
                     assetResolver = resolver,
                     imageDecoder = DefaultImageDecoder.withMaxPixels(2),
                 )
             val second =
                 VektorRasterizer.rasterize(
                     document,
-                    IntSize(4, 4),
+                    PixelSize(4, 4),
                     assetResolver = resolver,
                     imageDecoder = DefaultImageDecoder.withMaxPixels(3),
                 )
-            assertEquals(Color.Transparent, first.bitmap.toPixelMap()[1, 1])
-            assertTrue(second.bitmap.toPixelMap()[1, 1].alpha > 0.5f)
+            assertEquals(Color.Transparent, first.bitmap.toRasterPixelMap()[1, 1])
+            assertTrue(second.bitmap.toRasterPixelMap()[1, 1].alpha > 0.5f)
         }
 
     @Test
     fun `other encoding calls accept trailing issue lambdas`() =
         runTest {
             val document = VektorParser.parse(PICTURE_SVG).doc
-            VektorRasterizer.rasterizeToPng(document, IntSize(1, 1)) {}
-            VektorRasterizer.rasterizeSvgTo(PICTURE_SVG, IntSize(1, 1), ImageFormat.PNG) {}
+            VektorRasterizer.rasterizeToPng(document, PixelSize(1, 1)) {}
+            VektorRasterizer.rasterizeSvgTo(PICTURE_SVG, PixelSize(1, 1), ImageFormat.PNG) {}
         }
 }
 

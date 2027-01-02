@@ -58,21 +58,6 @@ internal class InMemoryDocumentProjectionCache(
         budget?.register(::oldestUse, ::evictOldest)
     }
 
-    private fun <T> locked(action: () -> T): T =
-        if (budget == null) synchronized(lock, action) else budget.locked(action)
-
-    private fun nextUse(): Long = budget?.nextUse() ?: 0L
-
-    private fun oldestUse(): Long = map.values.firstOrNull()?.lastUse ?: Long.MAX_VALUE
-
-    private fun evictOldest(): Boolean {
-        val eldest = map.keys.firstOrNull() ?: return false
-        val before = keptBytes
-        removeEntry(eldest)
-        budget?.changed(keptBytes - before)
-        return true
-    }
-
     /**
      * Number of projections actually computed (missed) since construction or
      * the last [resetMisses] call. See class-level miss-counting contract.
@@ -147,6 +132,25 @@ internal class InMemoryDocumentProjectionCache(
             }
             budget?.changed(keptBytes - before)
         }
+    }
+
+    private fun <T> locked(action: () -> T): T =
+        if (budget == null) {
+            synchronized(lock, action)
+        } else {
+            budget.locked(action)
+        }
+
+    private fun nextUse(): Long = budget?.nextUse() ?: 0L
+
+    private fun oldestUse(): Long = map.values.firstOrNull()?.lastUse ?: Long.MAX_VALUE
+
+    private fun evictOldest(): Boolean {
+        val eldest = map.keys.firstOrNull() ?: return false
+        val before = keptBytes
+        removeEntry(eldest)
+        budget?.changed(keptBytes - before)
+        return true
     }
 
     private fun touchEntry(key: DocProjectionKey): CachedProjection? {

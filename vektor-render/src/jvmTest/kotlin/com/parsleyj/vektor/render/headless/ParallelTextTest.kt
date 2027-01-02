@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.render.drawTree
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -14,7 +15,7 @@ import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.headless.RenderTestSupport.rasterizeToPixels
-import com.parsleyj.vektor.render.suite.resvgFontResolver
+import com.parsleyj.vektor.render.suite.resvgRasterFontResolver
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import java.nio.file.Path
@@ -96,7 +97,7 @@ internal class ParallelTextTest {
         val canvas = Canvas(ImageBitmap(CANVAS.width, CANVAS.height))
         val size = Size(CANVAS.width.toFloat(), CANVAS.height.toFloat())
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, size) {
-            VektorRasterizer.draw(this, tree, fontResolver = resolver)
+            drawTree(this, tree, fontResolver = resolver)
         }
     }
 
@@ -199,7 +200,7 @@ private fun document(texts: String): SvgDocument =
     }
 
 /** The suite's resolver knows [FAMILIES]. */
-private fun pixels(document: SvgDocument): IntArray = rasterizeToPixels(document, CANVAS, fontResolver = resvgFontResolver).buffer
+private fun pixels(document: SvgDocument): IntArray = rasterizeToPixels(document, CANVAS, fontResolver = resvgRasterFontResolver).buffer
 
 private fun <T> inParallel(
     workers: Int,

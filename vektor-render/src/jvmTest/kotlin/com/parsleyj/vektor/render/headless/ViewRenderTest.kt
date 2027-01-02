@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -62,11 +65,11 @@ class ViewRenderTest {
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.WHITE,
                     viewId = "v",
                 )
-            }.bitmap.toPixelMap()
+            }.bitmap.toRasterPixelMap()
 
         // viewBox="0 0 32 32" into 64×64 canvas → scale 2×, no letterboxing (square ratio).
         // Canvas x=0 → SVG x=0, canvas x=64 → SVG x=32; same for y.

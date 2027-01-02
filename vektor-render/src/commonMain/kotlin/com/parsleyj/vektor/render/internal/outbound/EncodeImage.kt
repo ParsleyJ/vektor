@@ -20,8 +20,9 @@ internal const val MAX_QUALITY: Int = 100
  * loud with an actionable message rather than silently falling back to PNG.
  *
  * Internal to `:vektor-render` — consumers reach this only through the
- * public [com.parsleyj.vektor.encode] / [com.parsleyj.vektor.rasterizeTo] /
- * [com.parsleyj.vektor.rasterizeToPng] entries, which validate `quality`.
+ * public [com.parsleyj.vektor.RasterImage.encode] /
+ * [com.parsleyj.vektor.VektorRasterizer.rasterizeTo] /
+ * [com.parsleyj.vektor.VektorRasterizer.rasterizeToPng] entries, which validate `quality`.
  */
 internal expect fun encodeImage(
     bitmap: ImageBitmap,

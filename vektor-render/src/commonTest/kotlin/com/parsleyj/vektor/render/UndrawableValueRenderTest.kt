@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
@@ -94,7 +95,7 @@ class UndrawableValueRenderTest {
 
     private suspend fun pixels(content: String): PixelMap {
         val xml = """<svg viewBox="0 0 40 40">$content<rect x="30" y="30" width="10" height="10" fill="#0f0"/></svg>"""
-        return VektorRasterizer.rasterize(VektorParser.parse(xml).doc, IntSize(LAST + 1, LAST + 1)).bitmap.toPixelMap()
+        return VektorRasterizer.rasterize(VektorParser.parse(xml).doc, PixelSize(LAST + 1, LAST + 1)).bitmap.toRasterPixelMap()
     }
 
     private companion object {

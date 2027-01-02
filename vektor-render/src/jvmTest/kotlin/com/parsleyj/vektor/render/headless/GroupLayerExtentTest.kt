@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -26,8 +29,8 @@ class GroupLayerExtentTest {
     private fun draw(content: String): List<Color> {
         val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $SIDE $SIDE">$content</svg>"""
         return runBlocking {
-            val drawing = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(SIDE, SIDE), background = Color.White)
-            val pixels = drawing.bitmap.toPixelMap()
+            val drawing = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(SIDE, SIDE), background = ArgbColor.WHITE)
+            val pixels = drawing.bitmap.toRasterPixelMap()
             List(SIDE * SIDE) { index -> pixels[index % SIDE, index / SIDE] }
         }
     }

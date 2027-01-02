@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.render.toRasterPixelMap
+import com.parsleyj.vektor.ArgbColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
@@ -36,11 +39,11 @@ class HeadlessJvmRasterizeTest {
     fun `rasterize returns a bitmap of the requested size`() {
         val bitmap =
             runBlocking {
-                VektorRasterizer.rasterize(SvgDocument.placeholder(), IntSize(64, 64))
+                VektorRasterizer.rasterize(SvgDocument.placeholder(), PixelSize(64, 64))
             }.bitmap
         assertNotNull(bitmap, "rasterize returned null")
-        assertEquals(64, bitmap.width, "bitmap width mismatch")
-        assertEquals(64, bitmap.height, "bitmap height mismatch")
+        assertEquals(64, bitmap.size.width, "bitmap width mismatch")
+        assertEquals(64, bitmap.size.height, "bitmap height mismatch")
     }
 
     @Test
@@ -48,9 +51,9 @@ class HeadlessJvmRasterizeTest {
         val doc = greenCircleDoc()
         val bitmap =
             runBlocking {
-                VektorRasterizer.rasterize(doc, IntSize(100, 100), background = Color.White)
+                VektorRasterizer.rasterize(doc, PixelSize(100, 100), background = ArgbColor.WHITE)
             }.bitmap
-        val pixels = bitmap.toPixelMap()
+        val pixels = bitmap.toRasterPixelMap()
 
         // Inside the circle (centre): should be solidly green (channel-wise,
         // anti-aliasing irrelevant this far from the edge).
@@ -78,7 +81,7 @@ class HeadlessJvmRasterizeTest {
         }
 
         runBlocking {
-            VektorRasterizer.rasterize(SvgDocument.placeholder(), IntSize(64, 64))
+            VektorRasterizer.rasterize(SvgDocument.placeholder(), PixelSize(64, 64))
         }
 
         for (sentinel in RUNTIME_SENTINELS) {

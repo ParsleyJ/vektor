@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
@@ -40,9 +41,8 @@ class PatternWithoutContentTest {
     private suspend fun alphaOf(svg: String): Float {
         awaitSkiaRuntime()
         return VektorRasterizer
-            .rasterize(VektorParser.parse(svg).doc, IntSize(10, 10))
-            .bitmap
-            .toPixelMap()[5, 5]
+            .rasterize(VektorParser.parse(svg).doc, PixelSize(10, 10))
+            .bitmap.toRasterPixelMap()[5, 5]
             .alpha
     }
 }

@@ -134,7 +134,6 @@ internal fun interface ProjectGeometry {
 internal class BasicShapesProjectGeometry(
     private val cache: ProjectionCache = ProjectionCache(),
 ) : ProjectGeometry {
-    override fun withCache(cache: SubtreeMemo): ProjectGeometry = BasicShapesProjectGeometry(cache)
     /**
      * The recursion back-edge handed to every [ProjectionScope] this projector
      * builds. Allocated once per projector, never per node.
@@ -151,6 +150,8 @@ internal class BasicShapesProjectGeometry(
                 ProjectionMode.ClipSilhouette -> projectNode(node, ctx, parentCtm, visited, mode)
             }
         }
+
+    override fun withCache(cache: SubtreeMemo): ProjectGeometry = BasicShapesProjectGeometry(cache)
 
     override fun invoke(
         doc: SvgDocument,

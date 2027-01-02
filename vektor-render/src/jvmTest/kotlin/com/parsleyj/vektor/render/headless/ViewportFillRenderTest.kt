@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorRasterizer
@@ -43,9 +45,9 @@ class ViewportFillRenderTest {
                         """<svg viewBox="0 0 64 64" viewport-fill="blue">""" +
                             """<circle cx="32" cy="32" r="8" fill="red"/>""" +
                             """</svg>""",
-                    size = IntSize(64, 64),
+                    size = PixelSize(64, 64),
                 )
-            }.bitmap.toPixelMap()
+            }.bitmap.toRasterPixelMap()
         val corner = pixels[5, 5]
         assertTrue(
             corner.blue > 0.5f,

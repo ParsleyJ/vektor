@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.consumer
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -10,6 +11,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.ImageFormat
+import com.parsleyj.vektor.RasterImage
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
@@ -43,7 +45,6 @@ import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.core.projection.walk
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.encode
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.unsupportedFeatures
@@ -175,11 +176,11 @@ private suspend fun probeParser(out: StringBuilder) {
 
 private suspend fun probeTile(out: StringBuilder): ByteArray {
     val tileDoc = VektorParser.parse(TILE_SVG).doc
-    val png = VektorRasterizer.rasterizeToPng(tileDoc, IntSize(TILE_PX, TILE_PX))
+    val png = VektorRasterizer.rasterizeToPng(tileDoc, PixelSize(TILE_PX, TILE_PX))
     out.line(TILE_PNG_SIGNATURE, png.take(PNG_SIGNATURE_BYTES).joinToString("") { byte -> HEX_BYTE_FORMAT.format(byte) })
-    val bitmap = VektorRasterizer.rasterize(tileDoc, IntSize(TILE_PX, TILE_PX)).bitmap
+    val bitmap = VektorRasterizer.rasterize(tileDoc, PixelSize(TILE_PX, TILE_PX)).bitmap
     out.line(TILE_CRC, pixelCrc(bitmap))
-    out.line(TILE_JPEG_SIGNATURE, bitmap.encode(ImageFormat.JPEG).take(2).joinToString("") { byte -> HEX_BYTE_FORMAT.format(byte) })
+    out.line(TILE_JPEG_SIGNATURE, bitmap.encode(ImageFormat.JPEG).toByteArray().take(2).joinToString("") { byte -> HEX_BYTE_FORMAT.format(byte) })
     return png
 }
 
@@ -233,8 +234,8 @@ private suspend fun probeRaster(
 ) {
     val requests = mutableListOf<String>()
     val resolver = probeResolver(tilePng, requests)
-    val result = VektorRasterizer.rasterize(doc, IntSize(CANVAS_PX, CANVAS_PX), assetResolver = resolver)
-    out.line(RASTER_SIZE, result.bitmap.width.toString() + SIZE_SEPARATOR + result.bitmap.height)
+    val result = VektorRasterizer.rasterize(doc, PixelSize(CANVAS_PX, CANVAS_PX), assetResolver = resolver)
+    out.line(RASTER_SIZE, result.bitmap.size.width.toString() + SIZE_SEPARATOR + result.bitmap.size.height)
     out.line(RASTER_ISSUES, result.issues.map(::formatIssue).sorted())
     out.line(RASTER_ASSET_REQUESTS, requests.sorted())
     out.line(RASTER_CRC, pixelCrc(result.bitmap))
@@ -346,6 +347,12 @@ private fun formatRect(rect: Rect): String = "${rect.x},${rect.y},${rect.width},
 private fun pixelCrc(bitmap: ImageBitmap): Long {
     val pixels = IntArray(bitmap.width * bitmap.height)
     bitmap.readPixels(pixels)
+    return pixelCrc(pixels)
+}
+
+private fun pixelCrc(image: RasterImage): Long = pixelCrc(image.readPixels().toIntArray())
+
+private fun pixelCrc(pixels: IntArray): Long {
     val bytes: ByteBuffer = ByteBuffer.allocate(pixels.size * BYTES_PER_PIXEL)
     bytes.asIntBuffer().put(pixels)
     val crc = CRC32()

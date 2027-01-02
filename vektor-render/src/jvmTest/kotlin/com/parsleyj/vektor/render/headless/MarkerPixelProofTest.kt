@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -65,10 +68,10 @@ class MarkerPixelProofTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     svgXml,
-                    size = IntSize(200, 200),
-                    background = Color.White,
+                    size = PixelSize(200, 200),
+                    background = ArgbColor.WHITE,
                 )
-            }.bitmap.toPixelMap()
+            }.bitmap.toRasterPixelMap()
 
         val px = pixels[10, 10]
         // BLUE channel must dominate — the marker painted here.

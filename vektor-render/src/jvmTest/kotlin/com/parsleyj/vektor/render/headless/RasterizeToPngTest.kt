@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -14,6 +17,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.render.ssim.ssim
+import com.parsleyj.vektor.render.toComposeBitmap
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
@@ -36,8 +40,8 @@ class RasterizeToPngTest {
         val doc = greenCircleDocForPng()
         val raster =
             runBlocking {
-                val bmp = VektorRasterizer.rasterize(doc, IntSize(100, 100), background = Color.White).bitmap
-                val bytes = VektorRasterizer.rasterizeToPng(doc, IntSize(100, 100), background = Color.White)
+                val bmp = VektorRasterizer.rasterize(doc, PixelSize(100, 100), background = ArgbColor.WHITE).bitmap
+                val bytes = VektorRasterizer.rasterizeToPng(doc, PixelSize(100, 100), background = ArgbColor.WHITE)
                 bmp to bytes
             }
         val bitmap = raster.first
@@ -52,7 +56,7 @@ class RasterizeToPngTest {
         }
 
         val decoded = decodePng(pngBytes)
-        val score = ssim(bitmap, decoded)
+        val score = ssim(bitmap.toComposeBitmap(), decoded)
         assertTrue(score >= 99f, "PNG round-trip SSIM too low: $score")
     }
 
@@ -80,7 +84,7 @@ class RasterizeToPngTest {
         val doc = greenCircleDocForPng()
         val pngBytes =
             runBlocking {
-                VektorRasterizer.rasterizeToPng(doc, IntSize(100, 100), background = OPAQUE_BLUE)
+                VektorRasterizer.rasterizeToPng(doc, PixelSize(100, 100), background = ArgbColor((OPAQUE_BLUE).toArgb()))
             }
 
         val pixels = decodePng(pngBytes).toPixelMap()
@@ -105,7 +109,7 @@ class RasterizeToPngTest {
         val doc = greenCircleDocForPng()
         val pngBytes =
             runBlocking {
-                VektorRasterizer.rasterizeToPng(doc, IntSize(200, 80), background = OPAQUE_BLUE)
+                VektorRasterizer.rasterizeToPng(doc, PixelSize(200, 80), background = ArgbColor((OPAQUE_BLUE).toArgb()))
             }
 
         val pixels = decodePng(pngBytes).toPixelMap()

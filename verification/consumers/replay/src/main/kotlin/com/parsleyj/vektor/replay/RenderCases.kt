@@ -1,17 +1,16 @@
 package com.parsleyj.vektor.replay
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.FontData
+import com.parsleyj.vektor.FontWeight
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -20,6 +19,7 @@ import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.render.PreparedSvg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -76,6 +76,8 @@ private const val KIND_PIXELS: String = "pixels"
 private const val KIND_BEGIN: String = "begin"
 private const val KIND_FONT: String = "font"
 private const val KIND_RESOLVE: String = "resolve"
+private const val STYLE_NAME_NORMAL: String = "Normal"
+private const val STYLE_NAME_ITALIC: String = "Italic"
 private const val WAIT_RESOLVER_ENTRY: String = "resolver-entry"
 private const val WAIT_COMPLETION: String = "completion"
 private const val WAIT_CANCELLATION: String = "cancellation"
@@ -99,7 +101,7 @@ private const val FONTS_PREFIX: String = " fonts="
 private const val HEADLESS_SUFFIX: String = ".headless"
 private const val DRAW_SUFFIX: String = ".draw"
 
-/** How the text case picks a measurer for `VektorRasterizer.draw`. */
+/** How the text case picks a measurer for `PreparedSvg.drawCanvasTree`. */
 private enum class MeasurerChoice {
     PlatformDefault,
     ExplicitNull,
@@ -152,7 +154,7 @@ internal suspend fun assetFirstFrame(
     val raster =
         VektorRasterizer.rasterize(
             doc,
-            IntSize(ASSET_WIDTH_PX, ASSET_HEIGHT_PX),
+            PixelSize(ASSET_WIDTH_PX, ASSET_HEIGHT_PX),
             assetResolver = FixtureResolver(fixture, STEP_RASTER, trace),
         )
     issueRows(trace, STEP_RASTER, KIND_ISSUE, raster.issues)
@@ -175,7 +177,7 @@ internal suspend fun textDefaultAndExplicit(
         )
     listOf(TEXT_FIXTURE, NO_TEXT_FIXTURE).forEach { name ->
         val doc = parseFixture(fixture, name)
-        val result = VektorRasterizer.rasterize(doc, IntSize(TEXT_WIDTH_PX, TEXT_HEIGHT_PX))
+        val result = VektorRasterizer.rasterize(doc, PixelSize(TEXT_WIDTH_PX, TEXT_HEIGHT_PX))
         issueRows(trace, name + HEADLESS_SUFFIX, KIND_ISSUE, result.issues)
         trace.add(name + HEADLESS_SUFFIX, KIND_PIXELS, pixelHash(result.bitmap))
         val prepared = VektorRasterizer.prepareSvg(doc, AssetResolver { null })
@@ -191,7 +193,7 @@ private suspend fun VektorRasterizer.sceneRaster(
     doc: SvgDocument,
     resolver: AssetResolver,
     viewId: String? = null,
-    fonts: FontResolver? = null,
+    fonts: RasterFontResolver? = null,
 ) {
     val fontsLabel =
         if (fonts == null) {
@@ -203,7 +205,7 @@ private suspend fun VektorRasterizer.sceneRaster(
     val result =
         rasterize(
             doc,
-            IntSize(SCENE_WIDTH_PX, SCENE_HEIGHT_PX),
+            PixelSize(SCENE_WIDTH_PX, SCENE_HEIGHT_PX),
             viewId = viewId,
             assetResolver = resolver,
             fontResolver = fonts,
@@ -308,11 +310,17 @@ private fun drawWith(
         Canvas(bitmap),
         ComposeSize(TEXT_WIDTH_PX.toFloat(), TEXT_HEIGHT_PX.toFloat()),
     ) {
-        when (choice) {
-            MeasurerChoice.PlatformDefault -> VektorRasterizer.draw(this, tree)
-            MeasurerChoice.ExplicitNull -> VektorRasterizer.draw(this, tree, textMeasurer = null)
-            MeasurerChoice.ExplicitInstance -> VektorRasterizer.draw(this, tree, textMeasurer = explicit)
-        }
+        val measurer =
+            when (choice) {
+                MeasurerChoice.PlatformDefault -> headlessMeasurer
+                MeasurerChoice.ExplicitNull -> null
+                MeasurerChoice.ExplicitInstance -> explicit
+            }
+        prepared.drawCanvasTree(
+            scope = this,
+            canvasTree = tree,
+            textMeasurer = measurer,
+        )
     }
     return bitmap
 }
@@ -322,17 +330,30 @@ internal suspend fun parseFixture(
     name: String,
 ): SvgDocument = VektorParser.parse(File(fixture, name).readText()).doc
 
+private val headlessMeasurer: TextMeasurer by lazy {
+    TextMeasurer(
+        defaultFontFamilyResolver = createFontFamilyResolver(),
+        defaultDensity = Density(1f),
+        defaultLayoutDirection = LayoutDirection.Ltr,
+    )
+}
+
 /** Logs every font lookup and never supplies a face. */
 private class RecordingFonts(
     private val label: String,
     private val trace: Trace,
-) : FontResolver {
+) : RasterFontResolver {
     override fun resolve(
         family: String,
         weight: FontWeight,
         style: FontStyle,
-    ): FontFamily? {
-        trace.add(label, KIND_FONT, "$family ${weight.weight} $style")
+    ): FontData? {
+        val styleName =
+            when (style) {
+                FontStyle.NORMAL -> STYLE_NAME_NORMAL
+                FontStyle.ITALIC -> STYLE_NAME_ITALIC
+            }
+        trace.add(label, KIND_FONT, "$family ${weight.weight} $styleName")
         return null
     }
 }

@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
@@ -45,7 +47,7 @@ class EditedViewportOfTargetTest {
         }
 
     private suspend fun pixels(doc: SvgDocument): List<Int> {
-        val map = VektorRasterizer.rasterize(doc, IntSize(120, 120)).bitmap.toPixelMap()
+        val map = VektorRasterizer.rasterize(doc, PixelSize(120, 120)).bitmap.toRasterPixelMap()
         return map.buffer.toList()
     }
 

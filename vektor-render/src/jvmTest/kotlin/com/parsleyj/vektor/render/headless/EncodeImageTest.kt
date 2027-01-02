@@ -1,10 +1,12 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.ImageFormat
+import com.parsleyj.vektor.RasterImage
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
@@ -12,7 +14,6 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.encode
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -35,7 +36,7 @@ class EncodeImageTest {
     fun `encode PNG starts with PNG magic and is non-empty`() {
         val bitmap = rasterizeSmallDoc()
 
-        val bytes = bitmap.encode(ImageFormat.PNG)
+        val bytes = bitmap.encode(ImageFormat.PNG).toByteArray()
 
         assertTrue(bytes.size > PNG_MAGIC.size, "PNG output too short: ${bytes.size} bytes")
         for (i in PNG_MAGIC.indices) {
@@ -54,7 +55,7 @@ class EncodeImageTest {
     fun `encode WEBP emits RIFF-WEBP magic`() {
         val bitmap = rasterizeSmallDoc()
 
-        val bytes = bitmap.encode(ImageFormat.WEBP)
+        val bytes = bitmap.encode(ImageFormat.WEBP).toByteArray()
 
         assertTrue(bytes.size > WEBP_MAGIC_OFFSET + WEBP_FOURCC.size, "WEBP output too short: ${bytes.size} bytes")
         // bytes[0..3] == "RIFF"
@@ -81,7 +82,7 @@ class EncodeImageTest {
     fun `encode JPEG emits JPEG SOI magic`() {
         val bitmap = rasterizeSmallDoc()
 
-        val bytes = bitmap.encode(ImageFormat.JPEG)
+        val bytes = bitmap.encode(ImageFormat.JPEG).toByteArray()
 
         assertTrue(bytes.size > JPEG_MAGIC.size, "JPEG output too short: ${bytes.size} bytes")
         for (i in JPEG_MAGIC.indices) {
@@ -100,9 +101,9 @@ class EncodeImageTest {
     fun `the three formats produce distinct non-empty byte streams`() {
         val bitmap = rasterizeSmallDoc()
 
-        val pngBytes = bitmap.encode(ImageFormat.PNG)
-        val webpBytes = bitmap.encode(ImageFormat.WEBP)
-        val jpegBytes = bitmap.encode(ImageFormat.JPEG)
+        val pngBytes = bitmap.encode(ImageFormat.PNG).toByteArray()
+        val webpBytes = bitmap.encode(ImageFormat.WEBP).toByteArray()
+        val jpegBytes = bitmap.encode(ImageFormat.JPEG).toByteArray()
 
         assertTrue(pngBytes.isNotEmpty(), "PNG bytes must be non-empty")
         assertTrue(webpBytes.isNotEmpty(), "WEBP bytes must be non-empty")
@@ -139,8 +140,8 @@ class EncodeImageTest {
     fun `lower JPEG quality yields a smaller byte stream than high quality`() {
         val bitmap = rasterizeLargerDoc()
 
-        val lowQualityBytes = bitmap.encode(ImageFormat.JPEG, quality = 20)
-        val highQualityBytes = bitmap.encode(ImageFormat.JPEG, quality = 90)
+        val lowQualityBytes = bitmap.encode(ImageFormat.JPEG, quality = 20).toByteArray()
+        val highQualityBytes = bitmap.encode(ImageFormat.JPEG, quality = 90).toByteArray()
 
         assertTrue(
             lowQualityBytes.size <= highQualityBytes.size,
@@ -162,7 +163,7 @@ class EncodeImageTest {
         assertFailsWith<IllegalArgumentException>(
             message = "expected IllegalArgumentException for quality=101",
         ) {
-            bitmap.encode(ImageFormat.JPEG, quality = 101)
+            bitmap.encode(ImageFormat.JPEG, quality = 101).toByteArray()
         }
     }
 
@@ -173,7 +174,7 @@ class EncodeImageTest {
         assertFailsWith<IllegalArgumentException>(
             message = "expected IllegalArgumentException for quality=-1",
         ) {
-            bitmap.encode(ImageFormat.JPEG, quality = -1)
+            bitmap.encode(ImageFormat.JPEG, quality = -1).toByteArray()
         }
     }
 
@@ -207,9 +208,9 @@ class EncodeImageTest {
  * Small 32×32 fixture: a green circle on white, used for magic-byte and
  * distinctness assertions where size doesn't matter.
  */
-private fun rasterizeSmallDoc(): ImageBitmap =
+private fun rasterizeSmallDoc(): RasterImage =
     runBlocking {
-        VektorRasterizer.rasterize(smallCircleDoc(), IntSize(32, 32), background = Color.White)
+        VektorRasterizer.rasterize(smallCircleDoc(), PixelSize(32, 32), background = ArgbColor.WHITE)
     }.bitmap
 
 /**
@@ -218,9 +219,9 @@ private fun rasterizeSmallDoc(): ImageBitmap =
  * Bump to 128×128 or enrich the document (e.g. add a red rect) if a monotonic
  * size gap is not reliably observed at 96×96.
  */
-private fun rasterizeLargerDoc(): ImageBitmap =
+private fun rasterizeLargerDoc(): RasterImage =
     runBlocking {
-        VektorRasterizer.rasterize(smallCircleDoc(), IntSize(96, 96), background = Color.White)
+        VektorRasterizer.rasterize(smallCircleDoc(), PixelSize(96, 96), background = ArgbColor.WHITE)
     }.bitmap
 
 private fun smallCircleDoc(): SvgDocument =

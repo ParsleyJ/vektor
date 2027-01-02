@@ -1,13 +1,14 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.FontData
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.ImageRef
@@ -17,7 +18,7 @@ import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.fontResolverOf
+import com.parsleyj.vektor.rasterFontResolverOf
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
 import com.parsleyj.vektor.render.ssim.ssim
@@ -91,7 +92,7 @@ internal class TemplateSmokeTest {
     public fun `swapped card rasterizeToPng matches the stored golden`() {
         val pngBytes =
             runBlocking {
-                VektorRasterizer.rasterizeToPng(swapTemplate(parseCard()), CARD, background = Color.White, fontResolver = cardResolver())
+                VektorRasterizer.rasterizeToPng(swapTemplate(parseCard()), PixelSize(CARD.width, CARD.height), background = ArgbColor.WHITE, fontResolver = cardResolver())
             }
         val actual = decodeTemplatePng(pngBytes)
         val golden = decodeTemplatePng(Files.readAllBytes(GOLDEN_PATH))
@@ -151,11 +152,10 @@ private fun swapTemplate(
     return newColor.set("hero-image", SvgImage.Href, ImageRef.Unresolved(YELLOW_PNG_DATA_URI))
 }
 
-/** A [FontResolver] over the bundled OFL Noto Sans face, as FontResolverRenderTest builds it. */
-private fun cardResolver(): FontResolver {
+/** A [RasterFontResolver] over the bundled OFL Noto Sans face, as FontResolverRenderTest builds it. */
+private fun cardResolver(): RasterFontResolver {
     val bytes: ByteArray = Files.readAllBytes(Path.of("test-resources/resvg-suite/fonts/NotoSans-Regular.ttf"))
-    val sans = FontFamily(Font(identity = "NotoSans-Regular.ttf", data = bytes))
-    return fontResolverOf(mapOf("Noto Sans" to sans))
+    return rasterFontResolverOf(mapOf("Noto Sans" to FontData("NotoSans-Regular.ttf", bytes)))
 }
 
 /** Rasterize the card over white with the deterministic font resolver. */

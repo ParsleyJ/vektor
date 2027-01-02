@@ -1,22 +1,29 @@
 # Fonts — app-supplied font families
 
 Text renders in a named `font-family` only if the app supplies that family.
-Pass a `FontResolver` to `Vektor()` / `rememberSvgPainter`, or to the headless
+Pass a Compose `FontResolver` to `Vektor()` / `rememberSvgPainter` (and
+`PreparedSvg`), or a `RasterFontResolver` to the headless
 `VektorRasterizer.rasterize` / `rasterizeToPng` (the parameter sits right after
-`assetResolver`). `fontResolverOf(mapOf("Brand Sans" to family))` covers the
-common case — a map from family name to a Compose `FontFamily`, matched
-trimmed and case-insensitively:
+`assetResolver`). `rasterFontResolverOf(mapOf("Brand Sans" to data))` covers the
+common case — a map from family name to `FontData`, matched trimmed and
+case-insensitively:
 
 ```kotlin
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.platform.Font
+import com.parsleyj.vektor.FontData
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.fontResolverOf
+import com.parsleyj.vektor.rasterFontResolverOf
 import java.nio.file.Files
+import java.nio.file.Path
 
 // Headless JVM/Skiko: load bundled font bytes once, one identity per file.
-val brand = FontFamily(Font(identity = "BrandSans.ttf", data = Files.readAllBytes(path)))
-val png: ByteArray = VektorRasterizer.rasterizeToPng(doc, size, fontResolver = fontResolverOf(mapOf("Brand Sans" to brand)))
+val brand = FontData("BrandSans.ttf", Files.readAllBytes(Path.of("BrandSans.ttf")))
+val png: ByteArray =
+    VektorRasterizer.rasterizeToPng(
+        doc,
+        PixelSize(256, 256),
+        fontResolver = rasterFontResolverOf(mapOf("Brand Sans" to brand)),
+    )
 ```
 
 At draw time the declared `font-family` list is walked **in order**, each entry

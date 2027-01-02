@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -81,7 +83,7 @@ class BackdropRootRenderTest {
                   </g></g>
                 </svg>
                 """.trimIndent()
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = copyEffects).bitmap.toRasterPixelMap()
             RenderTestSupport.assertChannelClose(0.75f, pixels[16, 16].alpha, eps = 0.02f)
         }
 
@@ -103,7 +105,7 @@ class BackdropRootRenderTest {
                     ShaderEffectEntry("copy", ShaderEffect(COPY_PROGRAM)),
                     ShaderEffectEntry("half", ShaderEffect(half)),
                 )
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects).bitmap.toRasterPixelMap()
             RenderTestSupport.assertChannelClose(0.375f, pixels[16, 16].alpha, eps = 0.02f)
         }
 
@@ -121,7 +123,7 @@ class BackdropRootRenderTest {
                   </g>
                 </svg>
                 """.trimIndent()
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = copyEffects).bitmap.toRasterPixelMap()
             RenderTestSupport.assertChannelClose(0.75f, pixels[16, 16].alpha, eps = 0.02f)
         }
 
@@ -149,7 +151,7 @@ class BackdropRootRenderTest {
                     ShaderEffectEntry("time", ShaderEffect(program, animated = true)),
                     ShaderEffectEntry("copy", ShaderEffect(COPY_PROGRAM)),
                 )
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects, timeSeconds = 0.75f).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects, timeSeconds = 0.75f).bitmap.toRasterPixelMap()
             RenderTestSupport.assertChannelClose(0.75f, pixels[16, 16].red, eps = 0.02f)
         }
 
@@ -168,7 +170,7 @@ class BackdropRootRenderTest {
                   </g>
                 </svg>
                 """.trimIndent()
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = copyEffects).bitmap.toRasterPixelMap()
             RenderTestSupport.assertChannelClose(0.375f, pixels[16, 16].alpha, eps = 0.02f)
         }
 
@@ -185,7 +187,7 @@ class BackdropRootRenderTest {
                   </g>
                 </svg>
                 """.trimIndent()
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = copyEffects).bitmap.toRasterPixelMap()
             RenderTestSupport.assertChannelClose(0.375f, pixels[16, 16].alpha, eps = 0.02f)
         }
 
@@ -203,7 +205,7 @@ class BackdropRootRenderTest {
                   </g>
                 </svg>
                 """.trimIndent()
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = copyEffects).bitmap.toRasterPixelMap()
             // Inside the reader, left of the colour boundary: the copied half-red
             // backdrop composites over the half-red already under the reader.
             val left = pixels[12, 16]
@@ -235,7 +237,7 @@ class BackdropRootRenderTest {
                 </svg>
                 """.trimIndent()
             // Device = (3, 5) + 2 * root-local; the colour boundary sits at device x = 35.
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(72, 72), effects = copyEffects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(72, 72), effects = copyEffects).bitmap.toRasterPixelMap()
             val left = pixels[27, 37]
             assertTrue(left.red > 0.85f && left.green < 0.15f, "left of the boundary: $left")
             RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "left of the boundary: $left")
@@ -263,7 +265,7 @@ class BackdropRootRenderTest {
                 """.trimIndent()
             // The same document rasterized at 2x: the view fit scales every
             // coordinate, and the backdrop must still sample the same place.
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(64, 64), effects = copyEffects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(64, 64), effects = copyEffects).bitmap.toRasterPixelMap()
             val left = pixels[24, 32]
             assertTrue(left.red > 0.85f && left.green < 0.15f, "left of the boundary: $left")
             RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "left of the boundary: $left")
@@ -292,7 +294,7 @@ class BackdropRootRenderTest {
                 """.trimIndent()
             // Root-local (12, 16) lands at device (13.2, 13.2), red side of the
             // rotated boundary; (20, 16) lands at (18.8, 18.8), green side.
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = copyEffects).bitmap.toRasterPixelMap()
             val left = pixels[13, 13]
             assertTrue(left.red > 0.85f && left.green < 0.15f, "red side of the rotated boundary: $left")
             RenderTestSupport.assertChannelClose(0.75f, left.alpha, message = "red side: $left")
@@ -321,7 +323,7 @@ class BackdropRootRenderTest {
                   </g>
                 </svg>
                 """.trimIndent()
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = copyEffects).bitmap.toRasterPixelMap()
             // Right of the inner root's green rect: the inner backdrop is
             // transparent there, so the copy adds nothing (alpha stays 0.5).
             // Seeing the OUTER root instead would copy the half-red base and
@@ -361,7 +363,7 @@ class BackdropRootRenderTest {
                     ShaderEffectEntry("paintGreenHalf", ShaderEffect(PAINT_GREEN_HALF_PROGRAM)),
                     ShaderEffectEntry("copy", ShaderEffect(COPY_PROGRAM)),
                 )
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects).bitmap.toRasterPixelMap()
             // The earlier reader's half-green output over the half-red base.
             val earlier = pixels[8, 8]
             assertTrue(earlier.green > 0.6f && earlier.red < 0.4f, "earlier reader output: $earlier")
@@ -387,7 +389,7 @@ class BackdropRootRenderTest {
                   </g>
                 </svg>
                 """.trimIndent()
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = copyEffects).bitmap.toRasterPixelMap()
             // Inside the region (x 8..24) and the reader: the backdrop is the
             // half-red base, so the copy raises the alpha to 0.75.
             val inside = pixels[20, 16]
@@ -434,8 +436,8 @@ class BackdropRootRenderTest {
                   </svg>
                 </svg>
                 """.trimIndent()
-            val plainPixels = VektorRasterizer.rasterizeSvg(plain, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
-            val filteredPixels = VektorRasterizer.rasterizeSvg(filtered, IntSize(32, 32), effects = copyEffects).bitmap.toPixelMap()
+            val plainPixels = VektorRasterizer.rasterizeSvg(plain, PixelSize(32, 32), effects = copyEffects).bitmap.toRasterPixelMap()
+            val filteredPixels = VektorRasterizer.rasterizeSvg(filtered, PixelSize(32, 32), effects = copyEffects).bitmap.toRasterPixelMap()
             // With the root on the outer container (no filter) and on the inner
             // one (filter), the region must land in the same device place.
             assertPixelsClose(plainPixels, filteredPixels)
@@ -463,7 +465,7 @@ class BackdropRootRenderTest {
                 </svg>
                 """.trimIndent()
             val effects = shaderEffectsOf(ShaderEffectEntry("frost", ShaderEffect(FROST_PROGRAM)))
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = effects).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = effects).bitmap.toRasterPixelMap()
             // Four units from the colour boundary the 5x5 blur (reach 4) still
             // touches the other side with its outermost tap column, so the frost
             // is red-dominant here and green-dominant mirrored on the right.
@@ -490,8 +492,8 @@ class BackdropRootRenderTest {
                   </g>
                 </svg>
                 """.trimIndent()
-            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects)
-            val pixels = result.bitmap.toPixelMap()
+            val result = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = copyEffects)
+            val pixels = result.bitmap.toRasterPixelMap()
             // The reader covers the canvas many times over; the snapshot raster is
             // clamped to the 32x32 surface instead of the reader's device bounds,
             // and every visible pixel still samples exactly. Without the clamp the
@@ -525,7 +527,7 @@ class BackdropRootRenderTest {
                 """.trimIndent()
             // A 3000x3000 canvas: the surface alone is 9 Mpx, over the 8 Mpx
             // effect-layer budget, so the snapshot is refused before any raster.
-            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(3000, 3000), effects = copyEffects)
+            val result = VektorRasterizer.rasterizeSvg(svg, PixelSize(3000, 3000), effects = copyEffects)
             assertEquals(1, result.issues.size, "expected exactly one issue, got ${result.issues}")
             assertTrue(
                 result.issues
@@ -537,7 +539,7 @@ class BackdropRootRenderTest {
             // The refused snapshot reads transparent: the copy adds nothing and
             // the half-red base shows through at alpha 0.5 (document (8, 16) is
             // device (750, 1500) under the 93.75x view fit).
-            val pixel = result.bitmap.toPixelMap()[750, 1500]
+            val pixel = result.bitmap.toRasterPixelMap()[750, 1500]
             assertTrue(pixel.red > 0.85f && pixel.green < 0.15f, "refused snapshot: $pixel")
             RenderTestSupport.assertChannelClose(0.5f, pixel.alpha, message = "refused snapshot: $pixel")
         }
@@ -552,8 +554,8 @@ class BackdropRootRenderTest {
                   <rect x="0" y="0" width="32" height="32" fill="#ff0000" vk:effect="copy"/>
                 </svg>
                 """.trimIndent()
-            val result = VektorRasterizer.rasterizeSvg(svg, IntSize(32, 32), effects = copyEffects)
-            val pixel = result.bitmap.toPixelMap()[16, 16]
+            val result = VektorRasterizer.rasterizeSvg(svg, PixelSize(32, 32), effects = copyEffects)
+            val pixel = result.bitmap.toRasterPixelMap()[16, 16]
             // The unbound backdrop evaluates as transparent, so the copy draws nothing.
             assertTrue(pixel.alpha < 0.1f, "expected a transparent backdrop copy, got $pixel")
             assertEquals(1, result.issues.size, "expected exactly one issue, got ${result.issues}")
@@ -587,8 +589,8 @@ class BackdropRootRenderTest {
                   </g>
                 </svg>
                 """.trimIndent()
-            val one = VektorRasterizer.rasterizeSvg(withRoot, IntSize(32, 32)).bitmap.toPixelMap()
-            val two = VektorRasterizer.rasterizeSvg(withoutRoot, IntSize(32, 32)).bitmap.toPixelMap()
+            val one = VektorRasterizer.rasterizeSvg(withRoot, PixelSize(32, 32)).bitmap.toRasterPixelMap()
+            val two = VektorRasterizer.rasterizeSvg(withoutRoot, PixelSize(32, 32)).bitmap.toRasterPixelMap()
             // No reader means no root forms and nothing records: identical pixels.
             assertPixelsClose(one, two, eps = 0f)
         }

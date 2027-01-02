@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -11,7 +12,6 @@ import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.encode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,9 +56,8 @@ class FlattenedPictureTest {
         val bytes = bars().encode(ImageFormat.PNG)
         val doc = VektorParser.parse("""<svg viewBox="0 0 128 $height">$content</svg>""").doc
         return VektorRasterizer
-            .rasterize(doc, IntSize(128, height), assetResolver = AssetResolver { bytes })
-            .bitmap
-            .toPixelMap()
+            .rasterize(doc, PixelSize(128, height), assetResolver = AssetResolver { bytes })
+            .bitmap.toRasterPixelMap()
     }
 
     /** White and black bars, a white one first. */

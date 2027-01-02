@@ -1,9 +1,10 @@
 package com.parsleyj.vektor.render.headless
 
-import androidx.compose.foundation.layout.PaddingValues
+import com.parsleyj.vektor.Insets
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -71,7 +72,7 @@ class EmbeddedPictureLimitsTest {
             runBlocking {
                 VektorRasterizer.rasterizeSvg(
                     document(icons),
-                    IntSize(CELL, CELL),
+                    PixelSize(CELL, CELL),
                     assetResolver = resolver,
                     maxCreatedElements = 0,
                 )
@@ -102,7 +103,7 @@ class EmbeddedPictureLimitsTest {
         val document = runBlocking { VektorParser.parse(document("""<path id="p" d="M0 0H8V8H0Z"/><use href="#p"/>""")).doc }
         val errors =
             listOf(0, 1, 0).map { limit ->
-                runBlocking { VektorRasterizer.rasterize(document, IntSize(CELL, CELL), maxCreatedElements = limit) }.issues.size
+                runBlocking { VektorRasterizer.rasterize(document, PixelSize(CELL, CELL), maxCreatedElements = limit) }.issues.size
             }
 
         assertEquals(listOf(1, 0, 1), errors)
@@ -117,7 +118,7 @@ class EmbeddedPictureLimitsTest {
                 val document = runBlocking { VektorParser.parse(document(body)).doc }
                 List(2) {
                     val size = IntSize(CELL, CELL)
-                    runBlocking { VektorRasterizer.rasterize(document, size, assetResolver = resolver, maxCreatedElements = 0) }.issues.size
+                    runBlocking { VektorRasterizer.rasterize(document, PixelSize(size.width, size.height), assetResolver = resolver, maxCreatedElements = 0) }.issues.size
                 }
             }
         assertEquals(List(2) { listOf(1, 1) }, errors)
@@ -126,9 +127,9 @@ class EmbeddedPictureLimitsTest {
     @Test
     fun `a negative limit is refused before anything else`() {
         val document = runBlocking { VektorParser.parse(document("")).doc }
-        val padding = PaddingValues(CELL.dp)
+        val padding = Insets(CELL.toFloat(), CELL.toFloat(), CELL.toFloat(), CELL.toFloat())
         assertFailsWith<IllegalArgumentException> {
-            runBlocking { VektorRasterizer.rasterize(document, IntSize(CELL, CELL), padding = padding, maxCreatedElements = -1) }
+            runBlocking { VektorRasterizer.rasterize(document, PixelSize(CELL, CELL), padding = padding, maxCreatedElements = -1) }
         }
         assertFailsWith<IllegalArgumentException> {
             runBlocking { VektorRasterizer.prepareSvg(document, { error("must not load") }, maxCreatedElements = -1) }
@@ -208,8 +209,8 @@ private fun outcomeOf(
     val images = pictures.mapIndexed { column, body -> embedded(body, column) }.joinToString("")
     val after = """<path d="M${pictures.size * CELL} 0h8v8h-8z" fill="#0f0"/>"""
     val size = IntSize((pictures.size + 1) * CELL, CELL)
-    val result = runBlocking { VektorRasterizer.rasterizeSvg(document(images + after), size, maxCreatedElements = maxCreatedElements) }
-    val pixels = result.bitmap.toPixelMap()
+    val result = runBlocking { VektorRasterizer.rasterizeSvg(document(images + after), PixelSize(size.width, size.height), maxCreatedElements = maxCreatedElements) }
+    val pixels = result.bitmap.toRasterPixelMap()
     val drawn = listOf(0, pictures.size - 1, pictures.size).map { pixels[it * CELL + CELL / 2, CELL / 2].alpha > 0f }
     val errors = result.issues.count { it.severity == Severity.Error }
     return "$errors error, first ${drawn[0]}, last ${drawn[1]}, after ${drawn[2]}"
@@ -223,7 +224,7 @@ private fun errorsOf(
     runBlocking {
         VektorRasterizer.rasterizeSvg(
             document(body),
-            IntSize(CELL, CELL),
+            PixelSize(CELL, CELL),
             assetResolver = resolver,
             maxCreatedElements = maxCreatedElements,
         )

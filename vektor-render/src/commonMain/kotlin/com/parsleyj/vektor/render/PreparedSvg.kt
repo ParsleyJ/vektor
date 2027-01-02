@@ -64,11 +64,13 @@ public class PreparedSvg internal constructor(
         timeSeconds: Float = 0f,
         onIssue: (SvgIssue) -> Unit = {},
     ) {
-        rasterizer.draw(
-            scope,
-            rasterizer.pipeline.toCanvas(tree, fit),
-            textMeasurer,
-            fontResolver,
+        rasterizer.treeRenderer.draw(
+            scope = scope,
+            tree = rasterizer.pipeline.toCanvas(tree, fit),
+            textMeasurer = textMeasurer,
+            fontResolver = fontResolver,
+            slotPainter = null,
+            initialAmbientScale = 1f,
             effects = effects,
             onIssue = onIssue,
             canvasToDocument = inverseFit(fit),
@@ -80,7 +82,7 @@ public class PreparedSvg internal constructor(
      * Draw an already-fitted [canvasTree] (from [canvasTree]) — the overlay
      * path, which fits the tree once for the slot walk and draws that same
      * instance here rather than re-fitting. [slotPainter] and [initialAmbientScale] are as in
-     * [TreeRenderer.draw].
+     * [com.parsleyj.vektor.render.internal.outbound.TreeRenderer.draw].
      * [fontResolver] supplies fonts by family name during layout.
      * [effects] resolves named shaders, and [onIssue] receives failures during drawing.
      * Pass the [fit] used to make [canvasTree] so uniform scopes expose document-space bounds.
@@ -98,17 +100,17 @@ public class PreparedSvg internal constructor(
         fit: Affine = Affine.identity(),
         timeSeconds: Float = 0f,
     ) {
-        rasterizer.draw(
-            scope,
-            canvasTree,
-            textMeasurer,
-            fontResolver,
-            slotPainter,
-            initialAmbientScale,
-            effects,
-            onIssue,
-            inverseFit(fit),
-            timeSeconds,
+        rasterizer.treeRenderer.draw(
+            scope = scope,
+            tree = canvasTree,
+            textMeasurer = textMeasurer,
+            fontResolver = fontResolver,
+            slotPainter = slotPainter,
+            initialAmbientScale = initialAmbientScale,
+            effects = effects,
+            onIssue = onIssue,
+            canvasToDocument = inverseFit(fit),
+            timeSeconds = timeSeconds,
         )
     }
 

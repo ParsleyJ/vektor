@@ -37,7 +37,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
@@ -46,7 +45,6 @@ import com.parsleyj.vektor.compose.VektorViewState
 import com.parsleyj.vektor.compose.rememberVektorViewState
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.encode
 import com.parsleyj.vektor.samples.slots.BOARD_TILES
 import com.parsleyj.vektor.samples.slots.BoardTile
 import com.parsleyj.vektor.samples.slots.CountLive
@@ -211,7 +209,7 @@ class SlotsReferenceBoardTest {
                 }
             val flattened =
                 PARITY_ELEMENTS.fold(REFERENCE_BOARD_SVG) { svg, element ->
-                    flatten(svg, element, Base64.encode(bitmaps.getValue(element.id).encode(ImageFormat.PNG)))
+                    flatten(svg, element, Base64.encode(encodePng(bitmaps.getValue(element.id))))
                 }
             setContent {
                 Row {

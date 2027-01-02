@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -23,10 +26,10 @@ class FeBlendRenderTest {
                             </filter>
                             <rect width="200" height="100" filter="url(#f)" fill="#00f"/>
                         </svg>""",
-                    size = IntSize(400, 200),
-                    background = Color.Transparent,
+                    size = PixelSize(400, 200),
+                    background = ArgbColor.TRANSPARENT,
                 )
-            }.bitmap.toPixelMap()
+            }.bitmap.toRasterPixelMap()
         val painted = (0 until pixels.height).sumOf { y -> (0 until pixels.width).count { x -> pixels[x, y].alpha > 0f } }
         assertEquals(60 * 200, painted)
     }

@@ -35,7 +35,6 @@ import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.render.ShaderEffects
 import com.parsleyj.vektor.render.SlotPainter
-import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.domain.EFFECT_LAYER_MAX_PIXELS
 import com.parsleyj.vektor.render.internal.domain.EffectTriage
 import com.parsleyj.vektor.render.internal.domain.largePatternCells

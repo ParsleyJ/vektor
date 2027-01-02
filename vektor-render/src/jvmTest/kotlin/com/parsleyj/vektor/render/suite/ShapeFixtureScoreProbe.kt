@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.suite
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -7,6 +8,7 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.render.ssim.ssim
+import com.parsleyj.vektor.render.toComposeBitmap
 import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.nio.file.Files
@@ -87,11 +89,11 @@ class ShapeFixtureScoreProbe {
                     VektorRasterizer
                         .rasterize(
                             VektorParser.parse(svg.readText()).doc,
-                            IntSize(expected.width, expected.height),
+                            PixelSize(expected.width, expected.height),
                             assetResolver = DataUriAssetResolver().chain(siblingFileResolver(svg.parent)),
                         ).bitmap
                 }
-            ScoreRow(rel, ssim(actual, expected), null)
+            ScoreRow(rel, ssim(actual.toComposeBitmap(), expected), null)
         } catch (e: IOException) {
             ScoreRow(rel, null, "${e::class.simpleName}: ${e.message?.take(80)}")
         }

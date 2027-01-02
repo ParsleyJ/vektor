@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -232,7 +233,7 @@ class PatternTransformTest {
             val bitmap = ImageBitmap(96, 96)
             CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(96f, 96f)) {
                 scale(1f, 4f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-                    VektorRasterizer.draw(this, tree, textMeasurer = null)
+                    drawTree(this, tree, textMeasurer = null)
                 }
             }
             val pixels = IntArray(96 * 96)
@@ -780,6 +781,6 @@ private suspend fun render(
           $host
         </svg>
         """
-    val bitmap = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(size, size)).bitmap
+    val bitmap = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(size, size)).bitmap
     return IntArray(bitmap.width * bitmap.height).also { bitmap.readPixels(it) }
 }

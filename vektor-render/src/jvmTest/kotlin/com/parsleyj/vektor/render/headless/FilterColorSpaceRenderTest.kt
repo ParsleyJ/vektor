@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -89,7 +92,7 @@ class FilterColorSpaceRenderTest {
         val filter = filterWith(primitive = """color-interpolation-filters="wrong"""")
         val result = draw("""<g color-interpolation-filters="sRGB">$filter</g>""")
         assertTrue(result.issues.any { it.message.contains("color-interpolation-filters") && it.message.contains("wrong") })
-        assertEquals(SRGB_HALF, result.bitmap.toPixelMap()[32, 32].toArgb())
+        assertEquals(SRGB_HALF, result.bitmap.toRasterPixelMap()[32, 32].toArgb())
     }
 
     @Test
@@ -232,7 +235,7 @@ class FilterColorSpaceRenderTest {
                     """<feMorphology radius="0" color-interpolation-filters="sRGB"/>""",
                 subject = subject,
             )
-        val unfiltered = draw(definitions = "", subject = subject.replace("""filter="url(#f)"""", "")).bitmap.toPixelMap()
+        val unfiltered = draw(definitions = "", subject = subject.replace("""filter="url(#f)"""", "")).bitmap.toRasterPixelMap()
         assertTrue(pixels.buffer.contentEquals(unfiltered.buffer))
     }
 }
@@ -265,7 +268,7 @@ private fun mixedPixels(
 ) = draw(
     """<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" $filter>$primitives</filter>""",
     subject,
-).bitmap.toPixelMap()
+).bitmap.toRasterPixelMap()
 
 /** Chrome quantizes differently; allow a few channel levels without accepting the other working space. */
 private fun assertGrey(
@@ -284,7 +287,7 @@ private fun colourAtCentre(
     definitions: String,
     subject: String = SUBJECT,
     root: String = "",
-): Int = draw(definitions, subject, root).bitmap.toPixelMap()[32, 32].toArgb()
+): Int = draw(definitions, subject, root).bitmap.toRasterPixelMap()[32, 32].toArgb()
 
 private fun draw(
     definitions: String,
@@ -293,7 +296,7 @@ private fun draw(
 ) = runBlocking {
     VektorRasterizer.rasterizeSvg(
         xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" $root>$definitions$subject</svg>""",
-        size = IntSize(64, 64),
-        background = Color.Transparent,
+        size = PixelSize(64, 64),
+        background = ArgbColor.TRANSPARENT,
     )
 }

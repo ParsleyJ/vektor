@@ -1,11 +1,14 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
@@ -57,8 +60,8 @@ class DocumentProjectionCacheTest {
             runBlocking {
                 rasterize(
                     document = doc,
-                    size = DEFAULT_SIZE,
-                    background = Color.White,
+                    size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                    background = ArgbColor.WHITE,
                     assetResolver = resolver,
                 )
             }
@@ -89,8 +92,8 @@ class DocumentProjectionCacheTest {
                 // Warm up.
                 rasterize(
                     document = doc,
-                    size = DEFAULT_SIZE,
-                    background = Color.White,
+                    size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                    background = ArgbColor.WHITE,
                     assetResolver = resolver,
                 )
             }
@@ -100,8 +103,8 @@ class DocumentProjectionCacheTest {
                 // Second call — same doc instance, same resolver.
                 rasterize(
                     document = doc,
-                    size = DEFAULT_SIZE,
-                    background = Color.White,
+                    size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                    background = ArgbColor.WHITE,
                     assetResolver = resolver,
                 )
             }
@@ -137,9 +140,9 @@ class DocumentProjectionCacheTest {
                 // Warm up at density 1f.
                 rasterize(
                     document = doc,
-                    size = DEFAULT_SIZE,
-                    density = Density(1f),
-                    background = Color.White,
+                    size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                    density = com.parsleyj.vektor.Density(1f),
+                    background = ArgbColor.WHITE,
                     assetResolver = resolver,
                 )
             }
@@ -150,9 +153,9 @@ class DocumentProjectionCacheTest {
                 // Same document, same resolver — only density differs (2f).
                 rasterize(
                     document = doc,
-                    size = DEFAULT_SIZE,
-                    density = Density(2f),
-                    background = Color.White,
+                    size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                    density = com.parsleyj.vektor.Density(2f),
+                    background = ArgbColor.WHITE,
                     assetResolver = resolver,
                 )
             }
@@ -164,9 +167,9 @@ class DocumentProjectionCacheTest {
                 // Same document, same resolver — only density differs (3f).
                 rasterize(
                     document = doc,
-                    size = DEFAULT_SIZE,
-                    density = Density(3f),
-                    background = Color.White,
+                    size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                    density = com.parsleyj.vektor.Density(3f),
+                    background = ArgbColor.WHITE,
                     assetResolver = resolver,
                 )
             }
@@ -209,18 +212,18 @@ class DocumentProjectionCacheTest {
                 runBlocking {
                     rasterize(
                         document = doc,
-                        size = DEFAULT_SIZE,
-                        background = Color.White,
+                        size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                        background = ArgbColor.WHITE,
                         assetResolver = resolver,
                     )
                     // Second call: this is the "cached" rasterize in the green world.
                     rasterize(
                         document = doc,
-                        size = DEFAULT_SIZE,
-                        background = Color.White,
+                        size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                        background = ArgbColor.WHITE,
                         assetResolver = resolver,
                     )
-                }.bitmap.toPixelMap()
+                }.bitmap.toRasterPixelMap()
             }
 
         // Oracle path: maxEntries=0 always re-computes.
@@ -230,11 +233,11 @@ class DocumentProjectionCacheTest {
                 runBlocking {
                     rasterize(
                         document = doc,
-                        size = DEFAULT_SIZE,
-                        background = Color.White,
+                        size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                        background = ArgbColor.WHITE,
                         assetResolver = resolver,
                     )
-                }.bitmap.toPixelMap()
+                }.bitmap.toRasterPixelMap()
             }
 
         // Sample a grid of pixels and assert they match within tolerance.
@@ -295,8 +298,8 @@ class DocumentProjectionCacheTest {
             runBlocking {
                 rasterize(
                     document = doc,
-                    size = DEFAULT_SIZE,
-                    background = Color.White,
+                    size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                    background = ArgbColor.WHITE,
                     assetResolver = resolverA,
                 )
             }
@@ -308,11 +311,11 @@ class DocumentProjectionCacheTest {
                 runBlocking {
                     rasterize(
                         document = doc,
-                        size = DEFAULT_SIZE,
-                        background = Color.White,
+                        size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height),
+                        background = ArgbColor.WHITE,
                         assetResolver = resolverB,
                     )
-                }.bitmap.toPixelMap()
+                }.bitmap.toRasterPixelMap()
             }
 
         val center = pixelsWithB[DEFAULT_SIZE.width / 2, DEFAULT_SIZE.height / 2]
@@ -343,10 +346,10 @@ class DocumentProjectionCacheTest {
 
         with(rasterizerWith(spyCache)) {
             runBlocking {
-                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = FontResolver { _, _, _ -> null })
+                rasterize(document = doc, size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height), assetResolver = resolver, fontResolver = RasterFontResolver { _, _, _ -> null })
                 spyCache.resetMisses()
-                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = FontResolver { _, _, _ -> null })
-                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver)
+                rasterize(document = doc, size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height), assetResolver = resolver, fontResolver = RasterFontResolver { _, _, _ -> null })
+                rasterize(document = doc, size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height), assetResolver = resolver)
                 assertEquals(0, spyCache.misses, "a document without nested svg images must ignore the font resolver")
             }
         }
@@ -358,19 +361,19 @@ class DocumentProjectionCacheTest {
         val spyCache = InMemoryDocumentProjectionCache()
         val doc = nestedSvgImageDoc()
         val resolver: AssetResolver = DataUriAssetResolver()
-        val fontsA = FontResolver { _, _, _ -> null }
-        val fontsB = FontResolver { _, _, _ -> null }
+        val fontsA = RasterFontResolver { _, _, _ -> null }
+        val fontsB = RasterFontResolver { _, _, _ -> null }
 
         with(rasterizerWith(spyCache)) {
             runBlocking {
-                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsA)
+                rasterize(document = doc, size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height), assetResolver = resolver, fontResolver = fontsA)
                 spyCache.resetMisses()
-                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsA)
+                rasterize(document = doc, size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height), assetResolver = resolver, fontResolver = fontsA)
                 assertEquals(0, spyCache.misses, "same font resolver instance must hit")
-                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsB)
+                rasterize(document = doc, size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height), assetResolver = resolver, fontResolver = fontsB)
                 assertEquals(1, spyCache.misses, "a new font resolver instance must miss")
                 spyCache.resetMisses()
-                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver)
+                rasterize(document = doc, size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height), assetResolver = resolver)
                 assertEquals(1, spyCache.misses, "dropping the font resolver must miss")
             }
         }
@@ -390,7 +393,7 @@ class DocumentProjectionCacheTest {
 
         with(rasterizerWith(spyCache)) {
             runBlocking {
-                repeat(2) { rasterize(document = doc, size = DEFAULT_SIZE) }
+                repeat(2) { rasterize(document = doc, size = PixelSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height)) }
             }
         }
 
