@@ -1,10 +1,34 @@
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.file.ArchiveOperations
+import org.gradle.api.file.FileSystemLocation
+import org.gradle.api.file.FileTree
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
+import javax.inject.Inject
 
 plugins {
     id("convention.kmp-library")
+}
+
+val skikoWebRuntime = configurations.create("skikoWebRuntime") {
+    isCanBeConsumed = false
+}
+
+dependencies {
+    add(skikoWebRuntime.name, libs.skiko.webRuntime)
+}
+
+val unpackSkikoWebRuntime = tasks.register<Sync>("unpackSkikoWebRuntime") {
+    from(skikoWebRuntime.elements.map(objects.newInstance<SkikoArchives>()::unpack))
+    into(layout.buildDirectory.dir("skiko-web-test-runtime"))
+}
+
+abstract class SkikoArchives {
+    @get:Inject
+    abstract val archives: ArchiveOperations
+
+    fun unpack(files: Set<FileSystemLocation>): List<FileTree> = files.map { archives.zipTree(it.asFile) }
 }
 
 kotlin {
@@ -53,6 +77,8 @@ kotlin {
         jvmTest.dependencies {
             implementation(composeDesktopHostRuntime())
         }
+        jsTest { resources.srcDir(unpackSkikoWebRuntime) }
+        wasmJsTest { resources.srcDir(unpackSkikoWebRuntime) }
     }
 }
 
