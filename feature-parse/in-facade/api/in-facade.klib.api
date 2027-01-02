@@ -1,0 +1,25 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.parsleyj.feature-parse:in-facade>
+final class com.parsleyj.vektor.parse/ParseResult { // com.parsleyj.vektor.parse/ParseResult|null[0]
+    constructor <init>(com.parsleyj.vektor.document.model/SvgDocument, kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue>) // com.parsleyj.vektor.parse/ParseResult.<init>|<init>(com.parsleyj.vektor.document.model.SvgDocument;kotlin.collections.List<com.parsleyj.vektor.document.SvgIssue>){}[0]
+
+    final val doc // com.parsleyj.vektor.parse/ParseResult.doc|{}doc[0]
+        final fun <get-doc>(): com.parsleyj.vektor.document.model/SvgDocument // com.parsleyj.vektor.parse/ParseResult.doc.<get-doc>|<get-doc>(){}[0]
+    final val issues // com.parsleyj.vektor.parse/ParseResult.issues|{}issues[0]
+        final fun <get-issues>(): kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue> // com.parsleyj.vektor.parse/ParseResult.issues.<get-issues>|<get-issues>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.document.model/SvgDocument // com.parsleyj.vektor.parse/ParseResult.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue> // com.parsleyj.vektor.parse/ParseResult.component2|component2(){}[0]
+    final fun copy(com.parsleyj.vektor.document.model/SvgDocument = ..., kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue> = ...): com.parsleyj.vektor.parse/ParseResult // com.parsleyj.vektor.parse/ParseResult.copy|copy(com.parsleyj.vektor.document.model.SvgDocument;kotlin.collections.List<com.parsleyj.vektor.document.SvgIssue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.parse/ParseResult.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.parse/ParseResult.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.parse/ParseResult.toString|toString(){}[0]
+}
+
+final fun (com.parsleyj.vektor.parse/ParseResult).com.parsleyj.vektor.parse/unsupportedFeatures(): kotlin.collections/Set<kotlin/String> // com.parsleyj.vektor.parse/unsupportedFeatures|unsupportedFeatures@com.parsleyj.vektor.parse.ParseResult(){}[0]

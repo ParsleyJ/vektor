@@ -14,7 +14,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.VektorViewState
 import com.parsleyj.vektor.document.SvgIssue

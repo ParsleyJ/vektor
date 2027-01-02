@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.model.SvgDocument

@@ -1,0 +1,17 @@
+public final class com/parsleyj/vektor/parse/ParseResult {
+	public fun <init> (Lcom/parsleyj/vektor/document/model/SvgDocument;Ljava/util/List;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/document/model/SvgDocument;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Lcom/parsleyj/vektor/document/model/SvgDocument;Ljava/util/List;)Lcom/parsleyj/vektor/parse/ParseResult;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/parse/ParseResult;Lcom/parsleyj/vektor/document/model/SvgDocument;Ljava/util/List;ILjava/lang/Object;)Lcom/parsleyj/vektor/parse/ParseResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDoc ()Lcom/parsleyj/vektor/document/model/SvgDocument;
+	public final fun getIssues ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/parse/UnsupportedFeaturesKt {
+	public static final fun unsupportedFeatures (Lcom/parsleyj/vektor/parse/ParseResult;)Ljava/util/Set;
+}
+

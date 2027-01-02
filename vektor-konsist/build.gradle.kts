@@ -18,8 +18,17 @@ dependencies {
 }
 
 val productionModules =
-    listOf("vektor-core", "vektor-build", "vektor-parser", "vektor-render", "vektor-compose", "vektor-conformance") +
-        listOf("core-document", "core-scene")
+    listOf("vektor-core", "vektor-build", "vektor-render", "vektor-compose", "vektor-conformance") +
+        listOf(
+            "core-document",
+            "core-scene",
+            "shared-parse",
+            "shared-parse/in-facade",
+            "shared-parse/domain",
+            "feature-parse",
+            "feature-parse/in-facade",
+            "lib-parse",
+        )
 val consumerModules =
     listOf("verification/consumers/jvm-kotlin", "verification/consumers/replay", "verification/consumers/perf")
 val scannedModules =

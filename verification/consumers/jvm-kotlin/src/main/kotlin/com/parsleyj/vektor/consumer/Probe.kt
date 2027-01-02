@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.RasterImage
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.hex
@@ -46,8 +46,8 @@ import com.parsleyj.vektor.scene.projection.walk
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.core.writeSvg
 import com.parsleyj.vektor.document.get
-import com.parsleyj.vektor.parser.CssPolicy
-import com.parsleyj.vektor.parser.unsupportedFeatures
+import com.parsleyj.vektor.document.CssPolicy
+import com.parsleyj.vektor.parse.unsupportedFeatures
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.document.set
 import java.nio.ByteBuffer

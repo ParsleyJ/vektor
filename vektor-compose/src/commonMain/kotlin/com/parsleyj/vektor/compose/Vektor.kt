@@ -28,7 +28,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.compose.internal.domain.pointerToDocument
 import com.parsleyj.vektor.compose.internal.domain.viewZoom
@@ -69,8 +69,8 @@ import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.projection.withCtm
 import com.parsleyj.vektor.document.title
-import com.parsleyj.vektor.parser.ParseResult
-import com.parsleyj.vektor.parser.UnknownPolicy
+import com.parsleyj.vektor.parse.ParseResult
+import com.parsleyj.vektor.document.UnknownPolicy
 import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.render.measurer
 import com.parsleyj.vektor.scene.shaderEffectsOf

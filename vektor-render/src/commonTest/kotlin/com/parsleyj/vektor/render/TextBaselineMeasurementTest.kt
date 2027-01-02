@@ -4,7 +4,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.scene.projection.TextLike

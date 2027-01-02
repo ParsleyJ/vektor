@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine

@@ -620,7 +620,7 @@ public class ReviewRuleTest {
             expected = listOf("\"root\"", "\"nested\"", "\"rect\""),
             actual =
                 magicLiterals(
-                    source = source.copy(path = "$PARSER_INTERNAL_PATH/handlers/ElementHandlers.kt"),
+                    source = source.copy(path = "$PARSER_INTERNAL_PATH/ElementHandlers.kt"),
                 ).map {
                     it.element.text
                 },
@@ -646,7 +646,7 @@ public class ReviewRuleTest {
             expected = listOf("\"fallback\"", "\"data-\$key\"", "\"id\"", "\"use\"", "\"href\""),
             actual =
                 magicLiterals(
-                    source = source.copy(path = "$PARSER_INTERNAL_PATH/handlers/ReferenceHandlers.kt"),
+                    source = source.copy(path = "$PARSER_INTERNAL_PATH/ReferenceHandlers.kt"),
                 ).map {
                     it.element.text
                 },
@@ -670,7 +670,7 @@ public class ReviewRuleTest {
             expected = listOf("\"alias\"", "\"square\""),
             actual =
                 magicLiterals(
-                    source = source.copy(path = "$PARSER_INTERNAL_PATH/coercion/StrokeCoercion.kt"),
+                    source = source.copy(path = "$PARSER_INTERNAL_PATH/StrokeCoercion.kt"),
                 ).map {
                     it.element.text
                 },
@@ -683,7 +683,7 @@ public class ReviewRuleTest {
         val container = fixture(text = """fun parse(ctx: Context) { ctx.parseContainer(name = "g") {} }""")
         assertEquals(
             expected = emptyList(),
-            actual = magicLiterals(source = container.copy(path = "$PARSER_INTERNAL_PATH/handlers/ContainerHandlers.kt")),
+            actual = magicLiterals(source = container.copy(path = "$PARSER_INTERNAL_PATH/ContainerHandlers.kt")),
         )
         val mapping = fixture(text = """
             fun parseFeColorMatrix(token: String) = when (token) {
@@ -698,7 +698,7 @@ public class ReviewRuleTest {
         """)
         assertEquals(
             expected = listOf("\"alias\""),
-            actual = magicLiterals(source = mapping.copy(path = "$PARSER_INTERNAL_PATH/handlers/FilterColorHandlers.kt"))
+            actual = magicLiterals(source = mapping.copy(path = "$PARSER_INTERNAL_PATH/FilterColorHandlers.kt"))
                 .map { it.element.text },
         )
     }
@@ -1043,7 +1043,7 @@ public class ReviewRuleTest {
         val source =
             fixture(
                 text = """
-                package com.parsleyj.vektor.parser
+                package com.parsleyj.vektor.document
 
                 public class CssPolicy {
                     public companion object {
@@ -1071,7 +1071,7 @@ public class ReviewRuleTest {
         )
         val variable =
             fixture(
-                text = "package com.parsleyj.vektor.parser\nclass CssPolicy { companion object { var None: CssPolicy = CssPolicy() } }",
+                text = "package com.parsleyj.vektor.document\nclass CssPolicy { companion object { var None: CssPolicy = CssPolicy() } }",
             )
         assertEquals(
             expected = listOf(element = "None"),
@@ -1508,7 +1508,7 @@ public class ReviewRuleTest {
         val provider =
             listOf(
                 fixture(
-                    text = "package com.parsleyj.vektor.parser.internal\npublic class Lexer",
+                    text = "package com.parsleyj.vektor.shared.parse.internal\npublic class Lexer",
                 ).copy(path = "$PARSER_MAIN/internal/Lexer.kt"),
                 fixture(
                     text = "package com.parsleyj.vektor.core.internal\npublic const val FRAGMENT_PREFIX: String = \"#\"",
@@ -1516,7 +1516,7 @@ public class ReviewRuleTest {
             )
         val render =
             fixture(
-                text = "package com.parsleyj.vektor.render\nimport com.parsleyj.vektor.parser.internal.Lexer\nfun lex() = Lexer()",
+                text = "package com.parsleyj.vektor.render\nimport com.parsleyj.vektor.shared.parse.internal.Lexer\nfun lex() = Lexer()",
             ).copy(path = "$RENDER_MODULE/src/commonMain/kotlin/Lex.kt")
         val build =
             fixture(
@@ -1527,7 +1527,7 @@ public class ReviewRuleTest {
             expected =
                 listOf(
                     "New undeclared edge: $BUILD_MODULE\t$CORE_MODULE\tcommonMain\t-\tcom.parsleyj.vektor.core.internal.FRAGMENT_PREFIX\tinternal",
-                    "New undeclared edge: $RENDER_MODULE\t$PARSER_MODULE\tcommonMain\t-\tcom.parsleyj.vektor.parser.internal.Lexer\tinternal",
+                    "New undeclared edge: $RENDER_MODULE\t$PARSER_MODULE\tcommonMain\t-\tcom.parsleyj.vektor.shared.parse.internal.Lexer\tinternal",
                 ),
             actual = manifestMismatches(access = EdgeAccess.INTERNAL, detected = detected, manifest = emptyList()),
         )

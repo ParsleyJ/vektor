@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.DecodedImage
 import com.parsleyj.vektor.document.ImageDecoder

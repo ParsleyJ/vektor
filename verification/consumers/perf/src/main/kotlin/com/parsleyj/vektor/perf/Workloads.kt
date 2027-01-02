@@ -11,7 +11,7 @@ import com.parsleyj.vektor.document.Build
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterImage
 import com.parsleyj.vektor.RasterizeResult
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.hex

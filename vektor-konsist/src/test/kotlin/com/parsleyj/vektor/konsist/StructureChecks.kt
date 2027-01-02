@@ -280,7 +280,7 @@ private val constantName: Regex = Regex(pattern = "[A-Z][A-Z0-9_]*")
 private const val MODEL_PACKAGE = "com.parsleyj.vektor.document.model"
 private const val ATTRIBUTE_TYPE = "$MODEL_PACKAGE.Attribute"
 private const val AFFINE_COMPANION = "com.parsleyj.vektor.document.geometry.Affine.Companion"
-private const val CSS_POLICY_COMPANION = "com.parsleyj.vektor.parser.CssPolicy.Companion"
+private const val CSS_POLICY_COMPANION = "com.parsleyj.vektor.document.CssPolicy.Companion"
 private val existingFactories: Set<String> =
     setOf(
         "$AFFINE_COMPANION.identity():Affine",

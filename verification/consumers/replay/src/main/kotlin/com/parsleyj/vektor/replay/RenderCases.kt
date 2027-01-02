@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontData
 import com.parsleyj.vektor.FontWeight
 import com.parsleyj.vektor.RasterFontResolver
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.SvgIssue

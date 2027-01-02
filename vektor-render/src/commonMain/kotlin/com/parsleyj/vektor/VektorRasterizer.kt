@@ -38,7 +38,8 @@ import com.parsleyj.vektor.scene.projection.PathLike
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.TextLike
-import com.parsleyj.vektor.parser.UnknownPolicy
+import com.parsleyj.vektor.document.UnknownPolicy
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.scene.ShaderEffects

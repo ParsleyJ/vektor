@@ -9,7 +9,7 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.Severity
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.parser.UnknownPolicy
+import com.parsleyj.vektor.document.UnknownPolicy
 import com.parsleyj.vektor.render.height
 import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.render.width

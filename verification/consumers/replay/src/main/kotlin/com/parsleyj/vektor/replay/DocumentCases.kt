@@ -3,7 +3,7 @@ package com.parsleyj.vektor.replay
 import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.document.Build
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.append
 import com.parsleyj.vektor.document.bringToFront
@@ -25,9 +25,9 @@ import com.parsleyj.vektor.document.get
 import com.parsleyj.vektor.document.indexInParent
 import com.parsleyj.vektor.document.move
 import com.parsleyj.vektor.document.parentOf
-import com.parsleyj.vektor.parser.CssPolicy
-import com.parsleyj.vektor.parser.ParseResult
-import com.parsleyj.vektor.parser.UnknownPolicy
+import com.parsleyj.vektor.document.CssPolicy
+import com.parsleyj.vektor.parse.ParseResult
+import com.parsleyj.vektor.document.UnknownPolicy
 import com.parsleyj.vektor.document.remove
 import com.parsleyj.vektor.document.replace
 import com.parsleyj.vektor.document.set

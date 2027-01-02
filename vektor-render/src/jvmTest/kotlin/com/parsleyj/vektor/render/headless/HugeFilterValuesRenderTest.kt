@@ -2,7 +2,7 @@ package com.parsleyj.vektor.render.headless
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals

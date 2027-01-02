@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.perf
 
 import com.parsleyj.vektor.document.Build
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.hex

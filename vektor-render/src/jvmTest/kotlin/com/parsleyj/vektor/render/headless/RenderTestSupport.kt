@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.ArgbColor
 import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.RasterFontResolver
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.model.SvgDocument

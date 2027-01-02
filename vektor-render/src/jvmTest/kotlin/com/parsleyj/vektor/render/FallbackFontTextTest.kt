@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontData
 import com.parsleyj.vektor.RasterFontResolver
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.rasterFontResolverOf
 import com.parsleyj.vektor.render.headless.RenderTestSupport
 import com.parsleyj.vektor.render.suite.resvgRasterFontResolver

@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
 import androidx.compose.ui.graphics.PixelMap
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.core.writeSvg
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test

@@ -7,7 +7,7 @@ import com.parsleyj.vektor.document.style.internal.domain.presentationProps
  * table ([presentationProps]).
  *
  * Exposed publicly so the cross-module parser-linkage test (in
- * `vektor-parser`) can assert the core table and the parser's
+ * `shared-parse`) can assert the core table and the parser's
  * `styleHandlers` cover the same CSS names. This is the only new public
  * member the descriptor-table work adds to `vektor-core`.
  */

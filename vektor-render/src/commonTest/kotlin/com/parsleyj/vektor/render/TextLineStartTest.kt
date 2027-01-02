@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.scene.projection.Container

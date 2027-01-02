@@ -43,6 +43,7 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(compose.desktop.currentOs)
+            implementation(projects.libParse)
         }
     }
 }

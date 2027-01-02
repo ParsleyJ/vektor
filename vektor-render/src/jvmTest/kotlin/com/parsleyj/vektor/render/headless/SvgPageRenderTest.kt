@@ -2,7 +2,7 @@ package com.parsleyj.vektor.render.headless
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.document.append
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.model.page

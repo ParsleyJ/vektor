@@ -51,15 +51,13 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.vektorCore)
-            // Issue #64: rasterizeSvg folds parse + rasterize into one call, so
-            // the render tier needs parse / ParseResult / UnknownPolicy on its
-            // surface. `api` (not implementation) because those types appear in
-            // the new public functions' signatures and transitively reach
-            // :vektor-compose and :vektor-samples through the existing
-            // api(vektorRender) chain. Clean DAG: render -> parser -> core (the
-            // parser depends only on core and build, no compose.runtime.*, so the
-            // HeadlessJvmRasterizeTest tier-boundary sentinel still holds).
-            api(projects.vektorParser)
+            // UnknownPolicy (now in core-document) appears in the public rasterizeSvg
+            // signatures, so core-document is an `api` dependency; the parser itself is
+            // only used internally. Clean DAG: render -> feature-parse -> shared-parse ->
+            // core (no compose.runtime.*, so the HeadlessJvmRasterizeTest tier-boundary
+            // sentinel still holds).
+            api(projects.coreDocument)
+            implementation(projects.featureParse)
             api(libs.compose.uiGraphics)
             // `TextMeasurer` appears in `PreparedSvg.drawCanvasTree`'s public signature.
             api(libs.compose.uiText)
@@ -93,7 +91,7 @@ kotlin {
             // because the stub `rasterize` ignored the document; with
             // the real renderer now in place, real parsing is
             // required for the SSIM oracle to be meaningful.
-            implementation(projects.vektorParser)
+            implementation(projects.featureParse)
         }
     }
 }

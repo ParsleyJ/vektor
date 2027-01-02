@@ -20,13 +20,11 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
 internal const val PARSER_INTERNAL_PATH: String =
-    "vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/inbound/svg"
+    "shared-parse/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/parse/domain"
 
-/** The parser's domain directory; its files key as `domain/<File>` in the rows. */
+/** The parser's domain directory; the flat domain package holds every parser source. */
 internal const val PARSER_DOMAIN_PATH: String =
-    "vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/domain"
-
-private const val DOMAIN_KEY_PREFIX: String = "domain/"
+    "shared-parse/domain/src/commonMain/kotlin/com/parsleyj/vektor/shared/parse/domain"
 
 private val attributeReaders: Set<String> =
     setOf("readAttr", "readCoordAttr", "readCoordListAttr", "readLengthAttr", "readListAttr", "warnIfNegative")
@@ -34,23 +32,23 @@ private val attributeReaders: Set<String> =
 // Inline the wire name at direct XML reads; defaults, values and computed names are still checked.
 private val attributeFiles: Set<String> =
     setOf(
-        "handlers/ContainerHandlers",
-        "handlers/DefinitionalHandlers",
-        "handlers/FilterColorHandlers",
-        "handlers/FilterCompositingHandlers",
-        "handlers/FilterConvolveHandlers",
-        "handlers/FilterHandlers",
-        "handlers/FilterLightingHandlers",
-        "handlers/FilterSourceHandlers",
-        "handlers/FilterSpatialHandlers",
-        "handlers/GradientPatternHandlers",
-        "handlers/MetadataHandlers",
-        "handlers/ParseContext",
-        "handlers/ReferenceHandlers",
-        "handlers/ShapeHandlers",
-        "css/StyleAttributeReader",
-        "handlers/TextHandlers",
-        "handlers/ViewportAttrs",
+        "ContainerHandlers",
+        "DefinitionalHandlers",
+        "FilterColorHandlers",
+        "FilterCompositingHandlers",
+        "FilterConvolveHandlers",
+        "FilterHandlers",
+        "FilterLightingHandlers",
+        "FilterSourceHandlers",
+        "FilterSpatialHandlers",
+        "GradientPatternHandlers",
+        "MetadataHandlers",
+        "ParseContext",
+        "ReferenceHandlers",
+        "ShapeHandlers",
+        "StyleAttributeReader",
+        "TextHandlers",
+        "ViewportAttrs",
     )
 private val styleRows: Set<String> =
     setOf(
@@ -66,56 +64,56 @@ private val styleRows: Set<String> =
 
 private val decodingFiles: Set<String> =
     setOf(
-        "coercion/BasicShapeCoercion",
-        "coercion/ClipCoercion",
-        "css/CssStyleSheet",
-        "handlers/FilterColorHandlers",
-        "handlers/FilterCompositingHandlers",
-        "handlers/FilterConvolveHandlers",
-        "handlers/FilterHandlers",
-        "handlers/FilterSpatialHandlers",
-        "coercion/FontCoercion",
-        "coercion/GeometryCoercion",
-        "handlers/GradientPatternHandlers",
-        "coercion/MaskMarkerCoercion",
-        "coercion/NumberCoercion",
-        "coercion/PaintCoercion",
-        "coercion/RenderingCoercion",
-        "coercion/StrokeCoercion",
-        "coercion/TextCoercion",
-        "handlers/TextHandlers",
+        "BasicShapeCoercion",
+        "ClipCoercion",
+        "CssStyleSheet",
+        "FilterColorHandlers",
+        "FilterCompositingHandlers",
+        "FilterConvolveHandlers",
+        "FilterHandlers",
+        "FilterSpatialHandlers",
+        "FontCoercion",
+        "GeometryCoercion",
+        "GradientPatternHandlers",
+        "MaskMarkerCoercion",
+        "NumberCoercion",
+        "PaintCoercion",
+        "RenderingCoercion",
+        "StrokeCoercion",
+        "TextCoercion",
+        "TextHandlers",
     )
 
 // Branches with logic (rather than a direct enum mapping) have an explicit dispatch site and vocabulary.
 private val branchSpellings: Map<String, Set<String>> =
     mapOf(
-        "coercion/BasicShapeCoercion/parseSvgBasicShapeClip" to setOf("circle", "ellipse", "inset", "polygon", "path"),
-        "coercion/BasicShapeCoercion/parseShapeRadius" to setOf("closest-side", "farthest-side"),
-        "css/CssCascade/matchesPseudoClass" to setOf(element = "first-child"),
-        "css/CssFilterFunctions/desugarFilterFunction" to
+        "BasicShapeCoercion/parseSvgBasicShapeClip" to setOf("circle", "ellipse", "inset", "polygon", "path"),
+        "BasicShapeCoercion/parseShapeRadius" to setOf("closest-side", "farthest-side"),
+        "CssCascade/matchesPseudoClass" to setOf(element = "first-child"),
+        "CssFilterFunctions/desugarFilterFunction" to
             setOf("blur", "hue-rotate", "drop-shadow"),
-        "css/CssNodeLevelProperties/coerceGeometryUpdate" to setOf("rx", "ry"),
-        "handlers/FilterColorHandlers/parseFeColorMatrix" to setOf(element = "matrix"),
-        "handlers/FilterColorHandlers/parseFeComponentTransfer" to setOf("feFuncR", "feFuncG", "feFuncB", "feFuncA"),
-        "handlers/FilterColorHandlers/parseTransferFunction" to
+        "CssNodeLevelProperties/coerceGeometryUpdate" to setOf("rx", "ry"),
+        "FilterColorHandlers/parseFeColorMatrix" to setOf(element = "matrix"),
+        "FilterColorHandlers/parseFeComponentTransfer" to setOf("feFuncR", "feFuncG", "feFuncB", "feFuncA"),
+        "FilterColorHandlers/parseTransferFunction" to
             setOf("identity", "table", "discrete", "linear", "gamma"),
-        "handlers/FilterLightingHandlers/parseLightSource" to setOf("feDistantLight", "fePointLight", "feSpotLight"),
-        "coercion/FontCoercion/parseSvgFontSize" to
+        "FilterLightingHandlers/parseLightSource" to setOf("feDistantLight", "fePointLight", "feSpotLight"),
+        "FontCoercion/parseSvgFontSize" to
             setOf("xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "larger", "smaller"),
-        "coercion/FontCoercion/parseSvgFontWeight" to setOf("normal", "bold", "bolder", "lighter"),
-        "coercion/FontCoercion/parseSvgFontStyle" to setOf(element = "oblique"),
-        "coercion/MaskMarkerCoercion/parseSvgOrient" to setOf("auto", "auto-start-reverse"),
-        "coercion/RenderingCoercion/parseSvgVisibility" to setOf(element = "collapse"),
-        "coercion/RenderingCoercion/parseSvgImageRendering" to
+        "FontCoercion/parseSvgFontWeight" to setOf("normal", "bold", "bolder", "lighter"),
+        "FontCoercion/parseSvgFontStyle" to setOf(element = "oblique"),
+        "MaskMarkerCoercion/parseSvgOrient" to setOf("auto", "auto-start-reverse"),
+        "RenderingCoercion/parseSvgVisibility" to setOf(element = "collapse"),
+        "RenderingCoercion/parseSvgImageRendering" to
             setOf("auto", "optimizequality", "high-quality", "optimizespeed", "crisp-edges"),
-        "coercion/RenderingCoercion/parseSvgShapeRendering" to setOf("auto", "optimizespeed"),
-        "coercion/TextCoercion/parseSvgBaselineShift" to setOf("baseline", "sub", "super"),
-        "coercion/TextCoercion/parseSvgWritingMode" to setOf("lr", "lr-tb", "rl", "rl-tb", "tb", "tb-rl"),
-        "coercion/TextCoercion/parseSvgDominantBaseline" to setOf("text-top", "text-bottom"),
-        "coercion/TextCoercion/parseSvgAlignmentBaseline" to setOf("text-top", "text-bottom"),
-        "coercion/TransformOriginParser/classifyToken" to setOf("left", "right", "top", "bottom", "center"),
-        "coercion/TransformParser/argumentValue" to setOf("translate", "rotate", "skewX", "skewY"),
-        "coercion/TransformParser/transformFunction" to
+        "RenderingCoercion/parseSvgShapeRendering" to setOf("auto", "optimizespeed"),
+        "TextCoercion/parseSvgBaselineShift" to setOf("baseline", "sub", "super"),
+        "TextCoercion/parseSvgWritingMode" to setOf("lr", "lr-tb", "rl", "rl-tb", "tb", "tb-rl"),
+        "TextCoercion/parseSvgDominantBaseline" to setOf("text-top", "text-bottom"),
+        "TextCoercion/parseSvgAlignmentBaseline" to setOf("text-top", "text-bottom"),
+        "TransformOriginParser/classifyToken" to setOf("left", "right", "top", "bottom", "center"),
+        "TransformParser/argumentValue" to setOf("translate", "rotate", "skewX", "skewY"),
+        "TransformParser/transformFunction" to
             setOf("matrix", "translate", "scale", "rotate", "skewX", "skewY"),
     )
 
@@ -170,7 +168,7 @@ private fun isParserNameArgument(
     val receiver = (call.parent as? KtDotQualifiedExpression)?.receiverExpression?.text
     val elementNameParameter =
         when (file) {
-            "handlers/ContainerHandlers", "handlers/DefinitionalHandlers" -> {
+            "ContainerHandlers", "DefinitionalHandlers" -> {
                 if (receiver == "ctx" && callee == "parseContainer") {
                     "parentName"
                 } else {
@@ -178,7 +176,7 @@ private fun isParserNameArgument(
                 }
             }
 
-            "handlers/GradientPatternHandlers" -> {
+            "GradientPatternHandlers" -> {
                 when {
                     receiver == "ctx" && callee == "parseContainerChildren" -> "parentName"
                     receiver == null && callee == "parseGradientStops" -> "parentName"
@@ -186,7 +184,7 @@ private fun isParserNameArgument(
                 }
             }
 
-            "handlers/MetadataHandlers" -> {
+            "MetadataHandlers" -> {
                 if (receiver == null && callee == "parseTextContent") {
                     "startName"
                 } else {
@@ -219,11 +217,11 @@ private fun isParserNameArgument(
             return true
         }
         if (callee == "attribute" && argument.isArgument(call = call, name = "name", index = 0) &&
-            (receiver in setOf("ctx.pull", "pull") || (file == "css/StyleAttributeReader" && receiver == null))
+            (receiver in setOf("ctx.pull", "pull") || (file == "StyleAttributeReader" && receiver == null))
         ) {
             return true
         }
-        if (file == "handlers/FilterHandlers" && receiver == null && callee == "nonBlankAttribute" &&
+        if (file == "FilterHandlers" && receiver == null && callee == "nonBlankAttribute" &&
             argument.isArgument(call = call, name = "name", index = 1)
         ) {
             return true
@@ -241,7 +239,7 @@ private fun isParserNameArgument(
     return argument.isArgument(
         call = call,
         name =
-            if (file == "css/StyleHandlerTable") {
+            if (file == "StyleHandlerTable") {
                 "cssName"
             } else {
                 "name"
@@ -249,16 +247,16 @@ private fun isParserNameArgument(
         index = 0,
     ) &&
         when (file) {
-            "handlers/ElementHandlers" -> {
+            "ElementHandlers" -> {
                 property.isTopLevel && property.name == "elementHandlersList" && callee == "ElementHandler"
             }
 
-            "handlers/FilterHandlers" -> {
+            "FilterHandlers" -> {
                 property.isTopLevel && property.name == "filterPrimitiveHandlersList" &&
                     callee == "FilterPrimitiveHandler"
             }
 
-            "css/StyleHandlerTable" -> {
+            "StyleHandlerTable" -> {
                 property.isTopLevel && property.name == "styleHandlers" && callee in styleRows
             }
 
@@ -287,33 +285,33 @@ private fun isParserDataRow(
     }
     val spelling = literal.entries.singleOrNull()?.text
     return when ("$file/${property.name}") {
-        "coercion/BasicShapeCoercion/BASIC_SHAPE_CLIP_FUNCTIONS" -> {
+        "BasicShapeCoercion/BASIC_SHAPE_CLIP_FUNCTIONS" -> {
             pair == null && table.calleeExpression?.text == "listOf" &&
-                branchSpellings["coercion/BasicShapeCoercion/parseSvgBasicShapeClip"]?.contains(element = spelling) ==
+                branchSpellings["BasicShapeCoercion/parseSvgBasicShapeClip"]?.contains(element = spelling) ==
                 true
         }
 
-        "xml/XmlPull/NAMED_ENTITIES" -> {
+        "XmlPull/NAMED_ENTITIES" -> {
             pair?.operationReference?.text == "to" && table.calleeExpression?.text == "mapOf"
         }
 
-        "css/CssNodeLevelProperties/NUMERIC_GEOMETRY_UPDATES" -> {
+        "CssNodeLevelProperties/NUMERIC_GEOMETRY_UPDATES" -> {
             table.calleeExpression?.text == "mapOf" &&
                 pair?.left == literal && pair.operationReference.text == "to" &&
                 pair.right?.text?.startsWith(prefix = "NumericGeometry(") == true
         }
 
-        "css/CssNodeLevelProperties/NODE_LEVEL_CSS_PROPERTIES" -> {
+        "CssNodeLevelProperties/NODE_LEVEL_CSS_PROPERTIES" -> {
             pair == null && table.calleeExpression?.text == "setOf" &&
                 spelling in setOf("x", "y", "width", "height", "rx", "ry", "cx", "cy", "r", "x1", "y1", "x2", "y2")
         }
 
-        "coercion/NumberCoercion/LENGTH_UNITS" -> {
+        "NumberCoercion/LENGTH_UNITS" -> {
             table.calleeExpression?.text == "mapOf" && pair?.left == literal &&
                 pair.operationReference.text == "to" && pair.right?.text?.startsWith(prefix = "LengthUnit.") == true
         }
 
-        "domain/ConditionalProcessing/SUPPORTED_SVG_FEATURES" -> {
+        "ConditionalProcessing/SUPPORTED_SVG_FEATURES" -> {
             pair == null && table.calleeExpression?.text == "setOf" &&
                 spelling?.let(block = svgFeatureName::matches) == true
         }
@@ -332,7 +330,7 @@ internal fun isCssFilterMatrixCoefficient(
     literal: KtConstantExpression,
 ): Boolean {
     // The returned rows reproduce the spec formula; other numeric arguments and thresholds are checked.
-    if (source.parserFile() != "css/CssFilterFunctions" || !literal.text.endsWith(char = 'f')) {
+    if (source.parserFile() != "CssFilterFunctions" || !literal.text.endsWith(char = 'f')) {
         return false
     }
     val call = literal.getStrictParentOfType<KtCallExpression>() ?: return false
@@ -349,7 +347,7 @@ internal fun isParserInlineDiagnostic(
 ): Boolean {
     val file = source.parserFile() ?: return false
     val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
-    if (file == "handlers/ParseContext" && function == "describeCurrent") {
+    if (file == "ParseContext" && function == "describeCurrent") {
         val entry = literal.parent as? KtWhenEntry
         return entry?.expression == literal &&
             entry.conditions.singleOrNull()?.text in setOf("XmlEvent.TEXT", "XmlEvent.EOF")
@@ -367,23 +365,23 @@ internal fun isParserInlineDiagnostic(
         "recordIssue" -> {
             (
                 (receiver == "ctx" && (file in attributeFiles || file == "SvgParser")) ||
-                    (receiver == null && file == "handlers/ParseContext")
+                    (receiver == null && file == "ParseContext")
             ) && argument.isArgument(call = call, name = "message", index = 1)
         }
 
         "warn" -> {
             receiver == null && file in
                 setOf(
-                    "css/CssCascade",
-                    "css/CssFilterFunctions",
-                    "css/MediaConditions",
-                    "css/StyleAttributeReader",
+                    "CssCascade",
+                    "CssFilterFunctions",
+                    "MediaConditions",
+                    "StyleAttributeReader",
                 ) &&
                 argument.isArgument(call = call, name = "message", index = 0)
         }
 
         "onError" -> {
-            receiver == null && file == "xml/XmlPull" && argument.isArgument(call = call, name = "message", index = 0)
+            receiver == null && file == "XmlPull" && argument.isArgument(call = call, name = "message", index = 0)
         }
 
         else -> {
@@ -394,33 +392,17 @@ internal fun isParserInlineDiagnostic(
 
 /**
  * The rows' key for a parser source: its path under [PARSER_INTERNAL_PATH] without `.kt`, such as
- * `xml/XmlPull` or `SvgParser`, or `domain/` plus its path under [PARSER_DOMAIN_PATH], so no two
- * files share a key.
+ * `XmlPull` or `SvgParser`.
  */
 private fun Source.parserFile(): String? {
-    if (!path.endsWith(suffix = ".kt")) {
+    if (!path.endsWith(suffix = ".kt") || !path.startsWith(prefix = "$PARSER_INTERNAL_PATH/")) {
         return null
     }
-    return when {
-        path.startsWith(
-            prefix = "$PARSER_INTERNAL_PATH/",
-        ) -> path.removePrefix(prefix = "$PARSER_INTERNAL_PATH/").removeSuffix(suffix = ".kt")
-
-        path.startsWith(prefix = "$PARSER_DOMAIN_PATH/") ->
-            DOMAIN_KEY_PREFIX +
-                path.removePrefix(prefix = "$PARSER_DOMAIN_PATH/").removeSuffix(suffix = ".kt")
-
-        else -> null
-    }
+    return path.removePrefix(prefix = "$PARSER_INTERNAL_PATH/").removeSuffix(suffix = ".kt")
 }
 
 /** The source path a row key's file part names: the inverse of [parserFile], with `.kt`. */
-internal fun parserKeyPath(fileKey: String): String =
-    if (fileKey.startsWith(prefix = DOMAIN_KEY_PREFIX)) {
-        "$PARSER_DOMAIN_PATH/${fileKey.removePrefix(prefix = DOMAIN_KEY_PREFIX)}.kt"
-    } else {
-        "$PARSER_INTERNAL_PATH/$fileKey.kt"
-    }
+internal fun parserKeyPath(fileKey: String): String = "$PARSER_DOMAIN_PATH/$fileKey.kt"
 
 /**
  * Every row key written in [rows] (this file's PSI): the file sets, the [branchSpellings] keys and lookups,

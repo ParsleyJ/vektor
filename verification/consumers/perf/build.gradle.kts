@@ -23,6 +23,7 @@ kotlin {
 
 dependencies {
     implementation("com.parsleyj:vektor-render:$vektorVersion")
+    implementation("com.parsleyj:vektor-parse:$vektorVersion")
     implementation("com.parsleyj:vektor-build:$vektorVersion")
     implementation("com.parsleyj:vektor-compose:$vektorVersion")
     implementation(libs.compose.runtime)

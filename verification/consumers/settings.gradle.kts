@@ -57,16 +57,18 @@ dependencyResolutionManagement {
 
 includeBuild(vektorRoot) {
     dependencySubstitution {
-        listOf(
-            "core-document",
-            "core-scene",
-            "vektor-core",
-            "vektor-build",
-            "vektor-parser",
-            "vektor-render",
-            "vektor-compose",
-        ).forEach { module ->
-            substitute(module("com.parsleyj:$module")).using(project(":$module"))
+        mapOf(
+            "core-document" to "core-document",
+            "core-scene" to "core-scene",
+            "vektor-core" to "vektor-core",
+            "vektor-build" to "vektor-build",
+            "vektor-parse" to "lib-parse",
+            "vektor-feature-parse" to "feature-parse",
+            "vektor-shared-parse-internal" to "shared-parse",
+            "vektor-render" to "vektor-render",
+            "vektor-compose" to "vektor-compose",
+        ).forEach { (module, projectPath) ->
+            substitute(module("com.parsleyj:$module")).using(project(":$projectPath"))
         }
     }
 }

@@ -23,7 +23,7 @@ private const val UNRESOLVED_ASSET_SUFFIX: String = "; leaving unresolved"
 private const val DISABLED_PRIMITIVE_SUFFIX: String = "; primitive disabled"
 
 /**
- * [NestedSvgParser] over [parser], a [com.parsleyj.vektor.VektorParser]
+ * [NestedSvgParser] over [parser], a [com.parsleyj.vektor.parse.VektorParser]
  * parse with its default options.
  *
  * **Gotcha:** every exception [parser] throws is reported as

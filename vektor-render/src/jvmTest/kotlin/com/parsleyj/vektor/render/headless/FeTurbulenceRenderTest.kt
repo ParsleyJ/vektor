@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.document.model.FilterPrimitive
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.model.SvgFilter

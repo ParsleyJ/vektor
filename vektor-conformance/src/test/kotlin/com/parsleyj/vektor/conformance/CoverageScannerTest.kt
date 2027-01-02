@@ -34,7 +34,7 @@ class CoverageScannerTest {
         val root = tempRoot()
         write(
             root = root,
-            relPath = "vektor-parser/src/jvmTest/kotlin/Bar.kt",
+            relPath = "feature-parse/src/jvmTest/kotlin/Bar.kt",
             content = "fun t() { $coversComment SVG11.9.7.01 }",
         )
 

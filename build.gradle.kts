@@ -5,6 +5,8 @@ import org.gradle.api.specs.Spec
 import java.io.File
 import knotary.buildlogic.KnotaryMode
 import knotary.buildlogic.SupermoduleTier
+import kotlinx.validation.ApiValidationExtension
+import kotlinx.validation.ExperimentalBCVApi
 
 plugins {
     // this is necessary to avoid the plugins to be loaded multiple times
@@ -23,7 +25,7 @@ plugins {
     base
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
-    alias(libs.plugins.binaryCompatibilityValidator)
+    alias(libs.plugins.binaryCompatibilityValidator) apply false
     alias(libs.plugins.knotary.graph)
 }
 
@@ -32,9 +34,12 @@ knotary {
     module(":test-clock") { tier(SupermoduleTier.TESTING); packageName("knotary.testclock") }
     module(":core-document") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor.document") }
     module(":core-scene") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor.scene") }
+    module(":shared-parse") { tier(SupermoduleTier.SHARED) }
+    module(":feature-parse") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.parse") }
+    module(":feature-parse:in-facade") { packageName("com.parsleyj.vektor.parse") }
+    module(":lib-parse") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.parse") }
     module(":vektor-core") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor") }
     module(":vektor-build") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
-    module(":vektor-parser") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
     module(":vektor-render") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
     module(":vektor-compose") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
     module(":vektor-build-ksp") { tier(SupermoduleTier.VERIFICATION) }
@@ -173,38 +178,63 @@ tasks.withType<Detekt>().configureEach {
 // public declaration shows up as reviewable lines instead of passing silently.
 // Regenerate with `./gradlew apiDump` and commit the result.
 //
-// Scope is the public library modules. `:vektor-samples` (demo gallery) and
-// `:vektor-test-support` (test-only tooling) are not published, and the app
-// modules + `:vektor-conformance` are not libraries at all, so none of them
-// carries a dump. `explicitApi()` is NOT scoped this way — the compiler gate
-// applies to every module using the `convention.kmp-library` plugin; only the
-// ABI dump is publication-scoped.
-val apiValidatedModules =
+// Scope is decided by module path, never by `project.name`: a `lib-*` root, a
+// `core-*` module, a `feature-*` root or one of its `:in-*` submodules is public
+// API. Everything else behind a lib (such as `:shared-parse` and its `:in-facade`)
+// is internal and keeps no dump or check, even when it shares a name with a public
+// module. The legacy top-level modules keep their dumps until their slices move them.
+// `:vektor-samples` (demo gallery) and `:vektor-test-support` (test-only tooling)
+// are not published, and the app modules + `:vektor-conformance` are not libraries
+// at all, so none of them carries a dump. `explicitApi()` is NOT scoped this way —
+// the compiler gate applies to every module using the `convention.kmp-library`
+// plugin; only the ABI dump is publication-scoped.
+val legacyPublicModules: Set<String> =
     setOf(
-        "core-document",
-        "core-scene",
-        "vektor-core",
-        "vektor-build",
-        "vektor-parser",
-        "vektor-render",
-        "vektor-compose",
+        ":vektor-core",
+        ":vektor-build",
+        ":vektor-render",
+        ":vektor-compose",
     )
 
-apiValidation {
-    ignoredProjects += subprojects.map { it.name } - apiValidatedModules
-
-    // Shared between the modules only, so it is no part of the checked surface.
-    nonPublicMarkers += "com.parsleyj.vektor.document.InternalVektorApi"
-
-    // klib (Kotlin/Native + JS/Wasm) ABI validation is still marked
-    // experimental upstream, but it is the only way a KMP library's non-JVM
-    // surface gets gated at all — without it the iOS/JS/Wasm ABI is unchecked.
-    // It cross-compiles every declared target, so the dump is host-independent.
-    @OptIn(kotlinx.validation.ExperimentalBCVApi::class)
-    klib {
-        enabled = true
-    }
+fun isPublicApiModule(path: String): Boolean {
+    val segments = path.removePrefix(prefix = ":").split(":")
+    val top = segments.first()
+    val child = segments.getOrNull(index = 1)
+    return legacyPublicModules.contains(path) ||
+        top.startsWith(prefix = "core-") ||
+        top.startsWith(prefix = "lib-") ||
+        (top.startsWith(prefix = "feature-") && (child == null || child.startsWith(prefix = "in-")))
 }
+
+val apiValidatedModules: List<String> =
+    subprojects
+        .filter { isPublicApiModule(path = it.path) }
+        .map { it.path }
+
+// The validator is applied per public supermodule, not to the whole build: its
+// own filter is by `project.name`, which collides once two supermodules both have
+// an `:in-facade`. Each public supermodule configures itself and its descendants;
+// internal descendants are excluded by path.
+subprojects
+    .filter { it.parent == rootProject && isPublicApiModule(path = it.path) }
+    .forEach { publicRoot ->
+        publicRoot.pluginManager.apply("org.jetbrains.kotlinx.binary-compatibility-validator")
+        publicRoot.extensions.configure<ApiValidationExtension> {
+            ignoredProjects.addAll(
+                publicRoot.subprojects.filterNot { isPublicApiModule(path = it.path) }.map { it.name },
+            )
+            // Shared between the modules only, so it is no part of the checked surface.
+            nonPublicMarkers.add("com.parsleyj.vektor.document.InternalVektorApi")
+            // klib (Kotlin/Native + JS/Wasm) ABI validation is still marked
+            // experimental upstream, but it is the only way a KMP library's non-JVM
+            // surface gets gated at all — without it the iOS/JS/Wasm ABI is unchecked.
+            // It cross-compiles every declared target, so the dump is host-independent.
+            @OptIn(ExperimentalBCVApi::class)
+            klib {
+                enabled = true
+            }
+        }
+    }
 
 // `./gradlew check` (run across all projects) now also enforces the root-level
 // formatting + KDoc gates and the public-ABI dumps. The BCV plugin already
@@ -215,7 +245,7 @@ apiValidation {
 tasks.named("check") {
     dependsOn("spotlessCheck", tasks.withType<Detekt>())
     dependsOn(":vektor-konsist:check")
-    dependsOn(apiValidatedModules.map { ":$it:apiCheck" })
+    dependsOn(apiValidatedModules.map { "$it:apiCheck" })
 }
 
 tasks.named("gate") { dependsOn(tasks.withType<Detekt>()) }

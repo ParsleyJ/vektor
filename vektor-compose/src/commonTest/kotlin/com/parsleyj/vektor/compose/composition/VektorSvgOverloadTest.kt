@@ -176,7 +176,7 @@ class VektorSvgOverloadTest {
 
 /**
  * An SVG string with an unknown `<foreignObject>` element. Under the default
- * [com.parsleyj.vektor.parser.UnknownPolicy.Drop] policy the parser emits an
+ * [com.parsleyj.vektor.document.UnknownPolicy.Drop] policy the parser emits an
  * `Info` issue whose message contains `"foreignObject"`. Used by M1 and M2.
  */
 private val SVG_WITH_UNKNOWN_FOREIGNOBJECT_COMPOSE: String =

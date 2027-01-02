@@ -21,6 +21,7 @@ kotlin {
 
 dependencies {
     implementation("com.parsleyj:vektor-render:$vektorVersion")
+    implementation("com.parsleyj:vektor-parse:$vektorVersion")
     implementation("com.parsleyj:vektor-build:$vektorVersion")
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.compose.uiText)

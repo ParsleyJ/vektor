@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.samples
 
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.document.model.SvgCircle
 import com.parsleyj.vektor.document.model.SvgG
 import com.parsleyj.vektor.document.model.SvgRect

@@ -74,6 +74,21 @@ public final class com/parsleyj/vektor/document/CreationBudgetKt {
 	public static final field DEFAULT_MAX_CREATED_ELEMENTS I
 }
 
+public final class com/parsleyj/vektor/document/CssPolicy {
+	public static final field Companion Lcom/parsleyj/vektor/document/CssPolicy$Companion;
+	public static final field Inline Lcom/parsleyj/vektor/document/CssPolicy;
+	public static final field None Lcom/parsleyj/vektor/document/CssPolicy;
+	public synthetic fun <init> (Lcom/parsleyj/vektor/document/MediaSituation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun Inline (Lcom/parsleyj/vektor/document/MediaSituation;)Lcom/parsleyj/vektor/document/CssPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/document/CssPolicy$Companion {
+	public final fun Inline (Lcom/parsleyj/vektor/document/MediaSituation;)Lcom/parsleyj/vektor/document/CssPolicy;
+}
+
 public final class com/parsleyj/vektor/document/DataUriAssetResolver : com/parsleyj/vektor/document/AssetResolver {
 	public fun <init> ()V
 	public fun equals (Ljava/lang/Object;)Z
@@ -156,6 +171,25 @@ public final class com/parsleyj/vektor/document/IssuesKt {
 	public static final fun getNoopIssueSink ()Lcom/parsleyj/vektor/document/IssueSink;
 }
 
+public final class com/parsleyj/vektor/document/MediaSituation {
+	public fun <init> ()V
+	public fun <init> (ZZLjava/lang/Float;Ljava/lang/Float;)V
+	public synthetic fun <init> (ZZLjava/lang/Float;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/lang/Float;
+	public final fun component4 ()Ljava/lang/Float;
+	public final fun copy (ZZLjava/lang/Float;Ljava/lang/Float;)Lcom/parsleyj/vektor/document/MediaSituation;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/document/MediaSituation;ZZLjava/lang/Float;Ljava/lang/Float;ILjava/lang/Object;)Lcom/parsleyj/vektor/document/MediaSituation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()Ljava/lang/Float;
+	public final fun getWidth ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public final fun isDark ()Z
+	public final fun isPrint ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/parsleyj/vektor/document/Severity : java/lang/Enum {
 	public static final field Error Lcom/parsleyj/vektor/document/Severity;
 	public static final field Info Lcom/parsleyj/vektor/document/Severity;
@@ -214,6 +248,14 @@ public final class com/parsleyj/vektor/document/SvgReorderKt {
 	public static final fun move-FxBAPfc (Lcom/parsleyj/vektor/document/model/SvgDocument;JJI)Lcom/parsleyj/vektor/document/model/SvgDocument;
 	public static final fun raise-Z_EKEfE (Lcom/parsleyj/vektor/document/model/SvgDocument;J)Lcom/parsleyj/vektor/document/model/SvgDocument;
 	public static final fun sendToBack-Z_EKEfE (Lcom/parsleyj/vektor/document/model/SvgDocument;J)Lcom/parsleyj/vektor/document/model/SvgDocument;
+}
+
+public final class com/parsleyj/vektor/document/UnknownPolicy : java/lang/Enum {
+	public static final field Drop Lcom/parsleyj/vektor/document/UnknownPolicy;
+	public static final field RecurseChildren Lcom/parsleyj/vektor/document/UnknownPolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/parsleyj/vektor/document/UnknownPolicy;
+	public static fun values ()[Lcom/parsleyj/vektor/document/UnknownPolicy;
 }
 
 public final class com/parsleyj/vektor/document/geometry/Affine {

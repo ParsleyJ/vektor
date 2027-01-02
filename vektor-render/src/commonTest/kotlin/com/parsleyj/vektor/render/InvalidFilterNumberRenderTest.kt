@@ -2,12 +2,12 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.model.FilterPrimitive
 import com.parsleyj.vektor.document.model.SvgFilter
 import com.parsleyj.vektor.document.model.SvgRect
-import com.parsleyj.vektor.parser.ParseResult
+import com.parsleyj.vektor.parse.ParseResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
