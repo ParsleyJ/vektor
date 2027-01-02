@@ -126,11 +126,20 @@ public class TalkativeCodeTest {
     public fun `K-20 string edges match the manifest`(): Unit = verifyEdges(EdgeAccess.STRING, stringEdges(sources))
 
     @Test
-    public fun `K-20 deleting a live string row fails`() {
-        val row = edgeManifest.first { it.edge.access == EdgeAccess.STRING }
+    public fun `K-20 deleting a live row fails`() {
+        // Any live row will do: the processor moved to build-logic, outside the scan, so the
+        // manifest no longer declares a string row; the canary is that the gate compares the
+        // real detectors against the real manifest, whatever access the first row carries.
+        val row = edgeManifest.first()
+        val detected =
+            when (row.edge.access) {
+                EdgeAccess.MODULE, EdgeAccess.FRIEND -> buildScriptEdges
+                EdgeAccess.INTERNAL -> internalUses(sources, sources, friendPairs(buildScriptEdges))
+                EdgeAccess.STRING -> stringEdges(sources)
+            }
         assertEquals(
             listOf("New undeclared edge: ${row.edge.key}"),
-            manifestMismatches(EdgeAccess.STRING, stringEdges(sources), edgeManifest - row),
+            manifestMismatches(row.edge.access, detected, edgeManifest - row),
         )
     }
 }

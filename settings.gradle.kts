@@ -16,6 +16,11 @@ pluginManagement {
     }
 }
 
+// Top-level inclusion (in addition to the pluginManagement one above) so that
+// the `ksp(...)` coordinate of the build-twins-ksp processor in build-logic is
+// substituted by that included project.
+includeBuild("build-logic")
+
 dependencyResolutionManagement {
     repositories {
         google {
@@ -37,7 +42,6 @@ include(":androidApp")
 include(":desktopApp")
 include(":vektor-core")
 include(":vektor-build")
-include(":vektor-build-ksp")
 include(":vektor-parser")
 include(":vektor-render")
 include(":vektor-compose")
