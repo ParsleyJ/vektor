@@ -20,7 +20,7 @@ class NoticeCreditsGateTest {
         val credits = "Mermaid: MIT\nCopyright (c) Mermaid\n"
         project.write(path = LicenseCheck.NOTICE_CREDITS, text = credits)
 
-        val written = project.gradle("writeNotice", "--offline").build()
+        val written = project.gradle("writeNotice").build()
 
         assertEquals(
             expected = TaskOutcome.SUCCESS,
@@ -42,14 +42,14 @@ class NoticeCreditsGateTest {
             expected = TaskOutcome.SUCCESS,
             actual =
                 project
-                    .gradle("verifyLicenses", "--offline")
+                    .gradle("verifyLicenses")
                     .build()
                     .task(":verifyLicenses")
                     ?.outcome,
         )
 
         project.write(path = LicenseCheck.NOTICE_CREDITS, text = "changed\n")
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
         assertTrue(actual = "NOTICE is out of date" in failed.output, message = failed.output)
     }
 }

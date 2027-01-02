@@ -117,7 +117,8 @@ internal object ScopeHelpers {
             } else {
                 ModuleDeclarations.fromDirectory(root = root)
             }
-        val parts = rel.substring(startIndex = 0, endIndex = srcIdx).split("/")
+        val folder = rel.substring(startIndex = 0, endIndex = srcIdx).split("/")
+        val parts = moduleParts(modules = modules, folder = folder)
         val path = parts.joinToString(separator = "") { ":$it" }
         val top = parts.first()
         val tier = modules.tierOf(path = path)
@@ -161,6 +162,20 @@ internal object ScopeHelpers {
             isUiKit = modules.isUiKit(path = path),
         )
     }
+
+    /**
+     * The Gradle module path segments of a folder. In library mode the `cookbook/` samples are included as
+     * `:samples:cookbook:<recipe>` (`LB-05`), as `skills/knotary/SKILL.md` lays them out.
+     */
+    private fun moduleParts(
+        modules: ModuleDeclarations,
+        folder: List<String>,
+    ): List<String> =
+        if (modules.mode == KnotaryMode.LIBRARY && folder.firstOrNull() == "cookbook") {
+            listOf("samples", "cookbook") + folder.drop(n = 1)
+        } else {
+            folder
+        }
 
     /**
      * The root that declares the modules of [path]: the repository, the folder of a test's planted files (that one has

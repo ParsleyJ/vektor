@@ -104,16 +104,7 @@ internal fun licenseDependencyProblems(
     }
     for (configuration in configurations) {
         for (dependency in configuration.allDependencies.filterIsInstance<FileCollectionDependency>()) {
-            val isBuildOutput =
-                NpmDependencies.isLegacyNpmDependency(dependency) ||
-                    dependency.files.buildDependencies
-                        .getDependencies(null)
-                        .isNotEmpty()
-            if (!isBuildOutput) {
-                for (file in dependency.files.files) {
-                    problems += "${file.absolutePath}$REPORT_SEPARATOR${PROBLEM_PREFIX}a local file has no POM"
-                }
-            }
+            problems += localFileProblems(module = module, dependency = dependency)
         }
     }
     val unmatched = licenseUnmatchedTargets(module = module, configurations = configurations)
@@ -122,6 +113,54 @@ internal fun licenseDependencyProblems(
             "${module.path}$REPORT_SEPARATOR${PROBLEM_PREFIX}no FV-05 configuration matched target '$target'"
     }
     return problems.distinct().sorted()
+}
+
+/**
+ * The problems of one local file dependency: none for a task's output or a folder inside a project's build
+ * directory, the path of every other file (FV-05).
+ */
+private fun localFileProblems(
+    module: Project,
+    dependency: FileCollectionDependency,
+): List<String> {
+    val isBuildOutput =
+        NpmDependencies.isLegacyNpmDependency(dependency) ||
+            dependency.files.buildDependencies
+                .getDependencies(null)
+                .isNotEmpty()
+    if (isBuildOutput) {
+        return emptyList()
+    }
+    return dependency.files.files
+        .filterNot { file -> isBuildOutputFolder(module = module, file = file) }
+        .map { file -> "${file.absolutePath}$REPORT_SEPARATOR${PROBLEM_PREFIX}a local file has no POM" }
+}
+
+/**
+ * A folder inside the build directory of a project of this build; a missing path counts only without an extension.
+ */
+private fun isBuildOutputFolder(
+    module: Project,
+    file: File,
+): Boolean {
+    val path = file.canonicalFile.toPath()
+    val insideBuildDirectory =
+        module.rootProject.allprojects.any { project ->
+            path.startsWith(
+                project.layout.buildDirectory.asFile
+                    .get()
+                    .canonicalFile
+                    .toPath(),
+            )
+        }
+    if (!insideBuildDirectory) {
+        return false
+    }
+    return if (file.exists()) {
+        file.isDirectory
+    } else {
+        file.extension.isEmpty()
+    }
 }
 
 private fun Project.npmDependencies(): Set<String> {

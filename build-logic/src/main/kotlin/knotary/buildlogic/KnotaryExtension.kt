@@ -18,6 +18,16 @@ import org.gradle.api.Action
 open class KnotaryExtension {
     internal val modules: MutableList<String> = mutableListOf()
     internal var mode: KnotaryMode = KnotaryMode.APP
+    private var artifactPrefix: String? = null
+
+    /**
+     * Prefixes every library publication artifact ID, including the BOM.
+     * [prefix] is nonempty lowercase letters, digits and hyphens; invalid or repeated declarations fail.
+     */
+    fun artifactPrefix(prefix: String) {
+        require(value = artifactPrefix == null) { "knotary { }: artifactPrefix is declared twice" }
+        artifactPrefix = prefix
+    }
 
     /**
      * Selects app or library architecture for the project. In `knotary { }`, call `mode(KnotaryMode.LIBRARY)`
@@ -28,7 +38,12 @@ open class KnotaryExtension {
     }
 
     internal fun declarationsText(rootPackage: String): String =
-        formatModuleDeclarations(rootPackage = rootPackage, modules = modules, mode = mode)
+        formatModuleDeclarations(
+            rootPackage = rootPackage,
+            modules = modules,
+            mode = mode,
+            artifactPrefix = artifactPrefix,
+        )
 
     fun module(
         path: String,
@@ -43,6 +58,15 @@ open class KnotaryExtension {
 /** One `module(":x") { }`, written as the words of its line in [ModuleDeclarations.PATH]. */
 class ModuleSettings {
     internal val words: MutableList<String> = mutableListOf()
+
+    /**
+     * Overrides the artifact base name of a `lib-*` root.
+     * [name] is nonempty lowercase letters and digits separated by single hyphens, and cannot end in `-internal`.
+     * Invalid names and declarations on other modules fail when module declarations are read.
+     */
+    fun artifactName(name: String) {
+        words += "artifact-name=$name"
+    }
 
     /** In place of the tier of its name (pack `library`, LB-01). */
     fun tier(tier: SupermoduleTier) {

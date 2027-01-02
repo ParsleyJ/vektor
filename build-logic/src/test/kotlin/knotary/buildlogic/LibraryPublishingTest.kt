@@ -38,7 +38,6 @@ class LibraryPublishingTest {
                     ":feature-svg:publishToMavenLocal",
                     ":feature-svg:domain:publishToMavenLocal",
                     "-Dmaven.repo.local=${repo.absolutePath}",
-                    "--offline",
                 ).build()
 
         val published =
@@ -93,26 +92,26 @@ class LibraryPublishingTest {
         project.write(path = "feature-svg/src/main/kotlin/Api.kt", text = "public class Api")
         project.write(path = "feature-svg/domain/src/main/kotlin/Hidden.kt", text = "internal class Hidden")
 
-        val gate = project.gradle(":lib-svg:gate", "-m", "--offline").build().output
+        val gate = project.gradle(":lib-svg:gate", "-m").build().output
         assertTrue(actual = ":lib-svg:checkKotlinAbi" in gate, message = gate)
         assertFalse(actual = "updateKotlinAbi" in gate, message = gate)
 
-        val internalTasks = project.gradle(":feature-svg:domain:tasks", "--all", "--offline").build().output
+        val internalTasks = project.gradle(":feature-svg:domain:tasks", "--all").build().output
         assertFalse(actual = "checkKotlinAbi" in internalTasks, message = internalTasks)
         assertFalse(actual = "updateKotlinAbi" in internalTasks, message = internalTasks)
 
-        project.gradle(":lib-svg:updateKotlinAbi", "--offline").build()
+        project.gradle(":lib-svg:updateKotlinAbi").build()
         assertTrue(actual = project.file(path = "lib-svg/api/lib-svg.api").isFile)
-        project.gradle(":lib-svg:checkKotlinAbi", "--offline").build()
+        project.gradle(":lib-svg:checkKotlinAbi").build()
         assertFalse(actual = project.file(path = "feature-svg/domain/api").exists())
 
-        val refused = project.gradle(":lib-svg:gate", ":lib-svg:updateKotlinAbi", "--offline").buildAndFail().output
+        val refused = project.gradle(":lib-svg:gate", ":lib-svg:updateKotlinAbi").buildAndFail().output
         assertTrue(actual = "FV-06: only the edit lane writes files" in refused, message = refused)
         assertTrue(actual = "updateKotlinAbi" in refused, message = refused)
 
         val together =
             project
-                .gradle(":lib-svg:updateKotlinAbi", ":lib-svg:checkKotlinAbi", "--offline")
+                .gradle(":lib-svg:updateKotlinAbi", ":lib-svg:checkKotlinAbi")
                 .buildAndFail()
                 .output
         assertTrue(actual = "FV-06: only the edit lane writes files" in together, message = together)
@@ -149,7 +148,7 @@ class LibraryPublishingTest {
                 """.trimIndent(),
         )
 
-        val output = project.gradle(":verifyPublishedModules", "--offline").buildAndFail().output
+        val output = project.gradle(":verifyPublishedModules").buildAndFail().output
         assertTrue(actual = "LB-06" in output, message = output)
         assertTrue(
             actual = "Internal module ':feature-svg:domain' has Kotlin ABI validation" in output,
@@ -198,7 +197,6 @@ class LibraryPublishingTest {
             .gradle(
                 ":shared-notes:publishToMavenLocal",
                 "-Dmaven.repo.local=${repo.absolutePath}",
-                "--offline",
             ).build()
 
         assertTrue(
@@ -232,25 +230,25 @@ class LibraryPublishingTest {
             text = kmpModule(group = "com.example", version = "1.0", dependencies = ""),
         )
         project.write(path = "bom/build.gradle.kts", text = bom(artifacts = baseArtifacts()))
-        project.gradle(":lib-svg:updateKotlinAbi", ":feature-svg:updateKotlinAbi", "--offline").build()
+        project.gradle(":lib-svg:updateKotlinAbi", ":feature-svg:updateKotlinAbi").build()
 
-        val missing = project.gradle(":verifyPublishedModules", "--offline").buildAndFail().output
+        val missing = project.gradle(":verifyPublishedModules").buildAndFail().output
         assertTrue(actual = "LB-07" in missing, message = missing)
         assertTrue(actual = "'com.example:feature-svg-domain-jvm-internal:1.0'" in missing, message = missing)
         assertTrue(actual = ":feature-svg:domain" in missing, message = missing)
 
-        val graph = project.gradle("verifySupermoduleGraph", "--offline").buildAndFail().output
+        val graph = project.gradle("verifySupermoduleGraph").buildAndFail().output
         assertTrue(actual = "LB-07" in graph, message = graph)
 
-        val statics = project.gradle("staticChecks", "gate", "-m", "--offline").build().output
+        val statics = project.gradle("staticChecks", "gate", "-m").build().output
         assertTrue(actual = ":verifyPublishedModules" in statics, message = statics)
 
         project.write(
             path = "bom/build.gradle.kts",
             text = bom(artifacts = baseArtifacts() + "com.example:feature-svg-domain-jvm-internal:1.0"),
         )
-        project.gradle(":verifyPublishedModules", "--offline").build()
-        project.gradle("verifySupermoduleGraph", "--offline").build()
+        project.gradle(":verifyPublishedModules").build()
+        project.gradle("verifySupermoduleGraph").build()
     }
 
     @Test
@@ -272,7 +270,7 @@ class LibraryPublishingTest {
             text = jvmModule(group = "com.example", version = "1.0"),
         )
 
-        val output = project.gradle(":verifyPublishedModules", "--offline").buildAndFail().output
+        val output = project.gradle(":verifyPublishedModules").buildAndFail().output
         assertTrue(actual = "LB-06" in output, message = output)
         assertTrue(
             actual = "Module ':shared-ghost' is behind a library but is not published" in output,
@@ -297,7 +295,7 @@ class LibraryPublishingTest {
         project.write(path = "feature-svg/build.gradle.kts", text = """plugins { `java-library` }""")
         project.write(path = "feature-svg/domain/build.gradle.kts", text = """plugins { `java-library` }""")
 
-        val output = project.gradle("verifySupermoduleGraph", "--offline").buildAndFail().output
+        val output = project.gradle("verifySupermoduleGraph").buildAndFail().output
         assertTrue(actual = "LB-01" in output, message = output)
         assertTrue(
             actual = "Internal module ':feature-svg:domain' cannot declare packageName(...)" in output,
@@ -317,7 +315,7 @@ class LibraryPublishingTest {
             )
         project.write(path = "feature-svg/build.gradle.kts", text = """plugins { `java-library` }""")
 
-        project.gradle("verifySupermoduleGraph", "--offline").build()
+        project.gradle("verifySupermoduleGraph").build()
     }
 
     @Test
@@ -331,11 +329,11 @@ class LibraryPublishingTest {
             text = jvmModule(group = "com.example", version = "1.0", dependencies = ""),
         )
 
-        val tasks = project.gradle(":feature-svg:tasks", "--all", "--offline").build().output
+        val tasks = project.gradle(":feature-svg:tasks", "--all").build().output
         assertFalse(actual = "checkKotlinAbi" in tasks, message = tasks)
         assertFalse(actual = "updateKotlinAbi" in tasks, message = tasks)
         assertFalse(actual = "publishToMavenLocal" in tasks, message = tasks)
-        project.gradle("verifyPublishedModules", "--offline").build()
+        project.gradle("verifyPublishedModules").build()
     }
 
     @Test
@@ -349,9 +347,9 @@ class LibraryPublishingTest {
                 declarations = TRIAL_DECLARATIONS,
             )
         writeTrialLibrary(project = project)
-        project.gradle("verifySupermoduleGraph", "verifyPublishedModules", "--offline").build()
+        project.gradle("verifySupermoduleGraph", "verifyPublishedModules").build()
         project
-            .gradle(*publishedModules().map { ":$it:publish" }.toTypedArray(), "--offline")
+            .gradle(*publishedModules().map { ":$it:publish" }.toTypedArray())
             .build()
 
         val repo = File(dir, "repo")
@@ -428,7 +426,7 @@ class LibraryPublishingTest {
                 fun parse(text: String): ParseResult = Parse().parse(text)
                 """.trimIndent(),
         )
-        consumer.gradle(":compileKotlin", "--offline").build()
+        consumer.gradle(":compileKotlin").build()
     }
 
     private fun baseArtifacts(): List<String> =

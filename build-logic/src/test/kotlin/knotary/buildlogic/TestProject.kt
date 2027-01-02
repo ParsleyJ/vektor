@@ -108,7 +108,6 @@ internal class TestProject(
             .create()
             .withProjectDir(dir)
             .withPluginClasspath()
-            .withTestKitDir(File(System.getProperty("knotary.gradleHome")))
             .withEnvironment(cleanEnvironment + environment)
             .withArguments(*arguments)
 }

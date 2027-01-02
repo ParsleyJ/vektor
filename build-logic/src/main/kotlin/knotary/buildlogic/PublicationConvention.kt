@@ -27,11 +27,11 @@ internal object PublicationCatalog {
 }
 
 /**
- * Library mode publishing convention (`LB-06`, `LB-07`): derived from tiers, with no new DSL.
+ * Library mode publishing convention (`LB-06`, `LB-07`): visibility is derived from tiers.
  *
  * In library mode `maven-publish` is applied to every module that a library publishes. Every publication's
- * `artifactId` is its module path flattened (`feature-parse-domain`), so nested modules of different supermodules
- * never collide; an internal module adds [INTERNAL_ARTIFACT_SUFFIX] on every publication (not `archivesName`, and
+ * `artifactId` is the optional prefix and declared lib name or flattened module path (`feature-parse-domain`);
+ * an internal module adds [INTERNAL_ARTIFACT_SUFFIX] on every publication (not `archivesName`, and
  * not only the root publication). Public modules get Kotlin ABI validation and their `gate` runs `checkKotlinAbi`;
  * `updateKotlinAbi` only writes the dump. Repository, signing and coordinates stay the project's.
  */
@@ -43,6 +43,7 @@ internal object PublicationConvention {
                 "Verifies library-mode publications: public and internal modules derived from tiers, " +
                 "-internal suffixes, Kotlin ABI validation and the BOM (LB-06, LB-07)."
             mode.convention(KnotaryMode.APP)
+            declarations.convention(emptyList())
         }
 
     fun configure(
@@ -94,9 +95,28 @@ internal object PublicationConvention {
         val projects = root.subprojects.sortedBy { it.path }
         val published = publishedProjects(root = root, declarations = declarations)
         published.forEach { project ->
-            publishable(project = project, isPublic = declarations.isPublicApi(path = project.path))
+            publishable(
+                project = project,
+                isPublic = declarations.isPublicApi(path = project.path),
+                base = declarations.artifactBase(path = project.path),
+            )
         }
         val bomProjects = root.allprojects.filter { it.plugins.hasPlugin(PublicationCatalog.JAVA_PLATFORM) }
+        if (declarations.lines.firstOrNull { it.path == ":" }?.artifactPrefix != null) {
+            bomProjects.forEach { project ->
+                val base = declarations.artifactBase(path = project.path)
+                publishable(
+                    project = project,
+                    isPublic = true,
+                    base =
+                        if (project == root) {
+                            base + root.name
+                        } else {
+                            base
+                        },
+                )
+            }
+        }
         val bomPaths = bomProjects.map { it.path }.toSet()
         val kotlinModules = published.filter { it.isKotlin() }.map { it.path }
         val abiModules = published.filter { PublicationCatalog.ABI_CHECK_TASK in it.tasks.names }.map { it.path }
@@ -106,12 +126,13 @@ internal object PublicationConvention {
                 it.dependsOn("$path:${PublicationCatalog.ABI_CHECK_TASK}")
             }
         }
-        val publications = published.flatMap { artifactsOf(project = it) }
+        val publications = (published + bomProjects).distinctBy { it.path }.flatMap { artifactsOf(project = it) }
         val modules = projects.map { it.describedBy(declarations = declarations) }
         val edges = projects.flatMap { it.edges() }
         val task = root.tasks.named(PublicationCatalog.PUBLISHED_TASK, VerifyPublishedModulesTask::class.java)
         task.configure { publishedTask ->
             publishedTask.mode.set(settings.mode)
+            publishedTask.declarations.set(declarations.lines)
             publishedTask.modules.set(modules)
             publishedTask.edges.set(edges)
             publishedTask.publications.set(publications)
@@ -129,10 +150,12 @@ internal object PublicationConvention {
     private fun publishable(
         project: Project,
         isPublic: Boolean,
+        base: String,
     ) {
         val publishing = project.extensions.findByType(PublishingExtension::class.java) ?: return
         publishing.publications.withType(MavenPublication::class.java).configureEach { publication ->
-            val artifactId = artifactIdFor(project = project, current = publication.artifactId, isPublic = isPublic)
+            val artifactId =
+                artifactIdFor(project = project, current = publication.artifactId, isPublic = isPublic, base = base)
             if (artifactId != publication.artifactId) {
                 publication.artifactId = artifactId
             }
@@ -144,6 +167,7 @@ internal object PublicationConvention {
         project: Project,
         current: String,
         isPublic: Boolean,
+        base: String,
     ): String {
         val name = project.name
         val variant =
@@ -156,7 +180,7 @@ internal object PublicationConvention {
             if (variant == null) {
                 current
             } else {
-                project.path.removePrefix(prefix = ":").replace(oldChar = ':', newChar = '-') + variant
+                base + variant
             }
         return if (!isPublic && !flattened.endsWith(suffix = INTERNAL_ARTIFACT_SUFFIX)) {
             flattened + INTERNAL_ARTIFACT_SUFFIX

@@ -59,7 +59,7 @@ class PublishedPlatformsTest {
         @TempDir dir: File,
     ) {
         val project = fixture(dir = dir, dependencies = """implementation(project(":foundation"))""")
-        val output = project.gradle(":published:verifyPublishedApi", "--offline").buildAndFail().output
+        val output = project.gradle(":published:verifyPublishedApi").buildAndFail().output
         assertTrue(actual = "LB-02" in output && "layout.PaddingValues" in output, message = output)
     }
 
@@ -68,8 +68,8 @@ class PublishedPlatformsTest {
         @TempDir dir: File,
     ) {
         val project = fixture(dir = dir, dependencies = """api(project(":foundation"))""")
-        project.gradle(":published:verifyPublishedApi", "--offline").build()
-        project.gradle("supermoduleGraphReport", "--offline").build()
+        project.gradle(":published:verifyPublishedApi").build()
+        project.gradle("supermoduleGraphReport").build()
         val report = project.file(path = "build/reports/knotary/supermodule-graph.txt").readText()
         assertTrue(actual = "LB-02 api: :published -> :foundation" !in report, message = report)
     }
@@ -102,7 +102,7 @@ class PublishedPlatformsTest {
             path = "published/src/androidMain/kotlin/Surface.kt",
             text = "package surface\npublic fun padding(): layout.PaddingValues = error(\"unused\")",
         )
-        val output = project.gradle(":published:verifyPublishedApi", "--offline").buildAndFail().output
+        val output = project.gradle(":published:verifyPublishedApi").buildAndFail().output
         assertTrue(actual = "LB-02" in output && "layout.PaddingValues" in output, message = output)
     }
 
@@ -134,7 +134,7 @@ class PublishedPlatformsTest {
             path = "published/src/androidMain/kotlin/Surface.kt",
             text = "package surface\npublic fun padding(): layout.PaddingValues = error(\"unused\")",
         )
-        project.gradle(":published:verifyPublishedApi", "--offline").build()
+        project.gradle(":published:verifyPublishedApi").build()
     }
 
     @Test
@@ -159,7 +159,7 @@ class PublishedPlatformsTest {
             path = "published/src/commonMain/kotlin/Surface.kt",
             text = "package surface\npublic fun padding(): layout.PaddingValues = error(\"unused\")",
         )
-        project.gradle("supermoduleGraphReport", "--offline").build()
+        project.gradle("supermoduleGraphReport").build()
         val report = project.file(path = "build/reports/knotary/supermodule-graph.txt").readText()
         assertTrue(actual = "LB-02 api: :published -> :foundation" in report, message = report)
     }

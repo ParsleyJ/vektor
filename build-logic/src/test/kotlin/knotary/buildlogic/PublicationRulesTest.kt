@@ -37,6 +37,126 @@ class PublicationRulesTest {
     private val kotlin = paths.toSet()
 
     @Test
+    fun `prefixed BOM and public artifacts reject invalid ids`() {
+        val settings = ModuleDeclarations.parse(text = ": mode=library artifact-prefix=acme-")
+        val module = SupermoduleClassifier.classify(path = ":lib-svg", declarations = settings)
+        val artifact =
+            PublishedArtifact(
+                modulePath = ":lib-svg",
+                publication = "maven",
+                groupId = "org.example",
+                artifactId = "acme-lib-svg",
+                version = "1.0",
+            )
+        val bom = artifact.copy(modulePath = ":", artifactId = "wrong-bom")
+        val facts =
+            PublicationFacts(
+                mode = KnotaryMode.LIBRARY,
+                modules = listOf(element = module),
+                publications = listOf(artifact, bom),
+                bomPaths = setOf(element = ":"),
+                bomConstraints = listOf(element = constraint(artifact = artifact)),
+                declarations = settings,
+            )
+        for (id in listOf("wrong-bom", "acme-")) {
+            assertTrue(
+                actual =
+                    PublicationRules
+                        .violations(
+                            facts =
+                                facts.copy(
+                                    publications = listOf(artifact, bom.copy(artifactId = id)),
+                                ),
+                        ).any { id in it && "LB-06" in it },
+            )
+        }
+    }
+
+    @Test
+    fun `public artifacts cannot end in internal`() {
+        val artifact = artifacts.first { it.modulePath == ":lib-svg" }.copy(artifactId = "lib-svg-internal")
+        val violations =
+            verified(
+                publications =
+                    artifacts.map {
+                        if (it == artifacts.first()) {
+                            artifact
+                        } else {
+                            it
+                        }
+                    },
+            )
+        assertTrue(
+            actual = violations.any { "lib-svg-internal" in it && "LB-06" in it },
+            message = violations.toString(),
+        )
+    }
+
+    @Test
+    fun `duplicate publication names fail`() {
+        val publications =
+            listOf(
+                PublishedArtifact(
+                    modulePath = ":lib-one",
+                    publication = "maven",
+                    groupId = "org.acme",
+                    artifactId = "acme-one",
+                    version = "1.0",
+                ),
+                PublishedArtifact(
+                    modulePath = ":lib-two",
+                    publication = "maven",
+                    groupId = "org.acme",
+                    artifactId = "acme-one",
+                    version = "1.0",
+                ),
+            )
+        val violations =
+            PublicationRules.violations(
+                facts = PublicationFacts(mode = KnotaryMode.LIBRARY, publications = publications),
+            )
+        assertTrue(actual = violations.any { "acme-one" in it && "duplicate" in it }, message = violations.toString())
+    }
+
+    @Test
+    fun `configured artifact names are accepted by publication verification`() {
+        val settings =
+            ModuleDeclarations.parse(
+                text = ": mode=library artifact-prefix=acme-\n:lib-svg artifact-name=svg",
+            )
+        val module = SupermoduleClassifier.classify(path = ":lib-svg", declarations = settings)
+        val publication =
+            PublishedArtifact(
+                modulePath = ":lib-svg",
+                publication = "maven",
+                groupId = "org.acme",
+                artifactId = "acme-svg",
+                version = "1.0",
+            )
+        val violations =
+            PublicationRules.violations(
+                facts =
+                    PublicationFacts(
+                        mode = KnotaryMode.LIBRARY,
+                        modules = listOf(element = module),
+                        publications = listOf(element = publication),
+                        bomConstraints =
+                            listOf(
+                                element =
+                                    BomConstraint(
+                                        bomPath = ":bom",
+                                        groupId = "org.acme",
+                                        artifactId = "acme-svg",
+                                        version = "1.0",
+                                    ),
+                            ),
+                        declarations = settings,
+                    ),
+            )
+        assertEquals(expected = emptyList(), actual = violations)
+    }
+
+    @Test
     fun `library modules are the lib roots and everything reachable through non-test dependencies`() {
         assertEquals(
             expected = paths.filterNot { it == ":samples:demo" }.toSet(),

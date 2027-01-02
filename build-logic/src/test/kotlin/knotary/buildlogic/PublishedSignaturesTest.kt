@@ -299,7 +299,7 @@ class PublishedSignaturesTest {
                 dependencies { implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0") }
                 """.trimIndent(),
         )
-        val output = project.gradle(":published:verifyPublishedApi", "--offline").buildAndFail().output
+        val output = project.gradle(":published:verifyPublishedApi").buildAndFail().output
         assertTrue(
             actual =
                 "LB-02" in output &&
@@ -322,8 +322,8 @@ class PublishedSignaturesTest {
                 dependencies { api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0") }
                 """.trimIndent(),
         )
-        project.gradle(":published:verifyPublishedApi", "--offline").build()
-        project.gradle("supermoduleGraphReport", "--offline").build()
+        project.gradle(":published:verifyPublishedApi").build()
+        project.gradle("supermoduleGraphReport").build()
         val report = project.file(path = "build/reports/knotary/supermodule-graph.txt").readText()
         assertTrue(
             actual = "LB-02 api: :published -> org.jetbrains.kotlinx:kotlinx-coroutines-core" !in report,
@@ -344,7 +344,7 @@ class PublishedSignaturesTest {
                 dependencies { api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0") }
                 """.trimIndent(),
         )
-        project.gradle("supermoduleGraphReport", "--offline").build()
+        project.gradle("supermoduleGraphReport").build()
         val report = project.file(path = "build/reports/knotary/supermodule-graph.txt").readText()
         val line =
             report

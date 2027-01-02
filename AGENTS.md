@@ -1,4 +1,4 @@
-# Agent Entry Point (Knotary v2.3.0)
+# Agent Entry Point (Knotary v2.4.0)
 
 Read `CLAUDE.md` first for operational commands and commit rules.
 

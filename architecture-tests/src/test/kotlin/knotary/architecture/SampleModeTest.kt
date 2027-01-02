@@ -23,6 +23,23 @@ class SampleModeTest {
     }
 
     @Test
+    fun `cookbook files are samples under samples cookbook in library mode`(
+        @TempDir dir: File,
+    ) {
+        writeFixture(
+            root = dir,
+            module = "cookbook/domain",
+            path = "knotary/app/Sample.kt",
+            content = "package knotary.app\nclass Sample",
+        )
+        dir.resolve(relative = ModuleDeclarations.PATH).writeText(text = ": mode=library\n")
+        val file = Konsist.scopeFromExternalDirectory(absolutePath = dir.absolutePath).files.single()
+        val info = ScopeHelpers.classifyFile(file = file)
+        assertEquals(expected = Tier.SAMPLE, actual = info?.tier)
+        assertEquals(expected = "samples/cookbook", actual = info?.supermodule)
+    }
+
+    @Test
     fun `sample still follows Kotlin code rules`(
         @TempDir dir: File,
     ) {

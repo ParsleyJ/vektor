@@ -1,4 +1,4 @@
-# Working on Knotary v2.3.0
+# Working on Knotary v2.4.0
 
 4-tier supermodule hexagonal architecture methodology for Kotlin (core, `kmp`, `compose-ui`, `immutable-collections`, and `library` packs), automated enforcer suite, and self-verifying starter.
 

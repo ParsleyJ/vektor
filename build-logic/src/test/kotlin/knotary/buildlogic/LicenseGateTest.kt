@@ -19,7 +19,7 @@ class LicenseGateTest {
         val project = fixture.project()
         fixture.depend(project = project, coordinate = "org.knotary.fixture:clean:1.0")
 
-        val written = project.gradle("writeNotice", "--offline").build()
+        val written = project.gradle("writeNotice").build()
         assertEquals(
             expected = TaskOutcome.SUCCESS,
             actual = written.task(":writeNotice")?.outcome,
@@ -33,7 +33,7 @@ class LicenseGateTest {
                     "org.knotary.fixture:clean:1.0 MIT\n",
             actual = project.file(path = "NOTICE").readText(),
         )
-        val verified = project.gradle("verifyLicenses", "--offline").build()
+        val verified = project.gradle("verifyLicenses").build()
         assertEquals(
             expected = TaskOutcome.SUCCESS,
             actual = verified.task(":verifyLicenses")?.outcome,
@@ -41,7 +41,7 @@ class LicenseGateTest {
         )
 
         project.write(path = "NOTICE", text = "stale\n")
-        val stale = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val stale = project.gradle("verifyLicenses").buildAndFail()
         assertTrue(actual = "NOTICE is out of date" in stale.output, message = stale.output)
     }
 
@@ -54,7 +54,7 @@ class LicenseGateTest {
         val project = fixture.project()
         fixture.depend(project = project, coordinate = "org.knotary.fixture:offlist:1.0")
 
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
 
         assertTrue(actual = "org.knotary.fixture:offlist:1.0" in failed.output, message = failed.output)
         assertTrue(actual = "GPL-3.0-only" in failed.output, message = failed.output)
@@ -70,7 +70,7 @@ class LicenseGateTest {
         val project = fixture.project()
         fixture.depend(project = project, coordinate = "org.knotary.fixture:nolicense:1.0")
 
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
 
         assertTrue(actual = "org.knotary.fixture:nolicense:1.0" in failed.output, message = failed.output)
         assertTrue(actual = "no license metadata" in failed.output, message = failed.output)
@@ -94,7 +94,7 @@ class LicenseGateTest {
         val project = fixture.project()
         fixture.depend(project = project, coordinate = "org.knotary.fixture:child:1.0")
 
-        val written = project.gradle("writeNotice", "--offline").build()
+        val written = project.gradle("writeNotice").build()
 
         assertEquals(
             expected = TaskOutcome.SUCCESS,
@@ -105,7 +105,7 @@ class LicenseGateTest {
             actual = "org.knotary.fixture:child:1.0 Apache-2.0" in project.file(path = "NOTICE").readText(),
             message = project.file(path = "NOTICE").readText(),
         )
-        val verified = project.gradle("verifyLicenses", "--offline").build()
+        val verified = project.gradle("verifyLicenses").build()
         assertEquals(
             expected = TaskOutcome.SUCCESS,
             actual = verified.task(":verifyLicenses")?.outcome,
@@ -122,7 +122,7 @@ class LicenseGateTest {
         val project = fixture.project()
         fixture.depend(project = project, coordinate = "org.knotary.fixture:unknown:1.0")
 
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
 
         assertTrue(actual = "org.knotary.fixture:unknown:1.0" in failed.output, message = failed.output)
         assertTrue(actual = "unknown license name 'Custom License'" in failed.output, message = failed.output)
@@ -137,7 +137,7 @@ class LicenseGateTest {
         val project = fixture.project()
         fixture.depend(project = project, coordinate = "org.knotary.fixture:clean:1.0")
 
-        val planned = project.gradle("gate", "-m", "--offline").build().output
+        val planned = project.gradle("gate", "-m").build().output
 
         assertTrue(actual = ":verifyLicenses SKIPPED" in planned, message = planned)
     }
@@ -165,7 +165,7 @@ class LicenseGateTest {
                 """.trimIndent(),
         )
 
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
 
         assertTrue(actual = "org.knotary.fixture:offlist:1.0" in failed.output, message = failed.output)
         assertTrue(actual = "GPL-3.0-only" in failed.output, message = failed.output)
@@ -212,7 +212,7 @@ class LicenseGateTest {
                 """.trimIndent(),
         )
 
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
 
         assertTrue(
             actual = project.file(path = "app/libs/gpl.jar").absolutePath in failed.output,
@@ -239,7 +239,7 @@ class LicenseGateTest {
         val project = fixture.project(modules = listOf(element = ":kmp"))
         project.write(path = "kmp/build.gradle.kts", text = KMP_TARGETS)
 
-        val written = project.gradle("writeNotice", "--offline").build()
+        val written = project.gradle("writeNotice").build()
 
         assertEquals(
             expected = TaskOutcome.SUCCESS,
@@ -254,7 +254,7 @@ class LicenseGateTest {
             )
         }
         assertTrue(actual = "org.knotary.fixture:tool-lib:1.0" !in notice, message = notice)
-        val verified = project.gradle("verifyLicenses", "--offline").build()
+        val verified = project.gradle("verifyLicenses").build()
         assertEquals(
             expected = TaskOutcome.SUCCESS,
             actual = verified.task(":verifyLicenses")?.outcome,
@@ -291,7 +291,7 @@ class LicenseGateTest {
                 """.trimIndent(),
         )
 
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
 
         assertTrue(actual = "iosArm64" in failed.output, message = failed.output)
         assertTrue(actual = "no FV-05 configuration matched" in failed.output, message = failed.output)
@@ -316,7 +316,7 @@ class LicenseGateTest {
                 """.trimIndent(),
         )
 
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
 
         assertTrue(actual = "org.knotary.fixture:offlist:1.0" in failed.output, message = failed.output)
         assertTrue(actual = "GPL-3.0-only" in failed.output, message = failed.output)
@@ -342,7 +342,7 @@ class LicenseGateTest {
                 """.trimIndent(),
         )
 
-        val written = project.gradle("writeNotice", "--offline").build()
+        val written = project.gradle("writeNotice").build()
         assertEquals(
             expected = TaskOutcome.SUCCESS,
             actual = written.task(":writeNotice")?.outcome,
@@ -352,7 +352,7 @@ class LicenseGateTest {
             actual = "org.knotary.fixture:junit4:1.0 EPL-1.0" in project.file(path = "NOTICE").readText(),
             message = project.file(path = "NOTICE").readText(),
         )
-        val tested = project.gradle("verifyLicenses", "--offline").build()
+        val tested = project.gradle("verifyLicenses").build()
         assertEquals(
             expected = TaskOutcome.SUCCESS,
             actual = tested.task(":verifyLicenses")?.outcome,
@@ -378,7 +378,7 @@ class LicenseGateTest {
                 """.trimIndent(),
         )
 
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
         assertTrue(actual = "org.knotary.fixture:junit4:1.0" in failed.output, message = failed.output)
         assertTrue(actual = "EPL-1.0" in failed.output, message = failed.output)
         assertTrue(actual = "is not allowed" in failed.output, message = failed.output)
@@ -409,7 +409,7 @@ class LicenseGateTest {
                 """.trimIndent(),
         )
 
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
 
         assertTrue(actual = "left-pad" in failed.output, message = failed.output)
         assertTrue(actual = "npm dependency" in failed.output, message = failed.output)
@@ -425,7 +425,7 @@ class LicenseGateTest {
         val project = fixture.project(artifactOnly = true)
         fixture.depend(project = project, coordinate = "org.knotary.fixture:artifact:1.0")
 
-        val failed = project.gradle("verifyLicenses", "--offline").buildAndFail()
+        val failed = project.gradle("verifyLicenses").buildAndFail()
 
         assertTrue(actual = "org.knotary.fixture:artifact:1.0" in failed.output, message = failed.output)
         assertTrue(

@@ -1,20 +1,20 @@
 ---
 name: knotary
-description: Apply and enforce the Knotary v2.3.0 4-tier hexagonal supermodule architecture for Kotlin projects (Core + optional kmp, compose-ui, arrow, immutable-collections, formal-tla, and library packs). Use when bootstrapping a new Kotlin or KMP repo, adopting Knotary in an existing project or library, adding or refactoring supermodules (feature/shared/infra/core), enforcing Rules of Change (promote/absorb/demote/split/merge/cycle-break), or writing adapters from the Cookbook.
+description: Apply and enforce the Knotary v2.4.0 4-tier hexagonal supermodule architecture for Kotlin projects (Core + optional kmp, compose-ui, arrow, immutable-collections, formal-tla, and library packs). Use when bootstrapping a new Kotlin or KMP repo, adopting Knotary in an existing project or library, adding or refactoring supermodules (feature/shared/infra/core), enforcing Rules of Change (promote/absorb/demote/split/merge/cycle-break), or writing adapters from the Cookbook.
 ---
 
-# Knotary v2.3.0 Architecture Skill
+# Knotary v2.4.0 Architecture Skill
 
 Follow the project's canonical rules in `.claude/rules/*.md` and adapter recipes in `docs/cookbook.md`.
 
 The installed skill arrives alone. Clone the sources outside the target project:
 
 ```sh
-git clone --branch v2.3.0 https://github.com/ParsleyJ/knotary.git
+git clone --branch v2.4.0 https://github.com/ParsleyJ/knotary.git
 ```
 
 Every copy below comes from that clone, not from the installed skill folder. Install the independent judge in the
-target project with `npx skills add 'ParsleyJ/knotary#v2.3.0' --skill knotary knotary-arch-decision-judge -a claude-code`;
+target project with `npx skills add 'ParsleyJ/knotary#v2.4.0' --skill knotary knotary-arch-decision-judge -a claude-code`;
 it installs .claude/skills/knotary-arch-decision-judge/ and writes skills-lock.json.
 
 ## 1. Bootstrapping a New Project (Selective Pack Scaffolding)
@@ -48,6 +48,7 @@ Knotary v2 uses **selective scaffolding at bootstrap time** rather than runtime 
        `:cookbook` gives every nested sample its `APP` tier and `sample()` flag; `:cookbook:in-presentation` is the one `FEATURE` sample, and its path ends in `:in-presentation`, so it needs no `uiKit()`. After changing a sample's KDoc or source, run `./gradlew writeCookbook` and keep the generated `docs/cookbook.md` with it (`GV-03`).
      - In library mode create an empty samples namespace directory. Include :samples:cookbook with its `projectDir` set to `cookbook/`; include each cookbook recipe as `:samples:cookbook:<recipe>` with `projectDir` set to its existing folder. Replace cookbook-internal `project(":cookbook:…")` dependencies with `project(":samples:cookbook:…")`. Do not declare the app-mode cookbook tiers or `sample()` flags: the recipes are inside one SAMPLE. Keep `cookbook/` in place for `writeCookbook`.
      - In library mode every module behind a lib is published: `maven-publish` is applied for it, every publication of an internal module gets the `-internal` suffix, and public modules (`lib-*` roots, `feature-*` roots and their `:in-*`, `core-*`) get Kotlin ABI validation with `checkKotlinAbi` in their `gate`; write dumps with `./gradlew :<m>:updateKotlinAbi` in a Gradle call of its own, never with `checkKotlinAbi` or a lane. Add a `java-platform` BOM that lists every published artifact, target publications included; repository, signing and coordinates stay the project's (`LB-06`, `LB-07`).
+     - To preserve published artifact names, set `artifactPrefix("acme-")` in `knotary { }` and optionally `artifactName("parse")` inside `module(":lib-parse") { }`. The prefix applies to every artifact including the BOM; names must be unique (`LB-06`).
    - Never copy Knotary's `NOTICE`, which lists Knotary's dependencies. A project keeps its own credits, which no
      POM knows, in `<project>/config/knotary/notice-credits.txt`: `writeNotice` appends it after the dependency list under the
      heading `# Project credits`.
@@ -66,7 +67,7 @@ Knotary v2 uses **selective scaffolding at bootstrap time** rather than runtime 
      - Without `immutable-collections`: leave out `ImmutableCollectionsPackTest.kt`, and take `kotlinx-collections-immutable` out of the modules that use it.
      - Without `formal-tla`: leave out `:formal-verification` and its sample, together with their lines `include(":formal-verification")` and `include(":formal-verification:sample")` in `settings.gradle.kts`, `tools/ensure-apalache.sh`, `FormalTlaPackTest.kt`, `FormalTlaPackChecks.kt` and `FormalTlaJudgmentTest.kt`.
      - Without `library`: leave out `PublishedApiTest.kt`.
-3. **Configure target root package:** Write `knotary.package=<root>`, `knotary.version=2.3.0` and `org.gradle.continue=true` (without it a lane is configured again on every call) into `gradle.properties`, make the first line of `AGENTS.md` `# Agent Entry Point (Knotary v2.3.0)` (`./gate.sh` compares them with this skill's version); Android namespaces start with `<root>` too. Everything in `build-logic/`, `architecture-tests/`, `test-clock/` and `cookbook/` keeps the name `knotary`: then a later version of Knotary comes as a patch.
+3. **Configure target root package:** Write `knotary.package=<root>`, `knotary.version=2.4.0` and `org.gradle.continue=true` (without it a lane is configured again on every call) into `gradle.properties`, make the first line of `AGENTS.md` `# Agent Entry Point (Knotary v2.4.0)` (`./gate.sh` compares them with this skill's version); Android namespaces start with `<root>` too. Everything in `build-logic/`, `architecture-tests/`, `test-clock/` and `cookbook/` keeps the name `knotary`: then a later version of Knotary comes as a patch.
 4. **Add project-specific rules (if any):** Product-specific rules (e.g., security, persistence schemas, domain compliance) join the rule registry (`GV-02`). Write them as Knotary writes its own, as `RuleFile` values, in a class that implements `ProjectRules` in `<project>/build-logic/convention/src/shared/kotlin/`, and name that class in `<project>/build-logic/convention/src/shared/resources/META-INF/services/knotary.buildlogic.rules.ProjectRules`. `:convention` (section 2, step 1) compiles both folders: `kotlin.sourceSets.main { kotlin.srcDir("src/shared/kotlin"); resources.srcDir("src/shared/resources") }`. Give them an ID prefix that Knotary doesn't use: the architecture tests fail on a collision. A project rule may only add to or tighten a Knotary rule, never relax one. Their checks live in `:convention` and in `<project>/architecture-tests/src/test/kotlin/knotary/architecture/project/`. `./gradlew writeRules` writes each file to `.claude/rules/project-<name>.md`; list it in `AGENTS.md`. A project rule whose check only a reviewer can do is named in `<project>/config/knotary/review-checklist.txt`, one checklist line per item: `gate.sh` appends its lines to the "Review-only checklist" it prints, `RuleCoverageTest` (`FV-04`) counts its rule IDs as named, and `GateReviewChecklistTest` validates its IDs like those in `gate.sh`. A check whose text starts with `Review` is not mechanical, even with a word such as `test` in it, unless the rule is a trigger. Without the file nothing changes, and `tools/knotary-diff.sh` does not report it.
 5. **Choose DI realization for assembly roots (`:X` + `:app`):** Manual factories, compile-time DI, or a DI DSL. DI stays in the assembly; with Koin, each adapter may also have its own `di` package, and a feature's Destination may call `koinViewModel` (`LP-06`).
 6. **Verify:** Run `./gradlew writeNotice`, commit `NOTICE`, then run `./gate.sh --full` and confirm all positive checks, planted-offence negative controls (`TS-03`), and property tests pass before building features. `verifyLicenses` (FV-05) reads the project's own runtime and test dependencies from the Gradle cache and fails on an unapproved or unknown license, or on a stale `NOTICE`. It compares the whole `NOTICE`, including an optional `<project>/config/knotary/notice-credits.txt` that `writeNotice` appends after the dependency list under the heading `# Project credits`; without that file `NOTICE` is the dependency list alone. A project without a remote names its first commit as the base, `KNOTARY_BASE_REF=$(git rev-list --max-parents=0 HEAD) ./gate.sh --full`, and before that commit runs `./gate.sh --full --skip-gv01`.
@@ -99,12 +100,13 @@ upgrade.
 
 Use the outside clone above. Fetch the tags or commits needed in that clone. `<old>` is the Knotary commit or tag
 the project copied from, not necessarily a tag: v2 commits range from `4591afb` to `ea73513`. Identify the actual
-copied commit with the person if it is unknown. For this upgrade `<new>` is tag `v2.3.0`.
-2.2 → 2.3.0 is the same patch steps. The only code change from 2.2 to 2.2.1 is `Foo.serializer()` →
+copied commit with the person if it is unknown. For this upgrade `<new>` is tag `v2.4.0`.
+2.2 or 2.3.0 → 2.4.0 is the same patch steps. The only code change from 2.2 to 2.2.1 is `Foo.serializer()` →
 `serializer<Foo>()` where Detekt fails on it. From 2.3.0 a published module's `api` dependencies must match its
-signatures both ways (`LB-02`); app projects need nothing else, and library mode is opt-in.
+signatures both ways (`LB-02`); app projects need nothing else, and library mode is opt-in. 2.4.0 needs no change:
+artifact names (`LB-06`) are optional, and the first `./gate.sh --full` downloads the build tests' own dependencies.
 
-- From the target project, run `git fetch <clone> v2.3.0`: the tag's history holds `<old>` too, so three-way apply
+- From the target project, run `git fetch <clone> v2.4.0`: the tag's history holds `<old>` too, so three-way apply
   finds the blobs of both. (Naming `<old>` in the fetch fails with a short commit ID.) Then apply the difference for the paths it copied:
   `git -C <clone> diff <old> <new> -- <the copied paths> | git apply --3way`.
   What the project changed (`KnownEntries.kt`, `known.txt`, trimmed files) can conflict. Resolve each conflict without

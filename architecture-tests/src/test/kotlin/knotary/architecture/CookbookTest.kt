@@ -165,6 +165,91 @@ class CookbookTest {
         )
     }
 
+    @Test
+    fun `TS-03 GV-03 the shared cookbook include regex accepts app and library layouts`() {
+        val includes =
+            listOf(
+                """include(":cookbook:domain")""",
+                """include(":samples:cookbook:domain")""",
+                """include(":cookbook:${'$'}sample")""",
+                """include(":samples:cookbook:${'$'}{it.name}")""",
+            )
+
+        assertEquals(
+            expected = includes,
+            actual = includes.filter { include -> Cookbook.SAMPLE_INCLUDE.containsMatchIn(input = include) },
+        )
+        assertEquals(
+            expected = listOf("domain", "domain", "${'$'}sample", "${'$'}{it.name}"),
+            actual =
+                includes.map { include ->
+                    Cookbook.SAMPLE_INCLUDE
+                        .find(input = include)
+                        ?.groupValues
+                        ?.get(index = 2)
+                },
+        )
+    }
+
+    @Test
+    fun `TS-03 GV-03 a library sample that the build does not include fails naming samples cookbook`(
+        @TempDir dir: File,
+    ) {
+        writeRecipe(root = dir, module = "cookbook/one", heading = "## 1. One", body = "Body.")
+        dir.resolve(relative = "settings.gradle.kts").writeText(text = """include(":samples:cookbook:other")""" + "\n")
+
+        val failure = assertFailsWith<IllegalArgumentException> { Cookbook.expected(root = dir) }
+
+        assertTrue(actual = ":samples:cookbook:one" in failure.message.orEmpty(), message = failure.message)
+    }
+
+    @Test
+    fun `TS-03 GV-03 the cookbook writer runs on the library samples layout`(
+        @TempDir dir: File,
+    ) {
+        writeRecipe(
+            root = dir,
+            module = "cookbook/first",
+            heading = "## 1. First Recipe",
+            body = "Read the first recipe.",
+        )
+        writeLibrarySettings(root = dir)
+
+        Class
+            .forName("knotary.buildlogic.rules.WriteCookbookKt")
+            .getMethod("main", Array<String>::class.java)
+            .invoke(null, arrayOf(dir.absolutePath))
+        val written = File(dir, "docs/cookbook.md").readText()
+
+        assertEquals(expected = Cookbook.HEADER, actual = written.lines().first())
+        assertTrue(actual = "## 1. First Recipe" in written, message = written)
+    }
+
+    @Test
+    fun `TS-03 GV-03 nested samples are included in app and library layouts`(
+        @TempDir dir: File,
+    ) {
+        writeRecipe(root = dir, module = "cookbook/group/one", heading = "## 1. One", body = "Body.")
+        for (prefix in listOf(":cookbook", ":samples:cookbook")) {
+            File(dir, "settings.gradle.kts").writeText(text = """include("$prefix:group:one")""")
+            assertTrue(actual = "## 1. One" in Cookbook.expected(root = dir))
+        }
+    }
+
+    private fun writeLibrarySettings(root: File) {
+        root.resolve(relative = "settings.gradle.kts").writeText(
+            text =
+                """
+                include(":samples", ":samples:cookbook")
+                project(":samples:cookbook").projectDir = file("cookbook")
+                file("cookbook").listFiles().orEmpty().filter { it.resolve("build.gradle.kts").isFile }.forEach {
+                    include(":samples:cookbook:${'$'}{it.name}")
+                    project(":samples:cookbook:${'$'}{it.name}").projectDir = it
+                }
+                """.trimIndent() + "\n",
+        )
+    }
+
     private fun writeSettings(
         root: File,
         modules: List<String>,

@@ -89,6 +89,40 @@ class SkillNamesTest {
     }
 
     @Test
+    fun `TS-03 a library cookbook loop maps samples under samples cookbook`(
+        @TempDir root: File,
+    ) {
+        File(root, "settings.gradle.kts").writeText(
+            text =
+                """
+                include(":app")
+                file("cookbook").listFiles().orEmpty().filter { it.resolve("build.gradle.kts").isFile }.forEach {
+                    include(":samples:cookbook:${'$'}{it.name}")
+                    project(":samples:cookbook:${'$'}{it.name}").projectDir = it
+                }
+                """.trimIndent(),
+        )
+        File(root, "cookbook/in-presentation").mkdirs()
+        File(root, "cookbook/in-presentation/build.gradle.kts").writeText(text = "// sample\n")
+        val projects = skillProjects(root = root)
+        assertEquals(
+            expected = setOf(":app", ":samples:cookbook:in-presentation"),
+            actual = projects,
+        )
+        assertEquals(
+            expected = listOf(element = ":samples:cookbook:nowhere"),
+            actual =
+                unknownSkillTasks(
+                    text =
+                        "`:cookbook:in-presentation` `:samples:cookbook:in-presentation` " +
+                            "`:samples:cookbook:nowhere`",
+                    sources = listOf(element = """tasks.register("gate") { }"""),
+                    projects = projects,
+                ),
+        )
+    }
+
+    @Test
     fun `TS-03 the project before a task must be known, with placeholders`() {
         val source = """tasks.register("gate") { }"""
         assertEquals(

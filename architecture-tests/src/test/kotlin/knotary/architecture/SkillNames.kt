@@ -1,5 +1,6 @@
 package knotary.architecture
 
+import knotary.buildlogic.rules.Cookbook
 import java.io.File
 import kotlin.test.assertTrue
 
@@ -200,7 +201,7 @@ private fun isKnownTaskPath(
     known: Set<String>,
     projects: Set<String>,
 ): Boolean {
-    if (name.contains(other = "<m>") || name in projects) {
+    if (name.contains(other = "<m>") || isNamedProject(project = name, projects = projects)) {
         return true
     }
     if (!name.startsWith(prefix = ":")) {
@@ -217,15 +218,37 @@ private fun isKnownTaskPath(
         return false
     }
     val project = ":" + segments.dropLast(n = 1).joinToString(separator = ":")
-    return project in projects || isPlaceholderProject(project = project)
+    return isNamedProject(project = project, projects = projects) || isPlaceholderProject(project = project)
 }
+
+/** A project of the build, or the cookbook spelling of the other mode that the shared skill also names. */
+private fun isNamedProject(
+    project: String,
+    projects: Set<String>,
+): Boolean = project in projects || cookbookAliases(project = project).any { alias -> alias in projects }
 
 private fun isPlaceholderProject(project: String): Boolean =
     project == ":x" || project.startsWith(prefix = ":x:") || project.contains(other = "<m>")
 
+private fun cookbookAliases(project: String): List<String> =
+    when {
+        project == ":cookbook" -> listOf(element = ":samples:cookbook")
+
+        project.startsWith(prefix = ":cookbook:") ->
+            listOf(element = ":samples:cookbook${project.removePrefix(prefix = ":cookbook")}")
+
+        project == ":samples:cookbook" -> listOf(element = ":cookbook")
+
+        project.startsWith(prefix = ":samples:cookbook:") ->
+            listOf(element = ":cookbook${project.removePrefix(prefix = ":samples:cookbook")}")
+
+        else -> emptyList()
+    }
+
 /**
  * The projects of the build, read from `settings.gradle.kts`: its literal `include(":a:b")` calls, and the samples of
- * its cookbook loop (`include(":cookbook:$sample")` over the folders under `cookbook/` that have a build file).
+ * its cookbook loop (`include(":cookbook:$sample")` or `include(":samples:cookbook:${it.name}")` over the folders
+ * under `cookbook/` that have a build file).
  */
 internal fun skillProjects(root: File): Set<String> {
     val settings = File(root, "settings.gradle.kts")
@@ -234,8 +257,10 @@ internal fun skillProjects(root: File): Set<String> {
     }
     val text = settings.readText()
     val projects = INCLUDE.findAll(input = text).map { match -> ":${match.groupValues[1]}" }.toMutableSet()
-    if (COOKBOOK_LOOP.containsMatchIn(input = text)) {
+    val loop = Cookbook.SAMPLE_INCLUDE.findAll(input = text).firstOrNull { match -> '$' in match.groupValues[2] }
+    if (loop != null) {
         val cookbook = File(root, "cookbook")
+        val prefix = "${loop.groupValues[1]}:cookbook"
         if (cookbook.isDirectory) {
             cookbook
                 .walkTopDown()
@@ -247,7 +272,7 @@ internal fun skillProjects(root: File): Set<String> {
                             .relativeTo(base = cookbook)
                             .invariantSeparatorsPath
                             .replace(oldValue = "/", newValue = ":")
-                    projects += ":cookbook:$sample"
+                    projects += "$prefix:$sample"
                 }
         }
     }
@@ -255,8 +280,6 @@ internal fun skillProjects(root: File): Set<String> {
 }
 
 private val INCLUDE = Regex(pattern = """include\(\s*":([\w:-]+)"\s*\)""")
-
-private val COOKBOOK_LOOP = Regex(pattern = """:cookbook:\${'$'}\w+""")
 
 /**
  * Unknown backticked paths in a skill. A path must exist in the repository, or start with a known placeholder folder:

@@ -48,7 +48,6 @@ tasks.test {
     inputs.files(repository.dir("config"), repository.dir("tools"))
     inputs.files(repository.file("gate.sh"), repository.file("gradle/libs.versions.toml"))
     systemProperty("knotary.repository", repository.asFile.canonicalPath)
-    systemProperty("knotary.gradleHome", gradle.gradleUserHomeDir.path)
 }
 
 // the project's own plugins too, if it has them beside these

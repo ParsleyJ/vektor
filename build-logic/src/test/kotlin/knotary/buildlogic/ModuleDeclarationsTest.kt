@@ -7,6 +7,49 @@ import kotlin.test.assertTrue
 
 class ModuleDeclarationsTest {
     @Test
+    fun `artifact DSL is written into module declarations`() {
+        val settings = KnotaryExtension()
+        settings.mode(mode = KnotaryMode.LIBRARY)
+        settings.artifactPrefix(prefix = "acme-")
+        settings.module(path = ":lib-parse") { it.artifactName(name = "parse") }
+        val parsed = ModuleDeclarations.parse(text = settings.declarationsText(rootPackage = "org.acme"))
+        assertEquals(expected = "acme-", actual = parsed.lines.first { it.path == ":" }.artifactPrefix)
+        assertEquals(expected = "parse", actual = parsed.lines.first { it.path == ":lib-parse" }.artifactName)
+    }
+
+    @Test
+    fun `invalid artifact settings are rejected`() {
+        for (text in listOf(
+            ": artifact-prefix=",
+            ": artifact-prefix",
+            ": artifact-prefix=bad/name",
+            ":lib-parse artifact-name=",
+            ":lib-parse artifact-name",
+            ":lib-parse artifact-name=bad/name",
+            ":lib-parse artifact-name=parse-internal",
+        )) {
+            assertFailsWith<IllegalArgumentException>(message = text) { ModuleDeclarations.parse(text = text) }
+        }
+    }
+
+    @Test
+    fun `artifact name cannot be declared on a non-library module`() {
+        assertFailsWith<IllegalArgumentException> {
+            ModuleDeclarations.parse(text = ": mode=library\n:core-model artifact-name=model")
+        }
+    }
+
+    @Test
+    fun `library artifact settings survive the declarations file`() {
+        val declarations =
+            ModuleDeclarations.parse(
+                text = ": mode=library artifact-prefix=acme-\n:lib-parse artifact-name=parse",
+            )
+        assertEquals(expected = "acme-", actual = declarations.lines.first { it.path == ":" }.artifactPrefix)
+        assertEquals(expected = "parse", actual = declarations.lines.first { it.path == ":lib-parse" }.artifactName)
+    }
+
+    @Test
     fun `library names have their own tiers only in library mode`() {
         val library = ModuleDeclarations.parse(text = ": mode=library")
         val app = ModuleDeclarations()

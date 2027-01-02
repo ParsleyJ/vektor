@@ -44,7 +44,7 @@ data class BomConstraint(
     }
 }
 
-/** What the publication checks know about a library build. */
+/** What publication checks know about a library build, including optional artifact naming [declarations]. */
 data class PublicationFacts(
     val mode: KnotaryMode = KnotaryMode.APP,
     val modules: List<ModuleDescriptor> = emptyList(),
@@ -55,6 +55,7 @@ data class PublicationFacts(
     val kotlinModules: Set<String> = emptySet(),
     val abiModules: Set<String> = emptySet(),
     val abiGates: Set<String> = emptySet(),
+    val declarations: ModuleDeclarations = ModuleDeclarations(),
 )
 
 /** The publication rules of library mode: public and internal from tiers, `-internal`, ABI dumps and the BOM. */
@@ -113,7 +114,10 @@ object PublicationRules {
         val library = libraryModules(modules = facts.modules, edges = facts.edges)
         return unpublished(behind = library, publications = facts.publications) +
             unsuffixed(byPath = byPath, publications = facts.publications) +
-            misnamed(byPath = byPath, publications = facts.publications) +
+            misnamed(byPath = byPath, publications = facts.publications, declarations = facts.declarations) +
+            invalidPublicNames(byPath = byPath, publications = facts.publications) +
+            invalidBomNames(facts = facts) +
+            duplicateNames(publications = facts.publications) +
             abiViolations(
                 library = library,
                 byPath = byPath,
@@ -145,17 +149,18 @@ object PublicationRules {
     private fun misnamed(
         byPath: Map<String, ModuleDescriptor>,
         publications: List<PublishedArtifact>,
+        declarations: ModuleDeclarations,
     ): List<String> =
         publications
             .mapNotNull { artifact -> byPath[artifact.modulePath]?.let { module -> artifact to module } }
             .filter { (_, module) -> module.tier in PUBLISHED_TIERS }
             .filterNot { (artifact, _) ->
-                val flat = flatName(path = artifact.modulePath)
+                val flat = declarations.artifactBase(path = artifact.modulePath)
                 artifact.artifactId == flat || artifact.artifactId.startsWith(prefix = "$flat-")
             }.sortedBy { (artifact, _) -> artifact.coordinate }
             .map { (artifact, module) ->
                 val expected =
-                    flatName(path = artifact.modulePath) +
+                    declarations.artifactBase(path = artifact.modulePath) +
                         if (!module.isPublicApi) {
                             INTERNAL_ARTIFACT_SUFFIX
                         } else {
@@ -165,7 +170,36 @@ object PublicationRules {
                     "'${artifact.artifactId}', not the module path flattened with dashes: expected '$expected'."
             }
 
-    private fun flatName(path: String): String = path.removePrefix(prefix = ":").replace(oldChar = ':', newChar = '-')
+    private fun duplicateNames(publications: List<PublishedArtifact>): List<String> =
+        publications.groupBy { it.artifactId }.filterValues { it.size > 1 }.map { (name, artifacts) ->
+            "LB-06: duplicate artifactId '$name' in ${artifacts.map { it.modulePath to it.publication }}."
+        }
+
+    private fun invalidPublicNames(
+        byPath: Map<String, ModuleDescriptor>,
+        publications: List<PublishedArtifact>,
+    ): List<String> =
+        publications
+            .filter {
+                byPath[it.modulePath]?.isPublicApi == true && it.artifactId.endsWith(suffix = INTERNAL_ARTIFACT_SUFFIX)
+            }.map {
+                "LB-06: Public module '${it.modulePath}' publishes '${it.coordinate}' with the reserved '-internal' suffix."
+            }
+
+    private fun invalidBomNames(facts: PublicationFacts): List<String> {
+        val prefix =
+            facts.declarations.lines
+                .firstOrNull { it.path == ":" }
+                ?.artifactPrefix ?: return emptyList()
+        return facts.publications
+            .filter {
+                it.modulePath in facts.bomPaths &&
+                    (!it.artifactId.startsWith(prefix = prefix) || it.artifactId.length == prefix.length)
+            }.map {
+                "LB-06: BOM publication '${it.publication}' of '${it.modulePath}' has artifactId '${it.artifactId}'; " +
+                    "it must start with '$prefix' and have a name after it."
+            }
+    }
 
     private fun unsuffixed(
         byPath: Map<String, ModuleDescriptor>,

@@ -20,7 +20,7 @@ internal object Cookbook {
 
     private const val SETTINGS: String = "settings.gradle.kts"
 
-    private const val TITLE: String = "# Knotary v2.3.0 Adapter & Structure Cookbook"
+    private const val TITLE: String = "# Knotary v2.4.0 Adapter & Structure Cookbook"
 
     private const val INTRO: String =
         "Concrete recipes, diagrams, and extension cards illustrating the normative rules in " +
@@ -36,7 +36,12 @@ internal object Cookbook {
 
     private val kotlinFence = Regex(pattern = """^```\s*(kotlin|kt)\s*$""")
 
-    private val cookbookInclude = Regex(pattern = """include\(\s*":cookbook:([^"]+)"\s*\)""")
+    /**
+     * An include of a cookbook sample in `settings.gradle.kts`: app mode `include(":cookbook:<name>")` or library mode
+     * `include(":samples:cookbook:<name>")`, also in a loop over the sample folders (`$sample`, `${it.name}`).
+     * Group 1 is the `:samples` prefix when present; group 2 is the sample name or loop expression.
+     */
+    val SAMPLE_INCLUDE: Regex = Regex(pattern = """include\(\s*"(:samples)?:cookbook:([^"]+)"\s*\)""")
 
     private const val CODE_FENCE: String = "```kotlin"
 
@@ -54,16 +59,18 @@ internal object Cookbook {
     /** The whole Markdown text of `docs/cookbook.md`, from the samples under [root]'s `cookbook/`. */
     fun expected(root: File): String {
         val samples = sampleModules(root = root)
-        val included = includedSamples(root = root, samples = samples)
+        val text = settingsText(root = root)
+        val included = includedSamples(text = text, samples = samples)
+        val prefix = samplePrefix(text = text)
         require(value = samples.all { it in included }) {
-            val missing = samples.filterNot { it in included }.joinToString(separator = ", ") { ":cookbook:$it" }
+            val missing = samples.filterNot { it in included }.joinToString(separator = ", ") { "$prefix:$it" }
             "Cookbook samples are not included in $SETTINGS: $missing"
         }
         val recipes = recipes(root = root)
         for (sample in samples) {
             val folder = File(File(root, SAMPLES), sample)
             require(value = recipes.any { recipe -> File(root, recipe.path).startsWith(other = folder) }) {
-                "Cookbook sample ':cookbook:$sample' has no recipe: a sample module needs a KDoc with a numbered " +
+                "Cookbook sample '$prefix:$sample' has no recipe: a sample module needs a KDoc with a numbered " +
                     "heading (`## 1. ...`) on its first line."
             }
         }
@@ -96,23 +103,33 @@ internal object Cookbook {
             .toList()
     }
 
-    /** The samples that [SETTINGS] includes, or all of them when it loops over `cookbook/`. */
+    private fun settingsText(root: File): String {
+        val file = File(root, SETTINGS)
+        return if (file.isFile) {
+            file.readText()
+        } else {
+            ""
+        }
+    }
+
+    /** The module prefix of the samples that [text] includes: `:samples:cookbook` in library mode, else `:cookbook`. */
+    private fun samplePrefix(text: String): String =
+        if (SAMPLE_INCLUDE.findAll(input = text).any { match -> match.groupValues[1] == ":samples" }) {
+            ":samples:cookbook"
+        } else {
+            ":cookbook"
+        }
+
+    /** The samples that [text] includes, or all of them when it loops over `cookbook/`. */
     private fun includedSamples(
-        root: File,
+        text: String,
         samples: List<String>,
     ): Set<String> {
-        val file = File(root, SETTINGS)
-        val text =
-            if (file.isFile) {
-                file.readText()
-            } else {
-                ""
-            }
-        val found = cookbookInclude.findAll(input = text).map { it.groupValues[1] }.toList()
+        val found = SAMPLE_INCLUDE.findAll(input = text).map { it.groupValues[2] }.toList()
         return if (found.any { name -> '$' in name }) {
             samples.toSet()
         } else {
-            found.toSet()
+            found.map { it.replace(oldChar = ':', newChar = '/') }.toSet()
         }
     }
 

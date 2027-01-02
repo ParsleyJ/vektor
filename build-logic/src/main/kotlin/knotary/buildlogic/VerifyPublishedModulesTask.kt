@@ -18,6 +18,9 @@ abstract class VerifyPublishedModulesTask : DefaultTask() {
     abstract val mode: Property<KnotaryMode>
 
     @get:Input
+    abstract val declarations: ListProperty<ModuleDeclaration>
+
+    @get:Input
     abstract val modules: ListProperty<ModuleDescriptor>
 
     @get:Input
@@ -48,6 +51,7 @@ abstract class VerifyPublishedModulesTask : DefaultTask() {
                 facts =
                     PublicationFacts(
                         mode = mode.get(),
+                        declarations = ModuleDeclarations(lines = declarations.get()),
                         modules = modules.get(),
                         edges = edges.get(),
                         publications = publications.get(),
