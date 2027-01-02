@@ -9,9 +9,10 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.Severity
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.fontResolverOf
-import com.parsleyj.vektor.render.internal.outbound.FontMatch
-import com.parsleyj.vektor.render.internal.outbound.matchFontFamily
-import com.parsleyj.vektor.render.internal.outbound.parseFontFamilyList
+import com.parsleyj.vektor.infra.draw.assembly.FontMatch
+import com.parsleyj.vektor.render.internal.outbound.asFontLookup
+import com.parsleyj.vektor.infra.draw.assembly.matchFontFamily
+import com.parsleyj.vektor.infra.draw.assembly.parseFontFamilyList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -206,7 +207,7 @@ internal class FontMatchingTest {
         raw: String?,
         resolver: FontResolver?,
     ): FontMatch =
-        matchFontFamily(raw = raw, weight = FontWeight(weight = 700), style = FontStyle.Italic, resolver = resolver)
+        matchFontFamily(raw = raw, weight = FontWeight(weight = 700), style = FontStyle.Italic, resolver = resolver?.asFontLookup())
 
     private class RecordingResolver(
         private val known: String,

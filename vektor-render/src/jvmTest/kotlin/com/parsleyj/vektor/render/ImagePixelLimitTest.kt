@@ -1,5 +1,11 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.infra.draw.assembly.DEFAULT_MAX_IMAGE_PIXELS
+
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
+
+import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
+
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -146,7 +152,7 @@ class ImagePixelLimitTest {
                 expected = Color.Transparent,
                 actual =
                     DefaultImageDecoder.decode(bytes = result).let(block = ::assertNotNull).let {
-                        (it.key as com.parsleyj.vektor.render.internal.outbound.BitmapKey).bitmap.toRasterPixelMap()[1, 1]
+                        (it.key as com.parsleyj.vektor.infra.draw.assembly.BitmapKey).bitmap.toRasterPixelMap()[1, 1]
                     },
             )
         }

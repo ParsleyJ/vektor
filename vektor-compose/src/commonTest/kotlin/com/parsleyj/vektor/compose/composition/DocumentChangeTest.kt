@@ -35,7 +35,7 @@ import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.model.SvgImage
 import com.parsleyj.vektor.document.model.SvgRect
-import com.parsleyj.vektor.render.DefaultImageDecoder
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
 import com.parsleyj.vektor.document.set
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred

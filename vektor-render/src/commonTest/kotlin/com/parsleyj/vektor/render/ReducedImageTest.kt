@@ -27,7 +27,7 @@ import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.scene.projection.ImageLike
 import com.parsleyj.vektor.document.style.ImageRendering
-import com.parsleyj.vektor.render.internal.outbound.BitmapKey
+import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

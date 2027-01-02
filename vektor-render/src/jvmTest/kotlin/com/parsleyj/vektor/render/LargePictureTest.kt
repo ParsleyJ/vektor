@@ -1,5 +1,11 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.infra.draw.assembly.warningImageDecoder
+
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
+
+import com.parsleyj.vektor.infra.draw.assembly.DEFAULT_MAX_IMAGE_PIXELS
+
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.parse.VektorParser
@@ -13,7 +19,7 @@ import com.parsleyj.vektor.document.model.FilterPrimitive
 import com.parsleyj.vektor.document.model.SvgFilter
 import com.parsleyj.vektor.document.model.SvgImage
 import com.parsleyj.vektor.document.model.SvgPattern
-import com.parsleyj.vektor.render.internal.outbound.BitmapKey
+import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorSpace

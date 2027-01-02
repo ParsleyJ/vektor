@@ -10,7 +10,7 @@ import com.parsleyj.vektor.document.DataUriAssetResolver
 import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.model.SvgImage
-import com.parsleyj.vektor.render.internal.outbound.BitmapKey
+import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

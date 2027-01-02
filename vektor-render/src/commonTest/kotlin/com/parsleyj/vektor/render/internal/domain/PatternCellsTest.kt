@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render.internal.domain
 
 import com.parsleyj.vektor.document.Build
+import com.parsleyj.vektor.infra.draw.assembly.largePatternCells
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.Length

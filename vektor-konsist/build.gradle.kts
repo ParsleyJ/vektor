@@ -22,6 +22,7 @@ val productionModules =
         listOf(
             "core-document",
             "core-scene",
+            "infra-draw",
             "shared-parse",
             "shared-parse/in-facade",
             "shared-parse/domain",

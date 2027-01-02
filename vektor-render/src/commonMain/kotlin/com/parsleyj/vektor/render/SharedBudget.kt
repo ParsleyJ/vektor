@@ -10,6 +10,7 @@ import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.internal.di.svgAwareDecoder
 import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
+import com.parsleyj.vektor.infra.draw.assembly.warningImageDecoder
 
 /** [VektorRasterizer.imageDecoder] for pictures that use up the [budget] of the document around them. */
 @InternalVektorApi

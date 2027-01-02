@@ -23,8 +23,8 @@ import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.document.style.ClipPathValue
 import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
-import com.parsleyj.vektor.render.internal.outbound.PathTranslator
+import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
+import com.parsleyj.vektor.infra.draw.assembly.PathTranslator
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Callable
 import java.util.concurrent.CopyOnWriteArrayList

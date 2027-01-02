@@ -13,6 +13,7 @@ import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
+import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
 import com.parsleyj.vektor.render.internal.domain.NestedParse
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer

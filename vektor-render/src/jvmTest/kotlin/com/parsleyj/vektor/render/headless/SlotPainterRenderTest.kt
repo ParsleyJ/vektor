@@ -30,7 +30,7 @@ import com.parsleyj.vektor.document.style.BlendMode
 import com.parsleyj.vektor.document.style.FillRule
 import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.drawTree
-import com.parsleyj.vektor.render.toPath
+import com.parsleyj.vektor.infra.draw.assembly.toPath
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.abs

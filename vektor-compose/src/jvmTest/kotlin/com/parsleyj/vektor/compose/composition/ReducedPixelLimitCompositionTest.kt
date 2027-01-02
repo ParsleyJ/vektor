@@ -8,7 +8,7 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberSvgPainter
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.render.DefaultImageDecoder
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import javax.imageio.ImageIO

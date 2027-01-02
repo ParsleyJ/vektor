@@ -21,7 +21,7 @@ import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
 import com.parsleyj.vektor.render.internal.domain.DocumentProjectionCache
 import com.parsleyj.vektor.render.internal.domain.KeptProjection
-import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
+import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.toRasterPixelMap
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking

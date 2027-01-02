@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
+
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap

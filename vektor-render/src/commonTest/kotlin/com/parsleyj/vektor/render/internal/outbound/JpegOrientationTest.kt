@@ -1,5 +1,9 @@
 package com.parsleyj.vektor.render.internal.outbound
 
+import com.parsleyj.vektor.infra.draw.assembly.decodeImageBytes
+
+import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
+
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -9,8 +13,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.render.awaitSkiaRuntime
-import com.parsleyj.vektor.render.internal.domain.ImageTurn
-import com.parsleyj.vektor.render.internal.domain.imageTurnFor
+import com.parsleyj.vektor.infra.draw.assembly.ImageTurn
+import com.parsleyj.vektor.infra.draw.assembly.imageTurnFor
 import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

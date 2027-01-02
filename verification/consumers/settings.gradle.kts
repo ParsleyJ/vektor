@@ -60,6 +60,7 @@ includeBuild(vektorRoot) {
         mapOf(
             "core-document" to "core-document",
             "core-scene" to "core-scene",
+            "infra-draw" to "infra-draw",
             "vektor-core" to "vektor-core",
             "vektor-build" to "vektor-build",
             "vektor-parse" to "lib-parse",

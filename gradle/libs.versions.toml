@@ -68,7 +68,9 @@ compose-material3 = { module = "org.jetbrains.compose.material3:material3", vers
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
 compose-uiBackHandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "composeMultiplatform" }
 compose-uiGraphics = { module = "org.jetbrains.compose.ui:ui-graphics", version.ref = "composeMultiplatform" }
+compose-uiGeometry = { module = "org.jetbrains.compose.ui:ui-geometry", version.ref = "composeMultiplatform" }
 compose-uiText = { module = "org.jetbrains.compose.ui:ui-text", version.ref = "composeMultiplatform" }
+compose-uiUnit = { module = "org.jetbrains.compose.ui:ui-unit", version.ref = "composeMultiplatform" }
 compose-uiUtil = { module = "org.jetbrains.compose.ui:ui-util", version.ref = "composeMultiplatform" }
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }

@@ -222,23 +222,8 @@ public class com/parsleyj/vektor/VektorRasterizer {
 public final class com/parsleyj/vektor/VektorRasterizer$Default : com/parsleyj/vektor/VektorRasterizer {
 }
 
-public final class com/parsleyj/vektor/render/ClipPathsKt {
-	public static final fun toPath (Lcom/parsleyj/vektor/scene/projection/ClipDefinition;)Landroidx/compose/ui/graphics/Path;
-}
-
-public final class com/parsleyj/vektor/render/DefaultImageDecoder : com/parsleyj/vektor/document/ImageDecoder {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/parsleyj/vektor/render/DefaultImageDecoder;
-	public fun decode ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun withMaxPixels (J)Lcom/parsleyj/vektor/document/ImageDecoder;
-}
-
 public final class com/parsleyj/vektor/render/FontMatchingKt {
 	public static final fun reportUnresolvedFonts (Ljava/util/List;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;)V
-}
-
-public final class com/parsleyj/vektor/render/ImageDecodingKt {
-	public static final field DEFAULT_MAX_IMAGE_PIXELS J
 }
 
 public final class com/parsleyj/vektor/render/PreparedSvg {

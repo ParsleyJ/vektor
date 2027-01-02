@@ -13,10 +13,10 @@ import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.core.projection.hitTest
 import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
-import com.parsleyj.vektor.render.internal.outbound.layoutText
-import com.parsleyj.vektor.render.internal.outbound.layoutVerticalText
-import com.parsleyj.vektor.render.internal.outbound.placeRunsOnPaths
+import com.parsleyj.vektor.infra.draw.assembly.LineMeasurer
+import com.parsleyj.vektor.infra.draw.assembly.layoutText
+import com.parsleyj.vektor.infra.draw.assembly.layoutVerticalText
+import com.parsleyj.vektor.infra.draw.assembly.placeRunsOnPaths
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals

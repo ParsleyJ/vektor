@@ -7,8 +7,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.document.InternalVektorApi
 import com.parsleyj.vektor.scene.ProjectionCache
 import com.parsleyj.vektor.scene.TextMeasureCache
+import com.parsleyj.vektor.infra.draw.assembly.RenderTextMeasureCache
 import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
-import com.parsleyj.vektor.render.internal.outbound.RenderTextMeasureCache
 
 private const val DEFAULT_CACHE_BYTES: Long = 128L * 1024L * 1024L
 private const val DEFAULT_MAX_DOCUMENTS: Int = 6

@@ -4,6 +4,8 @@ import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.model.sizeInBytes
 import com.parsleyj.vektor.render.internal.domain.KeptProjection
+import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
+import com.parsleyj.vektor.infra.draw.assembly.BYTES_PER_PIXEL
 import com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode
 
 /** Heap bytes of one drawn node, measured on a 64-bit JVM: 150 to 570. */

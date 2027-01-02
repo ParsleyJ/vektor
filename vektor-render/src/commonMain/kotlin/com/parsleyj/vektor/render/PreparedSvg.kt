@@ -11,7 +11,9 @@ import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.render.internal.domain.inverseFit
+import com.parsleyj.vektor.render.internal.outbound.asFontLookup
 import com.parsleyj.vektor.scene.shaderEffectsOf
+import com.parsleyj.vektor.infra.draw.assembly.SlotPainter as InfraSlotPainter
 
 /**
  * A document made ready to draw: the async-loaded assets and the viewBox-space
@@ -70,7 +72,7 @@ public class PreparedSvg internal constructor(
             scope = scope,
             tree = rasterizer.pipeline.toCanvas(tree = tree, fit = fit),
             textMeasurer = textMeasurer,
-            fontResolver = fontResolver,
+            fontResolver = fontResolver?.asFontLookup(),
             slotPainter = null,
             initialAmbientScale = 1f,
             effects = effects,
@@ -84,7 +86,7 @@ public class PreparedSvg internal constructor(
      * Draw an already-fitted [canvasTree] (from [canvasTree]) — the overlay
      * path, which fits the tree once for the slot walk and draws that same
      * instance here rather than re-fitting. [slotPainter] and [initialAmbientScale] are as in
-     * [com.parsleyj.vektor.render.internal.outbound.TreeRenderer.draw].
+     * [com.parsleyj.vektor.infra.draw.assembly.TreeRenderer.draw].
      * [fontResolver] supplies fonts by family name during layout.
      * [effects] resolves named shaders, and [onIssue] receives failures during drawing.
      * Pass the [fit] used to make [canvasTree] so uniform scopes expose document-space bounds.
@@ -106,8 +108,11 @@ public class PreparedSvg internal constructor(
             scope = scope,
             tree = canvasTree,
             textMeasurer = textMeasurer,
-            fontResolver = fontResolver,
-            slotPainter = slotPainter,
+            fontResolver = fontResolver?.asFontLookup(),
+            slotPainter =
+                slotPainter?.let { painter ->
+                    InfraSlotPainter { scope, marker -> painter.paint(scope = scope, marker = marker) }
+                },
             initialAmbientScale = initialAmbientScale,
             effects = effects,
             onIssue = onIssue,

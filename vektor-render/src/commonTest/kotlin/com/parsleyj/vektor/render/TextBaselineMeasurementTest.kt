@@ -9,10 +9,10 @@ import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.scene.projection.walk
-import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
-import com.parsleyj.vektor.render.internal.outbound.baselineMetricDensity
-import com.parsleyj.vektor.render.internal.outbound.layoutText
-import com.parsleyj.vektor.render.internal.outbound.toComposeTextStyle
+import com.parsleyj.vektor.infra.draw.assembly.LineMeasurer
+import com.parsleyj.vektor.infra.draw.assembly.baselineMetricDensity
+import com.parsleyj.vektor.infra.draw.assembly.layoutText
+import com.parsleyj.vektor.infra.draw.assembly.toComposeTextStyle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

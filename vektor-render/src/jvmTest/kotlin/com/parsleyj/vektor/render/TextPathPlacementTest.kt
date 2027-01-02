@@ -17,10 +17,10 @@ import com.parsleyj.vektor.scene.projection.TextPathPlacement
 import com.parsleyj.vektor.document.style.FontStyle
 import com.parsleyj.vektor.document.style.TextAnchor
 import com.parsleyj.vektor.render.headless.RenderTestSupport
-import com.parsleyj.vektor.render.internal.outbound.LineMeasurer
-import com.parsleyj.vektor.render.internal.outbound.placeGlyphsOnPath
-import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
-import com.parsleyj.vektor.render.internal.outbound.toComposeTextStyle
+import com.parsleyj.vektor.infra.draw.assembly.LineMeasurer
+import com.parsleyj.vektor.infra.draw.assembly.placeGlyphsOnPath
+import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
+import com.parsleyj.vektor.infra.draw.assembly.toComposeTextStyle
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.PI
 import kotlin.math.abs

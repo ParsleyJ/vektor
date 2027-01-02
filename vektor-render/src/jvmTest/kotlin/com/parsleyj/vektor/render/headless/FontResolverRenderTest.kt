@@ -14,7 +14,7 @@ import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.rasterFontResolverOf
 import com.parsleyj.vektor.render.headless.RenderTestSupport.WIDE_CANVAS
 import com.parsleyj.vektor.render.headless.RenderTestSupport.rasterizeToPixels
-import com.parsleyj.vektor.render.internal.outbound.fontFamilyOf
+import com.parsleyj.vektor.infra.draw.assembly.fontFamilyOf
 import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -149,7 +149,8 @@ internal class FontResolverRenderTest {
     public fun `regular font data keeps its own weight and slant`() {
         val family =
             fontFamilyOf(
-                data = bundled(file = "NotoSans-Regular"),
+                identity = bundled(file = "NotoSans-Regular").identity,
+                bytes = bundled(file = "NotoSans-Regular").toByteArray(),
                 weight = androidx.compose.ui.text.font.FontWeight.Bold,
                 style = androidx.compose.ui.text.font.FontStyle.Italic,
             )

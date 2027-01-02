@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.text.TextMeasurer
-import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
+import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
 import org.jetbrains.skiko.wasm.onWasmReady
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine

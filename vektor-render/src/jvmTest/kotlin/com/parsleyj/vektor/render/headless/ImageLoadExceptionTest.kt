@@ -15,9 +15,9 @@ import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.render.DefaultImageDecoder
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
 import com.parsleyj.vektor.render.internal.domain.DocProjectionKey
-import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
+import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
 import com.parsleyj.vektor.render.toRasterPixelMap
 import kotlinx.coroutines.TimeoutCancellationException

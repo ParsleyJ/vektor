@@ -28,8 +28,10 @@ import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.render.headless.inkIn
 import com.parsleyj.vektor.render.internal.outbound.InMemoryDocumentProjectionCache
-import com.parsleyj.vektor.render.internal.outbound.TreeRenderer
-import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
+import com.parsleyj.vektor.infra.draw.assembly.FontLookup
+import com.parsleyj.vektor.infra.draw.assembly.SlotPainter
+import com.parsleyj.vektor.infra.draw.assembly.TreeRenderer
+import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -188,13 +190,13 @@ private val SIZE: IntSize = IntSize(width = 120, height = 40)
 /** Records the text measurer and font resolver of each draw. */
 private class RecordingRenderer : TreeRenderer {
     val measurers: MutableList<TextMeasurer?> = mutableListOf()
-    val fontResolvers: MutableList<FontResolver?> = mutableListOf()
+    val fontResolvers: MutableList<FontLookup?> = mutableListOf()
 
     override fun draw(
         scope: DrawScope,
         tree: List<Renderable>,
         textMeasurer: TextMeasurer?,
-        fontResolver: FontResolver?,
+        fontResolver: FontLookup?,
         slotPainter: SlotPainter?,
         initialAmbientScale: Float,
         effects: ShaderEffects,

@@ -20,6 +20,10 @@ feature-parse	shared-parse	commonMain	implementation	-	module	O3	feature parser 
 feature-parse	vektor-core	commonTest	implementation	-	module	O3	parser tests exercise projection and writing
 feature-parse	vektor-test-support	commonTest	implementation	-	module	O3	test fixtures and document builders for tests
 feature-parse/in-facade	core-document	commonMain	api	-	module	O3	feature parse facade exposes core document and parse option types
+infra-draw	core-document	commonMain	implementation	-	module	O1	infra module dependency after the S7 split
+infra-draw	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode	internal	O1	core vocabulary shared across the split modules
+infra-draw	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.paints	internal	O1	core vocabulary shared across the split modules
+infra-draw	core-scene	commonMain	implementation	-	module	O1	infra module dependency after the S7 split
 lib-parse	feature-parse	commonMain	api	-	module	O3	flat parse facade re-exposes the feature parser
 shared-parse	shared-parse/domain	commonMain	implementation	-	module	O3	shared parser assembly wires the domain parser
 shared-parse	shared-parse/in-facade	commonMain	api	-	module	O3	shared parser assembly exposes the inbound facade
@@ -32,6 +36,7 @@ vektor-build	core-document	commonMain	api	-	module	O1	core module dependency aft
 vektor-build	vektor-core	commonMain	api	-	module	O2	The DSL re-exposes core pipeline and document types
 vektor-build	vektor-test-support	commonTest	implementation	-	module	O2	test fixtures and document builders for tests
 vektor-compose	feature-parse	commonMain	implementation	-	module	O8	Compose display parses SVG strings
+vektor-compose	infra-draw	commonMain	implementation	-	module	O8	Compose uses the drawing module until feature-display split
 vektor-compose	vektor-build	commonTest	implementation	-	module	O8	test fixtures and document builders for tests
 vektor-compose	vektor-render	commonMain	api	-	module	O8	provider types appear in the consumer public API
 vektor-compose	vektor-test-support	commonTest	implementation	-	module	O8	test fixtures and document builders for tests
@@ -176,9 +181,9 @@ vektor-core	vektor-build	commonTest	implementation	-	module	O1	test fixtures and
 vektor-core	vektor-test-support	commonTest	implementation	-	module	O1	test fixtures and document builders for tests
 vektor-render	core-document	commonMain	api	-	module	O7	provider types appear in the consumer public API
 vektor-render	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode	internal	O4	core vocabulary shared across the split modules
-vektor-render	core-scene	commonMain	-	com.parsleyj.vektor.scene.internal.domain.paints	internal	O4	core vocabulary shared across the split modules
 vektor-render	feature-parse	commonMain	implementation	-	module	O7	Rasterization parses nested SVG strings
 vektor-render	feature-parse	jvmTest	implementation	-	module	O7	test fixtures and document builders for tests
+vektor-render	infra-draw	commonMain	implementation	-	module	O7	renderer uses the drawing module
 vektor-render	vektor-build	commonTest	implementation	-	module	O7	test fixtures and document builders for tests
 vektor-render	vektor-build	jvmTest	implementation	-	module	O7	test fixtures and document builders for tests
 vektor-render	vektor-core	commonMain	api	-	module	O7	provider types appear in the consumer public API

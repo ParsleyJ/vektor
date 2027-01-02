@@ -11,7 +11,7 @@ import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.imageDecoder
-import com.parsleyj.vektor.render.warningImageDecoder
+import com.parsleyj.vektor.infra.draw.assembly.warningImageDecoder
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine

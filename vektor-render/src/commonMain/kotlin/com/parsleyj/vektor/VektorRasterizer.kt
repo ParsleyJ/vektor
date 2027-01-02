@@ -40,7 +40,7 @@ import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.document.UnknownPolicy
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.render.DefaultImageDecoder
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.render.imageDecoder
@@ -58,23 +58,23 @@ import com.parsleyj.vektor.render.internal.domain.ProjectionStore
 import com.parsleyj.vektor.render.internal.domain.TreeProjector
 import com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode
 import com.parsleyj.vektor.render.internal.domain.inverseFit
-import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
+import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.internal.outbound.LoadFailures
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
 import com.parsleyj.vektor.render.internal.outbound.RasterImageImpl
 import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
-import com.parsleyj.vektor.render.internal.outbound.RenderTextMeasureCache
-import com.parsleyj.vektor.render.internal.outbound.TreeRenderer
+import com.parsleyj.vektor.infra.draw.assembly.RenderTextMeasureCache
+import com.parsleyj.vektor.infra.draw.assembly.TreeRenderer
 import com.parsleyj.vektor.render.internal.outbound.asComposeFontResolver
-import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
-import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives
+import com.parsleyj.vektor.render.internal.outbound.asFontLookup
+import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.projectionCache
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 import com.parsleyj.vektor.scene.shaderEffectsOf
 import com.parsleyj.vektor.render.textMeasureCache
-import com.parsleyj.vektor.render.warningImageDecoder
+import com.parsleyj.vektor.infra.draw.assembly.warningImageDecoder
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.math.roundToInt
@@ -385,7 +385,7 @@ public open class VektorRasterizer internal constructor(
                 scope = this,
                 tree = pipeline.toCanvas(tree = tree, fit = fit),
                 textMeasurer = measurer,
-                fontResolver = composeFontResolver,
+                fontResolver = composeFontResolver?.asFontLookup(),
                 slotPainter = null,
                 initialAmbientScale = 1f,
                 effects = effects,

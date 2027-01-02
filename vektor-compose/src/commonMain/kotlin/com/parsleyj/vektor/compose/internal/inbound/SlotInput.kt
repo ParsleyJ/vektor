@@ -21,7 +21,7 @@ import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.core.projection.FramedClip
 import com.parsleyj.vektor.core.projection.SlotSplice
 import com.parsleyj.vektor.core.projection.SplicedTree
-import com.parsleyj.vektor.render.toPath
+import com.parsleyj.vektor.infra.draw.assembly.toPath
 
 /**
  * Makes a [SlotHost] child share pointer input with its siblings: every child whose bounds

@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render.internal.outbound
 
+import com.parsleyj.vektor.infra.draw.assembly.BitmapKey
+
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.document.Build

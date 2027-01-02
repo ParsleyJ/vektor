@@ -15,10 +15,10 @@ import com.parsleyj.vektor.document.IssueSink
 import com.parsleyj.vektor.scene.ProjectionCache
 import com.parsleyj.vektor.scene.TextMeasureCache
 import com.parsleyj.vektor.core.VektorPipeline
-import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
-import com.parsleyj.vektor.render.internal.outbound.KEPT_TEXT_ENVIRONMENTS
+import com.parsleyj.vektor.infra.draw.assembly.ComposeCanvasRenderer
+import com.parsleyj.vektor.infra.draw.assembly.KEPT_TEXT_ENVIRONMENTS
 import com.parsleyj.vektor.render.internal.outbound.RenderProjectionCache
-import com.parsleyj.vektor.render.internal.outbound.RenderTextMeasureCache
+import com.parsleyj.vektor.infra.draw.assembly.RenderTextMeasureCache
 import com.parsleyj.vektor.testsupport.svgDoc
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test

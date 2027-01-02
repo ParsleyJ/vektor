@@ -34,6 +34,7 @@ knotary {
     module(":test-clock") { tier(SupermoduleTier.TESTING); packageName("knotary.testclock") }
     module(":core-document") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor.document") }
     module(":core-scene") { tier(SupermoduleTier.CORE); packageName("com.parsleyj.vektor.scene") }
+    module(":infra-draw") { tier(SupermoduleTier.INFRA); uiKit() }
     module(":shared-parse") { tier(SupermoduleTier.SHARED) }
     module(":feature-parse") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.parse") }
     module(":feature-parse:in-facade") { packageName("com.parsleyj.vektor.parse") }

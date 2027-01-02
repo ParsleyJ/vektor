@@ -15,7 +15,7 @@ import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.geometry.viewBoxFit
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.render.drawTree
-import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
+import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
 import kotlinx.coroutines.runBlocking
 import kotlin.system.measureNanoTime
 import kotlin.test.Test

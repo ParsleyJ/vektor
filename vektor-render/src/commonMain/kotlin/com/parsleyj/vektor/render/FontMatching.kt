@@ -12,8 +12,9 @@ import com.parsleyj.vektor.scene.projection.SlotMarker
 import com.parsleyj.vektor.scene.projection.TextLike
 import com.parsleyj.vektor.scene.internal.domain.forEachDrawnNode
 import com.parsleyj.vektor.render.internal.domain.issueValue
-import com.parsleyj.vektor.render.internal.outbound.matchFontFamily
-import com.parsleyj.vektor.render.internal.outbound.toComposeFontStyle
+import com.parsleyj.vektor.infra.draw.assembly.matchFontFamily
+import com.parsleyj.vektor.infra.draw.assembly.toComposeFontStyle
+import com.parsleyj.vektor.render.internal.outbound.asFontLookup
 import com.parsleyj.vektor.document.style.FontStyle as SvgFontStyle
 
 private const val DATA_SCHEME = "data:"
@@ -50,7 +51,7 @@ public fun reportUnresolvedFonts(
                 raw = raw,
                 weight = FontWeight(weight = weight),
                 style = style.toComposeFontStyle(),
-                resolver = fontResolver,
+                resolver = fontResolver.asFontLookup(),
             )
         if (match.missed.isNotEmpty() && !match.stoppedOnNamed) {
             val family = raw?.issueValue()

@@ -14,7 +14,7 @@ import com.parsleyj.vektor.compose.rememberSvgPainter
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.DataUriAssetResolver
 import com.parsleyj.vektor.document.SvgIssue
-import com.parsleyj.vektor.render.DefaultImageDecoder
+import com.parsleyj.vektor.infra.draw.assembly.DefaultImageDecoder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

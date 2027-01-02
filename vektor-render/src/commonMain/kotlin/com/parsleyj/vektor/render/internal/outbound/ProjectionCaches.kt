@@ -1,18 +1,10 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.scene.ProjectionCache
 import com.parsleyj.vektor.scene.ProjectionCacheBudget
-import com.parsleyj.vektor.scene.TextMeasureCache
 import com.parsleyj.vektor.core.createSubtreeMemo
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
-
-/** How many Compose text environments one [TextMeasureCache] keeps measurers for. */
-internal const val KEPT_TEXT_ENVIRONMENTS: Int = 4
 
 internal class RenderProjectionCache(
     maxBytes: Long,
@@ -25,40 +17,6 @@ internal class RenderProjectionCache(
         InMemoryDocumentProjectionCache(maxEntries = maxDocuments, maxBytes = maxBytes, budget = budget)
 
     override fun subtreeMemo(): Any = memo
-}
-
-internal class RenderTextMeasureCache : TextMeasureCache {
-    internal val measurer: TextMeasurer? by lazy { platformTextMeasurer() }
-    private val lock = SynchronizedObject()
-    private val measurers: LinkedHashMap<Triple<FontFamily.Resolver, Density, LayoutDirection>, TextMeasurer> =
-        LinkedHashMap()
-
-    internal fun measurer(
-        resolver: FontFamily.Resolver,
-        density: Density,
-        direction: LayoutDirection,
-    ): TextMeasurer =
-        synchronized(lock = lock) {
-            val key = Triple(first = resolver, second = density, third = direction)
-            val existing: TextMeasurer? = measurers.remove(key)
-            if (existing != null) {
-                measurers[key] = existing
-                return@synchronized existing
-            }
-            val created =
-                TextMeasurer(
-                    defaultFontFamilyResolver = resolver,
-                    defaultDensity = density,
-                    defaultLayoutDirection = direction,
-                    cacheSize = KEPT_TEXT_LAYOUTS,
-                )
-            if (measurers.size >= KEPT_TEXT_ENVIRONMENTS) {
-                val eldest: Triple<FontFamily.Resolver, Density, LayoutDirection> = measurers.keys.first()
-                measurers.remove(eldest)
-            }
-            measurers[key] = created
-            created
-        }
 }
 
 internal class SharedProjectionBudget(

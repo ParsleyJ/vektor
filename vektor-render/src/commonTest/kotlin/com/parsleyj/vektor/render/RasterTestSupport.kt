@@ -14,11 +14,13 @@ import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.scene.ShaderEffects
 import com.parsleyj.vektor.scene.projection.Renderable
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
+import com.parsleyj.vektor.render.internal.outbound.asFontLookup
 import com.parsleyj.vektor.render.internal.outbound.RasterImageImpl
 import com.parsleyj.vektor.render.internal.outbound.composeBitmap
 import com.parsleyj.vektor.render.internal.outbound.encodeImage
-import com.parsleyj.vektor.render.internal.outbound.platformTextMeasurer
 import com.parsleyj.vektor.scene.shaderEffectsOf
+import com.parsleyj.vektor.infra.draw.assembly.platformTextMeasurer
+import com.parsleyj.vektor.infra.draw.assembly.SlotPainter as InfraSlotPainter
 
 /** A Compose [PixelMap] view of this raster, for pixel assertions in tests. */
 internal fun RasterImage.toRasterPixelMap(): PixelMap {
@@ -66,8 +68,11 @@ internal fun drawTree(
         scope = scope,
         tree = tree,
         textMeasurer = textMeasurer,
-        fontResolver = fontResolver,
-        slotPainter = slotPainter,
+        fontResolver = fontResolver?.asFontLookup(),
+        slotPainter =
+            slotPainter?.let { painter ->
+                InfraSlotPainter { slotScope, marker -> painter.paint(scope = slotScope, marker = marker) }
+            },
         initialAmbientScale = initialAmbientScale,
         effects = effects,
         onIssue = onIssue,

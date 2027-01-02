@@ -529,7 +529,7 @@ private fun isExemptInlineData(
             }
         }
 
-        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/ComposeInterop.kt" -> {
+        "infra-draw/src/commonMain/kotlin/com/parsleyj/vektor/infra/draw/assembly/ComposeInterop.kt" -> {
             function == "toComposeMatrix" &&
                 literal.getStrictParentOfType<KtArrayAccessExpression>()?.indexExpressions?.contains(
                     element = literal,
@@ -537,7 +537,7 @@ private fun isExemptInlineData(
                 true
         }
 
-        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/TextLayoutVertical.kt" -> {
+        "infra-draw/src/commonMain/kotlin/com/parsleyj/vektor/infra/draw/assembly/TextLayoutVertical.kt" -> {
             function == "isUprightInVerticalText" && literal is KtConstantExpression &&
                 (literal.parent as? KtBinaryExpression)?.operationToken == KtTokens.RANGE
         }

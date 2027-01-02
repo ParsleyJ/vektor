@@ -233,15 +233,6 @@ open class com.parsleyj.vektor/VektorRasterizer { // com.parsleyj.vektor/VektorR
     final object Default : com.parsleyj.vektor/VektorRasterizer // com.parsleyj.vektor/VektorRasterizer.Default|null[0]
 }
 
-final object com.parsleyj.vektor.render/DefaultImageDecoder : com.parsleyj.vektor.document/ImageDecoder { // com.parsleyj.vektor.render/DefaultImageDecoder|null[0]
-    final fun withMaxPixels(kotlin/Long): com.parsleyj.vektor.document/ImageDecoder // com.parsleyj.vektor.render/DefaultImageDecoder.withMaxPixels|withMaxPixels(kotlin.Long){}[0]
-    final suspend fun decode(kotlin/ByteArray): com.parsleyj.vektor.document/DecodedImage? // com.parsleyj.vektor.render/DefaultImageDecoder.decode|decode(kotlin.ByteArray){}[0]
-}
-
-final const val com.parsleyj.vektor.render/DEFAULT_MAX_IMAGE_PIXELS // com.parsleyj.vektor.render/DEFAULT_MAX_IMAGE_PIXELS|{}DEFAULT_MAX_IMAGE_PIXELS[0]
-    final fun <get-DEFAULT_MAX_IMAGE_PIXELS>(): kotlin/Long // com.parsleyj.vektor.render/DEFAULT_MAX_IMAGE_PIXELS.<get-DEFAULT_MAX_IMAGE_PIXELS>|<get-DEFAULT_MAX_IMAGE_PIXELS>(){}[0]
-
-final val com.parsleyj.vektor.render/com_parsleyj_vektor_render_DefaultImageDecoder$stableprop // com.parsleyj.vektor.render/com_parsleyj_vektor_render_DefaultImageDecoder$stableprop|#static{}com_parsleyj_vektor_render_DefaultImageDecoder$stableprop[0]
 final val com.parsleyj.vektor.render/com_parsleyj_vektor_render_PreparedSvg$stableprop // com.parsleyj.vektor.render/com_parsleyj_vektor_render_PreparedSvg$stableprop|#static{}com_parsleyj_vektor_render_PreparedSvg$stableprop[0]
 final val com.parsleyj.vektor/com_parsleyj_vektor_EncodedImage$stableprop // com.parsleyj.vektor/com_parsleyj_vektor_EncodedImage$stableprop|#static{}com_parsleyj_vektor_EncodedImage$stableprop[0]
 final val com.parsleyj.vektor/com_parsleyj_vektor_FontData$stableprop // com.parsleyj.vektor/com_parsleyj_vektor_FontData$stableprop|#static{}com_parsleyj_vektor_FontData$stableprop[0]
@@ -250,8 +241,6 @@ final val com.parsleyj.vektor/com_parsleyj_vektor_RasterPixels$stableprop // com
 final val com.parsleyj.vektor/com_parsleyj_vektor_RasterizeResult$stableprop // com.parsleyj.vektor/com_parsleyj_vektor_RasterizeResult$stableprop|#static{}com_parsleyj_vektor_RasterizeResult$stableprop[0]
 final val com.parsleyj.vektor/com_parsleyj_vektor_VektorRasterizer$stableprop // com.parsleyj.vektor/com_parsleyj_vektor_VektorRasterizer$stableprop|#static{}com_parsleyj_vektor_VektorRasterizer$stableprop[0]
 
-final fun (com.parsleyj.vektor.scene.projection/ClipDefinition).com.parsleyj.vektor.render/toPath(): androidx.compose.ui.graphics/Path // com.parsleyj.vektor.render/toPath|toPath@com.parsleyj.vektor.scene.projection.ClipDefinition(){}[0]
-final fun com.parsleyj.vektor.render/com_parsleyj_vektor_render_DefaultImageDecoder$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.render/com_parsleyj_vektor_render_DefaultImageDecoder$stableprop_getter|com_parsleyj_vektor_render_DefaultImageDecoder$stableprop_getter(){}[0]
 final fun com.parsleyj.vektor.render/com_parsleyj_vektor_render_PreparedSvg$stableprop_getter(): kotlin/Int // com.parsleyj.vektor.render/com_parsleyj_vektor_render_PreparedSvg$stableprop_getter|com_parsleyj_vektor_render_PreparedSvg$stableprop_getter(){}[0]
 final fun com.parsleyj.vektor.render/projectionCache(kotlin/Long = ..., kotlin/Int = ..., kotlin/Int = ...): com.parsleyj.vektor.scene/ProjectionCache // com.parsleyj.vektor.render/projectionCache|projectionCache(kotlin.Long;kotlin.Int;kotlin.Int){}[0]
 final fun com.parsleyj.vektor.render/reportUnresolvedFonts(kotlin.collections/List<com.parsleyj.vektor.scene.projection/Renderable>, com.parsleyj.vektor/FontResolver, kotlin/Function1<com.parsleyj.vektor.document/SvgIssue, kotlin/Unit>) // com.parsleyj.vektor.render/reportUnresolvedFonts|reportUnresolvedFonts(kotlin.collections.List<com.parsleyj.vektor.scene.projection.Renderable>;com.parsleyj.vektor.FontResolver;kotlin.Function1<com.parsleyj.vektor.document.SvgIssue,kotlin.Unit>){}[0]

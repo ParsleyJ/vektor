@@ -13,7 +13,7 @@ import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.paint.Paint
 import com.parsleyj.vektor.document.style.FilterValue
 import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.render.internal.domain.collectAndroidDroppedFilterPrimitives
+import com.parsleyj.vektor.infra.draw.assembly.collectAndroidDroppedFilterPrimitives
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.runBlocking
