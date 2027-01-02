@@ -6,7 +6,7 @@ import com.parsleyj.vektor.core.model.NodeId
 
 /**
  * The projected drawing tree — the output of `renderTree` and the
- * input to `VektorRasterizer.draw`.
+ * input to `PreparedSvg.draw`.
  *
  * Every variant carries [nodeId] (so slot dispatch can match against
  * source nodes), [ctm] (the accumulated transform, source-node-local

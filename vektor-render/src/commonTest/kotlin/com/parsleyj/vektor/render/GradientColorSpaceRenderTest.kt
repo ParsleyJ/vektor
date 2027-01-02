@@ -58,7 +58,7 @@ class GradientColorSpaceRenderTest {
         val tree = VektorRasterizer.prepareSvgUnloaded(VektorParser.parse(xml).doc).canvasTree(Affine.identity())
         val bitmap = ImageBitmap(SIDE, SIDE)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(SIDE.toFloat(), SIDE.toFloat())) {
-            VektorRasterizer.draw(this, tree, textMeasurer = testTextMeasurer())
+            drawTree(this, tree, textMeasurer = testTextMeasurer())
         }
         return bitmap.toPixelMap()
     }

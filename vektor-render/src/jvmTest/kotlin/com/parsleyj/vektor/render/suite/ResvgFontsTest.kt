@@ -4,7 +4,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.FontData
+import com.parsleyj.vektor.RasterFontResolver
+import com.parsleyj.vektor.core.style.FontStyle as VektorFontStyle
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +37,7 @@ internal class ResvgFontsTest {
 
     @Test
     fun `resvg suite renders through the harness resolver`() {
-        val counting = CountingResolver(resvgFontResolver)
+        val counting = CountingResolver(resvgRasterFontResolver)
         val fixture = "cursive.svg"
         val result =
             runSuite(
@@ -49,15 +51,15 @@ internal class ResvgFontsTest {
 }
 
 private class CountingResolver(
-    private val delegate: FontResolver,
-) : FontResolver {
+    private val delegate: RasterFontResolver,
+) : RasterFontResolver {
     val asked = mutableListOf<String>()
 
     override fun resolve(
         family: String,
-        weight: FontWeight,
-        style: FontStyle,
-    ): FontFamily? {
+        weight: com.parsleyj.vektor.FontWeight,
+        style: VektorFontStyle,
+    ): FontData? {
         asked += family
         return delegate.resolve(family, weight, style)
     }

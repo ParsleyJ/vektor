@@ -5,7 +5,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
+import com.parsleyj.vektor.FontData
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.RasterFontResolver
+import com.parsleyj.vektor.core.style.FontStyle as VektorFontStyle
 import com.parsleyj.vektor.fontResolverOf
 import java.nio.file.Files
 import java.nio.file.Path
@@ -56,3 +59,65 @@ internal val resvgFamilies: Map<String, FontFamily> by lazy {
 
 /** The resolver [ResvgSuiteTest] renders the suite with. */
 internal val resvgFontResolver: FontResolver by lazy { fontResolverOf(resvgFamilies) }
+
+private data class RasterFace(
+    val file: String,
+    val weight: Int,
+    val style: VektorFontStyle,
+)
+
+private val NOTO_SANS_FACES: List<RasterFace> =
+    listOf(
+        RasterFace("NotoSans-Regular", 400, VektorFontStyle.NORMAL),
+        RasterFace("NotoSans-Thin", 100, VektorFontStyle.NORMAL),
+        RasterFace("NotoSans-Light", 300, VektorFontStyle.NORMAL),
+        RasterFace("NotoSans-Bold", 700, VektorFontStyle.NORMAL),
+        RasterFace("NotoSans-Black", 900, VektorFontStyle.NORMAL),
+        RasterFace("NotoSans-Italic", 400, VektorFontStyle.ITALIC),
+    )
+
+private val RESVG_RASTER_FAMILIES: Map<String, List<RasterFace>> =
+    mapOf(
+        "sans-serif" to NOTO_SANS_FACES,
+        "serif" to listOf(RasterFace("NotoSerif-Regular", 400, VektorFontStyle.NORMAL)),
+        "monospace" to listOf(RasterFace("NotoMono-Regular", 400, VektorFontStyle.NORMAL)),
+        "cursive" to listOf(RasterFace("Yellowtail-Regular", 400, VektorFontStyle.NORMAL)),
+        "fantasy" to listOf(RasterFace("SedgwickAveDisplay-Regular", 400, VektorFontStyle.NORMAL)),
+        "Noto Sans" to NOTO_SANS_FACES,
+        "Noto Serif" to listOf(RasterFace("NotoSerif-Regular", 400, VektorFontStyle.NORMAL)),
+        "Noto Mono" to listOf(RasterFace("NotoMono-Regular", 400, VektorFontStyle.NORMAL)),
+        "Noto Sans Devanagari" to listOf(RasterFace("NotoSansDevanagari-Regular", 400, VektorFontStyle.NORMAL)),
+        "Noto Color Emoji" to listOf(RasterFace("NotoColorEmoji", 400, VektorFontStyle.NORMAL)),
+        "Source Sans Pro" to listOf(RasterFace("SourceSansPro-Regular", 400, VektorFontStyle.NORMAL)),
+        "Amiri" to listOf(RasterFace("Amiri-Regular", 400, VektorFontStyle.NORMAL)),
+        "Mplus 1p" to listOf(RasterFace("MPLUS1p-Regular", 400, VektorFontStyle.NORMAL)),
+        "Yellowtail" to listOf(RasterFace("Yellowtail-Regular", 400, VektorFontStyle.NORMAL)),
+        "Sedgwick Ave Display" to listOf(RasterFace("SedgwickAveDisplay-Regular", 400, VektorFontStyle.NORMAL)),
+    )
+
+/** The raster resolver [ResvgSuiteTest] and headless text tests render the suite with. */
+internal val resvgRasterFontResolver: RasterFontResolver by lazy {
+    val loaded = mutableMapOf<String, FontData>()
+    RasterFontResolver { family, weight, style ->
+        val faces = RESVG_RASTER_FAMILIES[family] ?: return@RasterFontResolver null
+        val face = chooseFace(faces, weight.weight, style)
+        loaded.getOrPut(face.file) {
+            FontData("${face.file}.ttf", Files.readAllBytes(RESVG_FONTS.resolve("${face.file}.ttf")))
+        }
+    }
+}
+
+private fun chooseFace(
+    faces: List<RasterFace>,
+    weight: Int,
+    style: VektorFontStyle,
+): RasterFace {
+    val styled = faces.filter { it.style == style }.ifEmpty { faces }
+    val ordered =
+        if (weight <= 500) {
+            styled.sortedWith(compareByDescending<RasterFace> { it.weight <= weight }.thenByDescending { it.weight })
+        } else {
+            styled.sortedWith(compareByDescending<RasterFace> { it.weight >= weight }.thenBy { it.weight })
+        }
+    return ordered.firstOrNull() ?: faces.first()
+}

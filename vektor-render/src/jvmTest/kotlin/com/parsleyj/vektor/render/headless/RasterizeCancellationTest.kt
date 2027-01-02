@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -29,7 +30,7 @@ class RasterizeCancellationTest {
                 val job = currentCoroutineContext().job
                 VektorRasterizer.rasterizeSvg(
                     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">$start<rect width="9" height="9" fill="url(#nothing)"/></svg>""",
-                    IntSize(9, 9),
+                    PixelSize(9, 9),
                     onIssue = { issue ->
                         heard += issue
                         job.cancel()

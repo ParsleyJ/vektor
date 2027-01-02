@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
@@ -150,9 +151,8 @@ class PatternViewBoxTest {
                         """<rect width="10" height="10" fill="red"/></pattern><rect width="80" height="40" fill="url(#p)"/></svg>"""
                 val pixels =
                     VektorRasterizer
-                        .rasterize(VektorParser.parse(svg).doc, IntSize(80, 40), onIssue = issues::add)
-                        .bitmap
-                        .toPixelMap()
+                        .rasterize(VektorParser.parse(svg).doc, PixelSize(80, 40), onIssue = issues::add)
+                        .bitmap.toRasterPixelMap()
                 assertEquals(Color.Transparent, pixels[30, 30], box)
                 assertTrue(issues.any { it.severity == Severity.Warning && "viewBox" in it.message }, "$box: $issues")
             }
@@ -189,7 +189,7 @@ class PatternViewBoxTest {
                         children = persistentListOf(Build.defs(children = persistentListOf(pattern)), rect),
                     ),
                 )
-            val pixels = VektorRasterizer.rasterize(document, IntSize(80, 40), onIssue = issues::add).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterize(document, PixelSize(80, 40), onIssue = issues::add).bitmap.toRasterPixelMap()
             assertEquals(Color.Transparent, pixels[10, 10])
             assertTrue(
                 issues.any {
@@ -337,7 +337,7 @@ private suspend fun drawBorrowed(
     val svg =
         """<svg viewBox="0 0 80 40">$base<pattern id="p" href="#base" $attributes/>""" +
             """<rect width="80" height="40" fill="url(#p)"/></svg>"""
-    return VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(80, 40)).bitmap.toPixelMap()
+    return VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(80, 40)).bitmap.toRasterPixelMap()
 }
 
 private suspend fun drawPattern(
@@ -346,5 +346,5 @@ private suspend fun drawPattern(
 ): PixelMap {
     awaitSkiaRuntime()
     val svg = """<svg viewBox="0 0 80 40"><pattern id="p" $attributes>$tile</pattern><rect width="80" height="40" fill="url(#p)"/></svg>"""
-    return VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(80, 40)).bitmap.toPixelMap()
+    return VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(80, 40)).bitmap.toRasterPixelMap()
 }

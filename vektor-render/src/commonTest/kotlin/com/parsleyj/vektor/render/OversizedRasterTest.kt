@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -30,8 +31,8 @@ class OversizedRasterTest {
                 </svg>""",
                     ).doc
             val issues = mutableListOf<SvgIssue>()
-            val raster = VektorRasterizer.rasterize(doc, IntSize(30, 30), onIssue = { issues += it })
-            val pixels = raster.bitmap.toPixelMap()
+            val raster = VektorRasterizer.rasterize(doc, PixelSize(30, 30), onIssue = { issues += it })
+            val pixels = raster.bitmap.toRasterPixelMap()
             assertEquals(Color.Black, pixels[5, 5])
             assertEquals(Color.Black, pixels[24, 24])
             assertEquals(Color.Transparent, pixels[4, 5])

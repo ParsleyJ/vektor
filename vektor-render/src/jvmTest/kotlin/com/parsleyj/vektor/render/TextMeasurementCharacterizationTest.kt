@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.SvgIssue
@@ -57,32 +59,17 @@ class TextMeasurementCharacterizationTest {
     }
 
     @Test
-    fun `draw passes the shared measurer by default, null when null, and a caller's own measurer`() {
+    fun `prepared svg draw passes the caller's measurer to the renderer`() {
         val recorder = RecordingRenderer()
-        val rasterizer = rasterizerWith(recorder)
+        val prepared = PreparedSvg(rasterizerWith(recorder), null, emptyList(), textDocument("serif"))
         val own = TextMeasurer(createFontFamilyResolver(), Density(1f), LayoutDirection.Ltr)
-        val tree: List<Renderable> = ArrayList()
 
-        rasterizer.draw(CanvasDrawScope(), tree)
-        rasterizer.draw(CanvasDrawScope(), tree, textMeasurer = null)
-        rasterizer.draw(CanvasDrawScope(), tree, textMeasurer = own)
+        prepared.draw(CanvasDrawScope(), Affine.identity(), textMeasurer = null)
+        prepared.draw(CanvasDrawScope(), Affine.identity(), textMeasurer = own)
 
-        assertEquals(3, recorder.measurers.size)
-        assertSame(platformTextMeasurer(), recorder.measurers[0])
-        assertNull(recorder.measurers[1])
-        assertSame(own, recorder.measurers[2])
-    }
-
-    @Test
-    fun `two rasterizers share the default measurer`() {
-        val first = RecordingRenderer()
-        val second = RecordingRenderer()
-
-        rasterizerWith(first).draw(CanvasDrawScope(), emptyList())
-        rasterizerWith(second).draw(CanvasDrawScope(), emptyList())
-
-        assertSame(first.measurers.single(), second.measurers.single())
-        assertSame(platformTextMeasurer(), first.measurers.single())
+        assertEquals(2, recorder.measurers.size)
+        assertNull(recorder.measurers[0])
+        assertSame(own, recorder.measurers[1])
     }
 
     @Test
@@ -90,20 +77,20 @@ class TextMeasurementCharacterizationTest {
         val recorder = RecordingRenderer()
         val rasterizer = rasterizerWith(recorder)
         val doc = textDocument("serif")
-        val first = FontResolver { _, _, _ -> null }
-        val second = FontResolver { _, _, _ -> null }
+        val first = RasterFontResolver { _, _, _ -> null }
+        val second = RasterFontResolver { _, _, _ -> null }
 
         runBlocking {
-            rasterizer.rasterize(doc, SIZE, fontResolver = first)
-            rasterizer.rasterize(doc, SIZE, fontResolver = second)
-            rasterizer.rasterize(doc, SIZE)
+            rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), fontResolver = first)
+            rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), fontResolver = second)
+            rasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height))
         }
 
         assertEquals(3, recorder.measurers.size)
         recorder.measurers.forEach { assertSame(platformTextMeasurer(), it) }
         assertEquals(3, recorder.fontResolvers.size)
-        assertSame(first, recorder.fontResolvers[0])
-        assertSame(second, recorder.fontResolvers[1])
+        assertNotNull(recorder.fontResolvers[0])
+        assertNotNull(recorder.fontResolvers[1])
         assertNull(recorder.fontResolvers[2])
     }
 
@@ -114,8 +101,8 @@ class TextMeasurementCharacterizationTest {
         val doc = textDocument("Missing, monospace")
 
         runBlocking {
-            VektorRasterizer.rasterize(doc, SIZE, onIssue = { withoutResolver += it })
-            VektorRasterizer.rasterize(doc, SIZE, fontResolver = { _, _, _ -> null }, onIssue = { withResolver += it })
+            VektorRasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), onIssue = { withoutResolver += it })
+            VektorRasterizer.rasterize(doc, PixelSize(SIZE.width, SIZE.height), fontResolver = { _, _, _ -> null }, onIssue = { withResolver += it })
         }
 
         assertTrue(withoutResolver.isEmpty(), withoutResolver.toString())
@@ -128,7 +115,7 @@ class TextMeasurementCharacterizationTest {
         val prepared = VektorRasterizer.prepareSvgUnloaded(textDocument("serif"))
 
         val skipped = drawIntoBitmap { scope -> prepared.draw(scope, Affine.identity(), textMeasurer = null) }
-        val drawn = drawIntoBitmap { scope -> VektorRasterizer.draw(scope, prepared.canvasTree(Affine.identity())) }
+        val drawn = drawIntoBitmap { scope -> drawTree(scope, prepared.canvasTree(Affine.identity())) }
 
         assertEquals(0, skipped.inkIn(0, 0, SIZE.width, SIZE.height))
         assertTrue(drawn.inkIn(0, 0, SIZE.width, SIZE.height) > 0, "the default measurer draws the text")

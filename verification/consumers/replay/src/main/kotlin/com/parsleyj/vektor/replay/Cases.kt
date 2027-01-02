@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.replay
 
 import androidx.compose.ui.graphics.ImageBitmap
+import com.parsleyj.vektor.RasterImage
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.SvgIssue
@@ -149,9 +150,21 @@ internal fun formatIssue(issue: SvgIssue): String {
 internal fun pixelHash(bitmap: ImageBitmap): String {
     val pixels = IntArray(bitmap.width * bitmap.height)
     bitmap.readPixels(pixels)
+    return pixelHash(bitmap.width, bitmap.height, pixels)
+}
+
+/** Exact pixel identity: dimensions plus SHA-256 of the ARGB ints. */
+internal fun pixelHash(image: RasterImage): String =
+    pixelHash(image.size.width, image.size.height, image.readPixels().toIntArray())
+
+private fun pixelHash(
+    width: Int,
+    height: Int,
+    pixels: IntArray,
+): String {
     val bytes: ByteBuffer = ByteBuffer.allocate(pixels.size * BYTES_PER_PIXEL)
     bytes.asIntBuffer().put(pixels)
-    return bitmap.width.toString() + SIZE_SEPARATOR + bitmap.height + PIXEL_HASH_MARKER + sha256(bytes.array())
+    return width.toString() + SIZE_SEPARATOR + height + PIXEL_HASH_MARKER + sha256(bytes.array())
 }
 
 internal fun rectFloats(

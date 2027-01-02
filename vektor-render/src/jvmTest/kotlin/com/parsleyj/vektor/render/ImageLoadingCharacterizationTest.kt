@@ -1,12 +1,10 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.FontData
+import com.parsleyj.vektor.FontWeight
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -157,7 +155,7 @@ class ImageLoadingCharacterizationTest {
             runBlocking {
                 VektorRasterizer.rasterize(
                     doc,
-                    IntSize(RASTER_SIDE, RASTER_SIDE),
+                    PixelSize(RASTER_SIDE, RASTER_SIDE),
                     assetResolver = MapResolver(mapOf("foreign.png" to RED_8X8_PNG), mutableListOf()),
                     onIssue = { issues += it },
                     imageDecoder = decoder,
@@ -165,7 +163,7 @@ class ImageLoadingCharacterizationTest {
             }
         assertEquals(1, decoder.minted.size, "rasterize decodes the image once, with the caller's decoder")
 
-        val centre = result.bitmap.toPixelMap()[RASTER_SIDE / 2, RASTER_SIDE / 2]
+        val centre = result.bitmap.toRasterPixelMap()[RASTER_SIDE / 2, RASTER_SIDE / 2]
         assertEquals(0f, centre.alpha, "an unrecognised CustomKey paints nothing; got $centre")
         assertEquals(emptyList(), issues.map { it.message })
         // The same load, inspected: the image resolves at the decoder's 8x8, keyed by the very
@@ -197,7 +195,7 @@ class ImageLoadingCharacterizationTest {
                 """.trimIndent(),
             )
 
-        runBlocking { VektorRasterizer.rasterize(doc, IntSize(RASTER_SIDE, RASTER_SIDE), fontResolver = RecordingFonts(lookups)) }
+        runBlocking { VektorRasterizer.rasterize(doc, PixelSize(RASTER_SIDE, RASTER_SIDE), fontResolver = RecordingFonts(lookups)) }
 
         // Baseline behaviour, not a goal: the unresolved-font report and the
         // draw each consult the resolver.
@@ -217,7 +215,7 @@ class ImageLoadingCharacterizationTest {
             runBlocking {
                 rasterizer.rasterize(
                     doc,
-                    IntSize(RASTER_SIDE, RASTER_SIDE),
+                    PixelSize(RASTER_SIDE, RASTER_SIDE),
                     assetResolver = resolver,
                     onIssue = { firstIssues += it },
                     imageDecoder = RefusingDecoder,
@@ -228,7 +226,7 @@ class ImageLoadingCharacterizationTest {
             runBlocking {
                 rasterizer.rasterize(
                     doc,
-                    IntSize(RASTER_SIDE, RASTER_SIDE),
+                    PixelSize(RASTER_SIDE, RASTER_SIDE),
                     assetResolver = resolver,
                     onIssue = { secondIssues += it },
                     imageDecoder = DefaultImageDecoder,
@@ -282,12 +280,12 @@ private class RecordingForeignDecoder : ImageDecoder {
 /** Records each family it is asked for and resolves none. */
 private class RecordingFonts(
     private val lookups: MutableList<String>,
-) : FontResolver {
+) : RasterFontResolver {
     override fun resolve(
         family: String,
         weight: FontWeight,
-        style: FontStyle,
-    ): FontFamily? {
+        style: com.parsleyj.vektor.core.style.FontStyle,
+    ): FontData? {
         lookups += family
         return null
     }
@@ -363,7 +361,8 @@ private fun keyOf(ref: ImageRef): ImageRef.Key? =
         is ImageRef.Resolved -> ref.key
     }
 
-private fun centreRed(bitmap: ImageBitmap): Float = bitmap.toPixelMap()[RASTER_SIDE / 2, RASTER_SIDE / 2].red
+private fun centreRed(image: com.parsleyj.vektor.RasterImage): Float =
+    image.toRasterPixelMap()[RASTER_SIDE / 2, RASTER_SIDE / 2].red
 
 private const val RASTER_SIDE = 40
 

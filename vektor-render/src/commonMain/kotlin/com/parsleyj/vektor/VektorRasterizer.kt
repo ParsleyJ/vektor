@@ -1,19 +1,13 @@
 package com.parsleyj.vektor
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color as ComposeColor
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.CreationBudget
 import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
@@ -46,7 +40,6 @@ import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.ShaderEffects
-import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.imageDecoder
 import com.parsleyj.vektor.render.internal.di.RenderKoin
@@ -64,7 +57,8 @@ import com.parsleyj.vektor.render.internal.domain.inverseFit
 import com.parsleyj.vektor.render.internal.outbound.LoadFailures
 import com.parsleyj.vektor.render.internal.outbound.MAX_QUALITY
 import com.parsleyj.vektor.render.internal.outbound.PipelineTreeProjector
-import com.parsleyj.vektor.render.internal.outbound.encodeImage
+import com.parsleyj.vektor.render.internal.outbound.RasterImageImpl
+import com.parsleyj.vektor.render.internal.outbound.asComposeFontResolver
 import com.parsleyj.vektor.render.internal.outbound.reportDroppedEffectPrimitives
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.reportUnresolvedFonts
@@ -73,12 +67,13 @@ import com.parsleyj.vektor.render.warningImageDecoder
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Density as ComposeDensity
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
 /**
  * The `:vektor-render` entry points: headless rasterization ([rasterize],
- * [rasterizeTo], [rasterizeToPng], [rasterizeSvg], [rasterizeSvgTo]), draw
- * preparation ([prepareSvg], [prepareSvgUnloaded]) and tree drawing ([draw]).
+ * [rasterizeTo], [rasterizeToPng], [rasterizeSvg], [rasterizeSvgTo]) and draw
+ * preparation ([prepareSvg], [prepareSvgUnloaded]).
  *
  * Use the default instance through the companion,
  * `VektorRasterizer.rasterize(doc, size)`. The constructor is internal;
@@ -104,7 +99,7 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
 public open class VektorRasterizer internal constructor(
     internal val parser: VektorParser,
     internal val pipeline: VektorPipeline,
-    private val treeRenderer: TreeRenderer,
+    internal val treeRenderer: TreeRenderer,
     private val projectionCache: DocumentProjectionCache,
     private val sharedBudget: CreationBudget? = null,
 ) {
@@ -125,15 +120,13 @@ public open class VektorRasterizer internal constructor(
      * @param document the parsed SVG model produced by [VektorParser.parse].
      * @param size the output bitmap dimensions in physical pixels.
      * @param density scales the output bitmap: the physical pixel dimensions become
-     *   `round(size × density.density)`, and dp-based [padding] is converted to
-     *   pixels using the same factor.
+     *   `round(size × density.density)`.
      * @param background the color the output is filled with before
      *   drawing (defaults to fully transparent).
-     * @param padding inset applied around the rendered content, expressed in dp
-     *   (defaults to no padding). Converted to physical pixels at [density], then
-     *   subtracted from each edge of the bitmap to yield the content fit rect.
-     *   When padding exceeds the canvas dimensions an [SvgIssue] warning is emitted
-     *   and no content is drawn.
+     * @param padding inset applied around the rendered content, in pixels
+     *   (defaults to no padding). Subtracted from each edge of the bitmap to
+     *   yield the content fit rect. When padding exceeds the canvas dimensions an
+     *   [SvgIssue] warning is emitted and no content is drawn.
      * @param viewId when non-null, the `id` attribute of a `<view>` element in the
      *   document (named viewport). When the id resolves to an [SvgView],
      *   its `viewBox` and `preserveAspectRatio` replace the root's for the
@@ -148,7 +141,11 @@ public open class VektorRasterizer internal constructor(
      *   image is left out and a warning says why; the drawing is then not
      *   cached, so the next call tries again. `null` means that there is no such
      *   image: that answer is cached.
-     * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a different resolver instance misses the projection cache). Without one, named families are skipped and the first generic keyword (or the default face) is used.
+     * @param fontResolver supplies blocking fonts by family name, also to text
+     *   inside nested-SVG `<image>`s (when nested-SVG images were rasterized, a
+     *   different resolver instance misses the projection cache). Without one,
+     *   named families are skipped and the first generic keyword (or the default
+     *   face) is used. This is the Compose-free counterpart of [FontResolver].
      * @param maxCreatedElements how many elements the references of [document] and of the SVG pictures inside
      *   it may create together; see [DEFAULT_MAX_CREATED_ELEMENTS]. A custom decoder passed as [imageDecoder]
      *   counts its pictures itself.
@@ -162,26 +159,67 @@ public open class VektorRasterizer internal constructor(
      * @param effects named app-provided shader programs. The default has none; missing or invalid effects report an issue.
      * @param timeSeconds shader time in seconds; defaults to zero without reading a clock.
      * @return a [RasterizeResult] carrying the `size.width × size.height` pixel
-     *   bitmap and the issues emitted during the render.
+     *   image and the issues emitted during the render.
      */
     public suspend fun rasterize(
         document: SvgDocument,
-        size: IntSize,
+        size: PixelSize,
         density: Density = Density(1f),
-        background: Color = Color.Transparent,
-        padding: PaddingValues = PaddingValues(0.dp),
+        background: ArgbColor = ArgbColor.Transparent,
+        padding: Insets = Insets.Zero,
         viewId: String? = null,
         assetResolver: AssetResolver = DataUriAssetResolver(),
-        fontResolver: FontResolver? = null,
+        fontResolver: RasterFontResolver? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         onIssue: (SvgIssue) -> Unit = {},
         imageDecoder: ImageDecoder? = null,
         effects: ShaderEffects = shaderEffectsOf(),
         timeSeconds: Float = 0f,
+    ): RasterizeResult =
+        rasterizeWithFonts(
+            document = document,
+            size = size,
+            density = density,
+            background = background,
+            padding = padding,
+            viewId = viewId,
+            assetResolver = assetResolver,
+            fontResolverToken = fontResolver,
+            composeFontResolver = fontResolver?.asComposeFontResolver(),
+            maxCreatedElements = maxCreatedElements,
+            onIssue = onIssue,
+            imageDecoder = imageDecoder,
+            effects = effects,
+            timeSeconds = timeSeconds,
+        )
+
+    /**
+     * Rasterize with a Compose-side [FontResolver] and a separate cache token.
+     *
+     * The public [rasterize] adapts its [RasterFontResolver] to [composeFontResolver]
+     * and passes the original resolver as [fontResolverToken]. Nested SVG pictures
+     * inside [prepareSvg] keep using the Compose resolver directly.
+     */
+    @Suppress("LongParameterList")
+    internal suspend fun rasterizeWithFonts(
+        document: SvgDocument,
+        size: PixelSize,
+        density: Density,
+        background: ArgbColor,
+        padding: Insets,
+        viewId: String?,
+        assetResolver: AssetResolver,
+        fontResolverToken: Any?,
+        composeFontResolver: FontResolver?,
+        maxCreatedElements: Int,
+        onIssue: (SvgIssue) -> Unit,
+        imageDecoder: ImageDecoder?,
+        effects: ShaderEffects,
+        timeSeconds: Float,
     ): RasterizeResult {
         val budget = sharedBudget ?: CreationBudget(maxCreatedElements)
         val collector = IssueCollector(onIssue)
-        val geo = computeOutputGeometry(size, density, padding, LayoutDirection.Ltr)
+        val geo = computeOutputGeometry(size, density, padding)
         val bitmap =
             ImageBitmap(
                 width = geo.pixelWidth,
@@ -194,7 +232,7 @@ public open class VektorRasterizer internal constructor(
             top = 0f,
             right = geo.pixelWidth.toFloat(),
             bottom = geo.pixelHeight.toFloat(),
-            paint = Paint().apply { color = background },
+            paint = Paint().apply { color = ComposeColor(background.argb) },
         )
         if (geo.fitWidth <= 0f || geo.fitHeight <= 0f) {
             collector.report(
@@ -204,14 +242,14 @@ public open class VektorRasterizer internal constructor(
                     null,
                 ),
             )
-            return RasterizeResult(bitmap, collector.issues)
+            return RasterizeResult(RasterImageImpl(bitmap), collector.issues)
         }
         // Prepare-time, once per call (never inside the draw block), through
         // the projection cache; the dropped-effect diagnosis runs on hit and miss.
         val cacheKey = DocProjectionKey(document, assetResolver, viewport = null, imageDecoder, maxCreatedElements)
         currentCoroutineContext().ensureActive()
         val tree =
-            RenderKoin.reuseProjection(projectionCache, cacheKey, fontResolver, collector::report) ?: run {
+            RenderKoin.reuseProjection(projectionCache, cacheKey, fontResolverToken, collector::report) ?: run {
                 // SVG-in-image: the default decoder falls back to
                 // parsing + off-screen rasterizing SVG payloads, up to a depth.
                 val failures = LoadFailures()
@@ -225,7 +263,7 @@ public open class VektorRasterizer internal constructor(
                         },
                     )
                 val builtIn = warningImageDecoder(collector::report, imageDecoder)
-                val svgDecoder = builtIn?.let { svgAwareDecoder(this, it, assetResolver, fontResolver, pictures) }
+                val svgDecoder = builtIn?.let { svgAwareDecoder(this, it, assetResolver, composeFontResolver, pictures) }
                 val loaded =
                     loadAssets(
                         document,
@@ -241,7 +279,7 @@ public open class VektorRasterizer internal constructor(
                             cache = projectionCache,
                             key = cacheKey,
                             dependsOnFonts = svgDecoder?.decodedSvg == true,
-                            fontResolver = fontResolver,
+                            fontResolver = fontResolverToken,
                             loadIssues = collector.issues,
                         )
                     }
@@ -259,29 +297,31 @@ public open class VektorRasterizer internal constructor(
                 ),
             )
         }
-        if (fontResolver != null && measurer != null) {
-            reportUnresolvedFonts(tree, fontResolver, collector::report)
+        if (composeFontResolver != null && measurer != null) {
+            reportUnresolvedFonts(tree, composeFontResolver, collector::report)
         }
         currentCoroutineContext().ensureActive()
         val fit = headlessContentFit(document, geo, density, resolveViewById(document, viewId))
         CanvasDrawScope().draw(
-            density = density,
+            density = ComposeDensity(density.density),
             layoutDirection = LayoutDirection.Ltr,
             canvas = canvas,
             size = Size(geo.pixelWidth.toFloat(), geo.pixelHeight.toFloat()),
         ) {
-            this@VektorRasterizer.draw(
-                this,
-                pipeline.toCanvas(tree, fit),
-                measurer,
-                fontResolver,
+            treeRenderer.draw(
+                scope = this,
+                tree = pipeline.toCanvas(tree, fit),
+                textMeasurer = measurer,
+                fontResolver = composeFontResolver,
+                slotPainter = null,
+                initialAmbientScale = 1f,
                 effects = effects,
                 onIssue = collector::report,
                 canvasToDocument = inverseFit(fit),
                 timeSeconds = timeSeconds,
             )
         }
-        return RasterizeResult(bitmap, collector.issues)
+        return RasterizeResult(RasterImageImpl(bitmap), collector.issues)
     }
 
     /**
@@ -302,14 +342,14 @@ public open class VektorRasterizer internal constructor(
      */
     public suspend fun rasterizeTo(
         document: SvgDocument,
-        size: IntSize,
+        size: PixelSize,
         format: ImageFormat,
         quality: Int = MAX_QUALITY,
         density: Density = Density(1f),
-        background: Color = Color.Transparent,
-        padding: PaddingValues = PaddingValues(0.dp),
+        background: ArgbColor = ArgbColor.Transparent,
+        padding: Insets = Insets.Zero,
         assetResolver: AssetResolver = DataUriAssetResolver(),
-        fontResolver: FontResolver? = null,
+        fontResolver: RasterFontResolver? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
         effects: ShaderEffects = shaderEffectsOf(),
@@ -329,7 +369,7 @@ public open class VektorRasterizer internal constructor(
             imageDecoder = imageDecoder,
             effects = effects,
             timeSeconds = timeSeconds,
-        ).bitmap.encode(format, quality)
+        ).bitmap.encode(format, quality).toByteArray()
 
     /**
      * Rasterize [document] (see [rasterize] for parameter semantics) and
@@ -349,12 +389,12 @@ public open class VektorRasterizer internal constructor(
      */
     public suspend fun rasterizeToPng(
         document: SvgDocument,
-        size: IntSize,
+        size: PixelSize,
         density: Density = Density(1f),
-        background: Color = Color.Transparent,
-        padding: PaddingValues = PaddingValues(0.dp),
+        background: ArgbColor = ArgbColor.Transparent,
+        padding: Insets = Insets.Zero,
         assetResolver: AssetResolver = DataUriAssetResolver(),
-        fontResolver: FontResolver? = null,
+        fontResolver: RasterFontResolver? = null,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
         imageDecoder: ImageDecoder? = null,
         effects: ShaderEffects = shaderEffectsOf(),
@@ -374,7 +414,7 @@ public open class VektorRasterizer internal constructor(
             imageDecoder = imageDecoder,
             effects = effects,
             timeSeconds = timeSeconds,
-        ).bitmap.encode(ImageFormat.PNG)
+        ).bitmap.encode(ImageFormat.PNG).toByteArray()
 
     /**
      * Fold parse and rasterize into a single call — the shortest path from raw SVG markup
@@ -399,10 +439,10 @@ public open class VektorRasterizer internal constructor(
      *
      * @param xml the SVG source markup to parse and render.
      * @param size the output bitmap dimensions in logical pixels (scaled by [density]).
-     * @param density scales the output bitmap and dp-based [padding]; see [rasterize].
+     * @param density scales the output bitmap; see [rasterize].
      * @param background the color the output bitmap is filled with before drawing;
      *   see [rasterize].
-     * @param padding inset applied around the rendered content in dp; see [rasterize].
+     * @param padding inset applied around the rendered content in pixels; see [rasterize].
      * @param assetResolver maps `<image>` hrefs to encoded bytes; see [rasterize].
      * @param fontResolver supplies blocking fonts by name; see [rasterize].
      * @param strict if `true`, throws [IllegalArgumentException] on the first parse error
@@ -420,12 +460,12 @@ public open class VektorRasterizer internal constructor(
      */
     public suspend fun rasterizeSvg(
         xml: String,
-        size: IntSize,
+        size: PixelSize,
         density: Density = Density(1f),
-        background: Color = Color.Transparent,
-        padding: PaddingValues = PaddingValues(0.dp),
+        background: ArgbColor = ArgbColor.Transparent,
+        padding: Insets = Insets.Zero,
         assetResolver: AssetResolver = DataUriAssetResolver(),
-        fontResolver: FontResolver? = null,
+        fontResolver: RasterFontResolver? = null,
         strict: Boolean = false,
         unknown: UnknownPolicy = UnknownPolicy.Drop,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
@@ -463,7 +503,7 @@ public open class VektorRasterizer internal constructor(
      * path from raw SVG markup to an encoded image file without managing intermediate
      * objects.
      *
-     * Equivalent to `rasterizeSvg(...).bitmap.encode(format, quality)`. All parse and
+     * Equivalent to `rasterizeSvg(...).bitmap.encode(format, quality).toByteArray()`. All parse and
      * rasterization parameters have the same semantics as [rasterizeSvg].
      * For dark mode, print or a size of your own in media conditions, parse first and use [rasterizeTo].
      *
@@ -476,10 +516,10 @@ public open class VektorRasterizer internal constructor(
      * @param format the output image container ([ImageFormat.PNG], [ImageFormat.WEBP],
      *   [ImageFormat.JPEG]).
      * @param quality lossy-format quality in `0..100` (default 100); ignored for PNG.
-     * @param density scales the output bitmap and dp-based [padding]; see [rasterize].
+     * @param density scales the output bitmap; see [rasterize].
      * @param background the color the output bitmap is filled with before drawing;
      *   see [rasterize].
-     * @param padding inset applied around the rendered content in dp; see [rasterize].
+     * @param padding inset applied around the rendered content in pixels; see [rasterize].
      * @param assetResolver maps `<image>` hrefs to encoded bytes; see [rasterize].
      * @param fontResolver supplies blocking fonts by name; see [rasterize].
      * @param strict if `true`, throws [IllegalArgumentException] on the first parse error.
@@ -497,14 +537,14 @@ public open class VektorRasterizer internal constructor(
      */
     public suspend fun rasterizeSvgTo(
         xml: String,
-        size: IntSize,
+        size: PixelSize,
         format: ImageFormat,
         quality: Int = MAX_QUALITY,
         density: Density = Density(1f),
-        background: Color = Color.Transparent,
-        padding: PaddingValues = PaddingValues(0.dp),
+        background: ArgbColor = ArgbColor.Transparent,
+        padding: Insets = Insets.Zero,
         assetResolver: AssetResolver = DataUriAssetResolver(),
-        fontResolver: FontResolver? = null,
+        fontResolver: RasterFontResolver? = null,
         strict: Boolean = false,
         unknown: UnknownPolicy = UnknownPolicy.Drop,
         maxCreatedElements: Int = DEFAULT_MAX_CREATED_ELEMENTS,
@@ -528,7 +568,7 @@ public open class VektorRasterizer internal constructor(
             imageDecoder = imageDecoder,
             effects = effects,
             timeSeconds = timeSeconds,
-        ).bitmap.encode(format, quality)
+        ).bitmap.encode(format, quality).toByteArray()
 
     /**
      * Prepare [document] for drawing: resolve `<image>` assets through [resolver]
@@ -610,46 +650,6 @@ public open class VektorRasterizer internal constructor(
         onIssue: (SvgIssue) -> Unit = {},
     ): PreparedSvg = prepareSvgUnloaded(document, CreationBudget(maxCreatedElements), onIssue)
 
-    /**
-     * Draw every element of [tree] into [scope] through the injected
-     * [TreeRenderer] (default: the Compose-canvas walker).
-     *
-     * [textMeasurer] lays out `TextLike` nodes; the default is the
-     * platform's headless measurer (`null` on Android, where the
-     * composable path supplies `rememberTextMeasurer()` instead).
-     * With a `null` measurer text nodes draw nothing.
-     * [fontResolver] supplies fonts by family name during layout.
-     * [slotPainter] and [initialAmbientScale] are as in [TreeRenderer.draw].
-     * [effects], [onIssue] and [canvasToDocument] are as in [TreeRenderer.draw]; when [tree] has a fit
-     * folded into its roots, supply that fit's inverse for document-space shader bounds.
-     * [timeSeconds] supplies shader time in seconds and defaults to zero without reading a clock.
-     */
-    public fun draw(
-        scope: DrawScope,
-        tree: List<Renderable>,
-        textMeasurer: TextMeasurer? = RenderKoin.headlessTextMeasurement.measurer(),
-        fontResolver: FontResolver? = null,
-        slotPainter: SlotPainter? = null,
-        initialAmbientScale: Float = 1f,
-        effects: ShaderEffects = shaderEffectsOf(),
-        onIssue: (SvgIssue) -> Unit = {},
-        canvasToDocument: Affine = Affine.identity(),
-        timeSeconds: Float = 0f,
-    ) {
-        treeRenderer.draw(
-            scope,
-            tree,
-            textMeasurer,
-            fontResolver,
-            slotPainter,
-            initialAmbientScale,
-            effects,
-            onIssue,
-            canvasToDocument,
-            timeSeconds,
-        )
-    }
-
     /** This rasterizer for the pictures inside a document: they use up its [budget], whatever limit a call names, and are not cached. */
     internal fun forPictures(budget: CreationBudget): VektorRasterizer =
         VektorRasterizer(parser, pipeline, treeRenderer, NoProjectionCache, budget)
@@ -711,39 +711,26 @@ private data class OutputGeometry(
 
 /**
  * Compute the [OutputGeometry] for a rasterize call given the logical [size],
- * [density], [padding] (in dp), and [layoutDirection] (used for RTL-aware
- * left/right padding resolution).
+ * [density] and [padding] (already in pixels).
  *
  * Bitmap dimensions scale with density: `round(size * density.density)`.
- * Padding is converted from dp to physical pixels via [Density.toPx] which
- * multiplies by `density.density`, so padding specified in dp respects density.
+ * Padding is subtracted from each edge to give the content fit rect.
  */
 private fun computeOutputGeometry(
-    size: IntSize,
+    size: PixelSize,
     density: Density,
-    padding: PaddingValues,
-    layoutDirection: LayoutDirection,
+    padding: Insets,
 ): OutputGeometry {
     val d = density.density
     val pixelWidth = (size.width * d).roundToInt()
     val pixelHeight = (size.height * d).roundToInt()
-    val padLeft: Float
-    val padTop: Float
-    val padRight: Float
-    val padBottom: Float
-    with(density) {
-        padLeft = padding.calculateLeftPadding(layoutDirection).toPx()
-        padTop = padding.calculateTopPadding().toPx()
-        padRight = padding.calculateRightPadding(layoutDirection).toPx()
-        padBottom = padding.calculateBottomPadding().toPx()
-    }
     return OutputGeometry(
         pixelWidth = pixelWidth,
         pixelHeight = pixelHeight,
-        fitLeft = padLeft,
-        fitTop = padTop,
-        fitWidth = pixelWidth - padLeft - padRight,
-        fitHeight = pixelHeight - padTop - padBottom,
+        fitLeft = padding.left,
+        fitTop = padding.top,
+        fitWidth = pixelWidth - padding.left - padding.right,
+        fitHeight = pixelHeight - padding.top - padding.bottom,
     )
 }
 
@@ -836,27 +823,4 @@ private class IssueCollector(
         collected += issue
         forward(issue)
     }
-}
-
-/**
- * Encode this rasterized bitmap to [format] bytes. [quality] (0..100,
- * default 100) applies to the lossy formats (WEBP, JPEG) and is ignored
- * for PNG (lossless).
- *
- * The encode is platform-specific (Skiko targets and Android each have
- * their own implementation) and fails loud if the platform cannot emit
- * bytes for the requested format.
- *
- * @param format the output container ([ImageFormat.PNG] / [ImageFormat.WEBP]
- *   / [ImageFormat.JPEG]).
- * @param quality lossy-format quality in `0..100`; ignored for PNG.
- * @return the encoded byte stream.
- * @throws IllegalArgumentException if [quality] is outside `0..100`.
- */
-public fun ImageBitmap.encode(
-    format: ImageFormat,
-    quality: Int = MAX_QUALITY,
-): ByteArray {
-    require(quality in 0..MAX_QUALITY) { "quality must be in 0..100, was $quality" }
-    return encodeImage(this, format, quality)
 }

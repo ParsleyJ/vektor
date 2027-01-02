@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -74,7 +75,7 @@ class NestedSvgFrameRenderTest {
                 Canvas(bitmap),
                 ComposeSize(size.width.toFloat(), size.height.toFloat()),
             ) {
-                VektorRasterizer.draw(this, tree, textMeasurer = testTextMeasurer())
+                drawTree(this, tree, textMeasurer = testTextMeasurer())
             }
             val pixels = bitmap.toPixelMap()
             assertTrue((10 until 70).any { x -> (10 until 70).any { y -> pixels[x, y].alpha > 0.9f } })
@@ -90,9 +91,8 @@ class NestedSvgFrameRenderTest {
                     .rasterizeSvg(
                         """<svg viewBox="0 0 200 100"><svg width="100" height="100" viewBox="0 0 50 50"
                        clip-path="inset(0 50% 0 0) view-box"><rect width="50" height="50" fill="red"/></svg></svg>""",
-                        IntSize(200, 100),
-                    ).bitmap
-                    .toPixelMap()
+                        PixelSize(200, 100),
+                    ).bitmap.toRasterPixelMap()
             assertTrue(pixels[25, 50].alpha > 0.9f)
             assertEquals(0f, pixels[75, 50].alpha)
         }
@@ -107,9 +107,8 @@ class NestedSvgFrameRenderTest {
                         """<svg viewBox="0 0 100 100"><defs><clipPath id="c"><rect x="10" width="10" height="50"/></clipPath>
                    <svg id="s" width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
                    <rect width="50" height="50" fill="red"/></svg></defs><use href="#s"/></svg>""",
-                        IntSize(100, 100),
-                    ).bitmap
-                    .toPixelMap()
+                        PixelSize(100, 100),
+                    ).bitmap.toRasterPixelMap()
             assertEquals(0f, pixels[10, 10].alpha)
             assertTrue(pixels[30, 10].alpha > 0.9f)
             assertEquals(0f, pixels[50, 10].alpha)
@@ -127,9 +126,8 @@ class NestedSvgFrameRenderTest {
                    <svg width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
                    <rect width="50" height="50" fill="red"/></svg></pattern></defs>
                    <rect width="100" height="100" fill="url(#p)"/></svg>""",
-                        IntSize(100, 100),
-                    ).bitmap
-                    .toPixelMap()
+                        PixelSize(100, 100),
+                    ).bitmap.toRasterPixelMap()
             assertEquals(0f, pixels[10, 10].alpha)
             assertTrue(pixels[30, 10].alpha > 0.9f)
             assertEquals(0f, pixels[50, 10].alpha)
@@ -145,9 +143,8 @@ class NestedSvgFrameRenderTest {
                         """<svg viewBox="0 0 100 100"><defs><clipPath id="c"><rect x="10" y="10" width="10" height="10"/></clipPath></defs>
                    <svg width="100" height="50" viewBox="0 0 50 50" preserveAspectRatio="none" clip-path="url(#c)">
                    <rect width="50" height="50" fill="red"/></svg></svg>""",
-                        IntSize(100, 100),
-                    ).bitmap
-                    .toPixelMap()
+                        PixelSize(100, 100),
+                    ).bitmap.toRasterPixelMap()
             assertTrue(pixels[30, 15].alpha > 0.9f)
             assertEquals(0f, pixels[30, 25].alpha)
             assertEquals(0f, pixels[50, 15].alpha)
@@ -166,9 +163,8 @@ class NestedSvgFrameRenderTest {
                    <feOffset dx="10"/></filter></defs>
                    <svg width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)" filter="url(#f)">
                    <rect width="10" height="10" fill="red"/></svg></svg>""",
-                        IntSize(100, 100),
-                    ).bitmap
-                    .toPixelMap()
+                        PixelSize(100, 100),
+                    ).bitmap.toRasterPixelMap()
             assertEquals(0f, pixels[10, 10].alpha)
             assertTrue(pixels[30, 10].alpha > 0.9f)
             assertEquals(0f, pixels[50, 10].alpha)
@@ -182,7 +178,7 @@ class NestedSvgFrameRenderTest {
                 """<svg viewBox="0 0 200 100"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="50" height="50">
                    <path d="M0 25H50" stroke="white" stroke-width="8" vector-effect="non-scaling-stroke"/></mask>
                    <svg width="100" height="100" viewBox="0 0 50 50" mask="url(#m)"><rect width="50" height="50"/></svg></svg>"""
-            val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 100)).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(200, 100)).bitmap.toRasterPixelMap()
             assertTrue(pixels[50, 50].alpha > 0.9f)
             assertEquals(0f, pixels[50, 43].alpha)
         }
@@ -212,7 +208,7 @@ class NestedSvgFrameRenderTest {
                          <rect x="10" width="10" height="50" fill="white"/></mask></defs>
                        <svg x="100" y="20" width="50" height="50" $attribute>
                          <rect width="100" height="50" fill="red"/></svg></svg>"""
-                val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 100)).bitmap.toPixelMap()
+                val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(200, 100)).bitmap.toRasterPixelMap()
                 assertEquals(0f, pixels[105, 25].alpha, attribute)
                 assertTrue(pixels[115, 25].alpha > 0.9f, attribute)
                 assertEquals(0f, pixels[125, 25].alpha, attribute)
@@ -232,7 +228,7 @@ class NestedSvgFrameRenderTest {
                        <svg x="50" y="30" width="100" height="50" viewBox="0 0 50 50"
                          preserveAspectRatio="xMidYMid slice" $attribute>
                          <rect x="-50" y="-50" width="150" height="150" fill="red"/></svg></svg>"""
-                val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 120)).bitmap.toPixelMap()
+                val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(200, 120)).bitmap.toRasterPixelMap()
                 assertTrue(pixels[75, 50].alpha > 0.9f, attribute)
                 assertEquals(0f, pixels[75, 20].alpha, attribute)
                 assertEquals(0f, pixels[75, 85].alpha, attribute)
@@ -254,7 +250,7 @@ class NestedSvgFrameRenderTest {
                        <svg x="50" y="30" width="100" height="50" viewBox="0 0 50 50"
                          preserveAspectRatio="$aspect" $attribute>
                          <rect width="50" height="50" fill="red"/></svg></svg>"""
-                    val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 120)).bitmap.toPixelMap()
+                    val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(200, 120)).bitmap.toRasterPixelMap()
                     if (aspect.endsWith("meet")) {
                         assertEquals(0f, pixels[75, 50].alpha)
                         assertTrue(pixels[92, 50].alpha > 0.9f)
@@ -343,7 +339,7 @@ class NestedSvgFrameRenderTest {
                              $attribute>
                              <rect x="0" y="20" width="100" height="100" fill="red"/>
                            </svg></svg>"""
-                val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 160)).bitmap.toPixelMap()
+                val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(200, 160)).bitmap.toRasterPixelMap()
                 assertEquals(0f, pixels[60, 40].alpha, attribute)
                 assertTrue(pixels[70, 40].alpha > 0.9f, attribute)
                 assertEquals(0f, pixels[97, 40].alpha, attribute)
@@ -366,7 +362,7 @@ class NestedSvgFrameRenderTest {
                          preserveAspectRatio="$aspect" mask="url(#m)">
                          <rect x="0" y="20" width="100" height="100" fill="red"/>
                        </svg></svg>"""
-                val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(200, 160)).bitmap.toPixelMap()
+                val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(200, 160)).bitmap.toRasterPixelMap()
                 assertTrue(pixels[90, 50].alpha > 0.9f, aspect)
                 assertEquals(0f, pixels[110, 50].alpha, aspect)
                 if (aspect.endsWith("meet")) {
@@ -389,7 +385,7 @@ class NestedSvgFrameRenderTest {
                          <rect x="10" width="10" height="50" fill="white"/></mask>
                        <symbol id="s" viewBox="0 0 50 50" $attribute><rect width="50" height="50" fill="red"/></symbol>
                        </defs><use href="#s" x="10" width="100" height="100"/></svg>"""
-                val pixels = VektorRasterizer.rasterizeSvg(svg, IntSize(120, 100)).bitmap.toPixelMap()
+                val pixels = VektorRasterizer.rasterizeSvg(svg, PixelSize(120, 100)).bitmap.toRasterPixelMap()
                 assertEquals(0f, pixels[25, 10].alpha, attribute)
                 assertTrue(pixels[35, 10].alpha > 0.9f, attribute)
                 assertEquals(0f, pixels[55, 10].alpha, attribute)
@@ -406,9 +402,9 @@ class NestedSvgFrameRenderTest {
                         <clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="10" width="10" height="20"/></clipPath>
                         </defs><svg x="100" y="20" width="100" height="100" viewBox="0 0 50 50" clip-path="url(#c)">
                         <rect width="50" height="50" fill="red"/></svg></svg>""",
-                    IntSize(300, 140),
+                    PixelSize(300, 140),
                 )
-            val pixels = result.bitmap.toPixelMap()
+            val pixels = result.bitmap.toRasterPixelMap()
             assertEquals(0f, pixels[115, 25].alpha)
             assertTrue(pixels[125, 25].alpha > 0.9f)
             assertEquals(0f, pixels[145, 25].alpha)
@@ -425,9 +421,9 @@ class NestedSvgFrameRenderTest {
                           x="0" y="0" width="50" height="50"><rect x="10" width="10" height="20" fill="white"/></mask>
                         </defs><svg x="100" y="20" width="100" height="100" viewBox="0 0 50 50" mask="url(#m)">
                         <rect width="50" height="50" fill="red"/></svg></svg>""",
-                    IntSize(300, 140),
+                    PixelSize(300, 140),
                 )
-            val pixels = result.bitmap.toPixelMap()
+            val pixels = result.bitmap.toRasterPixelMap()
             assertEquals(0f, pixels[115, 25].alpha)
             assertTrue(pixels[125, 25].alpha > 0.9f)
             assertEquals(0f, pixels[145, 25].alpha)
@@ -450,7 +446,7 @@ class NestedSvgFrameRenderTest {
                     doc
                         .set(node.nodeId, SvgG.Viewport, frame)
                         .set(node.nodeId, Attributes.Style, node.style.copy(overflow = overflow))
-                val pixels = VektorRasterizer.rasterize(edited, IntSize(400, 300)).bitmap.toPixelMap()
+                val pixels = VektorRasterizer.rasterize(edited, PixelSize(400, 300)).bitmap.toRasterPixelMap()
                 assertTrue(pixels[250, 50].alpha > 0.9f)
                 val expectedAlpha =
                     if (overflow == Overflow.VISIBLE) {
@@ -478,7 +474,7 @@ class NestedSvgFrameRenderTest {
             val written = writeSvg(edited)
             assertTrue(written.issues.isEmpty(), written.issues.toString())
             val reparsed = VektorParser.parse(written.svg).doc
-            val pixels = VektorRasterizer.rasterize(reparsed, IntSize(400, 300)).bitmap.toPixelMap()
+            val pixels = VektorRasterizer.rasterize(reparsed, PixelSize(400, 300)).bitmap.toRasterPixelMap()
             assertTrue(pixels[250, 50].alpha > 0.9f)
             assertEquals(0f, pixels[320, 50].alpha)
         }
@@ -492,9 +488,9 @@ class NestedSvgFrameRenderTest {
                     """<svg viewBox="0 0 100 100"><defs><pattern id="p" patternUnits="userSpaceOnUse" width="100" height="100">
                         <svg width="20" height="20"><rect width="80" height="80" fill="red"/></svg>
                         </pattern></defs><rect width="100" height="100" fill="url(#p)"/></svg>""",
-                    IntSize(100, 100),
+                    PixelSize(100, 100),
                 )
-            val pixels = result.bitmap.toPixelMap()
+            val pixels = result.bitmap.toRasterPixelMap()
             assertTrue(pixels[10, 10].alpha > 0.9f)
             assertEquals(0f, pixels[30, 10].alpha)
             assertTrue(result.issues.none { "__vektor-nested-svg" in it.message }, result.issues.toString())
@@ -509,9 +505,9 @@ class NestedSvgFrameRenderTest {
                 VektorRasterizer.rasterizeSvg(
                     """<svg viewBox="0 0 100 100"><defs><svg id="s" width="50" height="50" viewBox="0 0 10 10">
                         <rect width="10" height="10" fill="red"/></svg></defs><use href="#s" width="80" height="80"/></svg>""",
-                    IntSize(100, 100),
+                    PixelSize(100, 100),
                 )
-            val pixels = result.bitmap.toPixelMap()
+            val pixels = result.bitmap.toRasterPixelMap()
             assertTrue(pixels[70, 40].alpha > 0.9f)
             assertEquals(0f, pixels[85, 40].alpha)
         }
@@ -525,9 +521,9 @@ class NestedSvgFrameRenderTest {
                 VektorRasterizer.rasterizeSvg(
                     """<svg viewBox="0 0 100 100"><defs><rect id="s" width="50" height="50" fill="red"/></defs>
                        <use href="#s" width="80" height="80"/></svg>""",
-                    IntSize(100, 100),
+                    PixelSize(100, 100),
                 )
-            val pixels = result.bitmap.toPixelMap()
+            val pixels = result.bitmap.toRasterPixelMap()
             assertTrue(pixels[40, 40].alpha > 0.9f)
             assertEquals(0f, pixels[70, 40].alpha)
         }
@@ -544,9 +540,9 @@ class NestedSvgFrameRenderTest {
                         <feOffset dx="10" dy="0"/></filter></defs>
                         <svg x="100" y="20" width="100" height="100" viewBox="0 0 50 50" filter="url(#f)">
                         <rect width="10" height="10" fill="red"/></svg></svg>""",
-                    IntSize(300, 140),
+                    PixelSize(300, 140),
                 )
-            val pixels = result.bitmap.toPixelMap()
+            val pixels = result.bitmap.toRasterPixelMap()
             assertEquals(0f, pixels[115, 25].alpha)
             assertTrue(pixels[125, 25].alpha > 0.9f)
             assertEquals(0f, pixels[145, 25].alpha)

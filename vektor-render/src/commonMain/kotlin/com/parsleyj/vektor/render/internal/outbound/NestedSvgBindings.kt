@@ -1,9 +1,13 @@
 package com.parsleyj.vektor.render.internal.outbound
 
-import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.Density
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.Insets
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.SvgIssue
@@ -12,6 +16,7 @@ import com.parsleyj.vektor.render.internal.domain.EmbeddedPictureCount
 import com.parsleyj.vektor.render.internal.domain.NestedParse
 import com.parsleyj.vektor.render.internal.domain.NestedSvgParser
 import com.parsleyj.vektor.render.internal.domain.NestedSvgRasterizer
+import com.parsleyj.vektor.render.shaderEffectsOf
 
 private const val ASSET_HREF_LABEL: String = " href '"
 private const val UNRESOLVED_ASSET_SUFFIX: String = "; leaving unresolved"
@@ -64,11 +69,17 @@ internal class VektorNestedSvgRasterizer(
         val reportedFailures = mutableSetOf<String>()
         return BitmapKey(
             rasterizer
-                .rasterize(
-                    doc,
-                    IntSize(width, height),
+                .rasterizeWithFonts(
+                    document = doc,
+                    size = PixelSize(width, height),
+                    density = Density(1f),
+                    background = ArgbColor.Transparent,
+                    padding = Insets.Zero,
+                    viewId = null,
                     assetResolver = failures.watch(resolver),
-                    fontResolver = fontResolver,
+                    fontResolverToken = fontResolver,
+                    composeFontResolver = fontResolver,
+                    maxCreatedElements = DEFAULT_MAX_CREATED_ELEMENTS,
                     onIssue = { issue ->
                         val problem = assetProblem(issue)
                         val firstFailure = failures.takeUnreported()
@@ -82,7 +93,9 @@ internal class VektorNestedSvgRasterizer(
                         }
                     },
                     imageDecoder = failures.watch(nestedDecoder(depth)),
-                ).bitmap,
+                    effects = shaderEffectsOf(),
+                    timeSeconds = 0f,
+                ).bitmap.composeBitmap,
         )
     }
 }

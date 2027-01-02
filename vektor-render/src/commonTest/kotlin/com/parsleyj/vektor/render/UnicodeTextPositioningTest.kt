@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
@@ -166,8 +167,8 @@ class UnicodeTextPositioningTest {
             val positioned = """<text $style x="20 150 70" y="55">éB</text>"""
             val explicit = """<text $style x="20" y="55"><tspan>é</tspan><tspan x="70">B</tspan></text>"""
             val size = IntSize(160, 90)
-            val actual = VektorRasterizer.rasterize(paintDocument(positioned), size).bitmap.toPixelMap()
-            val expected = VektorRasterizer.rasterize(paintDocument(explicit), size).bitmap.toPixelMap()
+            val actual = VektorRasterizer.rasterize(paintDocument(positioned), PixelSize(size.width, size.height)).bitmap.toRasterPixelMap()
+            val expected = VektorRasterizer.rasterize(paintDocument(explicit), PixelSize(size.width, size.height)).bitmap.toRasterPixelMap()
             assertContentEquals(expected.buffer, actual.buffer)
 
             val actualText = text(positioned)

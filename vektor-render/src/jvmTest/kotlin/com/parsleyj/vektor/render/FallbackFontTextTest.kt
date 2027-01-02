@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.FontData
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.fontResolverOf
+import com.parsleyj.vektor.rasterFontResolverOf
 import com.parsleyj.vektor.render.headless.RenderTestSupport
-import com.parsleyj.vektor.render.suite.resvgFontResolver
+import com.parsleyj.vektor.render.suite.resvgRasterFontResolver
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontMgr
@@ -22,7 +22,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import androidx.compose.ui.text.platform.Font as ComposeFont
 
 /**
  * Text in Noto Sans whose letters that font lacks, so a font of the system supplies them. The
@@ -85,10 +84,10 @@ class FallbackFontTextTest {
         for (font in listOf("Noto Sans", "Mplus 1p")) {
             val upright = """x="1" y="0.5" font-size="1" font-family="$font" writing-mode="tb""""
             for (letter in listOf("半", "한", "、", "ー")) {
-                val expected = inkOf("<text $upright>$letter</text>", size = 1f, resvgFontResolver).columns
+                val expected = inkOf("<text $upright>$letter</text>", size = 1f, resvgRasterFontResolver).columns
                 for (spacing in listOf(0.4f, 2f)) {
                     val spaced = """<text $upright letter-spacing="$spacing">$letter</text>"""
-                    val actual = inkOf(spaced, size = 1f, resvgFontResolver).columns
+                    val actual = inkOf(spaced, size = 1f, resvgRasterFontResolver).columns
                     if (!matches(expected, actual)) {
                         misplaced += "$font $letter $spacing: $actual instead of $expected"
                     }
@@ -100,7 +99,7 @@ class FallbackFontTextTest {
 
     private fun assertInkAtBaseline(
         vararg letters: String,
-        fonts: FontResolver = resvgFontResolver,
+        fonts: RasterFontResolver = resvgRasterFontResolver,
     ) {
         val bounds = letters.map(::inkInItsOwnFont)
         val top = BASELINE_ROW + bounds.minOf { it.top }.roundToInt()
@@ -146,7 +145,7 @@ class FallbackFontTextTest {
     private fun inkOf(
         text: String,
         size: Float,
-        fonts: FontResolver,
+        fonts: RasterFontResolver,
     ): Ink {
         val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${2 * size} ${2 * size}">$text</svg>"""
         val pixels =
@@ -175,7 +174,7 @@ class FallbackFontTextTest {
     private fun notoSansWithLineHeight(
         ascent: Float,
         lineGap: Float,
-    ): FontResolver {
+    ): RasterFontResolver {
         val font = File(NOTO_SANS).readBytes()
         val data: ByteBuffer = ByteBuffer.wrap(font)
         val ascentUnits = (ascent * NOTO_SANS_UNITS_PER_EM).toInt().toShort()
@@ -196,8 +195,8 @@ class FallbackFontTextTest {
                 }
             }
         }
-        val family = FontFamily(ComposeFont(identity = "Noto Sans, ascent $ascent, line gap $lineGap", data = font))
-        return fontResolverOf(mapOf("Noto Sans" to family))
+        val face = FontData("Noto Sans, ascent $ascent, line gap $lineGap", font)
+        return rasterFontResolverOf(mapOf("Noto Sans" to face))
     }
 
     /** The columns and the rows from the first to the last with ink. */

@@ -68,7 +68,7 @@ class LargePictureTest {
             for (format in listOf("jpg", "png")) {
                 val whole = encoded(filled(5000, 4000, AwtColor.RED), format)
                 val decoded = DefaultImageDecoder.decode(whole.copyOf(whole.size * 6 / 10)).let(::assertNotNull)
-                val pixels = assertIs<BitmapKey>(decoded.key).bitmap.toPixelMap()
+                val pixels = assertIs<BitmapKey>(decoded.key).bitmap.toRasterPixelMap()
                 assertTrue(pixels[pixels.width / 2, pixels.height / 4].red > 0.9f, format)
             }
         }
@@ -101,7 +101,7 @@ class LargePictureTest {
                 }
             }
             val decoded = DefaultImageDecoder.decode(encoded(lines, "png")).let(::assertNotNull)
-            val pixels = assertIs<BitmapKey>(decoded.key).bitmap.toPixelMap()
+            val pixels = assertIs<BitmapKey>(decoded.key).bitmap.toRasterPixelMap()
             val spacing = 40f * pixels.width / lines.width
             for (line in 1 until 100) {
                 val x = (line * spacing).toInt()
@@ -115,7 +115,7 @@ class LargePictureTest {
         runTest {
             for (size in listOf(IntSize(40, 30), IntSize(5000, 4000))) {
                 val decoded = DefaultImageDecoder.decode(displayP3Png(size)).let(::assertNotNull)
-                val pixel = assertIs<BitmapKey>(decoded.key).bitmap.toPixelMap()[20, 20]
+                val pixel = assertIs<BitmapKey>(decoded.key).bitmap.toRasterPixelMap()[20, 20]
                 assertEquals(0f, pixel.red, 0.02f, "$size")
                 assertEquals(0.8f, pixel.green, 0.02f, "$size")
                 assertEquals(0.03f, pixel.blue, 0.03f, "$size")

@@ -168,7 +168,7 @@ verification/perf.sh /abs/baseline /abs/candidate [runs]
 
 `perf/` holds the workloads, all through public API: parse and build DSL on
 the 100-node synthetic document of the in-tree `PerfProbe`, `VektorPipeline`
-projection (`renderTree`), `VektorRasterizer.draw` into a
+projection (`renderTree`), `PreparedSvg.drawCanvasTree` into a
 persistent bitmap, headless rasterization of the synthetic document, nested
 SVG images (with a PNG tile) through an `AssetResolver`, text labels and a
 text-free control of the same layout, the JVM rows of the group geometry

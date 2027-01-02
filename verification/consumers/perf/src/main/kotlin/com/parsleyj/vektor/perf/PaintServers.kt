@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.perf
 
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
@@ -86,7 +87,7 @@ internal suspend fun paintServerWorkloads(): List<Workload> {
             op = Op.Blocking { VektorPipeline.renderTree(recoloured.next()).size.toLong() },
             checksum = { paintChecksum(VektorPipeline.renderTree(doc)) },
         ),
-        rasterWorkload(RASTER_PAINT_SERVERS, OPS_RASTER_PAINT) { VektorRasterizer.rasterize(doc, IntSize(RASTER_PX, RASTER_PX)) },
+        rasterWorkload(RASTER_PAINT_SERVERS, OPS_RASTER_PAINT) { VektorRasterizer.rasterize(doc, PixelSize(RASTER_PX, RASTER_PX)) },
     )
 }
 

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.internal.outbound
 
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -64,7 +65,7 @@ class JpegOrientationTest {
 /** The ARGB rows of the picture that [bytes] decode to. */
 private fun decode(bytes: ByteArray): List<List<Int>> {
     val image = decodeImageBytes(bytes).let(::assertNotNull)
-    val pixels = assertIs<BitmapKey>(image.key).bitmap.toPixelMap()
+    val pixels = assertIs<BitmapKey>(image.key).bitmap.toRasterPixelMap()
     return List(pixels.height) { y -> List(pixels.width) { x -> pixels[x, y].toArgb() } }
 }
 

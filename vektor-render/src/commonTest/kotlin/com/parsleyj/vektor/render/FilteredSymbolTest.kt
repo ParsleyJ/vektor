@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -54,9 +55,8 @@ class FilteredSymbolTest {
             </svg>
             """.trimIndent()
         return VektorRasterizer
-            .rasterize(VektorParser.parse(svg).doc, IntSize(200, 200))
-            .bitmap
-            .toPixelMap()
+            .rasterize(VektorParser.parse(svg).doc, PixelSize(200, 200))
+            .bitmap.toRasterPixelMap()
     }
 }
 

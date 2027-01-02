@@ -1,10 +1,14 @@
 package com.parsleyj.vektor.render.headless
 
-import androidx.compose.foundation.layout.PaddingValues
+import com.parsleyj.vektor.render.width
+import com.parsleyj.vektor.render.height
+import com.parsleyj.vektor.Insets
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
@@ -49,8 +53,8 @@ class RasterizeResultTest {
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.White,
                     assetResolver = NullResolver,
                 )
             }
@@ -81,11 +85,11 @@ class RasterizeResultTest {
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = IntSize(100, 100),
-                    background = Color.White,
+                    size = PixelSize(100, 100),
+                    background = ArgbColor.White,
                 )
             }
-        val pixels = result.bitmap.toPixelMap()
+        val pixels = result.bitmap.toRasterPixelMap()
 
         assertEquals(100, result.bitmap.width, "bitmap width mismatch")
         assertEquals(100, result.bitmap.height, "bitmap height mismatch")
@@ -118,8 +122,8 @@ class RasterizeResultTest {
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.White,
                 )
             }
         assertTrue(
@@ -148,8 +152,8 @@ class RasterizeResultTest {
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = IntSize(64, 64),
-                    background = Color.White,
+                    size = PixelSize(64, 64),
+                    background = ArgbColor.White,
                     assetResolver = NullResolver,
                     onIssue = { callbackIssues += it },
                 )
@@ -197,9 +201,9 @@ class RasterizeResultTest {
             runBlocking {
                 VektorRasterizer.rasterize(
                     document = doc,
-                    size = IntSize(100, 100),
-                    background = Color.White,
-                    padding = PaddingValues(200.dp),
+                    size = PixelSize(100, 100),
+                    background = ArgbColor.White,
+                    padding = Insets(200f, 200f, 200f, 200f),
                 )
             }
         assertTrue(

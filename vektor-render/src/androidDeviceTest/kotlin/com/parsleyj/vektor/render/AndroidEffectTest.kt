@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -200,7 +201,7 @@ private suspend fun onBothCanvases(
     check: (String, Bitmap) -> Unit,
 ) {
     val doc = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $SIDE $SIDE">$content</svg>""").doc
-    check("software", VektorRasterizer.rasterize(doc, IntSize(SIDE, SIDE)).bitmap.asAndroidBitmap())
+    check("software", VektorRasterizer.rasterize(doc, PixelSize(SIDE, SIDE)).bitmap.toComposeBitmap().asAndroidBitmap())
     val prepared = VektorRasterizer.prepareSvgUnloaded(doc)
     val picture =
         hardwarePicture { canvas ->

@@ -50,7 +50,7 @@ class TextDrawSessionTest {
             for (fixture in FIXTURES) {
                 val canvasTree = tree(fixture.value)
                 val resolver = CountingResolver()
-                drawIntoBitmap { scope -> VektorRasterizer.draw(scope, canvasTree, textMeasurer = measurer, fontResolver = resolver) }
+                drawIntoBitmap { scope -> drawTree(scope, canvasTree, textMeasurer = measurer, fontResolver = resolver) }
                 counts[fixture.key] = resolver.calls
             }
             assertEquals(FROZEN_LOOKUPS, counts)
@@ -65,11 +65,11 @@ class TextDrawSessionTest {
                 val canvasTree = tree(fixture.value)
                 val first =
                     drawIntoBitmap { scope ->
-                        VektorRasterizer.draw(scope, canvasTree, textMeasurer = measurer, fontResolver = CountingResolver())
+                        drawTree(scope, canvasTree, textMeasurer = measurer, fontResolver = CountingResolver())
                     }
                 val second =
                     drawIntoBitmap { scope ->
-                        VektorRasterizer.draw(scope, canvasTree, textMeasurer = measurer, fontResolver = CountingResolver())
+                        drawTree(scope, canvasTree, textMeasurer = measurer, fontResolver = CountingResolver())
                     }
                 assertTrue(inkOf(first) > 0, "$name draws ink")
                 assertSamePixels(first, second, name)
@@ -88,14 +88,14 @@ class TextDrawSessionTest {
             assertTrue(
                 inkOf(
                     drawIntoBitmap { scope ->
-                        VektorRasterizer.draw(scope, nested, textMeasurer = measurer)
+                        drawTree(scope, nested, textMeasurer = measurer)
                     },
                 ) > 0,
                 "nested text has ink",
             )
             assertEquals(
                 0,
-                inkOf(drawIntoBitmap { scope -> VektorRasterizer.draw(scope, nested, textMeasurer = null) }),
+                inkOf(drawIntoBitmap { scope -> drawTree(scope, nested, textMeasurer = null) }),
                 "nested text without a measurer",
             )
 
@@ -105,11 +105,11 @@ class TextDrawSessionTest {
             val painter =
                 SlotPainter { scope, _ ->
                     paints++
-                    VektorRasterizer.draw(scope, nested, textMeasurer = null, fontResolver = nestedResolver)
+                    drawTree(scope, nested, textMeasurer = null, fontResolver = nestedResolver)
                 }
             val combined =
                 drawIntoBitmap { scope ->
-                    VektorRasterizer.draw(
+                    drawTree(
                         scope,
                         before + marker() + after,
                         textMeasurer = measurer,
@@ -122,9 +122,9 @@ class TextDrawSessionTest {
             val nestedAlone = CountingResolver()
             val sequential =
                 drawIntoBitmap { scope ->
-                    VektorRasterizer.draw(scope, before, textMeasurer = measurer, fontResolver = outerAlone)
-                    VektorRasterizer.draw(scope, nested, textMeasurer = null, fontResolver = nestedAlone)
-                    VektorRasterizer.draw(scope, after, textMeasurer = measurer, fontResolver = outerAlone)
+                    drawTree(scope, before, textMeasurer = measurer, fontResolver = outerAlone)
+                    drawTree(scope, nested, textMeasurer = null, fontResolver = nestedAlone)
+                    drawTree(scope, after, textMeasurer = measurer, fontResolver = outerAlone)
                 }
 
             assertEquals(1, paints)
@@ -148,11 +148,11 @@ class TextDrawSessionTest {
                     scope,
                     _,
                     ->
-                    VektorRasterizer.draw(scope, nested, textMeasurer = measurer, fontResolver = nestedResolver)
+                    drawTree(scope, nested, textMeasurer = measurer, fontResolver = nestedResolver)
                 }
             val combined =
                 drawIntoBitmap { scope ->
-                    VektorRasterizer.draw(
+                    drawTree(
                         scope,
                         before + marker() + after,
                         textMeasurer = measurer,
@@ -165,9 +165,9 @@ class TextDrawSessionTest {
             val nestedAlone = CountingResolver()
             val sequential =
                 drawIntoBitmap { scope ->
-                    VektorRasterizer.draw(scope, before, textMeasurer = measurer, fontResolver = outerAlone)
-                    VektorRasterizer.draw(scope, nested, textMeasurer = measurer, fontResolver = nestedAlone)
-                    VektorRasterizer.draw(scope, after, textMeasurer = measurer, fontResolver = outerAlone)
+                    drawTree(scope, before, textMeasurer = measurer, fontResolver = outerAlone)
+                    drawTree(scope, nested, textMeasurer = measurer, fontResolver = nestedAlone)
+                    drawTree(scope, after, textMeasurer = measurer, fontResolver = outerAlone)
                 }
 
             assertEquals(FROZEN_LOOKUPS.getValue("path"), nestedResolver.calls, "nested lookups reach the nested resolver")
@@ -203,7 +203,7 @@ class TextDrawSessionTest {
             val resolver = CountingResolver()
             val pixels =
                 drawIntoBitmap { scope ->
-                    VektorRasterizer.draw(
+                    drawTree(
                         scope,
                         listOf(masked),
                         textMeasurer = measurer,

@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.perf
 
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.PixelSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
@@ -54,10 +55,12 @@ class PaintServersTest {
         assertTrue(colors > 10 * solid, "$colors colours with paint servers, $solid with one solid colour")
     }
 
-    private suspend fun distinctColors(svg: String): Int {
-        val bitmap = VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(256, 256)).bitmap
-        val pixels = IntArray(bitmap.width * bitmap.height)
-        bitmap.readPixels(pixels)
-        return pixels.toSet().size
-    }
+    private suspend fun distinctColors(svg: String): Int =
+        VektorRasterizer
+            .rasterize(VektorParser.parse(svg).doc, PixelSize(256, 256))
+            .bitmap
+            .readPixels()
+            .toIntArray()
+            .toSet()
+            .size
 }

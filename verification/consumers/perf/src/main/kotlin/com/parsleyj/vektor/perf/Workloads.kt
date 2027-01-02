@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.RasterImage
 import com.parsleyj.vektor.RasterizeResult
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -26,6 +28,7 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.walk
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.render.PreparedSvg
 import java.nio.ByteBuffer
 import java.util.Locale
 import java.util.zip.CRC32
@@ -114,6 +117,7 @@ internal suspend fun allWorkloads(): List<Workload> {
     val fit = canvasFit(synthetic)
     val tree = VektorPipeline.renderTree(synthetic)
     val canvasTree = VektorPipeline.toCanvas(tree, fit)
+    val prepared = VektorRasterizer.prepareSvgUnloaded(synthetic)
     val textDoc = VektorParser.parse(labelSvg(withText = true)).doc
     val textFreeDoc = VektorParser.parse(labelSvg(withText = false)).doc
     val assets = nestedAssets()
@@ -134,21 +138,21 @@ internal suspend fun allWorkloads(): List<Workload> {
             countRenderables(VektorPipeline.renderTree(synthetic))
         }),
         // No standalone toCanvas workload: see "dropped" in verification/policy/perf.json.
-        drawWorkload(canvasTree),
-        rasterWorkload(RASTER_SYNTHETIC, OPS_RASTER) { VektorRasterizer.rasterize(synthetic, IntSize(RENDER_PX, RENDER_PX)) },
+        drawWorkload(prepared, canvasTree),
+        rasterWorkload(RASTER_SYNTHETIC, OPS_RASTER) { VektorRasterizer.rasterize(synthetic, PixelSize(RENDER_PX, RENDER_PX)) },
         rasterWorkload(RASTER_NESTED, OPS_RASTER_NESTED) {
-            VektorRasterizer.rasterize(nestedDoc, IntSize(RENDER_PX, RENDER_PX), assetResolver = mapResolver(assets))
+            VektorRasterizer.rasterize(nestedDoc, PixelSize(RENDER_PX, RENDER_PX), assetResolver = mapResolver(assets))
         },
-        rasterWorkload(RASTER_TEXT, OPS_RASTER_TEXT) { VektorRasterizer.rasterize(textDoc, IntSize(RENDER_PX, RENDER_PX)) },
+        rasterWorkload(RASTER_TEXT, OPS_RASTER_TEXT) { VektorRasterizer.rasterize(textDoc, PixelSize(RENDER_PX, RENDER_PX)) },
         rasterWorkload(
             RASTER_TEXT_FREE,
             OPS_RASTER_TEXT_FREE,
-        ) { VektorRasterizer.rasterize(textFreeDoc, IntSize(RENDER_PX, RENDER_PX)) },
+        ) { VektorRasterizer.rasterize(textFreeDoc, PixelSize(RENDER_PX, RENDER_PX)) },
     ) + slotWorkloads() + paintServerWorkloads()
 }
 
 /** Draw into one persistent bitmap, reusing one draw scope; the checksum draws once on a fresh bitmap. */
-private fun drawWorkload(canvasTree: List<Renderable>): Workload {
+private fun drawWorkload(prepared: PreparedSvg, canvasTree: List<Renderable>): Workload {
     val scope = CanvasDrawScope()
     val canvas = Canvas(ImageBitmap(RENDER_PX, RENDER_PX))
     val size = Size(RENDER_SIZE, RENDER_SIZE)
@@ -158,14 +162,14 @@ private fun drawWorkload(canvasTree: List<Renderable>): Workload {
         op =
             Op.Blocking {
                 scope.draw(Density(1f), LayoutDirection.Ltr, canvas, size) {
-                    VektorRasterizer.draw(this, canvasTree, textMeasurer = null)
+                    prepared.drawCanvasTree(this, canvasTree, textMeasurer = null)
                 }
                 canvasTree.size.toLong()
             },
         checksum = {
             val bitmap = ImageBitmap(RENDER_PX, RENDER_PX)
             CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), size) {
-                VektorRasterizer.draw(this, canvasTree, textMeasurer = null)
+                prepared.drawCanvasTree(this, canvasTree, textMeasurer = null)
             }
             pixelCrc(bitmap)
         },
@@ -183,7 +187,7 @@ internal fun rasterWorkload(
         op =
             Op.Suspending {
                 val result = rasterize()
-                result.bitmap.width.toLong() + result.issues.size
+                result.bitmap.size.width.toLong() + result.issues.size
             },
         checksum = {
             val result = rasterize()
@@ -270,7 +274,7 @@ private fun nestedHostSvg(): String =
 private suspend fun nestedAssets(): Map<String, ByteArray> {
     val tileDoc = VektorParser.parse(TILE_SVG).doc
     val assets = LinkedHashMap<String, ByteArray>()
-    assets[TILE_HREF] = VektorRasterizer.rasterizeToPng(tileDoc, IntSize(TILE_PX, TILE_PX))
+    assets[TILE_HREF] = VektorRasterizer.rasterizeToPng(tileDoc, PixelSize(TILE_PX, TILE_PX))
     for (j in 0 until NESTED_INNER) {
         assets[svgText(INNER_HREF, j)] = svgText(INNER_SVG, (j + 1) * 2, j, j + 1).encodeToByteArray()
     }
@@ -313,6 +317,12 @@ private fun countNodes(doc: SvgDocument): Long {
 private fun pixelCrc(bitmap: ImageBitmap): Long {
     val pixels = IntArray(bitmap.width * bitmap.height)
     bitmap.readPixels(pixels)
+    return pixelCrc(pixels)
+}
+
+private fun pixelCrc(image: RasterImage): Long = pixelCrc(image.readPixels().toIntArray())
+
+private fun pixelCrc(pixels: IntArray): Long {
     val bytes: ByteBuffer = ByteBuffer.allocate(pixels.size * BYTES_PER_PIXEL)
     bytes.asIntBuffer().put(pixels)
     val crc = CRC32()

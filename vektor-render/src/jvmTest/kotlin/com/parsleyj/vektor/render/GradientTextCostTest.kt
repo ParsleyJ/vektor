@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -41,6 +42,6 @@ class GradientTextCostTest {
 
     private suspend fun fastest(doc: SvgDocument): Duration =
         List(RUNS) {
-            measureTime { VektorRasterizer.rasterize(doc, IntSize(1000, 1000)) }
+            measureTime { VektorRasterizer.rasterize(doc, PixelSize(1000, 1000)) }
         }.min()
 }

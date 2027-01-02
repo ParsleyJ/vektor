@@ -64,11 +64,13 @@ public class PreparedSvg internal constructor(
         timeSeconds: Float = 0f,
         onIssue: (SvgIssue) -> Unit = {},
     ) {
-        rasterizer.draw(
-            scope,
-            rasterizer.pipeline.toCanvas(tree, fit),
-            textMeasurer,
-            fontResolver,
+        rasterizer.treeRenderer.draw(
+            scope = scope,
+            tree = rasterizer.pipeline.toCanvas(tree, fit),
+            textMeasurer = textMeasurer,
+            fontResolver = fontResolver,
+            slotPainter = null,
+            initialAmbientScale = 1f,
             effects = effects,
             onIssue = onIssue,
             canvasToDocument = inverseFit(fit),
@@ -98,17 +100,17 @@ public class PreparedSvg internal constructor(
         fit: Affine = Affine.identity(),
         timeSeconds: Float = 0f,
     ) {
-        rasterizer.draw(
-            scope,
-            canvasTree,
-            textMeasurer,
-            fontResolver,
-            slotPainter,
-            initialAmbientScale,
-            effects,
-            onIssue,
-            inverseFit(fit),
-            timeSeconds,
+        rasterizer.treeRenderer.draw(
+            scope = scope,
+            tree = canvasTree,
+            textMeasurer = textMeasurer,
+            fontResolver = fontResolver,
+            slotPainter = slotPainter,
+            initialAmbientScale = initialAmbientScale,
+            effects = effects,
+            onIssue = onIssue,
+            canvasToDocument = inverseFit(fit),
+            timeSeconds = timeSeconds,
         )
     }
 

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
@@ -70,9 +71,8 @@ class RootOriginTest {
         awaitSkiaRuntime()
         val pixels =
             VektorRasterizer
-                .rasterize(document, IntSize(200, 200))
-                .bitmap
-                .toPixelMap()
+                .rasterize(document, PixelSize(200, 200))
+                .bitmap.toRasterPixelMap()
         assertEquals(1f, pixels[x, y].alpha, message)
     }
 

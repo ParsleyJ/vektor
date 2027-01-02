@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -69,7 +70,7 @@ class ConvolutionKernelRenderTest {
     ): List<Int> {
         awaitSkiaRuntime()
         val pixels = IntArray(SIZE.width * SIZE.height)
-        VektorRasterizer.rasterize(document, SIZE, onIssue = onIssue).bitmap.readPixels(pixels)
+        VektorRasterizer.rasterize(document, PixelSize(SIZE.width, SIZE.height), onIssue = onIssue).bitmap.readPixels(pixels)
         return pixels.toList()
     }
 }

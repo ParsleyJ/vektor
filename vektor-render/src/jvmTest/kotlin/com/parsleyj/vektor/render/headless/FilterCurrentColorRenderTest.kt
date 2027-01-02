@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
@@ -89,7 +92,7 @@ private fun draw(body: String): PixelMap =
     runBlocking {
         VektorRasterizer.rasterizeSvg(
             xml = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">$body</svg>""",
-            size = IntSize(64, 64),
-            background = Color.White,
+            size = PixelSize(64, 64),
+            background = ArgbColor.White,
         )
-    }.bitmap.toPixelMap()
+    }.bitmap.toRasterPixelMap()

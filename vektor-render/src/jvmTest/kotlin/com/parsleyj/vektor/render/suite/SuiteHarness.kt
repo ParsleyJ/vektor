@@ -1,9 +1,11 @@
 package com.parsleyj.vektor.render.suite
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.RasterFontResolver
+import com.parsleyj.vektor.render.toComposeBitmap
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -77,7 +79,7 @@ fun runSuite(
     suiteRoot: Path,
     manifest: Manifest,
     target: String = "jvm",
-    fontResolver: FontResolver? = null,
+    fontResolver: RasterFontResolver? = null,
 ): SuiteResult {
     require(suiteRoot.exists() && suiteRoot.isDirectory()) {
         "suite root $suiteRoot does not exist or is not a directory; " +
@@ -145,7 +147,7 @@ private fun evaluateFixture(
     svgPath: Path,
     suiteRoot: Path,
     manifest: Manifest,
-    fontResolver: FontResolver?,
+    fontResolver: RasterFontResolver?,
 ): FixtureOutcome {
     val relPath = svgPath.relativeTo(suiteRoot).toString()
     val pngPath: Path = svgPath.resolveSibling("${svgPath.nameWithoutExtension}.png")
@@ -165,7 +167,7 @@ private fun evaluateFixture(
             VektorRasterizer
                 .rasterize(
                     parsed.doc,
-                    IntSize(expected.width, expected.height),
+                    PixelSize(expected.width, expected.height),
                     // File hrefs in structure/image resolve against the
                     // fixture's own directory, like resvg's harness.
                     assetResolver =
@@ -177,9 +179,9 @@ private fun evaluateFixture(
                     fontResolver = fontResolver,
                 ).bitmap
         }
-    if (actual.width != expected.width || actual.height != expected.height) {
+    if (actual.size.width != expected.width || actual.size.height != expected.height) {
         return FixtureOutcome.DimensionMismatch(
-            "$relPath: rendered ${actual.width}x${actual.height} vs expected ${expected.width}x${expected.height}",
+            "$relPath: rendered ${actual.size.width}x${actual.size.height} vs expected ${expected.width}x${expected.height}",
         )
     }
     if (expected.width < WINDOW_SIZE || expected.height < WINDOW_SIZE) {
@@ -188,7 +190,7 @@ private fun evaluateFixture(
         )
     }
 
-    val score = ssim(actual, expected)
+    val score = ssim(actual.toComposeBitmap(), expected)
     return FixtureOutcome.Asserted(relPath, score, policy)
 }
 

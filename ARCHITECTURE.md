@@ -220,7 +220,7 @@ that throws leaves its image out with a warning. `rasterize` then stores no
 tree, so the next call loads again; `LoadFailures` in `render/internal/outbound`
 tells it so. `prepareSvg` wraps the result in `render/PreparedSvg.kt` for reuse.
 
-Drawing: `VektorRasterizer.draw` → the injected `TreeRenderer`
+Drawing: `PreparedSvg.draw` / `PreparedSvg.drawCanvasTree` → the injected `TreeRenderer`
 (`render/internal/outbound/ComposeCanvasRenderer.kt`) walks the
 `Renderable` tree onto a Compose `DrawScope`. Platform-specific pieces are
 expect/actual in `render/internal/outbound`: effects (`RenderWithEffect.*`),

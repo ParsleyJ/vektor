@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
@@ -76,7 +78,7 @@ class PathTranslatorConcurrencyTest {
 
         // Single-threaded reference: the correct, uncontended output.
         val reference =
-            runBlocking { VektorRasterizer.rasterize(doc, size, background = Color.White) }.bitmap.pixelInts(size)
+            runBlocking { VektorRasterizer.rasterize(doc, PixelSize(size.width, size.height), background = ArgbColor.White) }.bitmap.pixelInts(size)
         assertTrue(reference.any { it != reference[0] }, "reference raster is unexpectedly uniform")
 
         val threadCount = 8
@@ -92,7 +94,7 @@ class PathTranslatorConcurrencyTest {
                     repeat(perThread) { i ->
                         val pixels =
                             runBlocking {
-                                VektorRasterizer.rasterize(doc, size, background = Color.White)
+                                VektorRasterizer.rasterize(doc, PixelSize(size.width, size.height), background = ArgbColor.White)
                             }.bitmap.pixelInts(size)
                         if (!pixels.contentEquals(reference)) {
                             mismatches +=
@@ -138,8 +140,8 @@ class PathTranslatorConcurrencyTest {
 }
 
 /** Snapshot every pixel of [this] bitmap as a row-major color-bits array. */
-private fun ImageBitmap.pixelInts(size: IntSize): LongArray {
-    val map = toPixelMap()
+private fun com.parsleyj.vektor.RasterImage.pixelInts(size: IntSize): LongArray {
+    val map = toRasterPixelMap()
     val out = LongArray(size.width * size.height)
     var idx = 0
     for (y in 0 until size.height) {

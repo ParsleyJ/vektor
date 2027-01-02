@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -25,7 +26,7 @@ class CachedDrawingIssuesTest {
 
             val results =
                 live.map { heard ->
-                    rasterizer.rasterize(doc, IntSize(20, 20), assetResolver = PICTURES, onIssue = { heard += it }).issues
+                    rasterizer.rasterize(doc, PixelSize(20, 20), assetResolver = PICTURES, onIssue = { heard += it }).issues
                 }
 
             assertEquals(1, cache.misses, "only the first call projects")
@@ -46,7 +47,7 @@ class CachedDrawingIssuesTest {
                         """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>""",
                     ).doc
 
-            assertEquals(List(CALLS) { emptyList() }, List(CALLS) { VektorRasterizer.rasterize(doc, IntSize(9, 9)).issues })
+            assertEquals(List(CALLS) { emptyList() }, List(CALLS) { VektorRasterizer.rasterize(doc, PixelSize(9, 9)).issues })
         }
 }
 

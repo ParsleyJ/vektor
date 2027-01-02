@@ -13,12 +13,12 @@ import com.parsleyj.vektor.core.projection.SlotMarker
  * [DrawScope].
  *
  * The default binding is the Compose-canvas walker
- * ([com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer]); an alternate backend (e.g. Skia-direct)
- * swaps in by rebinding this interface in the render container —
- * callers go through [com.parsleyj.vektor.VektorRasterizer.draw] and never
- * see which implementation is live.
+ * ([com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer]);
+ * an alternate backend swaps in by rebinding this interface in the render
+ * container. [com.parsleyj.vektor.render.PreparedSvg] is the public draw seam,
+ * so callers never see which implementation is live.
  */
-public fun interface TreeRenderer {
+internal fun interface TreeRenderer {
     /**
      * Draw every element of [tree] into [scope] using [fontResolver] for named families. [textMeasurer] lays
      * out `TextLike` nodes; when `null`, text draws nothing (the
@@ -33,7 +33,8 @@ public fun interface TreeRenderer {
      * shader uniform scopes report document-space bounds.
      * [timeSeconds] supplies shader time explicitly; the renderer never reads a clock.
      */
-    public fun draw(
+    @Suppress("LongParameterList")
+    fun draw(
         scope: DrawScope,
         tree: List<Renderable>,
         textMeasurer: TextMeasurer?,

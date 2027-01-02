@@ -1,10 +1,13 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
@@ -38,10 +41,10 @@ class DocumentProjectionCachePortTest {
         val cache = RecordingProjectionCache(cached = null)
         val doc = circleDoc()
         val resolver: AssetResolver = DataUriAssetResolver()
-        val fonts = FontResolver { _, _, _ -> null }
+        val fonts = RasterFontResolver { _, _, _ -> null }
 
         runBlocking {
-            rasterizerWith(cache).rasterize(document = doc, size = SIZE, assetResolver = resolver, fontResolver = fonts)
+            rasterizerWith(cache).rasterize(document = doc, size = PixelSize(SIZE.width, SIZE.height), assetResolver = resolver, fontResolver = fonts)
         }
 
         val expectedKey = DocProjectionKey(document = doc, resolverToken = resolver, viewport = null)
@@ -62,11 +65,11 @@ class DocumentProjectionCachePortTest {
 
         val result =
             runBlocking {
-                rasterizerWith(cache).rasterize(document = circleDoc(), size = SIZE, background = Color.White)
+                rasterizerWith(cache).rasterize(document = circleDoc(), size = PixelSize(SIZE.width, SIZE.height), background = ArgbColor.White)
             }
 
         assertEquals(0, cache.stores.size, "a hit never stores")
-        val centre = result.bitmap.toPixelMap()[SIZE.width / 2, SIZE.height / 2]
+        val centre = result.bitmap.toRasterPixelMap()[SIZE.width / 2, SIZE.height / 2]
         assertEquals(Color.White, centre, "the empty cached tree is drawn instead of the document's circle")
     }
 }

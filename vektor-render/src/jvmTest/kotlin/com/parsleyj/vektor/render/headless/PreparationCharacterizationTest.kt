@@ -1,7 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.RasterFontResolver
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
@@ -35,12 +36,12 @@ class PreparationCharacterizationTest {
         val cache = RecordingCache(cached = null)
         val issues = mutableListOf<SvgIssue>()
         val resolver = MapResolver(mapOf(GARBAGE to "not an image".encodeToByteArray()))
-        val fonts = FontResolver { _, _, _ -> null }
+        val fonts = RasterFontResolver { _, _, _ -> null }
 
         runBlocking {
             rasterizerWith(cache).rasterize(
                 issueDocument(),
-                SIZE,
+                PixelSize(SIZE.width, SIZE.height),
                 assetResolver = resolver,
                 fontResolver = fonts,
                 onIssue = { issues += it },
@@ -70,7 +71,7 @@ class PreparationCharacterizationTest {
         val issues = mutableListOf<SvgIssue>()
         val resolver = MapResolver(mapOf(GARBAGE to "not an image".encodeToByteArray()))
 
-        runBlocking { rasterizerWith(cache).rasterize(issueDocument(), SIZE, assetResolver = resolver, onIssue = { issues += it }) }
+        runBlocking { rasterizerWith(cache).rasterize(issueDocument(), PixelSize(SIZE.width, SIZE.height), assetResolver = resolver, onIssue = { issues += it }) }
 
         assertEquals(listOf(kept), issues)
         assertEquals(listOf("get"), cache.calls)
@@ -83,7 +84,7 @@ class PreparationCharacterizationTest {
         val resolver = MapResolver(mapOf(NESTED_HREF to NESTED_SVG.encodeToByteArray()))
         val doc = imageDocument(NESTED_HREF)
 
-        runBlocking { rasterizerWith(cache).rasterize(doc, SIZE, assetResolver = resolver) }
+        runBlocking { rasterizerWith(cache).rasterize(doc, PixelSize(SIZE.width, SIZE.height), assetResolver = resolver) }
 
         assertEquals(listOf("get", "put"), cache.calls)
         val stored = cache.stores.single()
@@ -100,7 +101,7 @@ class PreparationCharacterizationTest {
         runBlocking {
             rasterizerWith(cache).rasterize(
                 imageDocument(NESTED_HREF),
-                SIZE,
+                PixelSize(SIZE.width, SIZE.height),
                 assetResolver = resolver,
                 onIssue = { issues += it },
                 imageDecoder = RefusingDecoder,

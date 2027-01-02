@@ -1,9 +1,11 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import kotlinx.coroutines.runBlocking
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.render.internal.di.RenderKoin
 import com.parsleyj.vektor.render.internal.outbound.ComposeCanvasRenderer
@@ -33,7 +35,7 @@ class TreeRendererBindingTest {
     }
 
     @Test
-    fun `draw delegates to the injected TreeRenderer`() {
+    fun `prepared svg draw delegates to the injected TreeRenderer`() {
         val renderer =
             mock<TreeRenderer> {
                 every { draw(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
@@ -41,11 +43,11 @@ class TreeRendererBindingTest {
             }
         val rasterizer =
             VektorRasterizer(VektorParser.Default, VektorPipeline.Default, renderer, InMemoryDocumentProjectionCache())
+        val prepared = PreparedSvg(rasterizer, null, emptyList(), runBlocking { VektorParser.Default.parse("<svg/>").doc })
         val scope = CanvasDrawScope()
-        // Distinct list instance so the ref() identity match is meaningful
-        // (emptyList() is a shared singleton).
-        val tree: List<Renderable> = ArrayList()
-        rasterizer.draw(scope, tree, textMeasurer = null)
-        verify(exactly(1)) { renderer.draw(scope, ref(tree), null, null, null, 1f, any(), any(), any(), 0f) }
+        prepared.draw(scope, Affine.identity(), textMeasurer = null)
+        verify(exactly(1)) {
+            renderer.draw(scope, any(), null, null, null, 1f, any(), any(), any(), 0f)
+        }
     }
 }

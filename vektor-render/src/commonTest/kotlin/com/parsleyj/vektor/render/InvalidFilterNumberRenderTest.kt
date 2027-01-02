@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -104,7 +105,7 @@ class InvalidFilterNumberRenderTest {
                     val parsed = VektorParser.parse(document(template, value))
                     assertEquals(numbers(control), numbers(parsed), "$value in $template")
                     assertEquals(messages(control, value), messages(parsed, value), "$value in $template")
-                    VektorRasterizer.rasterize(parsed.doc, SIZE)
+                    VektorRasterizer.rasterize(parsed.doc, PixelSize(SIZE.width, SIZE.height))
                 }
             }
         }
@@ -120,7 +121,7 @@ class InvalidFilterNumberRenderTest {
                     val parsed = VektorParser.parse(styled(template, value))
                     assertEquals(filterOf(control), filterOf(parsed), "$value in $template")
                     assertEquals(messages(control, value), messages(parsed, value), "$value in $template")
-                    VektorRasterizer.rasterize(parsed.doc, SIZE)
+                    VektorRasterizer.rasterize(parsed.doc, PixelSize(SIZE.width, SIZE.height))
                 }
             }
         }

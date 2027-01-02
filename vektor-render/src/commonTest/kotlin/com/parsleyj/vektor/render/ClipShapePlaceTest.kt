@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
@@ -157,7 +158,7 @@ class ClipShapePlaceTest {
             """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $SIDE $SIDE">$definition""" +
                 """<rect x="30" y="30" width="40" height="40" fill="red" stroke="blue" stroke-width="8" clip-path="$clip"/></svg>"""
         val pixels = IntArray(SIDE * SIDE)
-        VektorRasterizer.rasterize(VektorParser.parse(svg).doc, IntSize(SIDE, SIDE)).bitmap.readPixels(pixels)
+        VektorRasterizer.rasterize(VektorParser.parse(svg).doc, PixelSize(SIDE, SIDE)).bitmap.readPixels(pixels)
         return pixels.toList().chunked(SIDE).joinToString("\n") { row -> row.joinToString("", transform = ::sign) }
     }
 

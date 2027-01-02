@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
@@ -54,9 +55,8 @@ private suspend fun render(content: String): PixelMap {
             """<svg viewBox="0 0 60 60">
                <filter id="f" color-interpolation-filters="sRGB"><feOffset dx="0" dy="0"/></filter>
                <rect width="60" height="60" fill="#ff0"/>$content</svg>""",
-            IntSize(60, 60),
-        ).bitmap
-        .toPixelMap()
+            PixelSize(60, 60),
+        ).bitmap.toRasterPixelMap()
 }
 
 private fun assertColor(

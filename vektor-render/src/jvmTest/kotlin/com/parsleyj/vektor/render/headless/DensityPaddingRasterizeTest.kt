@@ -1,13 +1,17 @@
 package com.parsleyj.vektor.render.headless
 
-import androidx.compose.foundation.layout.PaddingValues
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.ArgbColor
+import com.parsleyj.vektor.Insets
+import com.parsleyj.vektor.RasterImage
+import com.parsleyj.vektor.render.toRasterPixelMap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
@@ -37,7 +41,7 @@ class DensityPaddingRasterizeTest {
     // T1 — padding leaves a background ring
     //
     // Rasterize the green-circle doc (viewBox 0 0 100 100, circle cx=50
-    // cy=50 r=30) at IntSize(100, 100) with padding=PaddingValues(20.dp).
+    // cy=50 r=30) at IntSize(100, 100) with padding=Insets(20f, 20f, 20f, 20f).
     //
     // Expected geometry:
     //   padding=20dp @ density=1 → 20px inset on every edge.
@@ -62,9 +66,9 @@ class DensityPaddingRasterizeTest {
                 doc,
                 IntSize(100, 100),
                 density = Density(1f),
-                padding = PaddingValues(20.dp),
+                padding = Insets(20f, 20f, 20f, 20f),
             )
-        val pixels = bitmap.toPixelMap()
+        val pixels = bitmap.toRasterPixelMap()
 
         // Bitmap dimensions must be unchanged by padding (padding shrinks the
         // fit rect, not the output bitmap).
@@ -140,9 +144,9 @@ class DensityPaddingRasterizeTest {
                 doc,
                 IntSize(64, 64),
                 density = Density(2f),
-                padding = PaddingValues(0.dp),
+                padding = Insets.Zero,
             )
-        val pixels = bitmap.toPixelMap()
+        val pixels = bitmap.toRasterPixelMap()
 
         // Bitmap must be 128×128 (logical 64×64 scaled by density=2).
         assertTrue(
@@ -184,11 +188,11 @@ class DensityPaddingRasterizeTest {
                 doc,
                 size,
                 density = Density(1f),
-                padding = PaddingValues(0.dp),
+                padding = Insets.Zero,
             )
 
-        val defaultPixels = withDefaults.toPixelMap()
-        val explicitPixels = withExplicit.toPixelMap()
+        val defaultPixels = withDefaults.toRasterPixelMap()
+        val explicitPixels = withExplicit.toRasterPixelMap()
 
         // Size must match.
         assertTrue(
@@ -240,9 +244,9 @@ class DensityPaddingRasterizeTest {
             runBlocking {
                 VektorRasterizer.rasterizeToPng(
                     document = doc,
-                    size = IntSize(50, 50),
-                    density = Density(2f),
-                    background = Color.White,
+                    size = PixelSize(50, 50),
+                    density = com.parsleyj.vektor.Density(2f),
+                    background = ArgbColor.White,
                 )
             }
 
@@ -281,10 +285,10 @@ class DensityPaddingRasterizeTest {
                 doc,
                 IntSize(100, 100),
                 density = Density(1f),
-                padding = PaddingValues(200.dp),
+                padding = Insets(200f, 200f, 200f, 200f),
                 onIssue = issues::add,
             )
-        val pixels = bitmap.toPixelMap()
+        val pixels = bitmap.toRasterPixelMap()
 
         // Bitmap dimensions must be unchanged (padding does not resize output).
         assertTrue(
@@ -334,9 +338,9 @@ class DensityPaddingRasterizeTest {
                 halfRectDoc(viewBox = null),
                 IntSize(64, 64),
                 density = Density(2f),
-                padding = PaddingValues(0.dp),
+                padding = Insets.Zero,
             )
-        val pixels = bitmap.toPixelMap()
+        val pixels = bitmap.toRasterPixelMap()
 
         val insidePx = pixels[40, 64]
         assertTrue(
@@ -402,15 +406,15 @@ private fun rasterizeWithDensityPadding(
     doc: SvgDocument,
     size: IntSize,
     density: Density,
-    padding: PaddingValues,
+    padding: Insets,
     onIssue: (SvgIssue) -> Unit = {},
-): ImageBitmap =
+): RasterImage =
     runBlocking {
         VektorRasterizer.rasterize(
             document = doc,
-            size = size,
-            density = density,
-            background = Color.White,
+            size = PixelSize(size.width, size.height),
+            density = com.parsleyj.vektor.Density(density.density),
+            background = ArgbColor.White,
             padding = padding,
             onIssue = onIssue,
         )
@@ -424,12 +428,12 @@ private fun rasterizeWithBackground(
     doc: SvgDocument,
     size: IntSize,
     background: Color,
-): ImageBitmap =
+): RasterImage =
     runBlocking {
         VektorRasterizer.rasterize(
             document = doc,
-            size = size,
-            background = background,
+            size = PixelSize(size.width, size.height),
+            background = ArgbColor((background).toArgb()),
         )
     }.bitmap
 

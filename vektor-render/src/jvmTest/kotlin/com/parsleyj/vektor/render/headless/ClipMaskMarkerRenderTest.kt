@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.render.toRasterPixelMap
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
@@ -410,9 +412,9 @@ private fun picture(body: String): PixelMap =
     runBlocking {
         VektorRasterizer.rasterizeSvg(
             """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">$body</svg>""",
-            IntSize(PICTURE_WIDTH, PICTURE_HEIGHT),
+            PixelSize(PICTURE_WIDTH, PICTURE_HEIGHT),
         )
-    }.bitmap.toPixelMap()
+    }.bitmap.toRasterPixelMap()
 
 private fun pixels(matches: (Int, Int) -> Boolean): Int =
     (0 until PICTURE_HEIGHT).sumOf { y -> (0 until PICTURE_WIDTH).count { x -> matches(x, y) } }

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.headless
 
+import com.parsleyj.vektor.render.drawTree
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -216,7 +217,7 @@ class SlotPainterRenderTest {
         val canvas = Canvas(bitmap)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(size.toFloat(), size.toFloat())) {
             drawRect(Color.White)
-            VektorRasterizer.draw(this, tree, textMeasurer = null, slotPainter = painter)
+            drawTree(this, tree, textMeasurer = null, slotPainter = painter)
         }
         return bitmap.toPixelMap()
     }

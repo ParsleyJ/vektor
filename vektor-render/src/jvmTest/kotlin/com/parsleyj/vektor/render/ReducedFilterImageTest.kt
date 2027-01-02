@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.PixelSize
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.ImageFormat
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.encode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -33,7 +33,7 @@ class ReducedFilterImageTest {
                     ).doc
             val bitmap =
                 VektorRasterizer
-                    .rasterize(doc, IntSize(REDUCED_SIDE, REDUCED_SIDE), assetResolver = AssetResolver { bytes })
+                    .rasterize(doc, PixelSize(REDUCED_SIDE, REDUCED_SIDE), assetResolver = AssetResolver { bytes })
                     .bitmap
             assertGreyStripeRow(bitmap.toPixelMap())
         }
