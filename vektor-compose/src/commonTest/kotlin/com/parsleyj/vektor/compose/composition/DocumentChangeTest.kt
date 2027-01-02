@@ -79,10 +79,10 @@ internal class DocumentChangeTest {
             val narrow = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">$PICTURE</svg>""").doc
             val wide = VektorParser.parse("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10">$PICTURE</svg>""").doc
             var document by mutableStateOf(narrow)
-            val seen = mutableListOf<String>()
+            val seen = mutableListOf<Pair<Float?, Float?>>()
             setContent {
                 val drawing by producePreparedSvg(document, assets, null, DEFAULT_MAX_CREATED_ELEMENTS, {})
-                seen += "${document.root.viewBox?.width} drawn as ${drawing.prepared.viewBox?.width}"
+                seen += document.root.viewBox?.width to drawing.prepared.viewBox?.width
             }
             waitForIdle()
             // Changes that come faster than the load, there and back.
@@ -94,7 +94,7 @@ internal class DocumentChangeTest {
             waitForIdle()
             document = wide
             waitForIdle()
-            assertEquals(setOf("10.0 drawn as 10.0", "20.0 drawn as 20.0"), seen.toSet())
+            assertEquals(setOf<Pair<Float?, Float?>>(10f to 10f, 20f to 20f), seen.toSet())
         }
 
     @Test

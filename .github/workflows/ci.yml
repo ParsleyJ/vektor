@@ -160,20 +160,10 @@ jobs:
           :vektor-render:check :vektor-test-support:check :vektor-conformance:check
           --no-daemon --stacktrace
 
-      # The four excluded suites are exactly the Compose-UI-in-a-headless-
-      # browser family, which fails wholesale until the Skiko wasm runtime
-      # is loaded into the Karma harness (#286 gate-health addendum, item 2)
-      # — drop the exclusions when that residual lands. The non-Compose
-      # browser suites stay in; :vektor-parser:jsBrowserTest is green since
-      # #319.
       - name: ./gradlew check
         if: steps.probe.outputs.gate == 'true' && inputs.tasks == ''
         run: >-
           xvfb-run -a ./gradlew check -Pcomposition
-          -x :vektor-compose:jsBrowserTest
-          -x :vektor-compose:wasmJsBrowserTest
-          -x :vektor-samples:jsBrowserTest
-          -x :vektor-samples:wasmJsBrowserTest
           --no-daemon --stacktrace
 
       # Scoped dispatch: run just the task line given as input (a hot

@@ -31,12 +31,26 @@ public class VektorKmpLibraryPlugin : Plugin<Project> {
                 }
                 jvm()
                 js {
-                    browser()
+                    browser {
+                        testTask { task ->
+                            task.useKarma { karma ->
+                                karma.useChromeHeadless()
+                                karma.useConfigDirectory(rootProject.file("config/karma"))
+                            }
+                        }
+                    }
                     binaries.executable()
                 }
                 @OptIn(ExperimentalWasmDsl::class)
                 wasmJs {
-                    browser()
+                    browser {
+                        testTask { task ->
+                            task.useKarma { karma ->
+                                karma.useChromeHeadless()
+                                karma.useConfigDirectory(rootProject.file("config/karma"))
+                            }
+                        }
+                    }
                     binaries.executable()
                 }
             }
