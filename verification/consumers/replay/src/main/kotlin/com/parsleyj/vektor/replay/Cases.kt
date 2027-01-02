@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.replay
 
 import androidx.compose.ui.graphics.ImageBitmap
-import com.parsleyj.vektor.RasterImage
+import com.parsleyj.vektor.raster.RasterImage
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.document.SvgIssue

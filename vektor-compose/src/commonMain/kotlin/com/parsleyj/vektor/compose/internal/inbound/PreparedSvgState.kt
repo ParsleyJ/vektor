@@ -9,8 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
-import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.raster.FontResolver
+import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.CreationBudget
 import com.parsleyj.vektor.document.DecodedImage
@@ -19,8 +19,8 @@ import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.shared.render.assembly.loadAssets
 import com.parsleyj.vektor.document.model.NodeId
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.render.PreparedSvg
-import com.parsleyj.vektor.render.prepareSvgUnloaded
+import com.parsleyj.vektor.raster.PreparedSvg
+import com.parsleyj.vektor.raster.prepareSvgUnloaded
 
 /**
  * How many text layouts the measurer of one image keeps from draw to draw, as many as the measurer

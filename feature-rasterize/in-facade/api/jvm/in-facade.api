@@ -1,0 +1,185 @@
+public final class com/parsleyj/vektor/raster/ArgbColor {
+	public static final field Companion Lcom/parsleyj/vektor/raster/ArgbColor$Companion;
+	public static final synthetic fun box-impl (I)Lcom/parsleyj/vektor/raster/ArgbColor;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public static final fun getAlpha-impl (I)I
+	public final fun getArgb ()I
+	public static final fun getBlue-impl (I)I
+	public static final fun getGreen-impl (I)I
+	public static final fun getRed-impl (I)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class com/parsleyj/vektor/raster/ArgbColor$Companion {
+	public final fun getBLACK-FsoXMS8 ()I
+	public final fun getTRANSPARENT-FsoXMS8 ()I
+	public final fun getWHITE-FsoXMS8 ()I
+}
+
+public final class com/parsleyj/vektor/raster/Density {
+	public static final field Companion Lcom/parsleyj/vektor/raster/Density$Companion;
+	public static final synthetic fun box-impl (F)Lcom/parsleyj/vektor/raster/Density;
+	public static fun constructor-impl (F)F
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (FLjava/lang/Object;)Z
+	public static final fun equals-impl0 (FF)Z
+	public final fun getDensity ()F
+	public fun hashCode ()I
+	public static fun hashCode-impl (F)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (F)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()F
+}
+
+public final class com/parsleyj/vektor/raster/Density$Companion {
+	public final fun getDEFAULT-SXrlXIM ()F
+}
+
+public final class com/parsleyj/vektor/raster/EncodedImage {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()[B
+	public final fun getSize ()I
+	public fun hashCode ()I
+	public final fun toByteArray ()[B
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/raster/FontData {
+	public fun <init> (Ljava/lang/String;[B)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()[B
+	public final fun getIdentity ()Ljava/lang/String;
+	public final fun getSize ()I
+	public fun hashCode ()I
+	public final fun toByteArray ()[B
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/raster/FontWeight {
+	public static final field Companion Lcom/parsleyj/vektor/raster/FontWeight$Companion;
+	public static final synthetic fun box-impl (I)Lcom/parsleyj/vektor/raster/FontWeight;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public final fun getWeight ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class com/parsleyj/vektor/raster/FontWeight$Companion {
+	public final fun getBOLD-_g2XJkE ()I
+	public final fun getNORMAL-_g2XJkE ()I
+}
+
+public final class com/parsleyj/vektor/raster/ImageFormat : java/lang/Enum {
+	public static final field JPEG Lcom/parsleyj/vektor/raster/ImageFormat;
+	public static final field PNG Lcom/parsleyj/vektor/raster/ImageFormat;
+	public static final field WEBP Lcom/parsleyj/vektor/raster/ImageFormat;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/parsleyj/vektor/raster/ImageFormat;
+	public static fun values ()[Lcom/parsleyj/vektor/raster/ImageFormat;
+}
+
+public final class com/parsleyj/vektor/raster/Insets {
+	public static final field Companion Lcom/parsleyj/vektor/raster/Insets$Companion;
+	public fun <init> ()V
+	public fun <init> (FFFF)V
+	public synthetic fun <init> (FFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Lcom/parsleyj/vektor/raster/Insets;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/raster/Insets;FFFFILjava/lang/Object;)Lcom/parsleyj/vektor/raster/Insets;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/raster/Insets$Companion {
+	public final fun getZERO ()Lcom/parsleyj/vektor/raster/Insets;
+}
+
+public final class com/parsleyj/vektor/raster/PixelSize {
+	public static final field Companion Lcom/parsleyj/vektor/raster/PixelSize$Companion;
+	public static final synthetic fun box-impl (J)Lcom/parsleyj/vektor/raster/PixelSize;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getHeight-impl (J)I
+	public final fun getPacked ()J
+	public static final fun getWidth-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/parsleyj/vektor/raster/PixelSize$Companion {
+	public final fun getZERO-KdC5w1c ()J
+}
+
+public final class com/parsleyj/vektor/raster/PixelSizeKt {
+	public static final fun PixelSize (II)J
+}
+
+public abstract interface class com/parsleyj/vektor/raster/RasterFontResolver {
+	public abstract fun resolve-xsl6hrc (Ljava/lang/String;ILcom/parsleyj/vektor/document/style/FontStyle;)Lcom/parsleyj/vektor/raster/FontData;
+}
+
+public final class com/parsleyj/vektor/raster/RasterFontResolverKt {
+	public static final fun rasterFontResolverOf (Ljava/util/Map;)Lcom/parsleyj/vektor/raster/RasterFontResolver;
+}
+
+public abstract interface class com/parsleyj/vektor/raster/RasterImage {
+	public abstract fun encode (Lcom/parsleyj/vektor/raster/ImageFormat;I)Lcom/parsleyj/vektor/raster/EncodedImage;
+	public static synthetic fun encode$default (Lcom/parsleyj/vektor/raster/RasterImage;Lcom/parsleyj/vektor/raster/ImageFormat;IILjava/lang/Object;)Lcom/parsleyj/vektor/raster/EncodedImage;
+	public abstract fun getSize-KdC5w1c ()J
+	public abstract fun pixelAt-6MCR4uw (II)I
+	public abstract fun readPixels ()Lcom/parsleyj/vektor/raster/RasterPixels;
+}
+
+public final class com/parsleyj/vektor/raster/RasterImage$DefaultImpls {
+	public static synthetic fun encode$default (Lcom/parsleyj/vektor/raster/RasterImage;Lcom/parsleyj/vektor/raster/ImageFormat;IILjava/lang/Object;)Lcom/parsleyj/vektor/raster/EncodedImage;
+}
+
+public final class com/parsleyj/vektor/raster/RasterPixels {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPixels ()[I
+	public final fun getSize-KdC5w1c ()J
+	public fun hashCode ()I
+	public final fun pixelAt-6MCR4uw (II)I
+	public final fun toIntArray ()[I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/raster/RasterizeResult {
+	public fun <init> (Lcom/parsleyj/vektor/raster/RasterImage;Ljava/util/List;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/raster/RasterImage;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Lcom/parsleyj/vektor/raster/RasterImage;Ljava/util/List;)Lcom/parsleyj/vektor/raster/RasterizeResult;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/raster/RasterizeResult;Lcom/parsleyj/vektor/raster/RasterImage;Ljava/util/List;ILjava/lang/Object;)Lcom/parsleyj/vektor/raster/RasterizeResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBitmap ()Lcom/parsleyj/vektor/raster/RasterImage;
+	public final fun getIssues ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

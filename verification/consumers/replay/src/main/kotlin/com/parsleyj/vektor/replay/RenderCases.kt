@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.replay
 
-import com.parsleyj.vektor.PixelSize
+import com.parsleyj.vektor.raster.PixelSize
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -8,11 +8,11 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.FontData
-import com.parsleyj.vektor.FontWeight
-import com.parsleyj.vektor.RasterFontResolver
+import com.parsleyj.vektor.raster.FontData
+import com.parsleyj.vektor.raster.FontWeight
+import com.parsleyj.vektor.raster.RasterFontResolver
 import com.parsleyj.vektor.parse.VektorParser
-import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
@@ -20,7 +20,7 @@ import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.geometry.viewBoxFit
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.style.FontStyle
-import com.parsleyj.vektor.render.PreparedSvg
+import com.parsleyj.vektor.raster.PreparedSvg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async

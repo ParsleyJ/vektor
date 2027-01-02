@@ -205,7 +205,7 @@ public class DataUriAssetResolver : AssetResolver {
 /**
  * Decodes encoded image bytes (PNG, JPEG, …) into a [DecodedImage],
  * or `null` when the payload is not a decodable image. Platform
- * implementations live in `:vektor-render` (`DefaultImageDecoder`).
+ * implementations live in `:infra-draw` (`DefaultImageDecoder`).
  */
 public interface ImageDecoder {
     /**

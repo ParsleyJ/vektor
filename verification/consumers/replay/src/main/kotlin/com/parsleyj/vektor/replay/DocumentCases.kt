@@ -1,8 +1,9 @@
 package com.parsleyj.vektor.replay
 
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.raster.PixelSize
+import com.parsleyj.vektor.raster.VektorRasterizer
+import com.parsleyj.vektor.raster.rasterizeSvg
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.g
@@ -115,7 +116,7 @@ private const val FILL_R1: String = "#336699"
 private const val FILL_C1: String = "#ffcc00"
 private const val FILL_R2: String = "#cc3300"
 
-private const val SUITE_TESTS_PATH: String = "vektor-render/test-resources/resvg-suite/tests"
+private const val SUITE_TESTS_PATH: String = "feature-rasterize/test-resources/resvg-suite/tests"
 private const val SVG_EXTENSION: String = "svg"
 private const val STEP_TOTALS: String = "totals"
 private const val KIND_PARSE_ISSUE: String = "parse.issue"

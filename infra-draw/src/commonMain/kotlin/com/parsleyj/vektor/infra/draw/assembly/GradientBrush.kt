@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.infra.draw.assembly
 
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.util.lerp
 import com.parsleyj.vektor.document.paint.Color
 import com.parsleyj.vektor.scene.paint.ResolvedPaint
 import com.parsleyj.vektor.scene.paint.ResolvedStop
@@ -72,3 +71,5 @@ private fun mixedStop(
                 a = lerp(start = from.color.a, stop = to.color.a, fraction = fraction),
             ),
     )
+
+private fun lerp(start: Float, stop: Float, fraction: Float): Float = start + (stop - start) * fraction

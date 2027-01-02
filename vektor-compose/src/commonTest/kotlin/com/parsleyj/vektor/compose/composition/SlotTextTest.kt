@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.raster.FontResolver
 import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor

@@ -4,8 +4,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.raster.PixelSize
+import com.parsleyj.vektor.raster.VektorRasterizer
+import com.parsleyj.vektor.raster.rasterizeSvg
 import com.parsleyj.vektor.scene.ShaderEffect
 import com.parsleyj.vektor.scene.ShaderEffectEntry
 import com.parsleyj.vektor.scene.shaderEffectsOf

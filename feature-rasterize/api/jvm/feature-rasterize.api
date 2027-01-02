@@ -1,0 +1,27 @@
+public final class com/parsleyj/vektor/raster/ProjectionCachesKt {
+	public static final fun projectionCache (JII)Lcom/parsleyj/vektor/scene/ProjectionCache;
+	public static synthetic fun projectionCache$default (JIIILjava/lang/Object;)Lcom/parsleyj/vektor/scene/ProjectionCache;
+	public static final fun textMeasureCache ()Lcom/parsleyj/vektor/scene/TextMeasureCache;
+}
+
+public class com/parsleyj/vektor/raster/VektorRasterizer {
+	public static final field Default Lcom/parsleyj/vektor/raster/VektorRasterizer$Default;
+	public fun <init> (Lcom/parsleyj/vektor/scene/ProjectionCache;Lcom/parsleyj/vektor/scene/TextMeasureCache;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/scene/ProjectionCache;Lcom/parsleyj/vektor/scene/TextMeasureCache;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun imageDecoder (Lcom/parsleyj/vektor/document/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/raster/FontResolver;ILcom/parsleyj/vektor/document/ImageDecoder;)Lcom/parsleyj/vektor/document/ImageDecoder;
+	public static synthetic fun imageDecoder$default (Lcom/parsleyj/vektor/raster/VektorRasterizer;Lcom/parsleyj/vektor/document/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/raster/FontResolver;ILcom/parsleyj/vektor/document/ImageDecoder;ILjava/lang/Object;)Lcom/parsleyj/vektor/document/ImageDecoder;
+	public final fun prepareSvg (Lcom/parsleyj/vektor/document/model/SvgDocument;Lcom/parsleyj/vektor/document/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/raster/FontResolver;ILcom/parsleyj/vektor/document/ImageDecoder;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun prepareSvg$default (Lcom/parsleyj/vektor/raster/VektorRasterizer;Lcom/parsleyj/vektor/document/model/SvgDocument;Lcom/parsleyj/vektor/document/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/raster/FontResolver;ILcom/parsleyj/vektor/document/ImageDecoder;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun prepareSvgUnloaded (Lcom/parsleyj/vektor/document/model/SvgDocument;ILkotlin/jvm/functions/Function1;)Lcom/parsleyj/vektor/raster/PreparedSvg;
+	public static synthetic fun prepareSvgUnloaded$default (Lcom/parsleyj/vektor/raster/VektorRasterizer;Lcom/parsleyj/vektor/document/model/SvgDocument;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/parsleyj/vektor/raster/PreparedSvg;
+	public final fun rasterize-nVjuWHQ (Lcom/parsleyj/vektor/document/model/SvgDocument;JFILcom/parsleyj/vektor/raster/Insets;Ljava/lang/String;Lcom/parsleyj/vektor/document/AssetResolver;Lcom/parsleyj/vektor/raster/RasterFontResolver;ILkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/document/ImageDecoder;Lcom/parsleyj/vektor/scene/ShaderEffects;FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rasterize-nVjuWHQ$default (Lcom/parsleyj/vektor/raster/VektorRasterizer;Lcom/parsleyj/vektor/document/model/SvgDocument;JFILcom/parsleyj/vektor/raster/Insets;Ljava/lang/String;Lcom/parsleyj/vektor/document/AssetResolver;Lcom/parsleyj/vektor/raster/RasterFontResolver;ILkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/document/ImageDecoder;Lcom/parsleyj/vektor/scene/ShaderEffects;FLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun rasterizeTo-8jaJwo4 (Lcom/parsleyj/vektor/document/model/SvgDocument;JLcom/parsleyj/vektor/raster/ImageFormat;IFILcom/parsleyj/vektor/raster/Insets;Lcom/parsleyj/vektor/document/AssetResolver;Lcom/parsleyj/vektor/raster/RasterFontResolver;ILcom/parsleyj/vektor/document/ImageDecoder;Lcom/parsleyj/vektor/scene/ShaderEffects;FLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rasterizeTo-8jaJwo4$default (Lcom/parsleyj/vektor/raster/VektorRasterizer;Lcom/parsleyj/vektor/document/model/SvgDocument;JLcom/parsleyj/vektor/raster/ImageFormat;IFILcom/parsleyj/vektor/raster/Insets;Lcom/parsleyj/vektor/document/AssetResolver;Lcom/parsleyj/vektor/raster/RasterFontResolver;ILcom/parsleyj/vektor/document/ImageDecoder;Lcom/parsleyj/vektor/scene/ShaderEffects;FLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun rasterizeToPng--rD4cPc (Lcom/parsleyj/vektor/document/model/SvgDocument;JFILcom/parsleyj/vektor/raster/Insets;Lcom/parsleyj/vektor/document/AssetResolver;Lcom/parsleyj/vektor/raster/RasterFontResolver;ILcom/parsleyj/vektor/document/ImageDecoder;Lcom/parsleyj/vektor/scene/ShaderEffects;FLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rasterizeToPng--rD4cPc$default (Lcom/parsleyj/vektor/raster/VektorRasterizer;Lcom/parsleyj/vektor/document/model/SvgDocument;JFILcom/parsleyj/vektor/raster/Insets;Lcom/parsleyj/vektor/document/AssetResolver;Lcom/parsleyj/vektor/raster/RasterFontResolver;ILcom/parsleyj/vektor/document/ImageDecoder;Lcom/parsleyj/vektor/scene/ShaderEffects;FLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/parsleyj/vektor/raster/VektorRasterizer$Default : com/parsleyj/vektor/raster/VektorRasterizer {
+}
+

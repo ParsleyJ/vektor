@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.compose.internal.inbound
 
-import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.raster.FontResolver
+import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.document.AssetResolver
 import com.parsleyj.vektor.document.CreationBudget
 import com.parsleyj.vektor.document.DecodedImage
@@ -10,7 +10,7 @@ import com.parsleyj.vektor.document.ImageRef
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.shared.render.assembly.loadAssets
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.render.imageDecoder
+import com.parsleyj.vektor.raster.imageDecoder
 import com.parsleyj.vektor.infra.draw.assembly.warningImageDecoder
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext

@@ -7,7 +7,7 @@ checker asserts that every requirement we claim to implement is actually covered
 by a test.
 
 It is the requirement-level complement to the resvg **pixel** suite
-(`vektor-render/test-resources/expected.toml`): that proves *rendering fidelity*,
+(`feature-rasterize/test-resources/expected.toml`): that proves *rendering fidelity*,
 this proves *which parts of the standard are tested*. The two share a design —
 a ktoml TOML manifest with graduated enforcement — on purpose.
 

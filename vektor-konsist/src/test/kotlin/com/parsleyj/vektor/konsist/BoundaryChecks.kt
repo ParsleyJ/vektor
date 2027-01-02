@@ -54,13 +54,16 @@ private fun isNestedSvgParseBoundary(
     type: String,
 ): Boolean {
     // The nested-SVG parse binding maps parser failures to an unparseable result (an unresolved image).
-    val path = "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/NestedSvgBindings.kt"
+    val path =
+        "feature-rasterize/out-render/src/commonMain/kotlin/com/parsleyj/vektor/feature/rasterize/outbound/render/" +
+            "NestedSvgBindings.kt"
     if (source.path != path || type != "Exception") {
         return false
     }
     val function = clause.getStrictParentOfType<KtNamedFunction>() ?: return false
     val attempt = clause.parent as? KtTryExpression ?: return false
-    return function.fqName?.asString() == "com.parsleyj.vektor.render.internal.outbound.VektorNestedSvgParser.parse" &&
+    return function.fqName?.asString() ==
+        "com.parsleyj.vektor.feature.rasterize.outbound.render.VektorNestedSvgParser.parse" &&
         function.valueParameters
             .singleOrNull()
             ?.typeReference

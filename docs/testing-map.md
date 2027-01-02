@@ -10,14 +10,14 @@ tests that will catch you* — and to the ones you should extend.
 | Suite | Where | Oracle | What it proves |
 |---|---|---|---|
 | Unit tests | `commonTest` in every module | — | Stage-local behavior: coercion in `vektor-parser`, model/edit semantics and projection math in `vektor-core`, brush/effect logic in `vektor-render` |
-| `ResvgSuiteTest` | [JVM suite](../vektor-render/src/jvmTest/kotlin/com/parsleyj/vektor/render/suite/) | resvg (tiny-skia) PNGs, vendored git submodule | Pixel parity on the upstream resvg conformance corpus; per-fixture SSIM floors in `vektor-render/test-resources/expected.toml` |
+| `ResvgSuiteTest` | [JVM suite](../vektor-render/src/jvmTest/kotlin/com/parsleyj/vektor/render/suite/) | resvg (tiny-skia) PNGs, vendored git submodule | Pixel parity on the upstream resvg conformance corpus; per-fixture SSIM floors in `feature-rasterize/test-resources/expected.toml` |
 | `CustomFixtureSuiteTest` | same | resvg run on hand-authored fixtures | Features resvg implements but its suite doesn't cover (`test-resources/custom-fixtures/`, ADR-0013) |
 | `CharmCorpusSuiteTest` | same | Chromium PNGs (committed) | Real-world icon corpus (30 thin-stroke icons), single floor 95 |
 | `WptCorpusSuiteTest` | same | Chromium PNGs (committed) | Curated W3C web-platform-tests `/svg` slice — one feature per file, floors in `corpus/wpt-expected.toml` |
 | `WikimediaCorpusSuiteTest` | same | macOS Chromium PNGs (committed) | 21 text-free maps, diagrams and illustrations; enforced per-fixture floors in `corpus/wikimedia-expected.toml` |
 | `SmokeSuiteTest` | same | tiny self-contained fixtures | The suite harness itself (policy branches, scoring) |
 | Headless `*RenderTest` | [Headless JVM tests](../vektor-render/src/jvmTest/kotlin/com/parsleyj/vektor/render/headless/) | per-test pixel assertions | Feature-targeted pixel proofs without a corpus |
-| `PerfProbe` | `vektor-render` (opt-in) | perf targets | `RUN_PERF=1 ./gradlew :vektor-render:jvmTest --tests "*PerfProbe*"` — soft targets, not CI-gated (`docs/perf-baseline.md`) |
+| `PerfProbe` | `vektor-render` (opt-in) | perf targets | `RUN_PERF=1 ./gradlew :feature-rasterize:jvmTest --tests "*PerfProbe*"` — soft targets, not CI-gated (`docs/perf-baseline.md`) |
 | Konsist rules | `:vektor-konsist` | architecture and code rules | Enforces structural and source conventions |
 | Conformance traceability | `:vektor-conformance` | SVG 1.1 requirement catalog | Checks implemented requirements have covering tests |
 | Verification harness | [`verification/`](../verification/) scripts (manual) | baseline and candidate worktrees | Performance, replay and other verification checks |
@@ -40,7 +40,7 @@ Each fixture entry is one of:
 WPT fixtures; explicitly triage Wikimedia fixtures too. The full policy, the
 failed-fixture decision tree, and the floor re-pin ritual live in [`testing.md`](testing.md).
 
-Pin/re-pin procedures: `vektor-render/test-resources/RESVG_SUITE_PIN.md` (resvg
+Pin/re-pin procedures: `feature-rasterize/test-resources/RESVG_SUITE_PIN.md` (resvg
 submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 `tools/oracle/render_oracle.py`, corpus floors).
 
@@ -98,7 +98,7 @@ place.
 - The resvg suite needs the submodule:
   `git submodule update --init --recursive`.
 - The full acceptance report lands in `vektor-render/build/reports/vektor/`
-  after `:vektor-render:jvmTest`.
+  after `:feature-rasterize:jvmTest`.
 - Corpus suites print an *advisory* score table when their `ENFORCE_FLOORS`
   flag is off — that mode exists only for re-pinning after adding fixtures
   (one run yields a ready-to-pin floor table).

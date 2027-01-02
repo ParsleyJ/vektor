@@ -67,7 +67,6 @@ kotlin {
             api(libs.compose.uiGeometry)
             api(libs.compose.uiText)
             api(libs.compose.uiUnit)
-            implementation(libs.compose.uiUtil)
             implementation(libs.atomicfu)
         }
         commonTest.dependencies {

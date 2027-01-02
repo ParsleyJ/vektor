@@ -106,10 +106,10 @@ acceptance* chosen by what the oracles cover:
 
 | Does the resvg suite have fixtures for it? | Then |
 |---|---|
-| Yes, currently tagged `"fail"`/`"skip"` in `vektor-render/test-resources/expected.toml` | Your fix should *graduate* them: run the suite, replace the tag with a measured floor. The harness fails loudly when a `"fail"`-tagged fixture starts passing — that's the prompt. |
-| resvg implements the feature but its suite has no fixture | Add a hand-written fixture under `vektor-render/test-resources/custom-fixtures/` (ADR-0013). |
+| Yes, currently tagged `"fail"`/`"skip"` in `feature-rasterize/test-resources/expected.toml` | Your fix should *graduate* them: run the suite, replace the tag with a measured floor. The harness fails loudly when a `"fail"`-tagged fixture starts passing — that's the prompt. |
+| resvg implements the feature but its suite has no fixture | Add a hand-written fixture under `feature-rasterize/test-resources/custom-fixtures/` (ADR-0013). |
 | resvg doesn't implement it (e.g. `<solidColor>`, `viewport-fill`) | Unit-test-only acceptance, stated explicitly in the test's KDoc (ADR-0013). |
-| It's covered by the WPT/charm corpora | The Chromium-oracle floors in `vektor-render/test-resources/corpus/*-expected.toml` pin it; re-pin per [ORACLE_PIN.md](../tools/oracle/ORACLE_PIN.md) if you add fixtures. |
+| It's covered by the WPT/charm corpora | The Chromium-oracle floors in `feature-rasterize/test-resources/corpus/*-expected.toml` pin it; re-pin per [ORACLE_PIN.md](../tools/oracle/ORACLE_PIN.md) if you add fixtures. |
 
 When a test verifies an SVG 1.1 normative statement, add a `@covers
 SVG11.<section>.<ordinal>` KDoc tag (or `// covers: <id>`) and update the

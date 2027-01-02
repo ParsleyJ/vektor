@@ -18,7 +18,7 @@ dependencies {
 }
 
 val productionModules =
-    listOf("vektor-core", "vektor-render", "vektor-compose", "vektor-conformance") +
+    listOf("vektor-core", "vektor-compose", "vektor-conformance") +
         listOf(
             "core-document",
             "core-scene",
@@ -45,6 +45,11 @@ val productionModules =
             "feature-write",
             "feature-write/in-facade",
             "feature-write/domain",
+            "feature-rasterize",
+            "feature-rasterize/in-facade",
+            "feature-rasterize/in-presentation",
+            "feature-rasterize/out-render",
+            "lib-raster",
         )
 val consumerModules =
     listOf("verification/consumers/jvm-kotlin", "verification/consumers/replay", "verification/consumers/perf")

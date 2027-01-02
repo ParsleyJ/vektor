@@ -69,7 +69,7 @@ includeBuild(vektorRoot) {
             "vektor-shared-parse-internal" to "shared-parse",
             "vektor-shared-project-internal" to "shared-project",
             "vektor-shared-render-internal" to "shared-render",
-            "vektor-render" to "vektor-render",
+            "vektor-raster" to "lib-raster",
             "vektor-compose" to "vektor-compose",
         ).forEach { (module, projectPath) ->
             substitute(module("com.parsleyj:$module")).using(project(":$projectPath"))

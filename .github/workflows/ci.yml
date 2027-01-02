@@ -36,7 +36,7 @@ on:
       tasks:
         description: >-
           Gradle task line to run INSTEAD of the full gate, e.g.
-          ":vektor-render:jvmTest --tests *TextDecorationRenderTest".
+          ":feature-rasterize:jvmTest --tests *TextDecorationRenderTest".
           Empty runs the nightly line.
         required: false
         default: ''
@@ -138,7 +138,7 @@ jobs:
           EOF
 
       # The resvg acceptance suite is a git submodule consumed by
-      # :vektor-render:jvmTest.
+      # :feature-rasterize:jvmTest.
       - name: Check out the resvg acceptance suite (submodule)
         if: steps.probe.outputs.gate == 'true'
         run: git submodule update --init --recursive
@@ -161,7 +161,7 @@ jobs:
           :feature-build:check :feature-build:in-dsl:check
           :feature-write:check :feature-write:in-facade:check :feature-write:domain:check
           :shared-parse:check :shared-project:check :shared-render:check :feature-parse:check :lib-parse:check
-          :vektor-render:check :vektor-test-support:check :vektor-conformance:check
+          :feature-rasterize:check :feature-rasterize:in-facade:check :feature-rasterize:in-presentation:check :feature-rasterize:out-render:check :lib-raster:check :vektor-test-support:check :vektor-conformance:check
           --no-daemon --stacktrace
 
       - name: ./gradlew check

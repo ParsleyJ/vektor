@@ -50,7 +50,7 @@ python3 check_sandbox.py --chrome <chromium>   # default: the pinned build
 
 ## Adding a corpus
 
-1. Vendor `.svg` files under `vektor-render/test-resources/corpus/<name>/`
+1. Vendor `.svg` files under `feature-rasterize/test-resources/corpus/<name>/`
    (copy, don't submodule — PNGs must sit beside their SVGs). Record provenance
    + license in `NOTICE` and a corpus `README.md`.
 2. Generate PNGs with `render_oracle.py`.

@@ -732,7 +732,7 @@ public class ReviewRuleTest {
                 ),
         )
         val nested = """
-            package com.parsleyj.vektor.render.internal.outbound
+            package com.parsleyj.vektor.feature.rasterize.outbound.render
             class VektorNestedSvgParser {
                 fun parse(text: String) = try {
                     NestedParse.Parsed(doc = parser(text))
@@ -741,7 +741,9 @@ public class ReviewRuleTest {
                 }
             }
         """
-        val nestedPath = "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/internal/outbound/NestedSvgBindings.kt"
+        val nestedPath =
+            "feature-rasterize/out-render/src/commonMain/kotlin/com/parsleyj/vektor/feature/rasterize/outbound/render/" +
+                "NestedSvgBindings.kt"
         assertEquals(expected = emptyList(), actual = broadCatches(text = nested, path = nestedPath))
         assertEquals(
             expected = listOf(element = "Exception"),

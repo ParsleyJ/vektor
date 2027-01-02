@@ -67,7 +67,7 @@ git submodule update --init --recursive
 
 VeKTor is built test-first (red → green → refactor). New behavior lands with a
 failing test first. Rendering correctness is measured by SSIM against two pixel
-oracles: the vendored resvg test suite (`vektor-render/test-resources/expected.toml`)
+oracles: the vendored resvg test suite (`feature-rasterize/test-resources/expected.toml`)
 and Chromium-rendered corpora (`test-resources/corpus/`). The full map is in
 [`docs/testing-map.md`](docs/testing-map.md).
 

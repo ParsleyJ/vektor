@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.perf
 
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.raster.PixelSize
+import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.document.geometry.Affine
 import com.parsleyj.vektor.document.model.Attributes
 import com.parsleyj.vektor.document.model.SvgDocument

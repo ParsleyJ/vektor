@@ -12,8 +12,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.document.Build
-import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.raster.FontResolver
+import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
@@ -30,7 +30,7 @@ import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.model.SvgDocument
 import com.parsleyj.vektor.document.style.Style
-import com.parsleyj.vektor.fontResolverOf
+import com.parsleyj.vektor.raster.fontResolverOf
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals

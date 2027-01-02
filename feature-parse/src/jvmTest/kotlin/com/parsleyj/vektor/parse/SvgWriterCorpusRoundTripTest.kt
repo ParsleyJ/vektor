@@ -20,7 +20,7 @@ private const val ROUND_TRIP_FLOOR = 1644
 class SvgWriterCorpusRoundTripTest {
     @Test
     fun `resvg suite files the writer supports round-trip`() {
-        val suite = File("../vektor-render/test-resources/resvg-suite/tests")
+        val suite = File("../feature-rasterize/test-resources/resvg-suite/tests")
         assertTrue(actual = suite.isDirectory, message = "missing ${suite.absolutePath}")
         val files =
             suite

@@ -27,8 +27,9 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.sharedProject)
             implementation(projects.sharedRender)
-            api(projects.vektorRender)
+            api(projects.libRaster)
             implementation(projects.featureParse)
+            implementation(projects.vektorCore)
             implementation(projects.infraDraw)
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)

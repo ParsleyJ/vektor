@@ -53,13 +53,13 @@ correctness.
 pip install -r tools/oracle/requirements.txt   # playwright, pillow
 # icons: fit viewBox into a square canvas
 python3 tools/oracle/render_oracle.py \
-  --svg-root vektor-render/test-resources/corpus/charm --mode square:256 --overwrite
+  --svg-root feature-rasterize/test-resources/corpus/charm --mode square:256 --overwrite
 # WPT: render at each test's intrinsic size (upscaled to >= 128 short side)
 python3 tools/oracle/render_oracle.py \
-  --svg-root vektor-render/test-resources/corpus/wpt --mode intrinsic --min-size 128 --overwrite
+  --svg-root feature-rasterize/test-resources/corpus/wpt --mode intrinsic --min-size 128 --overwrite
 # Wikimedia: same intrinsic mode
 python3 tools/oracle/render_oracle.py \
-  --svg-root vektor-render/test-resources/corpus/wikimedia --mode intrinsic --min-size 128 --overwrite
+  --svg-root feature-rasterize/test-resources/corpus/wikimedia --mode intrinsic --min-size 128 --overwrite
 ```
 
 On macOS, point `--chrome` at the Playwright 1.56 `chromium-1194` Mac build. This
@@ -68,7 +68,7 @@ is the build the `wikimedia/` references were rendered with (see § Deviation):
 ```sh
 python3 tools/oracle/render_oracle.py \
   --chrome ~/Library/Caches/ms-playwright/chromium-1194/chrome-mac/Chromium.app/Contents/MacOS/Chromium \
-  --svg-root vektor-render/test-resources/corpus/wikimedia --mode intrinsic --min-size 128 --overwrite
+  --svg-root feature-rasterize/test-resources/corpus/wikimedia --mode intrinsic --min-size 128 --overwrite
 ```
 
 After bumping the Chromium build, regenerate and re-pin floors; a Skia bump

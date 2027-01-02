@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.replay
 
-import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.document.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.document.geometry.Rect
 import com.parsleyj.vektor.document.geometry.Size

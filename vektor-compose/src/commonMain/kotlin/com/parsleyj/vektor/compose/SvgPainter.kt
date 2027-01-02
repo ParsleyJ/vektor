@@ -16,8 +16,8 @@ import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.raster.FontResolver
+import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.compose.internal.inbound.DefaultAssetResolver
 import com.parsleyj.vektor.compose.internal.inbound.PreparedDocument
 import com.parsleyj.vektor.compose.internal.inbound.ReportUnresolvedFonts
@@ -29,7 +29,7 @@ import com.parsleyj.vektor.document.DEFAULT_MAX_CREATED_ELEMENTS
 import com.parsleyj.vektor.document.ImageDecoder
 import com.parsleyj.vektor.document.SvgIssue
 import com.parsleyj.vektor.document.model.SvgDocument
-import com.parsleyj.vektor.render.measurer
+import com.parsleyj.vektor.raster.measurer
 import com.parsleyj.vektor.scene.ProjectionCache
 import com.parsleyj.vektor.scene.TextMeasureCache
 import com.parsleyj.vektor.shared.project.assembly.ProjectAssembly

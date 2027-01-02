@@ -607,15 +607,15 @@ Third-party test material (NOT distributed in published artifacts):
 
   This repository vendors the resvg test suite
   (https://github.com/RazrFalcon/resvg-test-suite) as a git submodule
-  under `vektor-render/test-resources/resvg-suite`. Those fixtures are
-  used only as a rendering-correctness oracle in `:vektor-render`'s test
+  under `feature-rasterize/test-resources/resvg-suite`. Those fixtures are
+  used only as a rendering-correctness oracle in `:feature-rasterize`'s test
   sources; they are never compiled into or shipped with the library
   artifacts. The resvg test suite is distributed under its own license —
   see that repository for details.
 
   This repository also vendors additional test-SVG corpora under
-  `vektor-render/test-resources/corpus/`, used only as rendering-oracle
-  fixtures in `:vektor-render`'s test sources (never shipped in artifacts).
+  `feature-rasterize/test-resources/corpus/`, used only as rendering-oracle
+  fixtures in `:feature-rasterize`'s test sources (never shipped in artifacts).
   Their reference PNGs are rasterized by Chromium (see tools/oracle/):
 
     charm/  — icons from charm-icons (https://github.com/jaynewey/charm-icons),

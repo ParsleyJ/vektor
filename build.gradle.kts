@@ -48,7 +48,10 @@ knotary {
     module(":lib-write") { packageName("com.parsleyj.vektor.write") }
     module(":feature-write") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.write") }
     module(":feature-write:in-facade") { packageName("com.parsleyj.vektor.write") }
-    module(":vektor-render") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
+    module(":feature-rasterize") { tier(SupermoduleTier.FEATURE); packageName("com.parsleyj.vektor.raster") }
+    module(":feature-rasterize:in-facade") { packageName("com.parsleyj.vektor.raster") }
+    module(":feature-rasterize:in-presentation") { packageName("com.parsleyj.vektor.raster") }
+    module(":lib-raster") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor.raster") }
     module(":vektor-compose") { tier(SupermoduleTier.LIB); packageName("com.parsleyj.vektor") }
     module(":vektor-build-ksp") { tier(SupermoduleTier.VERIFICATION) }
     module(":vektor-conformance") { tier(SupermoduleTier.VERIFICATION) }
@@ -199,7 +202,6 @@ tasks.withType<Detekt>().configureEach {
 val legacyPublicModules: Set<String> =
     setOf(
         ":vektor-core",
-        ":vektor-render",
         ":vektor-compose",
     )
 

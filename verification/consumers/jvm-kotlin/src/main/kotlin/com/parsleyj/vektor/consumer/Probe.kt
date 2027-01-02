@@ -10,10 +10,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.ImageFormat
-import com.parsleyj.vektor.PixelSize
-import com.parsleyj.vektor.RasterImage
-import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.raster.ImageFormat
+import com.parsleyj.vektor.raster.PixelSize
+import com.parsleyj.vektor.raster.RasterImage
+import com.parsleyj.vektor.raster.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.document
 import com.parsleyj.vektor.build.hex
@@ -44,7 +44,7 @@ import com.parsleyj.vektor.document.set
 import com.parsleyj.vektor.document.style.Style
 import com.parsleyj.vektor.parse.VektorParser
 import com.parsleyj.vektor.parse.unsupportedFeatures
-import com.parsleyj.vektor.render.SlotPainter
+import com.parsleyj.vektor.raster.SlotPainter
 import com.parsleyj.vektor.scene.projection.Container
 import com.parsleyj.vektor.scene.projection.ImageLike
 import com.parsleyj.vektor.scene.projection.PathLike

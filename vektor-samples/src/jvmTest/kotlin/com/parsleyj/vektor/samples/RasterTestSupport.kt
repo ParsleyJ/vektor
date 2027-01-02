@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.samples
 
 import androidx.compose.ui.graphics.PixelMap
-import com.parsleyj.vektor.RasterImage
+import com.parsleyj.vektor.raster.RasterImage
 
 /** A Compose [PixelMap] view of this raster, for pixel assertions in samples tests. */
 internal fun RasterImage.toPixelMap(): PixelMap {

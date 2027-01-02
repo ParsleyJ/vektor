@@ -14,7 +14,7 @@ import com.parsleyj.vektor.scene.ShaderEffects
  * The default binding is the Compose-canvas walker
  * ([ComposeCanvasRenderer]);
  * an alternate backend swaps in by rebinding this interface in the render
- * container. [com.parsleyj.vektor.render.PreparedSvg] is the public draw seam,
+ * container. [com.parsleyj.vektor.raster.PreparedSvg] is the public draw seam,
  * so callers never see which implementation is live.
  */
 public fun interface TreeRenderer {

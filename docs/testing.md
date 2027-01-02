@@ -1,7 +1,7 @@
 # Render-suite failures: `expected.toml` policy and triage
 
 This page is the interpreter for render-suite failures. It documents the
-manifest policy behind `vektor-render/test-resources/expected.toml` (and the
+manifest policy behind `feature-rasterize/test-resources/expected.toml` (and the
 corpus manifests), gives the decision tree for acting on a failed fixture,
 and records the floor re-pin ritual. For the map of *which suite guards
 which change*, see [`testing-map.md`](testing-map.md).
@@ -79,7 +79,7 @@ in every suite, including Wikimedia, which is not covered by this lint.
    toolchain/Skia bump), re-measure and re-pin:
 
    ```sh
-   RUN_SCORE_PROBE=1 ./gradlew :vektor-render:jvmTest --tests '*ShapeFixtureScoreProbe*'
+   RUN_SCORE_PROBE=1 ./gradlew :feature-rasterize:jvmTest --tests '*ShapeFixtureScoreProbe*'
    # output: vektor-render/build/shape-fixture-scores.txt (sorted worst-first)
    ```
 
@@ -119,7 +119,7 @@ in every suite, including Wikimedia, which is not covered by this lint.
 ## Oracles and pins
 
 - **resvg suite** (submodule, pinned SHA): pin bump procedure and floor
-  re-check in `vektor-render/test-resources/RESVG_SUITE_PIN.md`.
+  re-check in `feature-rasterize/test-resources/RESVG_SUITE_PIN.md`.
 - **Chromium oracle** (charm/wpt corpus PNGs, committed):
   `tools/oracle/render_oracle.py`; regeneration procedure in
   `tools/oracle/ORACLE_PIN.md`. Decision record: ADR-0022.

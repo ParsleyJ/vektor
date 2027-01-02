@@ -41,7 +41,7 @@ import com.parsleyj.vektor.core.projection.SplicedTree
 import com.parsleyj.vektor.scene.projection.anyNode
 import com.parsleyj.vektor.core.projection.spliceSlots
 import com.parsleyj.vektor.scene.projection.walk
-import com.parsleyj.vektor.render.SlotPainter
+import com.parsleyj.vektor.raster.SlotPainter
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot

@@ -40,7 +40,7 @@ Both scripts require absolute worktree paths and `ANDROID_HOME` or a
 For the target metrics themselves, run the opt-in probe:
 
 ```bash
-RUN_PERF=1 ./gradlew :vektor-render:jvmTest --tests "*PerfProbe*"
+RUN_PERF=1 ./gradlew :feature-rasterize:jvmTest --tests "*PerfProbe*"
 ```
 
 The probe prints `PERF` lines; it does nothing unless `RUN_PERF=1`.

@@ -1,0 +1,201 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.parsleyj.feature-rasterize:in-facade>
+final enum class com.parsleyj.vektor.raster/ImageFormat : kotlin/Enum<com.parsleyj.vektor.raster/ImageFormat> { // com.parsleyj.vektor.raster/ImageFormat|null[0]
+    enum entry JPEG // com.parsleyj.vektor.raster/ImageFormat.JPEG|null[0]
+    enum entry PNG // com.parsleyj.vektor.raster/ImageFormat.PNG|null[0]
+    enum entry WEBP // com.parsleyj.vektor.raster/ImageFormat.WEBP|null[0]
+
+    final val entries // com.parsleyj.vektor.raster/ImageFormat.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.parsleyj.vektor.raster/ImageFormat> // com.parsleyj.vektor.raster/ImageFormat.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.parsleyj.vektor.raster/ImageFormat // com.parsleyj.vektor.raster/ImageFormat.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.parsleyj.vektor.raster/ImageFormat> // com.parsleyj.vektor.raster/ImageFormat.values|values#static(){}[0]
+}
+
+abstract fun interface com.parsleyj.vektor.raster/RasterFontResolver { // com.parsleyj.vektor.raster/RasterFontResolver|null[0]
+    abstract fun resolve(kotlin/String, com.parsleyj.vektor.raster/FontWeight, com.parsleyj.vektor.document.style/FontStyle): com.parsleyj.vektor.raster/FontData? // com.parsleyj.vektor.raster/RasterFontResolver.resolve|resolve(kotlin.String;com.parsleyj.vektor.raster.FontWeight;com.parsleyj.vektor.document.style.FontStyle){}[0]
+}
+
+abstract interface com.parsleyj.vektor.raster/RasterImage { // com.parsleyj.vektor.raster/RasterImage|null[0]
+    abstract val size // com.parsleyj.vektor.raster/RasterImage.size|{}size[0]
+        abstract fun <get-size>(): com.parsleyj.vektor.raster/PixelSize // com.parsleyj.vektor.raster/RasterImage.size.<get-size>|<get-size>(){}[0]
+
+    abstract fun encode(com.parsleyj.vektor.raster/ImageFormat, kotlin/Int = ...): com.parsleyj.vektor.raster/EncodedImage // com.parsleyj.vektor.raster/RasterImage.encode|encode(com.parsleyj.vektor.raster.ImageFormat;kotlin.Int){}[0]
+    abstract fun pixelAt(kotlin/Int, kotlin/Int): com.parsleyj.vektor.raster/ArgbColor // com.parsleyj.vektor.raster/RasterImage.pixelAt|pixelAt(kotlin.Int;kotlin.Int){}[0]
+    abstract fun readPixels(): com.parsleyj.vektor.raster/RasterPixels // com.parsleyj.vektor.raster/RasterImage.readPixels|readPixels(){}[0]
+}
+
+final class com.parsleyj.vektor.raster/EncodedImage { // com.parsleyj.vektor.raster/EncodedImage|null[0]
+    final val bytes // com.parsleyj.vektor.raster/EncodedImage.bytes|{}bytes[0]
+        final fun <get-bytes>(): kotlin/ByteArray // com.parsleyj.vektor.raster/EncodedImage.bytes.<get-bytes>|<get-bytes>(){}[0]
+    final val size // com.parsleyj.vektor.raster/EncodedImage.size|{}size[0]
+        final fun <get-size>(): kotlin/Int // com.parsleyj.vektor.raster/EncodedImage.size.<get-size>|<get-size>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.raster/EncodedImage.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.raster/EncodedImage.hashCode|hashCode(){}[0]
+    final fun toByteArray(): kotlin/ByteArray // com.parsleyj.vektor.raster/EncodedImage.toByteArray|toByteArray(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.raster/EncodedImage.toString|toString(){}[0]
+}
+
+final class com.parsleyj.vektor.raster/FontData { // com.parsleyj.vektor.raster/FontData|null[0]
+    constructor <init>(kotlin/String, kotlin/ByteArray) // com.parsleyj.vektor.raster/FontData.<init>|<init>(kotlin.String;kotlin.ByteArray){}[0]
+
+    final val bytes // com.parsleyj.vektor.raster/FontData.bytes|{}bytes[0]
+        final fun <get-bytes>(): kotlin/ByteArray // com.parsleyj.vektor.raster/FontData.bytes.<get-bytes>|<get-bytes>(){}[0]
+    final val identity // com.parsleyj.vektor.raster/FontData.identity|{}identity[0]
+        final fun <get-identity>(): kotlin/String // com.parsleyj.vektor.raster/FontData.identity.<get-identity>|<get-identity>(){}[0]
+    final val size // com.parsleyj.vektor.raster/FontData.size|{}size[0]
+        final fun <get-size>(): kotlin/Int // com.parsleyj.vektor.raster/FontData.size.<get-size>|<get-size>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.raster/FontData.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.raster/FontData.hashCode|hashCode(){}[0]
+    final fun toByteArray(): kotlin/ByteArray // com.parsleyj.vektor.raster/FontData.toByteArray|toByteArray(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.raster/FontData.toString|toString(){}[0]
+}
+
+final class com.parsleyj.vektor.raster/Insets { // com.parsleyj.vektor.raster/Insets|null[0]
+    constructor <init>(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...) // com.parsleyj.vektor.raster/Insets.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+
+    final val bottom // com.parsleyj.vektor.raster/Insets.bottom|{}bottom[0]
+        final fun <get-bottom>(): kotlin/Float // com.parsleyj.vektor.raster/Insets.bottom.<get-bottom>|<get-bottom>(){}[0]
+    final val left // com.parsleyj.vektor.raster/Insets.left|{}left[0]
+        final fun <get-left>(): kotlin/Float // com.parsleyj.vektor.raster/Insets.left.<get-left>|<get-left>(){}[0]
+    final val right // com.parsleyj.vektor.raster/Insets.right|{}right[0]
+        final fun <get-right>(): kotlin/Float // com.parsleyj.vektor.raster/Insets.right.<get-right>|<get-right>(){}[0]
+    final val top // com.parsleyj.vektor.raster/Insets.top|{}top[0]
+        final fun <get-top>(): kotlin/Float // com.parsleyj.vektor.raster/Insets.top.<get-top>|<get-top>(){}[0]
+
+    final fun component1(): kotlin/Float // com.parsleyj.vektor.raster/Insets.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // com.parsleyj.vektor.raster/Insets.component2|component2(){}[0]
+    final fun component3(): kotlin/Float // com.parsleyj.vektor.raster/Insets.component3|component3(){}[0]
+    final fun component4(): kotlin/Float // com.parsleyj.vektor.raster/Insets.component4|component4(){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...): com.parsleyj.vektor.raster/Insets // com.parsleyj.vektor.raster/Insets.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.raster/Insets.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.raster/Insets.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.raster/Insets.toString|toString(){}[0]
+
+    final object Companion { // com.parsleyj.vektor.raster/Insets.Companion|null[0]
+        final val ZERO // com.parsleyj.vektor.raster/Insets.Companion.ZERO|{}ZERO[0]
+            final fun <get-ZERO>(): com.parsleyj.vektor.raster/Insets // com.parsleyj.vektor.raster/Insets.Companion.ZERO.<get-ZERO>|<get-ZERO>(){}[0]
+    }
+}
+
+final class com.parsleyj.vektor.raster/RasterPixels { // com.parsleyj.vektor.raster/RasterPixels|null[0]
+    final val pixels // com.parsleyj.vektor.raster/RasterPixels.pixels|{}pixels[0]
+        final fun <get-pixels>(): kotlin/IntArray // com.parsleyj.vektor.raster/RasterPixels.pixels.<get-pixels>|<get-pixels>(){}[0]
+    final val size // com.parsleyj.vektor.raster/RasterPixels.size|{}size[0]
+        final fun <get-size>(): com.parsleyj.vektor.raster/PixelSize // com.parsleyj.vektor.raster/RasterPixels.size.<get-size>|<get-size>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.raster/RasterPixels.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.raster/RasterPixels.hashCode|hashCode(){}[0]
+    final fun pixelAt(kotlin/Int, kotlin/Int): com.parsleyj.vektor.raster/ArgbColor // com.parsleyj.vektor.raster/RasterPixels.pixelAt|pixelAt(kotlin.Int;kotlin.Int){}[0]
+    final fun toIntArray(): kotlin/IntArray // com.parsleyj.vektor.raster/RasterPixels.toIntArray|toIntArray(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.raster/RasterPixels.toString|toString(){}[0]
+}
+
+final class com.parsleyj.vektor.raster/RasterizeResult { // com.parsleyj.vektor.raster/RasterizeResult|null[0]
+    constructor <init>(com.parsleyj.vektor.raster/RasterImage, kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue>) // com.parsleyj.vektor.raster/RasterizeResult.<init>|<init>(com.parsleyj.vektor.raster.RasterImage;kotlin.collections.List<com.parsleyj.vektor.document.SvgIssue>){}[0]
+
+    final val bitmap // com.parsleyj.vektor.raster/RasterizeResult.bitmap|{}bitmap[0]
+        final fun <get-bitmap>(): com.parsleyj.vektor.raster/RasterImage // com.parsleyj.vektor.raster/RasterizeResult.bitmap.<get-bitmap>|<get-bitmap>(){}[0]
+    final val issues // com.parsleyj.vektor.raster/RasterizeResult.issues|{}issues[0]
+        final fun <get-issues>(): kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue> // com.parsleyj.vektor.raster/RasterizeResult.issues.<get-issues>|<get-issues>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.raster/RasterImage // com.parsleyj.vektor.raster/RasterizeResult.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue> // com.parsleyj.vektor.raster/RasterizeResult.component2|component2(){}[0]
+    final fun copy(com.parsleyj.vektor.raster/RasterImage = ..., kotlin.collections/List<com.parsleyj.vektor.document/SvgIssue> = ...): com.parsleyj.vektor.raster/RasterizeResult // com.parsleyj.vektor.raster/RasterizeResult.copy|copy(com.parsleyj.vektor.raster.RasterImage;kotlin.collections.List<com.parsleyj.vektor.document.SvgIssue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.raster/RasterizeResult.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.raster/RasterizeResult.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.raster/RasterizeResult.toString|toString(){}[0]
+}
+
+final value class com.parsleyj.vektor.raster/ArgbColor { // com.parsleyj.vektor.raster/ArgbColor|null[0]
+    constructor <init>(kotlin/Int) // com.parsleyj.vektor.raster/ArgbColor.<init>|<init>(kotlin.Int){}[0]
+
+    final val alpha // com.parsleyj.vektor.raster/ArgbColor.alpha|{}alpha[0]
+        final fun <get-alpha>(): kotlin/Int // com.parsleyj.vektor.raster/ArgbColor.alpha.<get-alpha>|<get-alpha>(){}[0]
+    final val argb // com.parsleyj.vektor.raster/ArgbColor.argb|{}argb[0]
+        final fun <get-argb>(): kotlin/Int // com.parsleyj.vektor.raster/ArgbColor.argb.<get-argb>|<get-argb>(){}[0]
+    final val blue // com.parsleyj.vektor.raster/ArgbColor.blue|{}blue[0]
+        final fun <get-blue>(): kotlin/Int // com.parsleyj.vektor.raster/ArgbColor.blue.<get-blue>|<get-blue>(){}[0]
+    final val green // com.parsleyj.vektor.raster/ArgbColor.green|{}green[0]
+        final fun <get-green>(): kotlin/Int // com.parsleyj.vektor.raster/ArgbColor.green.<get-green>|<get-green>(){}[0]
+    final val red // com.parsleyj.vektor.raster/ArgbColor.red|{}red[0]
+        final fun <get-red>(): kotlin/Int // com.parsleyj.vektor.raster/ArgbColor.red.<get-red>|<get-red>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.raster/ArgbColor.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.raster/ArgbColor.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.raster/ArgbColor.toString|toString(){}[0]
+
+    final object Companion { // com.parsleyj.vektor.raster/ArgbColor.Companion|null[0]
+        final val BLACK // com.parsleyj.vektor.raster/ArgbColor.Companion.BLACK|{}BLACK[0]
+            final fun <get-BLACK>(): com.parsleyj.vektor.raster/ArgbColor // com.parsleyj.vektor.raster/ArgbColor.Companion.BLACK.<get-BLACK>|<get-BLACK>(){}[0]
+        final val TRANSPARENT // com.parsleyj.vektor.raster/ArgbColor.Companion.TRANSPARENT|{}TRANSPARENT[0]
+            final fun <get-TRANSPARENT>(): com.parsleyj.vektor.raster/ArgbColor // com.parsleyj.vektor.raster/ArgbColor.Companion.TRANSPARENT.<get-TRANSPARENT>|<get-TRANSPARENT>(){}[0]
+        final val WHITE // com.parsleyj.vektor.raster/ArgbColor.Companion.WHITE|{}WHITE[0]
+            final fun <get-WHITE>(): com.parsleyj.vektor.raster/ArgbColor // com.parsleyj.vektor.raster/ArgbColor.Companion.WHITE.<get-WHITE>|<get-WHITE>(){}[0]
+    }
+}
+
+final value class com.parsleyj.vektor.raster/Density { // com.parsleyj.vektor.raster/Density|null[0]
+    constructor <init>(kotlin/Float) // com.parsleyj.vektor.raster/Density.<init>|<init>(kotlin.Float){}[0]
+
+    final val density // com.parsleyj.vektor.raster/Density.density|{}density[0]
+        final fun <get-density>(): kotlin/Float // com.parsleyj.vektor.raster/Density.density.<get-density>|<get-density>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.raster/Density.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.raster/Density.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.raster/Density.toString|toString(){}[0]
+
+    final object Companion { // com.parsleyj.vektor.raster/Density.Companion|null[0]
+        final val DEFAULT // com.parsleyj.vektor.raster/Density.Companion.DEFAULT|{}DEFAULT[0]
+            final fun <get-DEFAULT>(): com.parsleyj.vektor.raster/Density // com.parsleyj.vektor.raster/Density.Companion.DEFAULT.<get-DEFAULT>|<get-DEFAULT>(){}[0]
+    }
+}
+
+final value class com.parsleyj.vektor.raster/FontWeight { // com.parsleyj.vektor.raster/FontWeight|null[0]
+    constructor <init>(kotlin/Int) // com.parsleyj.vektor.raster/FontWeight.<init>|<init>(kotlin.Int){}[0]
+
+    final val weight // com.parsleyj.vektor.raster/FontWeight.weight|{}weight[0]
+        final fun <get-weight>(): kotlin/Int // com.parsleyj.vektor.raster/FontWeight.weight.<get-weight>|<get-weight>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.raster/FontWeight.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.raster/FontWeight.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.raster/FontWeight.toString|toString(){}[0]
+
+    final object Companion { // com.parsleyj.vektor.raster/FontWeight.Companion|null[0]
+        final val BOLD // com.parsleyj.vektor.raster/FontWeight.Companion.BOLD|{}BOLD[0]
+            final fun <get-BOLD>(): com.parsleyj.vektor.raster/FontWeight // com.parsleyj.vektor.raster/FontWeight.Companion.BOLD.<get-BOLD>|<get-BOLD>(){}[0]
+        final val NORMAL // com.parsleyj.vektor.raster/FontWeight.Companion.NORMAL|{}NORMAL[0]
+            final fun <get-NORMAL>(): com.parsleyj.vektor.raster/FontWeight // com.parsleyj.vektor.raster/FontWeight.Companion.NORMAL.<get-NORMAL>|<get-NORMAL>(){}[0]
+    }
+}
+
+final value class com.parsleyj.vektor.raster/PixelSize { // com.parsleyj.vektor.raster/PixelSize|null[0]
+    constructor <init>(kotlin/Long) // com.parsleyj.vektor.raster/PixelSize.<init>|<init>(kotlin.Long){}[0]
+
+    final val height // com.parsleyj.vektor.raster/PixelSize.height|{}height[0]
+        final fun <get-height>(): kotlin/Int // com.parsleyj.vektor.raster/PixelSize.height.<get-height>|<get-height>(){}[0]
+    final val packed // com.parsleyj.vektor.raster/PixelSize.packed|{}packed[0]
+        final fun <get-packed>(): kotlin/Long // com.parsleyj.vektor.raster/PixelSize.packed.<get-packed>|<get-packed>(){}[0]
+    final val width // com.parsleyj.vektor.raster/PixelSize.width|{}width[0]
+        final fun <get-width>(): kotlin/Int // com.parsleyj.vektor.raster/PixelSize.width.<get-width>|<get-width>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.raster/PixelSize.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.raster/PixelSize.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.raster/PixelSize.toString|toString(){}[0]
+
+    final object Companion { // com.parsleyj.vektor.raster/PixelSize.Companion|null[0]
+        final val ZERO // com.parsleyj.vektor.raster/PixelSize.Companion.ZERO|{}ZERO[0]
+            final fun <get-ZERO>(): com.parsleyj.vektor.raster/PixelSize // com.parsleyj.vektor.raster/PixelSize.Companion.ZERO.<get-ZERO>|<get-ZERO>(){}[0]
+    }
+}
+
+final fun com.parsleyj.vektor.raster/PixelSize(kotlin/Int, kotlin/Int): com.parsleyj.vektor.raster/PixelSize // com.parsleyj.vektor.raster/PixelSize|PixelSize(kotlin.Int;kotlin.Int){}[0]
+final fun com.parsleyj.vektor.raster/rasterFontResolverOf(kotlin.collections/Map<kotlin/String, com.parsleyj.vektor.raster/FontData>): com.parsleyj.vektor.raster/RasterFontResolver // com.parsleyj.vektor.raster/rasterFontResolverOf|rasterFontResolverOf(kotlin.collections.Map<kotlin.String,com.parsleyj.vektor.raster.FontData>){}[0]
